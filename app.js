@@ -4,7 +4,7 @@ const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 
-const router = require('./routes/index');
+const router = require('./src/controller');
 
 const app = express();
 
@@ -15,7 +15,8 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.use('/', router);
+app.get('/healthcheck', (_, res) => res.sendStatus(200));
+app.use('/api/v1', router());
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
