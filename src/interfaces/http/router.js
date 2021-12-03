@@ -1,0 +1,40 @@
+import cors from 'cors'
+import { json, urlencoded } from 'body-parser'
+import compression from 'compression'
+import { Router } from 'express'
+import controller from '../utils/create_controller'
+import multipart from 'connect-multiparty'
+
+module.exports = ({
+  config,
+  containerMiddleware,
+}) => {
+  const router = Router()
+
+  const apiRouter = Router()
+  apiRouter
+    .use(
+      cors({
+        origin: [config.clientEndPoint],
+        methods: ['GET', 'POST', 'PUT', 'DELETE'],
+        allowedHeaders: [
+          'Content-Type',
+          'Authorization',
+        ]
+      })
+    )
+    .use(
+      urlencoded({
+        extended: false
+      })
+    )
+    .use(multipart())
+    .use(json())
+    .use(compression())
+    .use(containerMiddleware)
+
+//   apiRouter.use(validatorMiddleware())
+  apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'))
+  router.use(`/`, apiRouter)
+  return router
+}

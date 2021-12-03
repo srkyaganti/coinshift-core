@@ -1,0 +1,61 @@
+const awilix = require("awilix");
+const server = require("./interfaces/http/server");
+const routes = require("./interfaces/http/router");
+const logger = require("./infra/logger");
+const config = require("../config");
+const modelLoader = require("./infra/database/modelLoader");
+const sequelize = require("./infra/database/sequelize");
+const app = require("./app");
+const fs = require("./interfaces/utils/fs");
+const CustomError = require("./infra/error");
+import response from './infra/support/response'
+import { scopePerRequest } from 'awilix-express'
+
+const { createContainer, asValue, asFunction, Lifetime } = awilix;
+
+const container = createContainer();
+
+// SYSTEM
+container.register({
+  app: asFunction(app).singleton(),
+  server: asFunction(server).singleton(),
+  router: asFunction(routes).singleton(),
+  logger: asFunction(logger).singleton(),
+  sequelize: asFunction(sequelize)
+    .singleton()
+    .disposer((conn) => conn.close()),
+  fs: asFunction(fs).singleton(),
+  config: asValue(config),
+  modelLoader: asFunction(modelLoader),
+});
+
+
+container.register({
+  containerMiddleware: asValue(scopePerRequest(container)),
+});
+
+// INFRA
+container.register({
+  response: asFunction(response).singleton(),
+  CustomError: asFunction(CustomError).singleton(),
+});
+
+// SERVICES
+// container.loadModules(["modules/**/services/*.js"], {
+//   resolverOptions: {
+//     register: asFunction,
+//     lifetime: Lifetime.SINGLETON,
+//   },
+//   cwd: __dirname,
+// });
+
+// // REPOSITORIES
+// container.loadModules(["modules/**/repositories/**/*.js"], {
+//   resolverOptions: {
+//     register: asFunction,
+//     lifetime: Lifetime.SINGLETON,
+//   },
+//   cwd: __dirname,
+// });
+
+module.exports = container;
