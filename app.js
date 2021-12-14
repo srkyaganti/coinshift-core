@@ -16,7 +16,10 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 //healthcheck
-app.get('/', (_, res) => res.sendStatus(200));
+app.get('/', (_, res) => {
+  console.log('healthcheck successful');
+  res.sendStatus(200)
+});
 app.use('/api/v1', router());
 
 // catch 404 and forward to error handler
