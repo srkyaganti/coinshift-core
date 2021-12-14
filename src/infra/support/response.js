@@ -1,4 +1,4 @@
-const { assoc, merge } = require('ramda')
+const { assoc } = require('ramda')
 
 module.exports = ({ config }) => {
   const defaultResponse = (success = true) => {

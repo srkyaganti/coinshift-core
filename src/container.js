@@ -8,6 +8,9 @@ const sequelize = require("./infra/database/sequelize");
 const app = require("./app");
 const fs = require("./interfaces/utils/fs");
 const CustomError = require("./infra/error");
+const constants = require("./constants");
+
+import errorHandlerMiddleware from './interfaces/http/middlewares/error_handler'
 import response from './infra/support/response'
 import { scopePerRequest } from 'awilix-express'
 
@@ -27,11 +30,13 @@ container.register({
   fs: asFunction(fs).singleton(),
   config: asValue(config),
   modelLoader: asFunction(modelLoader),
+  constants: asValue(constants),
 });
 
-
+// middlewares
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
+  errorHandlerMiddleware: asFunction(errorHandlerMiddleware)
 });
 
 // INFRA
@@ -41,21 +46,21 @@ container.register({
 });
 
 // SERVICES
-// container.loadModules(["modules/**/services/*.js"], {
-//   resolverOptions: {
-//     register: asFunction,
-//     lifetime: Lifetime.SINGLETON,
-//   },
-//   cwd: __dirname,
-// });
+container.loadModules(["modules/**/services/*.js"], {
+  resolverOptions: {
+    register: asFunction,
+    lifetime: Lifetime.SINGLETON,
+  },
+  cwd: __dirname,
+});
 
-// // REPOSITORIES
-// container.loadModules(["modules/**/repositories/**/*.js"], {
-//   resolverOptions: {
-//     register: asFunction,
-//     lifetime: Lifetime.SINGLETON,
-//   },
-//   cwd: __dirname,
-// });
+// REPOSITORIES
+container.loadModules(["modules/**/repositories/**/*.js"], {
+  resolverOptions: {
+    register: asFunction,
+    lifetime: Lifetime.SINGLETON,
+  },
+  cwd: __dirname,
+});
 
 module.exports = container;

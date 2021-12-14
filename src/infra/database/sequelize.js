@@ -1,9 +1,8 @@
-const Sequelize = require('sequelize');
+const { Sequelize, Model, DataTypes } = require('sequelize');
 
 module.exports = ({ config, modelLoader, logger }) => {
-  const sequelize = new Sequelize(config.dbConfig);
-
-  let models = modelLoader.loadSequelizeModels(sequelize, Sequelize);
+  const sequelize = new Sequelize(config.dbConfig.database, config.dbConfig.username, config.dbConfig.password, { ...config.dbConfig });
+  let models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
   const connect = () => {
     sequelize
       .authenticate()

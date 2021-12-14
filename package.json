@@ -29,7 +29,7 @@
     "morgan": "~1.9.1",
     "mysql2": "^2.3.3",
     "ramda": "^0.27.1",
-    "sequelize": "^6.12.0-alpha.1",
+    "sequelize": "^6.10.0",
     "winston": "^3.3.3"
   },
   "devDependencies": {

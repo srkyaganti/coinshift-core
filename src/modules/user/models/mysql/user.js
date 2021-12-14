@@ -1,5 +1,7 @@
-module.exports = function (sequelize, DataTypes) {
-    const User = sequelize.define('users', {
+'use strict'
+
+module.exports = (sequelize, DataTypes) => {
+    const user = sequelize.define('user', {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
@@ -12,11 +14,11 @@ module.exports = function (sequelize, DataTypes) {
       },
       name: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: true
       },
       email: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: true
       },
       isVerified: {
         type: DataTypes.INTEGER,
@@ -28,7 +30,7 @@ module.exports = function (sequelize, DataTypes) {
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: false
+        allowNull: true
       },
       updatedBy: {
         type: DataTypes.UUID,
@@ -37,12 +39,6 @@ module.exports = function (sequelize, DataTypes) {
     }, {
       freezeTableName: true,
       timestamps: true,
-      classMethods: {
-        associate () {
-          // associations can be defined here
-        }
-      }
     })
-  
-    return User
+    return user
   }

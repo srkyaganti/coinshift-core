@@ -1,6 +1,6 @@
 module.exports = ({ fs, logger }) => {
-  const loadSequelizeModels = (sequelize, Sequelize) => {
-    let models = _loadModels("mysql", sequelize, Sequelize);
+  const loadSequelizeModels = (sequelize, DataTypes) => {
+    let models = _loadModels("mysql", sequelize, DataTypes);
     Object.keys(models).forEach((key) => {
       if ("associate" in models[key]) {
         models[key].associate(models);
@@ -21,7 +21,6 @@ module.exports = ({ fs, logger }) => {
         for (let file of files) {
           if (file.indexOf(".") !== 0) {
             let seqFile = file.split(".")[0];
-            console.log('modelPath', modelPath, seqFile);
             let model = require(fs.join([modelPath, seqFile]))(instance, library);
             let modelName = model.name;
             models[modelName] = model;

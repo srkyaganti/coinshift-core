@@ -8,6 +8,7 @@ import multipart from 'connect-multiparty'
 module.exports = ({
   config,
   containerMiddleware,
+  errorHandlerMiddleware
 }) => {
   const router = Router()
 
@@ -33,8 +34,10 @@ module.exports = ({
     .use(compression())
     .use(containerMiddleware)
 
-//   apiRouter.use(validatorMiddleware())
+
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'))
+  apiRouter.use(`/api/V1/users`, controller('user', 'index'))
   router.use(`/`, apiRouter)
+  router.use(`/`, errorHandlerMiddleware)
   return router
 }
