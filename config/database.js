@@ -26,6 +26,5 @@ module.exports = {
       acquire: 1000000,
       idle: 10000,
     },
-    sync: true, // for development
   },
 };

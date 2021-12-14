@@ -13,6 +13,7 @@
     start: () =>
       Promise.resolve()
         .then(sequelize.sequelize.authenticate())
+        .then(sequelize.sequelize.sync({ force:true })) // for development
         .then(server.start),
     logger: logger
   }

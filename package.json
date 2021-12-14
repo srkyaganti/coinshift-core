@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "node start.js",
+    "start": "nodemon start.js",
     "dev": "nodemon"
   },
   "dependencies": {
@@ -24,7 +24,7 @@
     "fs": "0.0.1-security",
     "http-errors": "~1.6.3",
     "http-status": "^1.5.0",
-    "jade": "~1.11.0",
+    "jade": "^0.29.0",
     "module-alias": "^2.2.2",
     "morgan": "~1.9.1",
     "mysql2": "^2.3.3",

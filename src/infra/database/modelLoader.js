@@ -15,13 +15,14 @@ module.exports = ({ fs, logger }) => {
     let rootPathFs = fs.join([__dirname, rootPath]);
     let modules = fs.readDirSync(rootPathFs);
     for (let module of modules) {
-      rootPathFs = fs.join([rootPathFs, module, `models/${databaseProvider}/`]);
-      if (fs.exist(rootPathFs)) {
-        let files = fs.readDirSync(rootPathFs);
+      let modelPath = fs.join([rootPathFs, module, `models/${databaseProvider}/`]);
+      if (fs.exist(modelPath)) {
+        let files = fs.readDirSync(modelPath);
         for (let file of files) {
           if (file.indexOf(".") !== 0) {
             let seqFile = file.split(".")[0];
-            let model = instance["import"](fs.join([rootPathFs, seqFile]));
+            console.log('modelPath', modelPath, seqFile);
+            let model = require(fs.join([modelPath, seqFile]))(instance, library);
             let modelName = model.name;
             models[modelName] = model;
           }
