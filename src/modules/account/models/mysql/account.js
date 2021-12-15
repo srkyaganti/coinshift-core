@@ -1,8 +1,8 @@
 "use strict";
 
 module.exports = (sequelize, DataTypes) => {
-  const Safe = sequelize.define(
-    "safe",
+  const Account = sequelize.define(
+    "account",
     {
       id: {
         type: DataTypes.UUID,
@@ -12,16 +12,16 @@ module.exports = (sequelize, DataTypes) => {
       },
       name: {
         type: DataTypes.STRING,
-        allowNull: true,
-        unique: true,
+        allowNull: true
       },
       organizationId: {
         type: DataTypes.UUID,
         allowNull: true,
       },
-      safeAddress: {
+      accountAddress: {
         type: DataTypes.STRING,
         allowNull: true,
+        unique: true,
       },
       networkId: {
         type: DataTypes.INTEGER,
@@ -46,5 +46,5 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  return Safe;
+  return Account;
 };

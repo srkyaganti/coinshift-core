@@ -5,14 +5,14 @@ const container = require("../../../container");
 module.exports = () => {
   const router = Router();
   const { response: { Success } } = container.cradle;
-  const { safeService, organizationService, logger } = container.cradle;
+  const { accountService, logger } = container.cradle;
 
   router.post("/", async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`Post safe payload :: ${JSON.stringify(body)}`)
-      await safeService.createSafe(body);
-      res.status(Status.OK).json(Success("Safe created successfully"));
+      await accountService.createAccount(body);
+      res.status(Status.OK).json(Success("Account created successfully"));
     } catch (e) {
       next(e);
     }
@@ -21,9 +21,9 @@ module.exports = () => {
   router.get("/", async (req, res, next) => {
     try {
       const { query } = req;
-      const { safeAddress } = query
-      logger.info(`Get safe by safeAddress :: ${safeAddress}`)
-      let safeDetails = await safeService.findSafeBySafeAddress(safeAddress);
+      const { accountAddress } = query
+      logger.info(`Get account by accountAddress :: ${accountAddress}`)
+      let safeDetails = await accountService.findAccountByAccountAddress(accountAddress);
       res.status(Status.OK).json(Success(safeDetails));
     } catch (e) {
       next(e);

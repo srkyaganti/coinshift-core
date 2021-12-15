@@ -1,24 +1,24 @@
 import { define } from "../../../containerHelper";
 
-module.exports = define("safeRepository", ({ sequelize }) => {
-  let safeModel = sequelize["safe"];
+module.exports = define("accountRepository", ({ sequelize }) => {
+  let accountModel = sequelize["account"];
 
-  const create = (data) => safeModel.create(data);
+  const create = (data) => accountModel.create(data);
 
   const findAllBy = (attributesArr, search) =>
-    safeModel.findAll({
+    accountModel.findAll({
       attributes: attributesArr,
       where: search,
     });
 
   const findBy = (attributesArr, search) =>
-    safeModel.findOne({
+    accountModel.findOne({
       attributes: attributesArr,
       where: search,
     });
 
-  const update = (data, safeId) =>
-    safeModel.update(data, { where: { id: safeId } });
+  const update = (data, accountId) =>
+    accountModel.update(data, { where: { id: accountId } });
 
   return {
     create,
