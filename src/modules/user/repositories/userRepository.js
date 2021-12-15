@@ -2,8 +2,11 @@ import { define } from "../../../containerHelper";
 
 module.exports = define("userRepository", ({ sequelize }) => {
   let userModel = sequelize["user"];
+  let userAdditionalInfoModel = sequelize["user_additional_info"];
 
-  const create = (data) => userModel.create(data);
+  const create = (data) => userModel.create(data, {
+    include: userAdditionalInfoModel
+  });
 
   const findAllBy = (attributesArr, search) =>
     userModel.findAll({

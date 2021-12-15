@@ -1,44 +1,66 @@
 import { define } from "../../../containerHelper";
-import { merge } from 'ramda';
+import { merge, update } from 'ramda';
 
-module.exports = define("userService", ({ userRepository, CustomError, constants, logger }) => {
+module.exports = define("userService", ({ userRepository, userAdditionalInfoRepository, CustomError, constants, logger }) => {
   const createUser = async (data) => {
     let { walletAddress } = data
-    data.isActive = 1
     const userExist = await userRepository.findBy(['id'], { walletAddress })
     if(userExist) {
       logger.info(`User not exist for given ${walletAddress} :: ${JSON.stringify(userExist)}`)
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'User already created')
     }
-    let user = await userRepository.create(data)
+    let userObj = {
+      walletAddress: data.walletAddress,
+      name: data.name,
+      email: data.email,
+      isActive: 1,
+      user_additional_info: {
+        isVerified: 0,
+        isAccountActivated: 1,
+        funnel: data.funnel
+      }
+    }
+    let user = await userRepository.create(userObj)
     return user
   };
 
   const updateUser = async (data, userId) => {
-    let user = await userRepository.findBy(['walletAddress', 'name', 'email', 'isVerified'], { id: userId })
+    let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId })
     if(!user) {
       logger.info(`User not exist for given ${userId}`)
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'User doesnt exists')
     }
     user = user.get({ plain: true })
     let mergeObj = Object.assign({}, user, data);
-    await userRepository.update(data, userId)
+    await userRepository.update(mergeObj, userId)
   };
 
   const findUserByUserId = async (userId) => {
-    const user = await userRepository.findBy(['walletAddress', 'name', 'email', 'isVerified'], { id: userId })
+    const user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: 1 })
     return user
   };
 
   const findUserByWalletAddress = async (walletAddress) => {
-    const user = await userRepository.findBy(['walletAddress', 'name', 'email', 'isVerified'], { walletAddress: walletAddress })
+    const user = await userRepository.findBy(['walletAddress', 'name', 'email'], { walletAddress: walletAddress })
     return user
+  };
+
+  const activateUserByUserId = async (userId) => {
+    let userAdditionalInfo = await userAdditionalInfoRepository.findBy(['isAccountActivated'], { userId: userId })
+    userAdditionalInfo = userAdditionalInfo.get({ plain: true })
+    if(userAdditionalInfo.isAccountActivated === 1) {
+      logger.info(`Account is already activated for user ${userId}`)
+      throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'Account is already activated')
+    }
+    let updated = await userAdditionalInfoRepository.update({ isAccountActivated: 1}, userId)
+    return updated
   };
 
   return {
     createUser,
     updateUser,
     findUserByUserId,
-    findUserByWalletAddress
+    findUserByWalletAddress,
+    activateUserByUserId
   };
 });

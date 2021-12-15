@@ -54,5 +54,29 @@ module.exports = () => {
     }
   });
 
+  router.get("/:userId", async (req, res, next) => {
+    try {
+      const { params } = req;
+      const { userId } = params
+      logger.info(`USER GET BY userId :: ${userId}`)
+      let userDetails = await userService.findUserByUserId(userId);
+      res.status(Status.OK).json(Success(userDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post("/:userId/activate", async (req, res, next) => {
+    try {
+      const { params } = req;
+      const { userId } = params
+      logger.info(`Activate user :: ${userId}`)
+      let userDetails = await userService.activateUserByUserId(userId);
+      res.status(Status.OK).json(Success(userDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router
 };

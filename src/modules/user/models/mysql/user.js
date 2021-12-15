@@ -1,7 +1,7 @@
 'use strict'
 
 module.exports = (sequelize, DataTypes) => {
-    const user = sequelize.define('user', {
+    const User = sequelize.define('user', {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
@@ -20,10 +20,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true
       },
-      isVerified: {
-        type: DataTypes.INTEGER,
-        defaultValue: 0
-      },
       isActive: {
         type: DataTypes.INTEGER,
         defaultValue: 0
@@ -41,5 +37,11 @@ module.exports = (sequelize, DataTypes) => {
       underscoredAll: true,
       timestamps: true
     })
-    return user
+
+    User.associate = function(models) {
+      User.hasOne(models['user_additional_info'], {
+        foreignKey: 'userId'
+      })
+    }
+    return User
   }
