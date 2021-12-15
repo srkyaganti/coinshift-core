@@ -17,7 +17,7 @@ module.exports = define("userRepository", ({ sequelize }) => {
       where: search,
     });
 
-  const update = (data) => userModel.update(data);
+  const update = (data, userId) => userModel.update(data, { where: { id: userId }});
 
   return {
     create,
