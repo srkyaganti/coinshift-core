@@ -11,8 +11,10 @@ const CustomError = require("./infra/error");
 const constants = require("./constants");
 
 import errorHandlerMiddleware from './interfaces/http/middlewares/error_handler'
+import validatorMiddleware from './interfaces/http/middlewares/validators'
 import response from './infra/support/response'
 import { scopePerRequest } from 'awilix-express'
+
 
 const { createContainer, asValue, asFunction, Lifetime } = awilix;
 
@@ -36,7 +38,8 @@ container.register({
 // middlewares
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
-  errorHandlerMiddleware: asFunction(errorHandlerMiddleware)
+  errorHandlerMiddleware: asFunction(errorHandlerMiddleware),
+  validatorMiddleware: asFunction(validatorMiddleware)
 });
 
 // INFRA
