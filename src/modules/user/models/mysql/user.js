@@ -8,7 +8,7 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false
       },
-      evmChainCompatibleAddress: {
+      walletAddress: {
         type: DataTypes.STRING,
         allowNull: false
       },
@@ -37,8 +37,9 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true
       }
     }, {
-      freezeTableName: true,
-      timestamps: true,
+      underscored: true,
+      underscoredAll: true,
+      timestamps: true
     })
     return user
   }

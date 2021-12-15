@@ -3,11 +3,11 @@ import { merge } from 'ramda';
 
 module.exports = define("userService", ({ userRepository, CustomError, constants, logger }) => {
   const createUser = async (data) => {
-    let { evmChainCompatibleAddress } = data
+    let { walletAddress } = data
     data.isActive = 1
-    const userExist = await userRepository.findBy(['id'], { evmChainCompatibleAddress })
+    const userExist = await userRepository.findBy(['id'], { walletAddress })
     if(userExist) {
-      logger.info(`User not exist for given ${evmChainCompatibleAddress} :: ${JSON.stringify(userExist)}`)
+      logger.info(`User not exist for given ${walletAddress} :: ${JSON.stringify(userExist)}`)
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'User already created')
     }
     let user = await userRepository.create(data)
@@ -15,7 +15,7 @@ module.exports = define("userService", ({ userRepository, CustomError, constants
   };
 
   const updateUser = async (data, userId) => {
-    let user = await userRepository.findBy(['evmChainCompatibleAddress', 'name', 'email', 'isVerified'], { id: userId })
+    let user = await userRepository.findBy(['walletAddress', 'name', 'email', 'isVerified'], { id: userId })
     if(!user) {
       logger.info(`User not exist for given ${userId}`)
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'User doesnt exists')
@@ -26,7 +26,12 @@ module.exports = define("userService", ({ userRepository, CustomError, constants
   };
 
   const findUserByUserId = async (userId) => {
-    const user = await userRepository.findBy(['evmChainCompatibleAddress', 'name', 'email', 'isVerified'], { id: userId })
+    const user = await userRepository.findBy(['walletAddress', 'name', 'email', 'isVerified'], { id: userId })
+    return user
+  };
+
+  const findUserByWalletAddress = async (walletAddress) => {
+    const user = await userRepository.findBy(['walletAddress', 'name', 'email', 'isVerified'], { walletAddress: walletAddress })
     return user
   };
 
@@ -34,5 +39,6 @@ module.exports = define("userService", ({ userRepository, CustomError, constants
     createUser,
     updateUser,
     findUserByUserId,
+    findUserByWalletAddress
   };
 });

@@ -30,6 +30,18 @@ module.exports = () => {
     }
   });
 
+  router.get("/", async (req, res, next) => {
+    try {
+      const { query } = req;
+      const { walletAddress } = query
+      logger.info(`USER GET BY walletAddress :: ${walletAddress}`)
+      let userDetails = await userService.findUserByWalletAddress(walletAddress);
+      res.status(Status.OK).json(Success(userDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get("/:userId", async (req, res, next) => {
     try {
       const { params } = req;
