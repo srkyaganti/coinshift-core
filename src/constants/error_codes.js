@@ -3,11 +3,11 @@ import { BAD_REQUEST } from 'http-status'
 
 export const errorCodes = {
     RUNTIME_ERROR: {
-        code: 'generic',
+        code: 'GENERIC_ERROR',
         status: BAD_REQUEST
     },
     INVALID_REQUEST: {
-        code: 'validation_error',
+        code: 'VALIDATION_ERROR',
         status: BAD_REQUEST
     }
 }
