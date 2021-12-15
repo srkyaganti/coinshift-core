@@ -37,6 +37,8 @@ module.exports = ({
 
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'))
   apiRouter.use(`/api/V1/users`, controller('user', 'index'))
+  apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'))
+  apiRouter.use(`/api/V1/safes`, controller('safes', 'index'))
   router.use(`/`, apiRouter)
   router.use(`/`, errorHandlerMiddleware)
   return router

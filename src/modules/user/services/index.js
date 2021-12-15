@@ -6,7 +6,7 @@ module.exports = define("userService", ({ userRepository, userAdditionalInfoRepo
     let { walletAddress } = data
     const userExist = await userRepository.findBy(['id'], { walletAddress })
     if(userExist) {
-      logger.info(`User not exist for given ${walletAddress} :: ${JSON.stringify(userExist)}`)
+      logger.info(`User created for given ${walletAddress} :: ${JSON.stringify(userExist)}`)
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'User already created')
     }
     let userObj = {

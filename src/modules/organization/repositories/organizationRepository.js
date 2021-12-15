@@ -1,0 +1,29 @@
+import { define } from "../../../containerHelper";
+
+module.exports = define("organizationRepository", ({ sequelize }) => {
+  let organizationModel = sequelize["organization"];
+
+  const create = (data) => organizationModel.create(data);
+
+  const findAllBy = (attributesArr, search) =>
+    organizationModel.findAll({
+      attributes: attributesArr,
+      where: search,
+    });
+
+  const findBy = (attributesArr, search) =>
+    organizationModel.findOne({
+      attributes: attributesArr,
+      where: search,
+    });
+
+  const update = (data, organizationId) =>
+    organizationModel.update(data, { where: { id: organizationId } });
+
+  return {
+    create,
+    findAllBy,
+    update,
+    findBy,
+  };
+});
