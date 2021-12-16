@@ -5,9 +5,10 @@ module.exports = ({
   config,
   CustomError,
   response: { Fail }
-}) => async (err, req, res, next) => {
+}) => (err, req, res, next) => {
   // eslint-disable-line no-unused-vars
   // const { logger, config } = req.container.cradle
+  console.log(err);
   if (err) {
     if (err instanceof CustomError) {
       /*
@@ -16,7 +17,7 @@ module.exports = ({
       */
       logger.warn(err)
       return res.status(err.status).send(
-        await Fail(
+        Fail(
           Object.assign(
             {
               type: err.code,
@@ -27,13 +28,13 @@ module.exports = ({
               message: err.message,
               stack: err.stack
             }
-          ), req?.user?.language_master?.languageShortName || err.lang || 'en_US'
+          )
         )
       )
     } else if (err.name === 'SequelizeUniqueConstraintError') {
       logger.warn(err)
       return res.status(BAD_REQUEST).send(
-        await Fail(
+        Fail(
           Object.assign(
             {
               type: err.errors[0].type.split(' ').join('_'),
@@ -44,7 +45,7 @@ module.exports = ({
               message: err.message,
               stack: err.stack
             }
-          ), req?.user?.language_master?.languageShortName
+          )
         )
       )
     } else {
@@ -59,7 +60,7 @@ module.exports = ({
         }
       )
 
-      res.status(INTERNAL_SERVER_ERROR).json(await Fail(response, req?.user?.language_master?.languageShortName))
+      res.status(INTERNAL_SERVER_ERROR).json(Fail(response))
     }
   }
 }

@@ -16,6 +16,7 @@ import response from './infra/support/response'
 import transactionDecorator from './infra/transaction'
 import { scopePerRequest } from 'awilix-express'
 
+
 const { createContainer, asValue, asFunction, Lifetime } = awilix;
 
 const container = createContainer();
@@ -38,8 +39,8 @@ container.register({
 // middlewares
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
-  errorHandlerMiddleware: asFunction(errorHandlerMiddleware),
-  validatorMiddleware: asFunction(validatorMiddleware)
+  errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
+  validatorMiddleware: asFunction(validatorMiddleware).singleton()
 });
 
 // INFRA

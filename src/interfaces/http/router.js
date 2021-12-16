@@ -43,6 +43,6 @@ module.exports = ({
   apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'))
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'))
   router.use(`/`, apiRouter)
-  router.use(`/`, errorHandlerMiddleware)
+  router.use(errorHandlerMiddleware)
   return router
 }

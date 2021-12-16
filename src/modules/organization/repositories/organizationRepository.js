@@ -5,6 +5,8 @@ module.exports = define("organizationRepository", ({ sequelize }) => {
 
   const create = (data) => organizationModel.create(data);
 
+  const bulkCreate = (data) => organizationModel.bulkCreate(data,{ ignoreDuplicates: true });
+
   const findAllBy = (attributesArr, search) =>
     organizationModel.findAll({
       attributes: attributesArr,
@@ -22,6 +24,7 @@ module.exports = define("organizationRepository", ({ sequelize }) => {
 
   return {
     create,
+    bulkCreate,
     findAllBy,
     update,
     findBy,

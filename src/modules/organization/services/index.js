@@ -21,7 +21,17 @@ module.exports = define("organizationService", ({ organizationRepository, Custom
     return organization
   };
 
+  const bulkCreateOrganization = async (organizations) => {
+    try {
+      const organization = await organizationRepository.bulkCreate(organizations)
+      return organization        
+    } catch (error) {
+      throw error
+    }
+  };
+
   return {
+    bulkCreateOrganization,
     createOrganization,
     findOrganizationByOrganizationId
   };
