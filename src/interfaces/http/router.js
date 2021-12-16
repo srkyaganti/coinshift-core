@@ -4,6 +4,7 @@ import compression from 'compression'
 import { Router } from 'express'
 import controller from '../utils/create_controller'
 import multipart from 'connect-multiparty'
+import httpContext from 'express-http-context';
 
 module.exports = ({
   config,
@@ -33,6 +34,7 @@ module.exports = ({
     .use(multipart())
     .use(json())
     .use(compression())
+    .use(httpContext.middleware)
     .use(containerMiddleware)
 
   apiRouter.use(validatorMiddleware())

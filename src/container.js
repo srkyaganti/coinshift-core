@@ -13,8 +13,8 @@ const constants = require("./constants");
 import errorHandlerMiddleware from './interfaces/http/middlewares/error_handler'
 import validatorMiddleware from './interfaces/http/middlewares/validators'
 import response from './infra/support/response'
+import transactionDecorator from './infra/transaction'
 import { scopePerRequest } from 'awilix-express'
-
 
 const { createContainer, asValue, asFunction, Lifetime } = awilix;
 
@@ -46,6 +46,7 @@ container.register({
 container.register({
   response: asFunction(response).singleton(),
   CustomError: asFunction(CustomError).singleton(),
+  transactionDecorator: asFunction(transactionDecorator).singleton()
 });
 
 // SERVICES

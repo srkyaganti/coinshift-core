@@ -1,4 +1,8 @@
-const { Sequelize, Model, DataTypes } = require('sequelize');
+const { Sequelize, DataTypes } = require('sequelize');
+import cls from 'cls-hooked'
+
+const namespace = cls.createNamespace('transaction-namespace')
+Sequelize.useCLS(namespace)
 
 module.exports = ({ config, modelLoader, logger }) => {
   const sequelize = new Sequelize(config.dbConfig.database, config.dbConfig.username, config.dbConfig.password, { ...config.dbConfig });

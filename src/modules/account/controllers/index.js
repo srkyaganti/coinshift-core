@@ -10,7 +10,7 @@ module.exports = () => {
   router.post("/", async (req, res, next) => {
     try {
       const { body } = req;
-      logger.info(`Post safe payload :: ${JSON.stringify(body)}`)
+      logger.info(`Post account payload :: ${JSON.stringify(body)}`)
       await accountService.createAccount(body);
       res.status(Status.OK).json(Success("Account created successfully"));
     } catch (e) {
