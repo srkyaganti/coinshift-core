@@ -5,7 +5,7 @@ const container = require("../../../container");
 module.exports = () => {
   const router = Router();
   const {
-    response: { Success, Fail },
+    response: { Success },
   } = container.cradle;
 
   router.get("/status", async (req, res, next) => {

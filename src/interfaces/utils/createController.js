@@ -1,4 +1,4 @@
-import { resolve } from 'path'
+const { resolve } = require('path');
 
 module.exports = (moduleName, controllerUri) => {
   const controllerPath = resolve(

@@ -1,7 +1,11 @@
-import { create } from './user'
+const { create } = require('./user')
+const { networkFee } = require('./networkFee')
 
 module.exports = {
-    'post' :{
+    'post' : {
         '/V1/users': create
+    },
+    'get': {
+        '/V1/networkFee': networkFee
     }
 }

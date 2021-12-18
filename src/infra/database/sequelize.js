@@ -1,5 +1,5 @@
 const { Sequelize, DataTypes } = require('sequelize');
-import cls from 'cls-hooked'
+const cls = require('cls-hooked');
 
 const namespace = cls.createNamespace('transaction-namespace')
 Sequelize.useCLS(namespace)

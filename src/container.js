@@ -8,14 +8,14 @@ const sequelize = require("./infra/database/sequelize");
 const app = require("./app");
 const fs = require("./interfaces/utils/fs");
 const CustomError = require("./infra/error");
+const cache = require("./infra/cache");
 const constants = require("./constants");
 
-import errorHandlerMiddleware from './interfaces/http/middlewares/error_handler'
-import validatorMiddleware from './interfaces/http/middlewares/validators'
-import response from './infra/support/response'
-import transactionDecorator from './infra/transaction'
-import { scopePerRequest } from 'awilix-express'
-
+const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
+const validatorMiddleware = require('./interfaces/http/middlewares/validators');
+const response = require('./infra/support/response');
+const transactionDecorator = require('./infra/transaction');
+const { scopePerRequest } = require('awilix-express');
 
 const { createContainer, asValue, asFunction, Lifetime } = awilix;
 
@@ -47,11 +47,12 @@ container.register({
 container.register({
   response: asFunction(response).singleton(),
   CustomError: asFunction(CustomError).singleton(),
-  transactionDecorator: asFunction(transactionDecorator).singleton()
+  transactionDecorator: asFunction(transactionDecorator).singleton(),
+  cache: asFunction(cache).singleton()
 });
 
 // SERVICES
-container.loadModules(["modules/**/services/*.js"], {
+container.loadModules(["modules/**/services/**/*.js"], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,

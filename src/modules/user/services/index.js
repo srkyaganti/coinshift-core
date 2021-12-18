@@ -1,5 +1,4 @@
-import { define } from "../../../containerHelper";
-import { merge, update } from 'ramda';
+const { define } = require("../../../containerHelper");
 
 module.exports = define("userService", ({ userRepository, userAdditionalInfoRepository, CustomError, constants, logger }) => {
   const createUser = async (data) => {

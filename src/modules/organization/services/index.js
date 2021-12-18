@@ -1,4 +1,4 @@
-import { define } from "../../../containerHelper";
+const { define } = require("../../../containerHelper");
 
 module.exports = define("organizationService", ({ organizationRepository, CustomError, constants, logger }) => {
   const createOrganization = async (data) => {

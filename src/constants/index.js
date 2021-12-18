@@ -1,5 +1,8 @@
-import { errorCodes } from './error_codes'
+const { errorCodes } = require('./errorCodes');
+const { networkTypes, networkIds } = require('./supportedNetworks');
 
 module.exports = {
-    ...errorCodes
+    ...errorCodes,
+    networkTypes,
+    networkIds
 }

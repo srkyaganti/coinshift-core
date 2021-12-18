@@ -16,9 +16,14 @@ const ENV = process.env.NODE_ENV || 'development'
 
 const dbConfig = loadDbConfig()
 const appConfig = require('./appConfig')[ENV]
-const config = Object.assign({
+
+const networkFee = require('./networkFee');
+
+const config = {
   dbConfig,
-  env: ENV
-}, appConfig)
+  env: ENV,
+  appConfig,
+  networkFee
+};
 
 module.exports = config

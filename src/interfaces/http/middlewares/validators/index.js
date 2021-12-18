@@ -1,7 +1,8 @@
-import joi from '@hapi/joi'
-import Schemas from './schemas'
-import { isNil, includes, merge, hasPath, path, map, indexOf } from 'ramda'
-import pathToRegexp from 'path-to-regexp'
+const joi = require('@hapi/joi')
+const Schemas = require('./schemas')
+const { isNil, includes, merge, hasPath, path, map, indexOf } = require('ramda')
+const pathToRegexp = require('path-to-regexp')
+
 module.exports = ({
   CustomError,
   constants: { INVALID_REQUEST, DEVELOPMENT },

@@ -1,5 +1,7 @@
+const { DEVELOPMENT } = require("../src/constants/environments");
+
 module.exports = {
-  development: {
+  [DEVELOPMENT]: {
     port: process.env.NODE_PORT,
     logging: {
       maxsize: 100 * 1024,

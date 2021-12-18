@@ -1,10 +1,10 @@
-import cors from 'cors'
-import { json, urlencoded } from 'body-parser'
-import compression from 'compression'
-import { Router } from 'express'
-import controller from '../utils/create_controller'
-import multipart from 'connect-multiparty'
-import httpContext from 'express-http-context';
+const cors = require('cors');
+const { json, urlencoded } = require('body-parser');
+const compression = require('compression');
+const { Router } = require('express');
+const controller = require('../utils/createController');
+const multipart = require('connect-multiparty');
+const httpContext = require('express-http-context');
 
 module.exports = ({
   config,
@@ -42,6 +42,7 @@ module.exports = ({
   apiRouter.use(`/api/V1/users`, controller('user', 'index'))
   apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'))
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'))
+  apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'))
   router.use(`/`, apiRouter)
   router.use(errorHandlerMiddleware)
   return router
