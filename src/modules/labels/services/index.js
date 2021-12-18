@@ -36,29 +36,35 @@ module.exports = define("labelsService", ({ labelsRepository, logger }) => {
     };
   }
 
-  const create = async (request) => {
+  const create = async (items) => {
     //TODO: Add createdBy, updatedBy
-    const { organizationId, accountId, name, description, colorCode, isActive } = request;
-    const data = {
-      entityId: _generateEntityId({ organizationId, accountId }),
-      name,
-      description,
-      colorCode,
-      isActive
-    }
+    const data = items.map(item => {
+      const { organizationId, accountId, name, description, colorCode } = item;
+      return {
+        entityId: _generateEntityId({ organizationId, accountId }),
+        name,
+        description,
+        colorCode,
+        isActive: true
+      }
+    });
+
     await labelsRepository.create(data);
   };
 
-  const update = async (request) => {
+  const update = async (items) => {
     //TODO: Add updatedBy
-    const { id, organizationId, accountId, name, description, colorCode, isActive } = request;
-    const data = {
-      entityId: _generateEntityId({ organizationId, accountId }),
-      name,
-      description,
-      colorCode,
-      isActive
-    }
+    const data = items.map(item => {
+      const { id, organizationId, accountId, name, description, colorCode, isActive } = item;
+      return {
+        entityId: _generateEntityId({ organizationId, accountId }),
+        name,
+        description,
+        colorCode,
+        isActive
+      }
+    });
+
     await labelsRepository.update(data, id);
   };
 

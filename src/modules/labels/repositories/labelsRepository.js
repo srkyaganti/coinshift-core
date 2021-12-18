@@ -4,7 +4,7 @@ module.exports = define("labelsRepository", ({ sequelize }) => {
   let labelsModel = sequelize["labels"];
 
   const create = (data) =>
-    labelsModel.create(data);
+    labelsModel.bulkCreate(data);
 
   const findAllBy = (attributes, search, limit, offset) =>
     labelsModel.findAll({
@@ -20,8 +20,8 @@ module.exports = define("labelsRepository", ({ sequelize }) => {
       where: search,
     });
 
-  const update = (data, id) =>
-    labelsModel.update(data, { where: { id } });
+  const update = (data) =>
+    labelsModel.bulkCreate(data, { updateOnDuplicate: ['id'] });
 
   return {
     create,
