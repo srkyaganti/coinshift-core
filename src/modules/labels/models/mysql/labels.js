@@ -1,7 +1,7 @@
 "use strict";
 
 module.exports = (sequelize, DataTypes) => {
-  const Labels = sequelize.define(
+  return sequelize.define(
     "labels",
     {
       id: {
@@ -45,6 +45,4 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: true,
     }
   );
-
-  return Labels;
 };
