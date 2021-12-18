@@ -1,0 +1,68 @@
+const { define } = require("../../containerHelper");
+const {default: axios} = require("axios");
+
+module.exports = define("coinGeckoService", () => {
+  const _getAllTokensMarketData = async () => {
+
+  }
+
+  const getTokenList = async ({ includePlatform = true }) => {
+    const axios = require('axios').default;
+
+    const response = await axios.get("https://api.coingecko.com/api/v3/coins/list", {
+        params: { include_platform: true },
+        headers: { accept: "application/json" },
+        timeout: 5000
+      }
+    );
+
+    if (response.status !== 200) {
+      const message = `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`;
+      throw new Error(message);
+    }
+
+    return response.data;
+  };
+
+  const getAllSymbols = async (tokensCount) => {
+    //TODO: rewrite this using _getAllTokensMarketData API
+
+    const tokensPerPage = 250;
+    const pages = Math.ceil(tokensCount/tokensPerPage);
+
+    const promises = [];
+    for (let page = 1; page <= pages; page++) {
+      const params = {
+        order: "market_cap_desc",
+        vs_currency: "usd",
+        per_page: 250,
+        page,
+        sparkline: false,
+      };
+
+      promises.push(
+        axios.get("https://api.coingecko.com/api/v3/coins/markets", {
+          params,
+          headers: { accept: "application/json" },
+          timeout: 5000
+        })
+      );
+    }
+
+    const response = await Promise.all(promises);
+
+    if (response.status !== 200) {
+      const message = `Failed to fetch token symbols`
+      return response.data;
+    }
+  };
+
+  const getAllTokenPrices = async (tokensCount) => {
+    //TODO: implement this using _getAllTokensMarketData API
+  }
+
+  return {
+    getTokenList,
+    getAllSymbols
+  };
+});

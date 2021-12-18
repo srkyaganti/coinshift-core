@@ -2,7 +2,7 @@
 
 module.exports = (sequelize, DataTypes) => {
   return sequelize.define(
-    "departents",
+    "departments",
     {
       id: {
         type: DataTypes.UUID,
