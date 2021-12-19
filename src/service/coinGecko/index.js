@@ -1,9 +1,30 @@
 const { define } = require("../../containerHelper");
 const {default: axios} = require("axios");
 
-module.exports = define("coinGeckoService", () => {
-  const _getAllTokensMarketData = async () => {
+module.exports = define("coinGeckoService", ({ logger }) => {
+  const _getAllTokensMarketData = async ({ pages, tokensPerPage }) => {
+    const promises = [];
+    for (let page = 1; page <= pages; page++) {
+      const params = {
+        order: "market_cap_desc",
+        vs_currency: "usd",
+        per_page: tokensPerPage,
+        page,
+        sparkline: false,
+      };
 
+      promises.push(
+        axios.get("https://api.coingecko.com/api/v3/coins/markets", {
+          params,
+          headers: { accept: "application/json" },
+          timeout: 5000
+        })
+      );
+    }
+
+    const response = await Promise.all(promises);
+
+    return response.map(e => e.data).flat();
   }
 
   const getTokenList = async ({ includePlatform = true }) => {
@@ -25,40 +46,21 @@ module.exports = define("coinGeckoService", () => {
   };
 
   const getAllSymbols = async (tokensCount) => {
-    //TODO: rewrite this using _getAllTokensMarketData API
-
     const tokensPerPage = 250;
     const pages = Math.ceil(tokensCount/tokensPerPage);
 
-    const promises = [];
-    for (let page = 1; page <= pages; page++) {
-      const params = {
-        order: "market_cap_desc",
-        vs_currency: "usd",
-        per_page: 250,
-        page,
-        sparkline: false,
-      };
+    const marketData = _getAllTokensMarketData({ pages, tokensPerPage });
 
-      promises.push(
-        axios.get("https://api.coingecko.com/api/v3/coins/markets", {
-          params,
-          headers: { accept: "application/json" },
-          timeout: 5000
-        })
-      );
-    }
-
-    const response = await Promise.all(promises);
-
-    if (response.status !== 200) {
-      const message = `Failed to fetch token symbols`
-      return response.data;
-    }
+    //TODO: map the data to get coingecko id -> symbols
   };
 
   const getAllTokenPrices = async (tokensCount) => {
-    //TODO: implement this using _getAllTokensMarketData API
+    const tokensPerPage = 250;
+    const pages = Math.ceil(tokensCount/tokensPerPage);
+
+    const marketData = _getAllTokensMarketData({ pages, tokensPerPage });
+
+    //TODO: map the data to get market prices coingecko id -> symbols
   }
 
   return {
