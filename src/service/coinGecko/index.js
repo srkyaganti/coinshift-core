@@ -2,7 +2,7 @@ const { define } = require("../../containerHelper");
 const {default: axios} = require("axios");
 
 module.exports = define("coinGeckoService", ({ logger }) => {
-  const _getAllTokensMarketData = async ({ pages, tokensPerPage }) => {
+  const getAllTokensMarketData = async ({ pages, tokensPerPage }) => {
     const promises = [];
     for (let page = 1; page <= pages; page++) {
       const params = {
@@ -45,26 +45,18 @@ module.exports = define("coinGeckoService", ({ logger }) => {
     return response.data;
   };
 
-  const getAllSymbols = async (tokensCount) => {
-    const tokensPerPage = 250;
-    const pages = Math.ceil(tokensCount/tokensPerPage);
-
-    const marketData = _getAllTokensMarketData({ pages, tokensPerPage });
-
-    //TODO: map the data to get coingecko id -> symbols
+  const getLogoUrls = async (marketData) => {
+    return marketData.map(({ id, image: logoUrl }) => ({ id, logoUrl }));
   };
 
-  const getAllTokenPrices = async (tokensCount) => {
-    const tokensPerPage = 250;
-    const pages = Math.ceil(tokensCount/tokensPerPage);
-
-    const marketData = _getAllTokensMarketData({ pages, tokensPerPage });
-
-    //TODO: map the data to get market prices coingecko id -> symbols
+  const getTokenPrices = async (marketData) => {
+    return marketData.map(({ id, current_price: priceInUsd }) => ({ id, priceInUsd }));
   }
 
   return {
     getTokenList,
-    getAllSymbols
+    getLogoUrls,
+    getTokenPrices,
+    getAllTokensMarketData
   };
 });
