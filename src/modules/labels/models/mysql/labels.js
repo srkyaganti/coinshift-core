@@ -27,7 +27,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false
       },
       isActive: {
-        type: DataTypes.BOOL,
+        type: DataTypes.BOOLEAN,
         defaultValue: true,
       },
       createdBy: {

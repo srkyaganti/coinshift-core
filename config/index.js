@@ -12,7 +12,7 @@ function loadDbConfig () {
   throw new Error('Database configuration is required')
 }
 
-const ENV = process.env.NODE_ENV || 'development'
+const ENV = process.env.NODE_ENV || 'DEVELOPMENT'
 
 const dbConfig = loadDbConfig()
 const appConfig = require('./appConfig')[ENV]
@@ -24,7 +24,7 @@ const crons = require('./crons');
 const config = {
   dbConfig,
   env: ENV,
-  appConfig,
+  ...appConfig,
   networkFee,
   crons
 };

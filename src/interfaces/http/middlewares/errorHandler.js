@@ -8,7 +8,6 @@ module.exports = ({
 }) => (err, req, res, next) => {
   // eslint-disable-line no-unused-vars
   // const { logger, config } = req.container.cradle
-  console.log(err);
   if (err) {
     if (err instanceof CustomError) {
       /*

@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
       },
       isActive: {
-        type: DataTypes.STRING,
+        type: DataTypes.BOOLEAN,
         defaultValue: 0,
       },
       createdBy: {
