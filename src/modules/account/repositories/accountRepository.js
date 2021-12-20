@@ -5,6 +5,8 @@ module.exports = define("accountRepository", ({ sequelize }) => {
 
   const create = (data) => accountModel.create(data);
 
+  const bulkCreate = (data) => accountModel.bulkCreate(data, { ignoreDuplicates: true });
+
   const findAllBy = (attributesArr, search) =>
     accountModel.findAll({
       attributes: attributesArr,
@@ -22,6 +24,7 @@ module.exports = define("accountRepository", ({ sequelize }) => {
 
   return {
     create,
+    bulkCreate,
     findAllBy,
     update,
     findBy,

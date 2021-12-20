@@ -14,10 +14,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true
       },
-      organizationId: {
-        type: DataTypes.UUID,
-        allowNull: true,
-      },
       accountAddress: {
         type: DataTypes.STRING,
         allowNull: true,

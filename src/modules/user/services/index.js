@@ -45,6 +45,11 @@ module.exports = define("userService", ({ userRepository, userAdditionalInfoRepo
     return user
   };
 
+  const findUserByWalletAddresses = async (walletAddress) => {
+    const user = await userRepository.findAllBy(['id','walletAddress', 'name', 'email'], { walletAddress: walletAddress })
+    return user
+  };
+
   const activateUserByUserId = async (userId) => {
     let userAdditionalInfo = await userAdditionalInfoRepository.findBy(['isAccountActivated'], { userId: userId })
     userAdditionalInfo = userAdditionalInfo.get({ plain: true })
@@ -56,11 +61,18 @@ module.exports = define("userService", ({ userRepository, userAdditionalInfoRepo
     return updated
   };
 
+  const bulkCreateUsers = async (users) => {
+    let user = await userRepository.bulkCreate(users)
+    return user
+  };
+
   return {
     createUser,
     updateUser,
     findUserByUserId,
     findUserByWalletAddress,
-    activateUserByUserId
+    findUserByWalletAddresses,
+    activateUserByUserId,
+    bulkCreateUsers
   };
 });

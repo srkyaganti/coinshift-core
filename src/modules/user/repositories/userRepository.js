@@ -8,6 +8,14 @@ module.exports = define("userRepository", ({ sequelize }) => {
     include: userAdditionalInfoModel
   });
 
+  const bulkCreate = (data) => userModel.bulkCreate(data, {
+    include: {
+      model: userAdditionalInfoModel,
+      ignoreDuplicates: true
+    },
+    ignoreDuplicates: true
+  });
+
   const findAllBy = (attributesArr, search) =>
     userModel.findAll({
       attributes: attributesArr,
@@ -24,6 +32,7 @@ module.exports = define("userRepository", ({ sequelize }) => {
 
   return {
     create,
+    bulkCreate,
     findAllBy,
     update,
     findBy

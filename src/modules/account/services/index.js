@@ -3,26 +3,38 @@ import { define } from "../../../containerHelper";
 module.exports = define("accountService", ({ accountRepository, CustomError, constants, logger }) => {
   const createAccount = async (data) => {
     let { name } = data
-    let safe = await accountRepository.findBy(['id'], { name })
-    if(safe) {
-      logger.info(`safe exist for given ${name} :: ${JSON.stringify(safe)}`)
+    let account = await accountRepository.findBy(['id'], { name })
+    if(account) {
+      logger.info(`Account exist for given ${name} :: ${JSON.stringify(account)}`)
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'safe already created')
     }
-    let safeObj = {
+    let accountObj = {
       isActive: 1,
       ...data
     }
-    safe = await accountRepository.create(safeObj)
-    return safe
+    account = await accountRepository.create(accountObj)
+    return account
   };
 
   const findAccountByAccountAddress = async (accountAddress) => {
-    const safe = await accountRepository.findBy(['name', 'accountAddress', 'networkId'], { accountAddress, isActive: 1 })
-    return safe
+    const accounts = await accountRepository.findBy(['name', 'accountAddress', 'networkId'], { accountAddress, isActive: 1 })
+    return accounts
+  };
+
+  const findAccountByAccountAddresses = async (accountAddresses) => {
+    const accounts = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId'], { accountAddress: accountAddresses, isActive: 1 })
+    return accounts
+  };
+
+  const bulkCreateAccounts = async (accounts) => {
+    const accountsInstance = await accountRepository.bulkCreate(accounts)
+    return accountsInstance
   };
 
   return {
     createAccount,
-    findAccountByAccountAddress
+    bulkCreateAccounts,
+    findAccountByAccountAddress,
+    findAccountByAccountAddresses
   };
 });
