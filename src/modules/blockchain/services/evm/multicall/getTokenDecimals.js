@@ -2,14 +2,14 @@
 
 const { define } = require("../../../../../containerHelper");
 
-module.exports = define("getTokenDecimalsMultiCall", ({ logger }) => {
+module.exports = define("getTokenDecimalsMultiCall", ({ logger, config }) => {
+
   const getTokenDecimals = async (tokens) => {
     try {
       const erc20Abi = require('../abis/erc20.json');
       const Web3 = require('web3');
       const { MultiCall } = require('eth-multicall');
       //TODO: move config to src and enable IoC on it
-      const web3RpcUrl = require('../../../../../../config/evmRpcUrls');
 
       const networkWeb3Mapping = {};
       const networkMultiCallMapping = {};
@@ -20,7 +20,7 @@ module.exports = define("getTokenDecimalsMultiCall", ({ logger }) => {
         if (networkWeb3Mapping.hasOwnProperty(networkId)) {
           web3 = networkWeb3Mapping[networkId];
         } else {
-          web3 = new Web3(new Web3.providers.HttpProvider(web3RpcUrl[networkId]));
+          web3 = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
 
           networkWeb3Mapping[networkId] = web3;
 

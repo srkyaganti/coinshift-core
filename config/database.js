@@ -1,9 +1,8 @@
 const dotenv = require("dotenv");
 dotenv.config().parsed;
-const { DEVELOPMENT } = require('../src/constants/environments');
 
 module.exports = {
-  [DEVELOPMENT]: {
+  development: {
     username: process.env.DATABASE_USERNAME,
     password: process.env.DATABASE_PASSWORD,
     database: process.env.DATABASE_NAME,

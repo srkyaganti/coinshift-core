@@ -1,5 +1,5 @@
 const container = require("../../../container")
-const {logger} = container.cradle;
+const { logger, config } = container.cradle;
 const {createClient} = require("redis");
 const environments = require("../../../constants/environments");
 
@@ -10,8 +10,7 @@ const {
   REDIS_PASSWORD: password,
   NODE_ENV = environments.DEVELOPMENT
 } = process.env;
-
-const isDevEnv = NODE_ENV === environments.DEVELOPMENT;
+const isDevEnv = NODE_ENV === config.env;
 const connectionUrl = isDevEnv ? `redis://${host}:${port}` : `redis://${username}:${password}@${host}:${port}`;
 
 const redisClient = createClient({url: connectionUrl});

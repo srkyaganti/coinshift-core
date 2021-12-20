@@ -1,0 +1,34 @@
+const dotenv = require("dotenv");
+dotenv.config().parsed;
+
+module.exports = {
+  port: process.env.NODE_PORT,
+  logging: {
+    maxsize: 100 * 1024,
+    maxFiles: 2,
+    colorize: false,
+  },
+  // all new network mapping with network id should be defined here
+  networkMappingWithNetworkId: {
+    1: 'mainnet',
+    4: 'testnet',
+    137: 'polygon',
+  },
+  // all network related config should be defined here
+  networks: {
+    mainnet: {
+      networkId: 1,
+      networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY
+    },
+    testnet: {
+      networkId: 4,
+      networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY
+    },
+    polygon: {
+      networkId: 137,
+      networkRpcUrl: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+    },
+  },
+};

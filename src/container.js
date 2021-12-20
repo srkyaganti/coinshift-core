@@ -52,6 +52,15 @@ container.register({
 });
 
 // SERVICES
+container.loadModules(["modules/**/services/*.js"], {
+  resolverOptions: {
+    register: asFunction,
+    lifetime: Lifetime.SINGLETON,
+  },
+  cwd: __dirname,
+});
+
+// Should be deprecated later
 container.loadModules(["modules/**/services/**/*.js"], {
   resolverOptions: {
     register: asFunction,
@@ -60,8 +69,17 @@ container.loadModules(["modules/**/services/**/*.js"], {
   cwd: __dirname,
 });
 
+// FACADES
+container.loadModules(["modules/**/facades/**/*.js"], {
+  resolverOptions: {
+    register: asFunction,
+    lifetime: Lifetime.SINGLETON,
+  },
+  cwd: __dirname,
+});
+
 // REPOSITORIES
-container.loadModules(["modules/**/repositories/**/*.js"], {
+container.loadModules(["modules/**/repositories/*.js"], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,
