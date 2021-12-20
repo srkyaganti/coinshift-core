@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync } from 'fs'
-import { createLogger, transports as _transports, format } from 'winston'
+const { existsSync, mkdirSync } = require('fs')
+const{ createLogger, transports: _transports, format } = require('winston')
 
 if (!existsSync(`logs`)) {
   mkdirSync(`logs`)

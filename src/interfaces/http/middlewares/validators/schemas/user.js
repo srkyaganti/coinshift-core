@@ -1,4 +1,4 @@
-import Joi from '@hapi/joi'
+const Joi = require('@hapi/joi')
 
 module.exports = {
   create: Joi.object().keys({

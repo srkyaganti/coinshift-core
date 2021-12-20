@@ -1,4 +1,4 @@
-import { define } from "../../../containerHelper";
+const { define } = require("../../../containerHelper");
 
 module.exports = define("accountService", ({ accountRepository, CustomError, constants, logger }) => {
   const createAccount = async (data) => {

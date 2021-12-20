@@ -1,4 +1,4 @@
-import { define } from "../../../containerHelper";
+const { define } = require("../../../containerHelper");
 
 module.exports = define("organizationService", ({ organizationRepository, CustomError, constants, logger }) => {
   const createOrganization = async (data) => {
@@ -17,17 +17,11 @@ module.exports = define("organizationService", ({ organizationRepository, Custom
   };
 
   const findOrganizationByOrganizationId = async (organizationId) => {
-    const organization = await organizationRepository.findBy(['name', 'logo', 'type'], { id: organizationId, isActive: 1 })
-    return organization
+    return await organizationRepository.findBy(['name', 'logo', 'type'], {id: organizationId, isActive: 1});
   };
 
   const bulkCreateOrganization = async (organizations) => {
-    try {
-      const organization = await organizationRepository.bulkCreate(organizations)
-      return organization        
-    } catch (error) {
-      throw error
-    }
+    return await organizationRepository.bulkCreate(organizations);
   };
 
   return {

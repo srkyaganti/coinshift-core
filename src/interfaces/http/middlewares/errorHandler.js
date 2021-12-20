@@ -1,4 +1,4 @@
-import { INTERNAL_SERVER_ERROR, BAD_REQUEST } from 'http-status'
+const { INTERNAL_SERVER_ERROR, BAD_REQUEST } = require('http-status')
 /* istanbul ignore next */
 module.exports = ({
   logger,
