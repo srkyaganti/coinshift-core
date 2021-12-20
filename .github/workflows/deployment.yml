@@ -22,5 +22,5 @@ jobs:
           secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           account_id: ${{ secrets.AWS_ACCOUNT_ID }}
           repo: coinshift-core
-          region: us-east-ethereum
+          region: us-east-1
           tags: ${{ steps.branch-name.outputs.current_branch }}
