@@ -1,6 +1,6 @@
 
 
-const { define } = require("../../../../containerHelper");
+const { define } = require("../../../../../containerHelper");
 
 module.exports = define("getTokenDecimalsMultiCall", ({ logger }) => {
   const getTokenDecimals = async (tokens) => {
@@ -9,7 +9,7 @@ module.exports = define("getTokenDecimalsMultiCall", ({ logger }) => {
       const Web3 = require('web3');
       const { MultiCall } = require('eth-multicall');
       //TODO: move config to src and enable IoC on it
-      const web3RpcUrl = require('../../../../../config/evmRpcUrls');
+      const web3RpcUrl = require('../../../../../../config/evmRpcUrls');
 
       const networkWeb3Mapping = {};
       const networkMultiCallMapping = {};

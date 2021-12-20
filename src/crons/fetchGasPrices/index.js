@@ -1,4 +1,4 @@
-const { define } = require("../../../containerHelper");
+const { define } = require("../../containerHelper");
 
 module.exports = define("fetchGasPricesCron", ({ networkFeeService, constants, cache }) => {
 
