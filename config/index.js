@@ -13,8 +13,15 @@ function loadDbConfig () {
 }
 
 function loadAppConfig () {
-  if (fs.existsSync(path.join(__dirname, `environments/${ENV}.js`))) {
+  if (fs.existsSync(path.join(__dirname, `./environments/${ENV}.js`))) {
     return require(`./environments/${ENV}.js`)
+  }
+  throw new Error('App configuration is required')
+}
+
+function loadRedisConfig () {
+  if (fs.existsSync(path.join(__dirname, `./redis.js`))) {
+    return require(`./redis/.js`)[ENV]
   }
   throw new Error('App configuration is required')
 }
@@ -23,10 +30,12 @@ const ENV = process.env.NODE_ENV || 'development'
 
 const dbConfig = loadDbConfig()
 const appConfig = loadAppConfig()
+const redisConfig = loadRedisConfig()
 
 const config = {
   dbConfig,
   env: ENV,
+  redis: redisConfig,
   ...appConfig,
   crons
 };

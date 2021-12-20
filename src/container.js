@@ -33,7 +33,7 @@ container.register({
   fs: asFunction(fs).singleton(),
   config: asValue(config),
   modelLoader: asFunction(modelLoader),
-  constants: asValue(constants),
+  constants: asValue(constants)
 });
 
 // middlewares
