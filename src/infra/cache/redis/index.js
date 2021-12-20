@@ -19,7 +19,14 @@ const redisClient = createClient({url: connectionUrl});
 redisClient.on("connect", () => logger.info("Redis redisClient connected"));
 redisClient.on('error', (err) => logger.error('Redis Client Error', err));
 
+const save = async (items) => {
+  let multiOperation = redisClient.multi();
+  items.forEach(({ key, value, expiryInMillis }) => multiOperation = multiOperation.set(key, value, { PX: expiryInMillis }));
+  await multiOperation.exec();
+}
+
 module.exports = {
-  redisClient
+  redisClient,
+  save
 }
 

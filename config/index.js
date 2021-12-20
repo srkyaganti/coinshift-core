@@ -19,11 +19,14 @@ const appConfig = require('./appConfig')[ENV]
 
 const networkFee = require('./networkFee');
 
+const crons = require('./crons');
+
 const config = {
   dbConfig,
   env: ENV,
   appConfig,
-  networkFee
+  networkFee,
+  crons
 };
 
 module.exports = config

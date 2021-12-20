@@ -6,7 +6,11 @@ module.exports = define("networkFeeService", ({ CustomError, logger, cache, cons
 
     switch (networkType) {
       case networkTypes.EVM:
-        return await evmNetworkFeeService.getNetworkFee({ networkId });
+        return {
+          networkType,
+          networkId,
+          networkFee: await evmNetworkFeeService.getNetworkFee({ networkId })
+        };
       default:
         throw new Error('networkType is not supported');
     }
