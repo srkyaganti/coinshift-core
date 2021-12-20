@@ -4,9 +4,11 @@ RUN mkdir -p /usr/src/app
 
 WORKDIR /usr/src/app
 
-copy . .
+COPY . .
 
-RUN yarn install --prod
+RUN yarn add global nodemon
+
+RUN yarn install
 
 EXPOSE 3000
 
