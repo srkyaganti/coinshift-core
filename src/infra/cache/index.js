@@ -18,7 +18,17 @@ const save = async (items) => {
   await multiOperation.exec();
 };
 
+const setKey = async (key, value) => {
+  await redisClient.set(key, value);
+};
+
+const getKey = async (key) => {
+  await redisClient.get(key);
+};
+
 module.exports = {
   redisClient,
   save,
+  setKey,
+  getKey
 };
