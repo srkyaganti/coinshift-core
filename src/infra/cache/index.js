@@ -1,34 +1,35 @@
-const container = require("../../../container");
-const { logger, config } = container.cradle;
-const { createClient, createCluster } = require("redis");
+const { createClient } = require("redis");
 
-redisClient = createClient(config.redisConfig);
+module.exports = ({ logger, config }) => {
+  let redisClient
+  const authenticate = async () => {
+    redisClient = createClient(config.redis);
+    new Promise((resolve, reject) => {
+      redisClient.on("connect", () => resolve("Redis connected successfully"))
+      redisClient.on("error", (err) => reject(err))    
+    }).then(res => logger.info(res)).catch((err) => logger.error('Error in connecting redis', err))
+    await redisClient.connect();
+  }
 
-redisClient.on("connect", () => logger.info("Redis redisClient connected"));
-redisClient.on("error", function (err) {
-  logger.error("Redis Connection Error ", err);
-});
+  const save = async (items) => {
+    let multiOperation = redisClient.multi();
+    items.forEach(
+      ({ key, value, expiryInMillis }) =>
+        (multiOperation = multiOperation.set(key, value, {
+          PX: expiryInMillis,
+        }))
+    );
+    await multiOperation.exec();
+  };
 
-const save = async (items) => {
-  let multiOperation = redisClient.multi();
-  items.forEach(
-    ({ key, value, expiryInMillis }) =>
-      (multiOperation = multiOperation.set(key, value, { PX: expiryInMillis }))
-  );
-  await multiOperation.exec();
-};
+  const set = (key, value) => redisClient.set(key, value);
 
-const setKey = async (key, value) => {
-  await redisClient.set(key, value);
-};
+  const get = (key) => redisClient.get(key);
 
-const getKey = async (key) => {
-  await redisClient.get(key);
-};
-
-module.exports = {
-  redisClient,
-  save,
-  setKey,
-  getKey
+  return {
+    authenticate,
+    save,
+    set,
+    get,
+  };
 };

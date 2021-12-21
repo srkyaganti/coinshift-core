@@ -21,7 +21,7 @@ function loadAppConfig () {
 
 function loadRedisConfig () {
   if (fs.existsSync(path.join(__dirname, `./redis.js`))) {
-    return require(`./redis/.js`)[ENV]
+    return require(`./redis.js`)[ENV]
   }
   throw new Error('App configuration is required')
 }

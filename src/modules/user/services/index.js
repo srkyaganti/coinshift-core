@@ -3,7 +3,7 @@ const { define } = require("../../../containerHelper");
 module.exports = define("userService", ({ userRepository, cache, userAdditionalInfoRepository, CustomError, constants, logger }) => {
   const createUser = async (data) => {
     let { walletAddress } = data
-    cache.set('test', 'test')
+    await cache.set('test', 'test')
     const userExist = await userRepository.findBy(['id'], { walletAddress })
     if(userExist) {
       logger.info(`User created for given ${walletAddress} :: ${JSON.stringify(userExist)}`)
