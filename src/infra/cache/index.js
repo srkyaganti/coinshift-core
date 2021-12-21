@@ -7,7 +7,9 @@ module.exports = ({ logger, config }) => {
     new Promise((resolve, reject) => {
       redisClient.on("connect", () => resolve("Redis connected successfully"))
       redisClient.on("error", (err) => reject(err))    
-    }).then(res => logger.info(res)).catch((err) => logger.error('Error in connecting redis', err))
+    }).then(res => logger.info(res)).catch((err) => {
+      logger.error('Error in connecting redis', err)
+    })
     await redisClient.connect();
   }
 

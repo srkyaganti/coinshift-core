@@ -16,9 +16,9 @@ module.exports = ({ config }) => {
     },
     error: (message, error) => {
       if (error && error instanceof Error) {
-        error.message = `${message}  ${error.message}`
+        let stack = error.stack
         !flgSilent &&
-          _logger.log({ level: 'error', message})
+          _logger.log({ level: 'error', message, stack})
       } else {
         if (error) {
           message = message + JSON.stringify(error)
