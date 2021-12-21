@@ -7,5 +7,4 @@ module.exports = {
     intervalInMillis: 86400000, //24 * 60 * 60 * 1000,
     enable: true
   },
-
 }
