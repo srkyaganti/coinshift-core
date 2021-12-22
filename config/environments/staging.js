@@ -9,11 +9,8 @@ module.exports = {
     colorize: false,
   },
   // all new network mapping with network id should be defined here
-  networkMappingWithNetworkId: {
-    1: 'mainnet',
-    4: 'testnet',
-    137: 'polygon',
-  },
+  isCronEnabled: process.env.IS_CRON_ENABLED,
+  secretKey: process.env.SECRET_KEY,
   // all network related config should be defined here
   networks: {
     mainnet: {

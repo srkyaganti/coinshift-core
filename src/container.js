@@ -14,6 +14,8 @@ const constants = require("./constants");
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const response = require('./infra/support/response');
+const utils = require('./infra/support/utils');
+const jwt = require('./infra/jwt');
 const transactionDecorator = require('./infra/transaction');
 const { scopePerRequest } = require('awilix-express');
 
@@ -48,7 +50,9 @@ container.register({
   response: asFunction(response).singleton(),
   CustomError: asFunction(CustomError).singleton(),
   transactionDecorator: asFunction(transactionDecorator).singleton(),
-  cache: asFunction(cache).singleton()
+  cache: asFunction(cache).singleton(),
+  jwt: asFunction(jwt).singleton(),
+  utils: asFunction(utils).singleton(),
 });
 
 // SERVICES

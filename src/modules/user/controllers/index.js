@@ -5,7 +5,7 @@ const container = require("../../../container");
 module.exports = () => {
   const router = Router();
   const { response: { Success } } = container.cradle;
-  const { userService, userOrganizationService, logger } = container.cradle;
+  const { userService, userOrganizationService, userVerificationService, logger } = container.cradle;
 
   router.post("/", async (req, res, next) => {
     try {
@@ -73,6 +73,16 @@ module.exports = () => {
       logger.info(`Bulk Organization creation :: ${userId}`)
       await userOrganizationService.bulkCreate({ userId, ...body });
       res.status(Status.OK).json(Success("Bulk Creation Done"));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get("/generate/signin-key", async (req, res, next) => {
+    try {
+      logger.info(`Get Signin Key`)
+      const payload = userVerificationService.generateRandomStringForVerification();
+      res.status(Status.OK).json(Success(payload));
     } catch (e) {
       next(e);
     }
