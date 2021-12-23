@@ -4,13 +4,14 @@ module.exports = define(
   "userService",
   ({
     userRepository,
+    userVerificationService,
     userAdditionalInfoRepository,
     CustomError,
     constants,
     logger,
   }) => {
     const createUser = async (data) => {
-      let { walletAddress } = data;
+      let { walletAddress, signature, signinKey } = data;
       const userExist = await userRepository.findBy(["id"], { walletAddress });
       if (userExist) {
         logger.info(
@@ -22,6 +23,14 @@ module.exports = define(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
           "User already created"
+        );
+      }
+      const isVerified = userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey })
+      if(!isVerified) {
+        throw new CustomError(
+          constants.RUNTIME_ERROR.code,
+          constants.RUNTIME_ERROR.status,
+          "Verification failed"
         );
       }
       let userObj = {

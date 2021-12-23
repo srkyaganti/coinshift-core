@@ -80,7 +80,7 @@ module.exports = () => {
 
   router.get("/generate/signin-key", async (req, res, next) => {
     try {
-      logger.info(`Get Signin Key`)
+      logger.info(`Get Unique Message`)
       const payload = userVerificationService.generateRandomStringForVerification();
       res.status(Status.OK).json(Success(payload));
     } catch (e) {
