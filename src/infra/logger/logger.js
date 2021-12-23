@@ -1,9 +1,4 @@
-const { existsSync, mkdirSync } = require('fs')
 const{ createLogger, transports: _transports, format } = require('winston')
-
-if (!existsSync(`logs`)) {
-  mkdirSync(`logs`)
-}
 
 module.exports = ({ config }) => {
   return createLogger({
@@ -17,12 +12,7 @@ module.exports = ({ config }) => {
       format.json()
     ),
     transports: [
-      new _transports.Console(),
-      new _transports.File(
-        Object.assign(config.logging, {
-          filename: `logs/${config.env}.log`
-        })
-      )
+      new _transports.Console()
     ]
   })
 }
