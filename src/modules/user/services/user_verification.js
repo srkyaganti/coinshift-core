@@ -1,4 +1,4 @@
-const { define } = require("../../../containerHelper");
+const { define } = require("src/containerHelper");
 const logger = require("../../../infra/logger/logger");
 
 module.exports = define(

@@ -1,4 +1,4 @@
-import { resolve } from "../src/container";
+import { resolve } from "src/container";
 const sequelize = resolve("sequelize");
 const logger = resolve("logger");
 

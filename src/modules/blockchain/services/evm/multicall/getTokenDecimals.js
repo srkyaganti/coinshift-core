@@ -1,6 +1,6 @@
 
 
-const { define } = require("../../../../../containerHelper");
+const { define } = require("src/containerHelper");
 
 module.exports = define("getTokenDecimalsMultiCall", ({ logger, config }) => {
 

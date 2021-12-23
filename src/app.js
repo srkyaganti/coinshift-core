@@ -11,7 +11,6 @@
   cache,
   cronService
 }) => {
-  // console.log(containerMiddleware.toString());
   return {
     start: () =>
       Promise.resolve()

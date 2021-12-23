@@ -8,7 +8,7 @@ module.exports = {
     maxFiles: 2,
     colorize: false,
   },
-  is_cron_enabled: process.env.IS_CRON_ENABLED,
+  isCronEnabled: process.env.IS_CRON_ENABLED,
   secretKey: process.env.SECRET_KEY,
   // all network related config should be defined here
   networks: {

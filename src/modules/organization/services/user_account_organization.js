@@ -1,4 +1,4 @@
-import { define } from "../../../containerHelper";
+import { define } from "src/containerHelper";
 import { merge, update } from "ramda";
 
 module.exports = define(

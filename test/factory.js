@@ -1,13 +1,17 @@
-import { resolve } from "../src/container";
+import { resolve } from "src/container";
 
 const sequelize = resolve('sequelize').sequelize
+const redis = resolve('cache')
 const models = (name) => resolve('sequelize')[name]
 const services = (name) => resolve(name)
 const infra = (name) => resolve(name)
+const constants = resolve('constants')
 
 module.exports = {
     sequelize,
     models,
     services,
-    infra
+    infra,
+    constants,
+    redis
 }

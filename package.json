@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "nodemon start.js",
+    "start": "NODE_PATH=. nodemon start.js",
     "dev": "nodemon",
     "test": "NODE_PATH=. NODE_ENV=test node_modules/mocha/bin/_mocha -- --recursive --exit"
   },

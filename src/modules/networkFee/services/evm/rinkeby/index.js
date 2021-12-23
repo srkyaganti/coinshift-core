@@ -1,4 +1,4 @@
-const { define } = require("../../../../../containerHelper");
+const { define } = require("src/containerHelper");
 
 //TODO: using ethereum implementation here, replace it with rinkeby specific implementation
 module.exports = define('rinkebyEvmNetworkFeeService', () => {

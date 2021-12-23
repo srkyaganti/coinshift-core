@@ -1,4 +1,4 @@
-const { resolve } = require('./src/container');
+const { resolve } = require('src/container');
 const app = resolve('app')
 app
   .start()

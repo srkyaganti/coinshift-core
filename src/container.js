@@ -35,6 +35,7 @@ container.register({
     .disposer((conn) => conn.close()),
   fs: asFunction(fs).singleton(),
   config: asValue(config),
+  cache: asFunction(cache).singleton().disposer((client) => client.quit()),
   modelLoader: asFunction(modelLoader),
   constants: asValue(constants)
 });
@@ -51,7 +52,6 @@ container.register({
   response: asFunction(response).singleton(),
   CustomError: asFunction(CustomError).singleton(),
   transactionDecorator: asFunction(transactionDecorator).singleton(),
-  cache: asFunction(cache).singleton(),
   jwt: asFunction(jwt).singleton(),
   utils: asFunction(utils).singleton(),
   web3: asFunction(web3).singleton()

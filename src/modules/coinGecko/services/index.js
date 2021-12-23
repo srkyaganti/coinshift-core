@@ -1,4 +1,4 @@
-const { define } = require("../../../containerHelper");
+const { define } = require("src/containerHelper");
 const {default: axios} = require("axios");
 
 module.exports = define("coinGeckoService", ({ logger }) => {

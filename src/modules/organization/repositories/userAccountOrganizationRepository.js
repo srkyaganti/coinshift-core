@@ -1,4 +1,4 @@
-import { define } from "../../../containerHelper";
+import { define } from "src/containerHelper";
 
 module.exports = define("userAccountOrganizationRepository", ({ sequelize }) => {
   let userAccountOrganizationModel = sequelize["user_account_organization"];
