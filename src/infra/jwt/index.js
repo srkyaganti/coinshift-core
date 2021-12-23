@@ -5,7 +5,7 @@ module.exports = ({ config }) => {
         return sign(payload, secretKey, options)
     }
 
-    const verify = (token, secretKey = config.secretKey) => {
+    const verify = (token, secretKey) => {
         return _verify(token, secretKey)
     }
 
