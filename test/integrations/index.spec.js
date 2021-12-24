@@ -1,22 +1,28 @@
-import { services, infra } from '../factory'
-import {expect} from 'chai';
+const { services, infra } = require('../factory');
+const { expect } = require('chai');
 
-describe("Verification Step", () => {
-  it("Should return true", async () => {
-    const userVerificationService = services('userVerificationService')
-    const web3 = infra('web3')
+describe('Verification Step', () => {
+  it('Should return true', async () => {
+    const userVerificationService = services('userVerificationService');
+    const web3 = infra('web3');
     // Use your own wallet public private keys
-    let privateKey = 'e921cfa688557c1efc23bfbbffad98cda3a5c80588b582575a8b57f0c543f926'
-    let publicKey = '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447'
-    
+    let privateKey =
+      'e921cfa688557c1efc23bfbbffad98cda3a5c80588b582575a8b57f0c543f926';
+    let publicKey = '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447';
+
     // Generate signing key
-    const uniqueString = userVerificationService.generateRandomStringForVerification()
-    
+    const uniqueString =
+      userVerificationService.generateRandomStringForVerification();
+
     // Generate new signing key from FE using wallet address
-    const signature = web3.sign(uniqueString, privateKey)
+    const signature = web3.sign(uniqueString, privateKey);
 
     // Verify new signing key with wallet address
-    const verify = userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString })
-    expect(verify).to.eq(true)
+    const verify = userVerificationService.verifySignature({
+      signature: signature.signature,
+      publicKey,
+      message: uniqueString,
+    });
+    expect(verify).to.eq(true);
   });
 });

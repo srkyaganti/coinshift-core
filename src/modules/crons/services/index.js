@@ -1,15 +1,14 @@
-const { define } = require("src/containerHelper");
+const { define } = require('src/containerHelper');
 
-module.exports = define("cronService", ({ config, logger }) => {
-
+module.exports = define('cronService', ({ config, logger }) => {
   const init = async () => {
     // import all crons here.
-    if(config.isCronEnabled && config.isCronEnabled === 'true') {
-        logger.info('Cron started')
+    if (config.isCronEnabled && config.isCronEnabled === 'true') {
+      logger.info('Cron started');
     }
-  }
+  };
 
   return {
-    init
+    init,
   };
 });

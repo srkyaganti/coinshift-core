@@ -1,7 +1,7 @@
-const { define } = require("src/containerHelper");
+const { define } = require('src/containerHelper');
 
 module.exports = define(
-  "userService",
+  'userService',
   ({
     userRepository,
     userVerificationService,
@@ -12,7 +12,7 @@ module.exports = define(
   }) => {
     const createUser = async (data) => {
       let { walletAddress, signature, signinKey } = data;
-      const userExist = await userRepository.findBy(["id"], { walletAddress });
+      const userExist = await userRepository.findBy(['id'], { walletAddress });
       if (userExist) {
         logger.info(
           `User created for given ${walletAddress} :: ${JSON.stringify(
@@ -22,15 +22,19 @@ module.exports = define(
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
-          "User already created"
+          'User already created'
         );
       }
-      const isVerified = userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey })
-      if(!isVerified) {
+      const isVerified = userVerificationService.verifySignature({
+        publicKey: walletAddress,
+        signature,
+        message: signinKey,
+      });
+      if (!isVerified) {
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
-          "Verification failed"
+          'Verification failed'
         );
       }
       let userObj = {
@@ -50,7 +54,7 @@ module.exports = define(
 
     const updateUser = async (data, userId) => {
       let user = await userRepository.findBy(
-        ["walletAddress", "name", "email"],
+        ['walletAddress', 'name', 'email'],
         { id: userId }
       );
       if (!user) {
@@ -58,7 +62,7 @@ module.exports = define(
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
-          "User doesnt exists"
+          'User doesnt exists'
         );
       }
       user = user.get({ plain: true });
@@ -68,7 +72,7 @@ module.exports = define(
 
     const findUserByUserId = async (userId) => {
       const user = await userRepository.findBy(
-        ["walletAddress", "name", "email"],
+        ['walletAddress', 'name', 'email'],
         { id: userId, isActive: 1 }
       );
       return user;
@@ -76,7 +80,7 @@ module.exports = define(
 
     const findUserByWalletAddress = async (walletAddress) => {
       const user = await userRepository.findBy(
-        ["walletAddress", "name", "email"],
+        ['walletAddress', 'name', 'email'],
         { walletAddress: walletAddress }
       );
       return user;
@@ -84,7 +88,7 @@ module.exports = define(
 
     const findUserByWalletAddresses = async (walletAddress) => {
       const user = await userRepository.findAllBy(
-        ["id", "walletAddress", "name", "email"],
+        ['id', 'walletAddress', 'name', 'email'],
         { walletAddress: walletAddress }
       );
       return user;
@@ -92,7 +96,7 @@ module.exports = define(
 
     const activateUserByUserId = async (userId) => {
       let userAdditionalInfo = await userAdditionalInfoRepository.findBy(
-        ["isAccountActivated"],
+        ['isAccountActivated'],
         { userId: userId }
       );
       userAdditionalInfo = userAdditionalInfo.get({ plain: true });
@@ -101,7 +105,7 @@ module.exports = define(
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
-          "Account is already activated"
+          'Account is already activated'
         );
       }
       let updated = await userAdditionalInfoRepository.update(
@@ -123,7 +127,7 @@ module.exports = define(
       findUserByWalletAddress,
       findUserByWalletAddresses,
       activateUserByUserId,
-      bulkCreateUsers
+      bulkCreateUsers,
     };
   }
 );

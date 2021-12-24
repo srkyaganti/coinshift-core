@@ -1,31 +1,33 @@
-const { define } = require("src/containerHelper");
+const { define } = require('src/containerHelper');
 
-module.exports = define("userOrganizationRepository", ({ sequelize }) => {
-  let userOrganizationModel = sequelize["user_organization"];
+module.exports = define('userOrganizationRepository', ({ sequelize }) => {
+  let userOrganizationModel = sequelize['user_organization'];
 
   const create = (data) => userOrganizationModel.create(data);
 
-  const bulkCreate = (data) => userOrganizationModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) =>
+    userOrganizationModel.bulkCreate(data, { ignoreDuplicates: true });
 
   const findAllBy = (attributesArr, search) =>
-  userOrganizationModel.findAll({
+    userOrganizationModel.findAll({
       attributes: attributesArr,
       where: search,
     });
 
-    const findBy = (attributesArr, search) =>
+  const findBy = (attributesArr, search) =>
     userOrganizationModel.findOne({
       attributes: attributesArr,
       where: search,
     });
 
-  const update = (data, organizationId, userId) => userOrganizationModel.update(data, { where: { userId, organizationId }});
+  const update = (data, organizationId, userId) =>
+    userOrganizationModel.update(data, { where: { userId, organizationId } });
 
   return {
     create,
     bulkCreate,
     findAllBy,
     update,
-    findBy
+    findBy,
   };
 });

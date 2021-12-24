@@ -1,7 +1,7 @@
-const { define } = require("src/containerHelper");
+const { define } = require('src/containerHelper');
 
 module.exports = define(
-  "userOrganizationService",
+  'userOrganizationService',
   ({
     userOrganizationRepository,
     userService,
@@ -19,7 +19,7 @@ module.exports = define(
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
-          "User does not exists"
+          'User does not exists'
         );
       }
       let [organizationArr, userOrganizationArr] = [[], []];

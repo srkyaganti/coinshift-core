@@ -1,4 +1,4 @@
-const dotenv = require("dotenv");
+const dotenv = require('dotenv');
 dotenv.config().parsed;
 
 module.exports = {
@@ -8,7 +8,7 @@ module.exports = {
     database: process.env.DATABASE_NAME,
     // host: process.env.DATABASE_HOST,
     port: process.env.DATABASE_PORT,
-    dialect: "mysql",
+    dialect: 'mysql',
     define: {
       freezeTableName: true,
       underscored: true,
@@ -33,7 +33,7 @@ module.exports = {
     database: process.env.DATABASE_NAME,
     // host: process.env.DATABASE_HOST,
     port: process.env.DATABASE_PORT,
-    dialect: "mysql",
+    dialect: 'mysql',
     define: {
       freezeTableName: true,
       underscored: true,
@@ -58,7 +58,7 @@ module.exports = {
     database: process.env.DATABASE_NAME,
     // host: process.env.DATABASE_HOST,
     port: process.env.DATABASE_PORT,
-    dialect: "mysql",
+    dialect: 'mysql',
     define: {
       freezeTableName: true,
       underscored: true,
@@ -83,7 +83,7 @@ module.exports = {
     database: process.env.DATABASE_NAME,
     // host: process.env.DATABASE_HOST,
     port: process.env.DATABASE_PORT,
-    dialect: "mysql",
+    dialect: 'mysql',
     define: {
       freezeTableName: true,
       underscored: true,

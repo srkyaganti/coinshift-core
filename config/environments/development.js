@@ -1,4 +1,4 @@
-const dotenv = require("dotenv");
+const dotenv = require('dotenv');
 dotenv.config().parsed;
 
 module.exports = {
@@ -15,12 +15,12 @@ module.exports = {
     1: {
       networkName: 'mainnet',
       networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY
+      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
     },
     4: {
       networkName: 'testnet',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY
+      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
     },
     137: {
       networkName: 'polygon',

@@ -1,48 +1,52 @@
-'use strict'
+'use strict';
 
 module.exports = (sequelize, DataTypes) => {
-    const User = sequelize.define('user', {
+  const User = sequelize.define(
+    'user',
+    {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
         primaryKey: true,
-        allowNull: false
+        allowNull: false,
       },
       walletAddress: {
         type: DataTypes.STRING,
         allowNull: false,
-        unique: true
+        unique: true,
       },
       name: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
       },
       email: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
       },
       isActive: {
         type: DataTypes.INTEGER,
-        defaultValue: 0
+        defaultValue: 0,
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: true
+        allowNull: true,
       },
       updatedBy: {
         type: DataTypes.UUID,
-        allowNull: true
-      }
-    }, {
+        allowNull: true,
+      },
+    },
+    {
       underscored: true,
       underscoredAll: true,
-      timestamps: true
-    })
-
-    User.associate = function(models) {
-      User.hasOne(models['user_additional_info'], {
-        foreignKey: 'userId'
-      })
+      timestamps: true,
     }
-    return User
-  }
+  );
+
+  User.associate = function (models) {
+    User.hasOne(models['user_additional_info'], {
+      foreignKey: 'userId',
+    });
+  };
+  return User;
+};

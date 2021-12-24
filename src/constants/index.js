@@ -4,9 +4,9 @@ const cacheProviders = require('./cacheProviders');
 const environments = require('./environments');
 
 module.exports = {
-    ...errorCodes,
-    networkTypes,
-    networkIds,
-    cacheProviders,
-    environments,
-}
+  ...errorCodes,
+  networkTypes,
+  networkIds,
+  cacheProviders,
+  environments,
+};

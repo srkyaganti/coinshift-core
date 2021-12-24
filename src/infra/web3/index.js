@@ -1,7 +1,7 @@
-import Web3 from "web3";
+const Web3 = require('web3');
 
 module.exports = () => {
-  const web3 = new Web3()
+  const web3 = new Web3();
 
   const sign = (message, privateKey) => {
     return web3.eth.accounts.sign(message, privateKey);

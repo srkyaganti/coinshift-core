@@ -5,7 +5,11 @@
   "scripts": {
     "start": "NODE_PATH=. nodemon start.js",
     "dev": "nodemon",
-    "test": "NODE_PATH=. NODE_ENV=test node_modules/mocha/bin/_mocha -- --recursive --exit"
+    "test": "NODE_PATH=. NODE_ENV=test node_modules/mocha/bin/_mocha -- --recursive --exit",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint:check": "eslint .",
+    "lint:fix": "eslint --fix ."
   },
   "dependencies": {
     "@babel/core": "^7.16.0",
@@ -47,6 +51,13 @@
   },
   "devDependencies": {
     "@babel/register": "^7.16.0",
-    "nodemon": "^2.0.15"
+    "eslint": "^8.5.0",
+    "eslint-config-airbnb-base": "^15.0.0",
+    "eslint-config-node": "^4.1.0",
+    "eslint-config-prettier": "^8.3.0",
+    "eslint-plugin-node": "^11.1.0",
+    "eslint-plugin-prettier": "^4.0.0",
+    "nodemon": "^2.0.15",
+    "prettier": "^2.5.1"
   }
 }

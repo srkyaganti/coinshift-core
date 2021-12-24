@@ -5,7 +5,7 @@ module.exports = ({ sequelize }) => {
       sequelize.sequelize.transaction((t) => {
         return fn(...args);
       });
-    }
+    };
 
   return {
     transaction: transaction,

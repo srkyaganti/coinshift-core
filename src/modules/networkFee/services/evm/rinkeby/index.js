@@ -1,4 +1,4 @@
-const { define } = require("src/containerHelper");
+const { define } = require('src/containerHelper');
 
 //TODO: using ethereum implementation here, replace it with rinkeby specific implementation
 module.exports = define('rinkebyEvmNetworkFeeService', () => {
@@ -12,12 +12,14 @@ module.exports = define('rinkebyEvmNetworkFeeService', () => {
 
       if (response.status === 200) {
         return {
-          standard : response.data.average * 10e7,
-          fast : response.data.fast * 10e7,
-          rapid : response.data.fastest * 10e7
+          standard: response.data.average * 10e7,
+          fast: response.data.fast * 10e7,
+          rapid: response.data.fastest * 10e7,
         };
       } else {
-        throw new Error(`Error in fetching the gas prices for rinkeby with status code: ${response.status}`);
+        throw new Error(
+          `Error in fetching the gas prices for rinkeby with status code: ${response.status}`
+        );
       }
     } catch (error) {
       throw new Error(error);
@@ -25,6 +27,6 @@ module.exports = define('rinkebyEvmNetworkFeeService', () => {
   };
 
   return {
-    getNetworkFee
+    getNetworkFee,
   };
-})
+});

@@ -1,15 +1,15 @@
-const awilix = require("awilix");
-const server = require("./interfaces/http/server");
-const routes = require("./interfaces/http/router");
-const logger = require("./infra/logger");
-const config = require("../config");
-const modelLoader = require("./infra/database/modelLoader");
-const sequelize = require("./infra/database/sequelize");
-const app = require("./app");
-const fs = require("./interfaces/utils/fs");
-const CustomError = require("./infra/error");
-const cache = require("./infra/cache");
-const constants = require("./constants");
+const awilix = require('awilix');
+const server = require('./interfaces/http/server');
+const routes = require('./interfaces/http/router');
+const logger = require('./infra/logger');
+const config = require('../config');
+const modelLoader = require('./infra/database/modelLoader');
+const sequelize = require('./infra/database/sequelize');
+const app = require('./app');
+const fs = require('./interfaces/utils/fs');
+const CustomError = require('./infra/error');
+const cache = require('./infra/cache');
+const constants = require('./constants');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
@@ -35,16 +35,18 @@ container.register({
     .disposer((conn) => conn.close()),
   fs: asFunction(fs).singleton(),
   config: asValue(config),
-  cache: asFunction(cache).singleton().disposer((client) => client.quit()),
+  cache: asFunction(cache)
+    .singleton()
+    .disposer((client) => client.quit()),
   modelLoader: asFunction(modelLoader),
-  constants: asValue(constants)
+  constants: asValue(constants),
 });
 
 // middlewares
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
-  validatorMiddleware: asFunction(validatorMiddleware).singleton()
+  validatorMiddleware: asFunction(validatorMiddleware).singleton(),
 });
 
 // INFRA
@@ -54,11 +56,11 @@ container.register({
   transactionDecorator: asFunction(transactionDecorator).singleton(),
   jwt: asFunction(jwt).singleton(),
   utils: asFunction(utils).singleton(),
-  web3: asFunction(web3).singleton()
+  web3: asFunction(web3).singleton(),
 });
 
 // SERVICES
-container.loadModules(["modules/**/services/*.js"], {
+container.loadModules(['modules/**/services/*.js'], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,
@@ -67,7 +69,7 @@ container.loadModules(["modules/**/services/*.js"], {
 });
 
 // Should be deprecated later
-container.loadModules(["modules/**/services/**/*.js"], {
+container.loadModules(['modules/**/services/**/*.js'], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,
@@ -76,7 +78,7 @@ container.loadModules(["modules/**/services/**/*.js"], {
 });
 
 // FACADES
-container.loadModules(["modules/**/facades/**/*.js"], {
+container.loadModules(['modules/**/facades/**/*.js'], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,
@@ -85,7 +87,7 @@ container.loadModules(["modules/**/facades/**/*.js"], {
 });
 
 // REPOSITORIES
-container.loadModules(["modules/**/repositories/*.js"], {
+container.loadModules(['modules/**/repositories/*.js'], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,

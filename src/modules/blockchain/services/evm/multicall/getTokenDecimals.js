@@ -1,9 +1,6 @@
+const { define } = require('src/containerHelper');
 
-
-const { define } = require("src/containerHelper");
-
-module.exports = define("getTokenDecimalsMultiCall", ({ logger, config }) => {
-
+module.exports = define('getTokenDecimalsMultiCall', ({ logger, config }) => {
   const getTokenDecimals = async (tokens) => {
     try {
       const erc20Abi = require('../abis/erc20.json');
@@ -20,45 +17,56 @@ module.exports = define("getTokenDecimalsMultiCall", ({ logger, config }) => {
         if (networkWeb3Mapping.hasOwnProperty(networkId)) {
           web3 = networkWeb3Mapping[networkId];
         } else {
-          web3 = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
+          web3 = new Web3(
+            new Web3.providers.HttpProvider(
+              config.networks[networkId].networkRpcUrl
+            )
+          );
 
           networkWeb3Mapping[networkId] = web3;
 
           const multiCallContract = config.multiCallContract[networkId];
-          networkMultiCallMapping[networkId] = new MultiCall(web3, multiCallContract);
+          networkMultiCallMapping[networkId] = new MultiCall(
+            web3,
+            multiCallContract
+          );
         }
 
         const ecr20Contract = new web3.eth.Contract(erc20Abi, address);
 
         const tokenRequest = {
           decimals: ecr20Contract.methods.decimals(),
-          uniqueIdentifier: `${networkId}-${address}`
+          uniqueIdentifier: `${networkId}-${address}`,
         };
 
         if (networkMultiCallRequestMapping.hasOwnProperty(networkId)) {
-          (networkMultiCallRequestMapping[networkId]).push(tokenRequest);
+          networkMultiCallRequestMapping[networkId].push(tokenRequest);
         } else {
           networkMultiCallRequestMapping[networkId] = [tokenRequest];
         }
       });
 
       const multiCallPromises = [];
-      for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
-        multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+      for (const [networkId, multiCall] of Object.entries(
+        networkMultiCallMapping
+      )) {
+        multiCallPromises.push(
+          multiCall.all([networkMultiCallRequestMapping[networkId]])
+        );
       }
       const multiCallResponse = await Promise.all(multiCallPromises);
 
-      return multiCallResponse.flat(2).map(({uniqueIdentifier, decimals}) => {
+      return multiCallResponse.flat(2).map(({ uniqueIdentifier, decimals }) => {
         const [networkId, address] = uniqueIdentifier.split('#');
-        return {networkId: parseInt(networkId), address, decimals}
-      })
+        return { networkId: parseInt(networkId), address, decimals };
+      });
     } catch (error) {
       logger.error(error);
       throw error;
     }
-  }
+  };
 
   return {
-    getTokenDecimals
+    getTokenDecimals,
   };
 });

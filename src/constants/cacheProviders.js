@@ -1,3 +1,3 @@
 module.exports = {
-  REDIS: 'redis'
+  REDIS: 'redis',
 };

@@ -1,43 +1,47 @@
-'use strict'
+'use strict';
 
 module.exports = (sequelize, DataTypes) => {
-    const Organization = sequelize.define('organization', {
+  const Organization = sequelize.define(
+    'organization',
+    {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
         primaryKey: true,
-        allowNull: false
+        allowNull: false,
       },
       name: {
         type: DataTypes.STRING,
         allowNull: true,
-        unique: true
+        unique: true,
       },
       logo: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
       },
       type: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
       },
       isActive: {
         type: DataTypes.INTEGER,
-        defaultValue: 0
+        defaultValue: 0,
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: true
+        allowNull: true,
       },
       updatedBy: {
         type: DataTypes.UUID,
-        allowNull: true
-      }
-    }, {
+        allowNull: true,
+      },
+    },
+    {
       underscored: true,
       underscoredAll: true,
-      timestamps: true
-    })
+      timestamps: true,
+    }
+  );
 
-    return Organization
-  }
+  return Organization;
+};

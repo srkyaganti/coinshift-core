@@ -1,32 +1,34 @@
-const express = require('express')
+const express = require('express');
 
 module.exports = ({ config, router, logger }) => {
-  const app = express()
+  const app = express();
   app.use(function (req, res, next) {
-    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader(
       'Access-Control-Allow-Methods',
       'GET, POST, OPTIONS, PUT, PATCH, DELETE'
-    )
+    );
     res.setHeader(
       'Access-Control-Allow-Headers',
       'X-Requested-With,content-type,browsertimezone,Authorization'
-    )
-    res.setHeader('Access-Control-Allow-Credentials', true)
-    next()
-  })
-  app.disable('x-powered-by')
-  app.use(router)
-  app.use(express.static('public'))
+    );
+    res.setHeader('Access-Control-Allow-Credentials', true);
+    next();
+  });
+  app.disable('x-powered-by');
+  app.use(router);
+  app.use(express.static('public'));
 
   return {
     app,
     start: () =>
-      new Promise(resolve => {
+      new Promise((resolve) => {
         const http = app.listen(config.port, () => {
-          const { port } = http.address()
-          logger.info(`🤘 API === Port ${port} :: Environment === ${process.env.NODE_ENV}`)
-        })
-      })
-  }
-}
+          const { port } = http.address();
+          logger.info(
+            `🤘 API === Port ${port} :: Environment === ${process.env.NODE_ENV}`
+          );
+        });
+      }),
+  };
+};

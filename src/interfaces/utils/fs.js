@@ -13,13 +13,13 @@ module.exports = () => {
   };
 
   const exist = (path) => {
-    return fs.existsSync(path)
-  }
+    return fs.existsSync(path);
+  };
 
   return {
     readFileSync,
     readDirSync,
     join,
-    exist
+    exist,
   };
 };

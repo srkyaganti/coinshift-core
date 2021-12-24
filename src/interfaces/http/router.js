@@ -10,41 +10,38 @@ module.exports = ({
   config,
   containerMiddleware,
   errorHandlerMiddleware,
-  validatorMiddleware
+  validatorMiddleware,
 }) => {
-  const router = Router()
+  const router = Router();
 
-  const apiRouter = Router()
+  const apiRouter = Router();
   apiRouter
     .use(
       cors({
         origin: [config.clientEndPoint],
         methods: ['GET', 'POST', 'PUT', 'DELETE'],
-        allowedHeaders: [
-          'Content-Type',
-          'Authorization',
-        ]
+        allowedHeaders: ['Content-Type', 'Authorization'],
       })
     )
     .use(
       urlencoded({
-        extended: false
+        extended: false,
       })
     )
     .use(multipart())
     .use(json())
     .use(compression())
     .use(httpContext.middleware)
-    .use(containerMiddleware)
+    .use(containerMiddleware);
 
-  apiRouter.use(validatorMiddleware())
-  apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'))
-  apiRouter.use(`/api/V1/users`, controller('user', 'index'))
-  apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'))
-  apiRouter.use(`/api/V1/accounts`, controller('account', 'index'))
-  apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'))
-  apiRouter.use(`/api/V1/labels`, controller('labels', 'index'))
-  router.use(`/`, apiRouter)
-  router.use(errorHandlerMiddleware)
-  return router
-}
+  apiRouter.use(validatorMiddleware());
+  apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
+  apiRouter.use(`/api/V1/users`, controller('user', 'index'));
+  apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'));
+  apiRouter.use(`/api/V1/accounts`, controller('account', 'index'));
+  apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
+  apiRouter.use(`/api/V1/labels`, controller('labels', 'index'));
+  router.use(`/`, apiRouter);
+  router.use(errorHandlerMiddleware);
+  return router;
+};

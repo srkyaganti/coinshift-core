@@ -4,13 +4,7 @@
  * memcache
  * express server
  */
- module.exports = ({
-  server,
-  sequelize,
-  logger,
-  cache,
-  cronService
-}) => {
+module.exports = ({ server, sequelize, logger, cache, cronService }) => {
   return {
     start: () =>
       Promise.resolve()
@@ -19,6 +13,6 @@
         .then(cache.authenticate())
         .then(cronService.init())
         .then(server.start),
-    logger: logger
-  }
-}
+    logger: logger,
+  };
+};

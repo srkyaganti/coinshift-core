@@ -1,11 +1,16 @@
 const { Sequelize, DataTypes } = require('sequelize');
 const cls = require('cls-hooked');
 
-const namespace = cls.createNamespace('transaction-namespace')
-Sequelize.useCLS(namespace)
+const namespace = cls.createNamespace('transaction-namespace');
+Sequelize.useCLS(namespace);
 
 module.exports = ({ config, modelLoader, logger }) => {
-  const sequelize = new Sequelize(config.dbConfig.database, config.dbConfig.username, config.dbConfig.password, { ...config.dbConfig });
+  const sequelize = new Sequelize(
+    config.dbConfig.database,
+    config.dbConfig.username,
+    config.dbConfig.password,
+    { ...config.dbConfig }
+  );
   let models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
   const connect = () => {
     sequelize

@@ -1,6 +1,6 @@
 module.exports = {
   DEVELOPMENT: 'development',
-  PRODUCTION: "production",
+  PRODUCTION: 'production',
   TEST: 'test',
-  STAGING: 'staging'
+  STAGING: 'staging',
 };

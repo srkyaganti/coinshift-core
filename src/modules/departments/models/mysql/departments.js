@@ -1,8 +1,8 @@
-"use strict";
+'use strict';
 
 module.exports = (sequelize, DataTypes) => {
   return sequelize.define(
-    "departments",
+    'departments',
     {
       id: {
         type: DataTypes.UUID,
@@ -16,11 +16,11 @@ module.exports = (sequelize, DataTypes) => {
       },
       name: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
       },
       description: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
       },
       isActive: {
         type: DataTypes.BOOLEAN,

@@ -1,4 +1,4 @@
-const Joi = require('@hapi/joi')
+const Joi = require('@hapi/joi');
 
 module.exports = {
   create: Joi.object().keys({
@@ -8,5 +8,5 @@ module.exports = {
     funnel: Joi.string().allow('', null).empty(['', null]).default('ORGANIC'),
     signature: Joi.string().required(),
     signinKey: Joi.string().required(),
-  })
-}
+  }),
+};

@@ -1,11 +1,12 @@
-const { define } = require("src/containerHelper");
+const { define } = require('src/containerHelper');
 
-module.exports = define("accountRepository", ({ sequelize }) => {
-  let accountModel = sequelize["account"];
+module.exports = define('accountRepository', ({ sequelize }) => {
+  let accountModel = sequelize['account'];
 
   const create = (data) => accountModel.create(data);
 
-  const bulkCreate = (data) => accountModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) =>
+    accountModel.bulkCreate(data, { ignoreDuplicates: true });
 
   const findAllBy = (attributesArr, search) =>
     accountModel.findAll({

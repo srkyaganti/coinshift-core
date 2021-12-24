@@ -1,17 +1,19 @@
-const { createClient } = require("redis");
+const { createClient } = require('redis');
 
 module.exports = ({ logger, config }) => {
-  let redisClient
+  let redisClient;
   const authenticate = async () => {
     redisClient = createClient(config.redis);
     new Promise((resolve, reject) => {
-      redisClient.on("connect", () => resolve("Redis connected successfully"))
-      redisClient.on("error", (err) => reject(err))    
-    }).then(res => logger.info(res)).catch((err) => {
-      logger.error('Error in connecting redis', err)
+      redisClient.on('connect', () => resolve('Redis connected successfully'));
+      redisClient.on('error', (err) => reject(err));
     })
+      .then((res) => logger.info(res))
+      .catch((err) => {
+        logger.error('Error in connecting redis', err);
+      });
     await redisClient.connect();
-  }
+  };
 
   const save = async (items) => {
     let multiOperation = redisClient.multi();

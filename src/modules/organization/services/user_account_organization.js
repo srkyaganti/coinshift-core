@@ -1,8 +1,7 @@
-import { define } from "src/containerHelper";
-import { merge, update } from "ramda";
+const { define } = require('src/containerHelper');
 
 module.exports = define(
-  "userAccountOrganizationService",
+  'userAccountOrganizationService',
   ({
     userService,
     accountService,
@@ -24,7 +23,7 @@ module.exports = define(
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
           constants.RUNTIME_ERROR.status,
-          "Organization does not exists"
+          'Organization does not exists'
         );
       }
       let [accountAddrWallerAddMap, userAccountOrgArr] = [{}, []];
@@ -42,40 +41,56 @@ module.exports = define(
             name: owner.name,
             isActive: 1,
             user_additional_info: {
-                isVerified: 0,
-                isAccountActivated: 1,
-              }
+              isVerified: 0,
+              isAccountActivated: 1,
+            },
           });
         }
       }
-      let accountInstances = await accountService.findAccountByAccountAddresses(accountArr.map(account => account.accountAddress));
-      let userInstances = await userService.findUserByWalletAddresses(userArr.map(user => user.walletAddress));
+      let accountInstances = await accountService.findAccountByAccountAddresses(
+        accountArr.map((account) => account.accountAddress)
+      );
+      let userInstances = await userService.findUserByWalletAddresses(
+        userArr.map((user) => user.walletAddress)
+      );
       // bulkCreate with associations change it later
       await transaction(async () => {
-        accountInstances.push(...await accountService.bulkCreateAccounts(accountArr))
-        userInstances.push(...await userService.bulkCreateUsers(userArr))
-        let accountAddressIdMap = sequelizeListToMap(accountInstances, 'accountAddress', 'id')
-        let wallerAddressUserIdMap = sequelizeListToMap(userInstances, 'walletAddress', 'id')
+        accountInstances.push(
+          ...(await accountService.bulkCreateAccounts(accountArr))
+        );
+        userInstances.push(...(await userService.bulkCreateUsers(userArr)));
+        let accountAddressIdMap = sequelizeListToMap(
+          accountInstances,
+          'accountAddress',
+          'id'
+        );
+        let wallerAddressUserIdMap = sequelizeListToMap(
+          userInstances,
+          'walletAddress',
+          'id'
+        );
         for (const [walletAddress, id] of wallerAddressUserIdMap.entries()) {
-            userAccountOrgArr.push({
-                accountId: accountAddressIdMap.get(accountAddrWallerAddMap[walletAddress]),
-                userId: id,
-                organizationId: organizationId,
-                isActive: 1
-            })
+          userAccountOrgArr.push({
+            accountId: accountAddressIdMap.get(
+              accountAddrWallerAddMap[walletAddress]
+            ),
+            userId: id,
+            organizationId: organizationId,
+            isActive: 1,
+          });
         }
         await userAccountOrganizationRepository.bulkCreate(userAccountOrgArr);
       })();
     };
 
     const sequelizeListToMap = (list, key, value) => {
-        let map = new Map()
-        for (let item of list) {
-            item = item.get({ plain: true })
-            !map.get(item[key]) && map.set(item[key], item[value])
-        }
-        return map
-    }
+      let map = new Map();
+      for (let item of list) {
+        item = item.get({ plain: true });
+        !map.get(item[key]) && map.set(item[key], item[value]);
+      }
+      return map;
+    };
 
     return {
       bulkCreate,

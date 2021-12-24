@@ -1,48 +1,52 @@
-'use strict'
+'use strict';
 
 module.exports = (sequelize, DataTypes) => {
-    const User = sequelize.define('user_organization', {
+  const User = sequelize.define(
+    'user_organization',
+    {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
         primaryKey: true,
-        allowNull: false
+        allowNull: false,
       },
       organizationId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: 'unique_user_organization'
+        unique: 'unique_user_organization',
       },
       userId: {
         type: DataTypes.UUID,
         allowNull: true,
-        unique: 'unique_user_organization'
+        unique: 'unique_user_organization',
       },
       isActive: {
         type: DataTypes.INTEGER,
-        defaultValue: 0
+        defaultValue: 0,
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: true
+        allowNull: true,
       },
       updatedBy: {
         type: DataTypes.UUID,
-        allowNull: true
-      }
-    }, {
+        allowNull: true,
+      },
+    },
+    {
       underscored: true,
       underscoredAll: true,
-      timestamps: true
-    })
-
-    User.associate = function(models) {
-      User.belongsTo(models['organization'], {
-        foreignKey: 'organizationId'
-      })
-      User.belongsTo(models['user'], {
-        foreignKey: 'userId'
-      })
+      timestamps: true,
     }
-    return User
-  }
+  );
+
+  User.associate = function (models) {
+    User.belongsTo(models['organization'], {
+      foreignKey: 'organizationId',
+    });
+    User.belongsTo(models['user'], {
+      foreignKey: 'userId',
+    });
+  };
+  return User;
+};

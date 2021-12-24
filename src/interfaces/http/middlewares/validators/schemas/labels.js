@@ -1,4 +1,4 @@
-const Joi = require('@hapi/joi')
+const Joi = require('@hapi/joi');
 
 module.exports = {
   create: Joi.array().items(
@@ -22,4 +22,4 @@ module.exports = {
       isActive: Joi.boolean().required(),
     })
   ),
-}
+};

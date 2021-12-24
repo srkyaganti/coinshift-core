@@ -1,33 +1,32 @@
-const logger = require('./logger')
+const logger = require('./logger');
 
 module.exports = ({ config }) => {
-  const _logger = logger({ config })
-  let flgSilent = false
+  const _logger = logger({ config });
+  let flgSilent = false;
 
   return {
     info: (message) => {
-      !flgSilent && _logger.log({ level: 'info', message })
+      !flgSilent && _logger.log({ level: 'info', message });
     },
     debug: (message) => {
-      !flgSilent && _logger.log({ level: 'debug', message })
+      !flgSilent && _logger.log({ level: 'debug', message });
     },
     warn: (message) => {
-      !flgSilent && _logger.log({ level: 'warn', message })
+      !flgSilent && _logger.log({ level: 'warn', message });
     },
     error: (message, error) => {
       if (error && error instanceof Error) {
-        let stack = error.stack
-        !flgSilent &&
-          _logger.log({ level: 'error', message, stack})
+        let stack = error.stack;
+        !flgSilent && _logger.log({ level: 'error', message, stack });
       } else {
         if (error) {
-          message = message + JSON.stringify(error)
+          message = message + JSON.stringify(error);
         }
-        !flgSilent && _logger.log({ level: 'error', message })
+        !flgSilent && _logger.log({ level: 'error', message });
       }
     },
-    silent: flg => {
-      flgSilent = flg
-    }
-  }
-}
+    silent: (flg) => {
+      flgSilent = flg;
+    },
+  };
+};
