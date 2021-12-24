@@ -8,7 +8,7 @@ module.exports = define(
         const erc20Abi = require('../abis/erc20.json');
         const Web3 = require('web3');
         const { MultiCall } = require('eth-multicall');
-        //TODO: move config to src and enable IoC on it
+        // TODO: move config to src and enable IoC on it
 
         const networkWeb3Mapping = {};
         const networkMultiCallMapping = {};

@@ -17,12 +17,11 @@ module.exports = ({ logger, config }) => {
 
   const save = async (items) => {
     let multiOperation = redisClient.multi();
-    items.forEach(
-      ({ key, value, expiryInMillis }) =>
-        (multiOperation = multiOperation.set(key, value, {
-          PX: expiryInMillis,
-        }))
-    );
+    items.forEach(({ key, value, expiryInMillis }) => {
+      multiOperation = multiOperation.set(key, value, {
+        PX: expiryInMillis,
+      });
+    });
     await multiOperation.exec();
   };
 

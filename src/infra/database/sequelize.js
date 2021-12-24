@@ -1,3 +1,4 @@
+/* eslint-disable */
 const { Sequelize, DataTypes } = require('sequelize');
 const cls = require('cls-hooked');
 
