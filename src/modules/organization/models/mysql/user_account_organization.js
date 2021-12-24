@@ -1,5 +1,3 @@
-'use strict';
-
 module.exports = (sequelize, DataTypes) => {
   const UserAccountOrganization = sequelize.define(
     'user_account_organization',

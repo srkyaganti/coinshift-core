@@ -1,5 +1,3 @@
-'use strict';
-
 module.exports = (sequelize, DataTypes) => {
   const UserAdditionalInfo = sequelize.define(
     'user_additional_info',

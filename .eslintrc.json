@@ -5,6 +5,7 @@
     "node": true,
     "mocha": true
   },
+  "parser": "@babel/eslint-parser",
   "extends": ["airbnb-base", "prettier", "plugin:node/recommended"],
   "globals": {
     "Atomics": "readonly",
@@ -22,6 +23,7 @@
     "no-plusplus": "off",
     "no-process-exit": "off",
     "class-methods-use-this": "off",
+    "no-underscore-dangle": "off",
     "node/no-missing-require": [
       "error",
       {

@@ -1,14 +1,4 @@
 module.exports = ({ fs }) => {
-  const loadSequelizeModels = (sequelize, DataTypes) => {
-    const models = _loadModels('mysql', sequelize, DataTypes);
-    Object.keys(models).forEach((key) => {
-      if ('associate' in models[key]) {
-        models[key].associate(models);
-      }
-    });
-    return models;
-  };
-
   const _loadModels = (databaseProvider, instance, library) => {
     const models = {};
     const rootPath = `/../../modules/`;
@@ -35,6 +25,16 @@ module.exports = ({ fs }) => {
         }
       }
     }
+    return models;
+  };
+
+  const loadSequelizeModels = (sequelize, DataTypes) => {
+    const models = _loadModels('mysql', sequelize, DataTypes);
+    Object.keys(models).forEach((key) => {
+      if ('associate' in models[key]) {
+        models[key].associate(models);
+      }
+    });
     return models;
   };
 

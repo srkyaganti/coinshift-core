@@ -1,9 +1,9 @@
+// eslint-disable-line no-unused-vars
 const { INTERNAL_SERVER_ERROR, BAD_REQUEST } = require('http-status');
 /* istanbul ignore next */
 module.exports =
   ({ logger, config, CustomError, response: { Fail } }) =>
   (err, req, res, next) => {
-    // eslint-disable-line no-unused-vars
     // const { logger, config } = req.container.cradle
     if (err) {
       if (err instanceof CustomError) {
