@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-expressions */
 const dotenv = require('dotenv');
 
 dotenv.config().parsed;

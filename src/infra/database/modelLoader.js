@@ -1,4 +1,4 @@
-module.exports = ({ fs, logger }) => {
+module.exports = ({ fs }) => {
   const loadSequelizeModels = (sequelize, DataTypes) => {
     const models = _loadModels('mysql', sequelize, DataTypes);
     Object.keys(models).forEach((key) => {

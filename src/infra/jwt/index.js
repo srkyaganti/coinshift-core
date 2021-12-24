@@ -1,6 +1,6 @@
 const { sign, verify: _verify } = require('jsonwebtoken');
 
-module.exports = ({ config }) => {
+module.exports = () => {
   const signin = (payload, secretKey, options = {}) =>
     sign(payload, secretKey, options);
 

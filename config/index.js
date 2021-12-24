@@ -1,12 +1,11 @@
-require('dotenv').config();
-
-// eslint-disable-next-line import/first
 const fs = require('fs');
 const path = require('path');
 
+const ENV = process.env.NODE_ENV || 'development';
+
 function checkUndefined(message, envs) {
   if (ENV === 'development' || ENV === 'test') {
-    return true;
+    return;
   }
   for (const [key, value] of Object.entries(envs)) {
     if (value === undefined) {
@@ -44,8 +43,6 @@ function loadRedisConfig() {
   }
   throw new Error('Redis configuration is required');
 }
-
-const ENV = process.env.NODE_ENV || 'development';
 
 const dbConfig = loadDbConfig();
 const appConfig = loadAppConfig();
