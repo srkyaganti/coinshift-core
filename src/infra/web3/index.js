@@ -1,8 +1,8 @@
 /* eslint-disable */
-const { Web3: Web3Module } = require('web3');
+const Web3 = require('web3');
 
 module.exports = () => {
-  const _web3 = new Web3Module();
+  const _web3 = new Web3();
 
   const sign = (message, privateKey) =>
     _web3.eth.accounts.sign(message, privateKey);
