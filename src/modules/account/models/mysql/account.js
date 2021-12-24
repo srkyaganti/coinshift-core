@@ -21,7 +21,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       networkId: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
       },
       isActive: {
         type: DataTypes.BOOLEAN,

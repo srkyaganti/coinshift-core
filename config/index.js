@@ -20,7 +20,7 @@ function checkUndefined(message, envs) {
 
 function loadDbConfig() {
   if (fs.existsSync(path.join(__dirname, './database.js'))) {
-    let envs = require('./database')[ENV];
+    const envs = require('./database')[ENV];
     checkUndefined('Database configuration is required', envs);
     return envs;
   }
@@ -29,7 +29,7 @@ function loadDbConfig() {
 
 function loadAppConfig() {
   if (fs.existsSync(path.join(__dirname, `./environments/${ENV}.js`))) {
-    let envs = require(`./environments/${ENV}.js`);
+    const envs = require(`./environments/${ENV}.js`);
     checkUndefined('App configuration is required', envs);
     return envs;
   }
@@ -38,7 +38,7 @@ function loadAppConfig() {
 
 function loadRedisConfig() {
   if (fs.existsSync(path.join(__dirname, `./redis.js`))) {
-    let envs = require(`./redis.js`)[ENV];
+    const envs = require(`./redis.js`)[ENV];
     checkUndefined('Redis configuration is required', envs);
     return envs;
   }

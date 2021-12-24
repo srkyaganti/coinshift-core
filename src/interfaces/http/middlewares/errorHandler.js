@@ -13,52 +13,42 @@ module.exports =
       */
         logger.warn(err);
         return res.status(err.status).send(
-          Fail(
-            Object.assign(
-              {
-                type: err.code,
-                description: err.message,
-                data: err.data,
-              },
-              (config.env === 'development' ||
-                config.env === 'staging' ||
-                config.env === 'test') && {
-                message: err.message,
-                stack: err.stack,
-              }
-            )
-          )
+          Fail({
+            type: err.code,
+            description: err.message,
+            data: err.data,
+            ...((config.env === 'development' ||
+              config.env === 'staging' ||
+              config.env === 'test') && {
+              message: err.message,
+              stack: err.stack,
+            }),
+          })
         );
-      } else if (err.name === 'SequelizeUniqueConstraintError') {
+      }
+      if (err.name === 'SequelizeUniqueConstraintError') {
         logger.warn(err);
         return res.status(BAD_REQUEST).send(
-          Fail(
-            Object.assign(
-              {
-                type: err.errors[0].type.split(' ').join('_'),
-                description: err.errors[0].message,
-                field: err.errors[0].path,
-              },
-              (config.env === 'development' || config.env === 'test') && {
-                message: err.message,
-                stack: err.stack,
-              }
-            )
-          )
+          Fail({
+            type: err.errors[0].type.split(' ').join('_'),
+            description: err.errors[0].message,
+            field: err.errors[0].path,
+            ...((config.env === 'development' || config.env === 'test') && {
+              message: err.message,
+              stack: err.stack,
+            }),
+          })
         );
-      } else {
-        logger.error(err);
-        const response = Object.assign(
-          {
-            type: 'InternalServerError',
-          },
-          (config.env === 'development' || config.env === 'test') && {
-            message: err.message,
-            stack: err.stack,
-          }
-        );
-
-        res.status(INTERNAL_SERVER_ERROR).json(Fail(response));
       }
+      logger.error(err);
+      const response = {
+        type: 'InternalServerError',
+        ...((config.env === 'development' || config.env === 'test') && {
+          message: err.message,
+          stack: err.stack,
+        }),
+      };
+
+      res.status(INTERNAL_SERVER_ERROR).json(Fail(response));
     }
   };

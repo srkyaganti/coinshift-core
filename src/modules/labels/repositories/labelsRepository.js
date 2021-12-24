@@ -1,13 +1,13 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('labelsRepository', ({ sequelize }) => {
-  let labelsModel = sequelize['labels'];
+  const labelsModel = sequelize.labels;
 
   const create = (data) => labelsModel.bulkCreate(data);
 
   const findAllBy = (attributes, search, limit, offset) =>
     labelsModel.findAll({
-      attributes: attributes,
+      attributes,
       where: search,
       limit,
       offset,
@@ -15,7 +15,7 @@ module.exports = define('labelsRepository', ({ sequelize }) => {
 
   const findBy = (attributes, search) =>
     labelsModel.findOne({
-      attributes: attributes,
+      attributes,
       where: search,
     });
 

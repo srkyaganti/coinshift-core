@@ -1,7 +1,7 @@
 const { createLogger, transports: _transports, format } = require('winston');
 
-module.exports = ({ config }) => {
-  return createLogger({
+module.exports = ({ config }) =>
+  createLogger({
     format: format.combine(
       format.timestamp({
         format: 'YYYY-MM-DD HH:mm:ss',
@@ -13,4 +13,3 @@ module.exports = ({ config }) => {
     ),
     transports: [new _transports.Console()],
   });
-};

@@ -1,6 +1,6 @@
 const { resolve } = require('src/container');
 
-const sequelize = resolve('sequelize').sequelize;
+const { sequelize } = resolve('sequelize');
 const redis = resolve('cache');
 const models = (name) => resolve('sequelize')[name];
 const services = (name) => resolve(name);

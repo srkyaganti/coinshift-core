@@ -17,9 +17,8 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
   const _generateEntityId = ({ organizationId, accountId }) => {
     if (!accountId) {
       return `ORGANIZATION#${organizationId}`;
-    } else {
-      return `ORGANIZATION#${organizationId}#ACCOUNT#${accountId}`;
     }
+    return `ORGANIZATION#${organizationId}#ACCOUNT#${accountId}`;
   };
 
   const _generateOrganizationAccountFromEntityId = (entityId) => {
@@ -29,12 +28,11 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
         organizationId: splits[1],
         accountId: undefined,
       };
-    } else {
-      return {
-        organizationId: splits[1],
-        accountId: splits[3],
-      };
     }
+    return {
+      organizationId: splits[1],
+      accountId: splits[3],
+    };
   };
 
   const _transformLabelToExternalPayload = (label) => {
@@ -49,7 +47,7 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
   };
 
   const create = async (items) => {
-    //TODO: Add createdBy, updatedBy
+    // TODO: Add createdBy, updatedBy
     const data = items.map((item) => {
       const { organizationId, accountId, name, description, colorCode } = item;
       return {
@@ -65,7 +63,7 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
   };
 
   const update = async (items) => {
-    //TODO: Add updatedBy
+    // TODO: Add updatedBy
     const data = items.map((item) => {
       const {
         id,

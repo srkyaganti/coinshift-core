@@ -52,7 +52,7 @@ module.exports = () => {
       logger.info(
         `Requesting people for organizationId: ${organizationId}, accountId: ${accountId}, limit: ${limit}, offset: ${offset}`
       );
-      let labels = await labelsService.get({
+      const labels = await labelsService.get({
         organizationId,
         accountId,
         limit,

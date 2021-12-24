@@ -11,7 +11,7 @@ module.exports = define(
     logger,
   }) => {
     const createUser = async (data) => {
-      let { walletAddress, signature, signinKey } = data;
+      const { walletAddress, signature, signinKey } = data;
       const userExist = await userRepository.findBy(['id'], { walletAddress });
       if (userExist) {
         logger.info(
@@ -37,7 +37,7 @@ module.exports = define(
           'Verification failed'
         );
       }
-      let userObj = {
+      const userObj = {
         walletAddress: data.walletAddress,
         name: data.name,
         email: data.email,
@@ -48,7 +48,7 @@ module.exports = define(
           funnel: data.funnel,
         },
       };
-      let user = await userRepository.create(userObj);
+      const user = await userRepository.create(userObj);
       return user;
     };
 
@@ -66,7 +66,7 @@ module.exports = define(
         );
       }
       user = user.get({ plain: true });
-      let mergeObj = Object.assign({}, user, data);
+      const mergeObj = { ...user, ...data };
       await userRepository.update(mergeObj, userId);
     };
 
@@ -81,7 +81,7 @@ module.exports = define(
     const findUserByWalletAddress = async (walletAddress) => {
       const user = await userRepository.findBy(
         ['walletAddress', 'name', 'email'],
-        { walletAddress: walletAddress }
+        { walletAddress }
       );
       return user;
     };
@@ -89,7 +89,7 @@ module.exports = define(
     const findUserByWalletAddresses = async (walletAddress) => {
       const user = await userRepository.findAllBy(
         ['id', 'walletAddress', 'name', 'email'],
-        { walletAddress: walletAddress }
+        { walletAddress }
       );
       return user;
     };
@@ -97,7 +97,7 @@ module.exports = define(
     const activateUserByUserId = async (userId) => {
       let userAdditionalInfo = await userAdditionalInfoRepository.findBy(
         ['isAccountActivated'],
-        { userId: userId }
+        { userId }
       );
       userAdditionalInfo = userAdditionalInfo.get({ plain: true });
       if (userAdditionalInfo.isAccountActivated === 1) {
@@ -108,7 +108,7 @@ module.exports = define(
           'Account is already activated'
         );
       }
-      let updated = await userAdditionalInfoRepository.update(
+      const updated = await userAdditionalInfoRepository.update(
         { isAccountActivated: 1 },
         userId
       );
@@ -116,7 +116,7 @@ module.exports = define(
     };
 
     const bulkCreateUsers = async (users) => {
-      let user = await userRepository.bulkCreate(users);
+      const user = await userRepository.bulkCreate(users);
       return user;
     };
 

@@ -16,11 +16,11 @@ module.exports = ({ config }) => {
     },
     error: (message, error) => {
       if (error && error instanceof Error) {
-        let stack = error.stack;
+        const { stack } = error;
         !flgSilent && _logger.log({ level: 'error', message, stack });
       } else {
         if (error) {
-          message = message + JSON.stringify(error);
+          message += JSON.stringify(error);
         }
         !flgSilent && _logger.log({ level: 'error', message });
       }

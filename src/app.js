@@ -11,19 +11,17 @@ module.exports = ({
   cache,
   cronService,
   config,
-}) => {
-  return {
-    start: () =>
-      Promise.resolve()
-        .then(sequelize.sequelize.authenticate())
-        .then(() => {
-          if (config.env === 'development' || config.env === 'test') {
-            sequelize.sequelize.sync({ force: true });
-          }
-        }) // for development
-        .then(cache.authenticate())
-        .then(cronService.init())
-        .then(server.start),
-    logger: logger,
-  };
-};
+}) => ({
+  start: () =>
+    Promise.resolve()
+      .then(sequelize.sequelize.authenticate())
+      .then(() => {
+        if (config.env === 'development' || config.env === 'test') {
+          sequelize.sequelize.sync({ force: true });
+        }
+      }) // for development
+      .then(cache.authenticate())
+      .then(cronService.init())
+      .then(server.start),
+  logger,
+});

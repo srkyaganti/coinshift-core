@@ -26,7 +26,7 @@ module.exports = () => {
       const { params } = req;
       const { organizationId } = params;
       logger.info(`Get Organization by organizationId :: ${organizationId}`);
-      let organizationDetails =
+      const organizationDetails =
         await organizationService.findOrganizationByOrganizationId(
           organizationId
         );

@@ -4,7 +4,7 @@ module.exports = define(
   'accountService',
   ({ accountRepository, CustomError, constants, logger }) => {
     const createAccount = async (data) => {
-      let { name } = data;
+      const { name } = data;
       let account = await accountRepository.findBy(['id'], { name });
       if (account) {
         logger.info(
@@ -16,7 +16,7 @@ module.exports = define(
           'safe already created'
         );
       }
-      let accountObj = {
+      const accountObj = {
         isActive: 1,
         ...data,
       };

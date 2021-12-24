@@ -47,16 +47,14 @@ module.exports = define('coinGeckoService', ({ logger }) => {
     return response.data;
   };
 
-  const getLogoUrls = async (marketData) => {
-    return marketData.map(({ id, image: logoUrl }) => ({ id, logoUrl }));
-  };
+  const getLogoUrls = async (marketData) =>
+    marketData.map(({ id, image: logoUrl }) => ({ id, logoUrl }));
 
-  const getTokenPrices = async (marketData) => {
-    return marketData.map(({ id, current_price: priceInUsd }) => ({
+  const getTokenPrices = async (marketData) =>
+    marketData.map(({ id, current_price: priceInUsd }) => ({
       id,
       priceInUsd,
     }));
-  };
 
   return {
     getTokenList,

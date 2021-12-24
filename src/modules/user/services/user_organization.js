@@ -12,7 +12,7 @@ module.exports = define(
     logger,
   }) => {
     const bulkCreate = async (data) => {
-      let { organizations, userId } = data;
+      const { organizations, userId } = data;
       const userExist = await userService.findUserByUserId(userId);
       if (!userExist) {
         logger.info(`User does not exist for given ${userId}`);
@@ -22,7 +22,7 @@ module.exports = define(
           'User does not exists'
         );
       }
-      let [organizationArr, userOrganizationArr] = [[], []];
+      const [organizationArr, userOrganizationArr] = [[], []];
       for (const organization of organizations) {
         organizationArr.push({
           name: organization.name,
@@ -32,12 +32,12 @@ module.exports = define(
         });
       }
       await transaction(async () => {
-        let organizationInstances =
+        const organizationInstances =
           await organizationService.bulkCreateOrganization(organizationArr);
         for (let organizationInstance of organizationInstances) {
           organizationInstance = organizationInstance.get({ plain: true });
           userOrganizationArr.push({
-            userId: userId,
+            userId,
             organizationId: organizationInstance.id,
           });
         }

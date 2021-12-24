@@ -1,5 +1,4 @@
 const joi = require('@hapi/joi');
-const Schemas = require('./schemas');
 const {
   isNil,
   includes,
@@ -10,6 +9,7 @@ const {
   indexOf,
 } = require('ramda');
 const pathToRegexp = require('path-to-regexp');
+const Schemas = require('./schemas');
 
 module.exports =
   ({

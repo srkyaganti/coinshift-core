@@ -41,10 +41,10 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   User.associate = function (models) {
-    User.belongsTo(models['organization'], {
+    User.belongsTo(models.organization, {
       foreignKey: 'organizationId',
     });
-    User.belongsTo(models['user'], {
+    User.belongsTo(models.user, {
       foreignKey: 'userId',
     });
   };

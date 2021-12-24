@@ -20,14 +20,14 @@ module.exports = () => {
     }
   });
 
-  //TODO: Add update flow
+  // TODO: Add update flow
 
   router.get('/', async (req, res, next) => {
     try {
       const { query } = req;
       const { accountAddress } = query;
       logger.info(`Get account by accountAddress :: ${accountAddress}`);
-      let safeDetails = await accountService.findAccountByAccountAddress(
+      const safeDetails = await accountService.findAccountByAccountAddress(
         accountAddress
       );
       res.status(Status.OK).json(Success(safeDetails));

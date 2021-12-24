@@ -2,9 +2,9 @@ const cors = require('cors');
 const { json, urlencoded } = require('body-parser');
 const compression = require('compression');
 const { Router } = require('express');
-const controller = require('../utils/createController');
 const multipart = require('connect-multiparty');
 const httpContext = require('express-http-context');
+const controller = require('../utils/createController');
 
 module.exports = ({
   config,

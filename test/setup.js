@@ -1,4 +1,5 @@
 const { resolve } = require('src/container');
+
 const sequelize = resolve('sequelize');
 const logger = resolve('logger');
 

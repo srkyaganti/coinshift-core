@@ -12,7 +12,7 @@ module.exports = define(
     };
 
     const verifySignature = (data) => {
-      let { signature, publicKey, message } = data;
+      const { signature, publicKey, message } = data;
       try {
         const address = web3.verify(message, signature);
         jwt.verify(message, config.secretKey);

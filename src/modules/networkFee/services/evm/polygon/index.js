@@ -14,11 +14,10 @@ module.exports = define('polygonEvmNetworkFeeService', () => {
           fast: response.data.fast * 10e7,
           rapid: response.data.fastest * 10e7,
         };
-      } else {
-        throw new Error(
-          `Error in fetching the gas prices for polygon with status code: ${response.status}`
-        );
       }
+      throw new Error(
+        `Error in fetching the gas prices for polygon with status code: ${response.status}`
+      );
     } catch (error) {
       throw new Error(error);
     }

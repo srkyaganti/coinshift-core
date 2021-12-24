@@ -11,7 +11,7 @@ module.exports = ({ config, modelLoader, logger }) => {
     config.dbConfig.password,
     { ...config.dbConfig }
   );
-  let models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
+  const models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
   const connect = () => {
     sequelize
       .authenticate()

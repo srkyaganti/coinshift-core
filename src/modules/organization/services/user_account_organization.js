@@ -13,7 +13,7 @@ module.exports = define(
     logger,
   }) => {
     const bulkCreate = async (data) => {
-      let { accounts, organizationId, networkId } = data;
+      const { accounts, organizationId, networkId } = data;
       const userExist =
         await organizationService.findOrganizationByOrganizationId(
           organizationId
@@ -26,12 +26,12 @@ module.exports = define(
           'Organization does not exists'
         );
       }
-      let [accountAddrWallerAddMap, userAccountOrgArr] = [{}, []];
-      let [accountArr, userArr] = [[], []];
+      const [accountAddrWallerAddMap, userAccountOrgArr] = [{}, []];
+      const [accountArr, userArr] = [[], []];
       for (const account of accounts) {
         accountArr.push({
           accountAddress: account.accountAddress,
-          networkId: networkId,
+          networkId,
           isActive: 1,
         });
         for (const owner of account.owners) {
@@ -47,10 +47,11 @@ module.exports = define(
           });
         }
       }
-      let accountInstances = await accountService.findAccountByAccountAddresses(
-        accountArr.map((account) => account.accountAddress)
-      );
-      let userInstances = await userService.findUserByWalletAddresses(
+      const accountInstances =
+        await accountService.findAccountByAccountAddresses(
+          accountArr.map((account) => account.accountAddress)
+        );
+      const userInstances = await userService.findUserByWalletAddresses(
         userArr.map((user) => user.walletAddress)
       );
       // bulkCreate with associations change it later
@@ -59,12 +60,12 @@ module.exports = define(
           ...(await accountService.bulkCreateAccounts(accountArr))
         );
         userInstances.push(...(await userService.bulkCreateUsers(userArr)));
-        let accountAddressIdMap = sequelizeListToMap(
+        const accountAddressIdMap = sequelizeListToMap(
           accountInstances,
           'accountAddress',
           'id'
         );
-        let wallerAddressUserIdMap = sequelizeListToMap(
+        const wallerAddressUserIdMap = sequelizeListToMap(
           userInstances,
           'walletAddress',
           'id'
@@ -75,7 +76,7 @@ module.exports = define(
               accountAddrWallerAddMap[walletAddress]
             ),
             userId: id,
-            organizationId: organizationId,
+            organizationId,
             isActive: 1,
           });
         }
@@ -84,7 +85,7 @@ module.exports = define(
     };
 
     const sequelizeListToMap = (list, key, value) => {
-      let map = new Map();
+      const map = new Map();
       for (let item of list) {
         item = item.get({ plain: true });
         !map.get(item[key]) && map.set(item[key], item[value]);

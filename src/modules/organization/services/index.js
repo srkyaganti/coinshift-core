@@ -4,7 +4,7 @@ module.exports = define(
   'organizationService',
   ({ organizationRepository, CustomError, constants, logger }) => {
     const createOrganization = async (data) => {
-      let { name } = data;
+      const { name } = data;
       let organization = await organizationRepository.findBy(['id'], { name });
       if (organization) {
         logger.info(
@@ -18,7 +18,7 @@ module.exports = define(
           'Organization already created'
         );
       }
-      let organizationObj = {
+      const organizationObj = {
         isActive: 1,
         ...data,
       };
@@ -26,16 +26,14 @@ module.exports = define(
       return organization;
     };
 
-    const findOrganizationByOrganizationId = async (organizationId) => {
-      return await organizationRepository.findBy(['name', 'logo', 'type'], {
+    const findOrganizationByOrganizationId = async (organizationId) =>
+      await organizationRepository.findBy(['name', 'logo', 'type'], {
         id: organizationId,
         isActive: 1,
       });
-    };
 
-    const bulkCreateOrganization = async (organizations) => {
-      return await organizationRepository.bulkCreate(organizations);
-    };
+    const bulkCreateOrganization = async (organizations) =>
+      await organizationRepository.bulkCreate(organizations);
 
     return {
       bulkCreateOrganization,

@@ -1,14 +1,14 @@
-const { services, infra } = require('../factory');
 const { expect } = require('chai');
+const { services, infra } = require('../factory');
 
 describe('Verification Step', () => {
   it('Should return true', async () => {
     const userVerificationService = services('userVerificationService');
     const web3 = infra('web3');
     // Use your own wallet public private keys
-    let privateKey =
+    const privateKey =
       'e921cfa688557c1efc23bfbbffad98cda3a5c80588b582575a8b57f0c543f926';
-    let publicKey = '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447';
+    const publicKey = '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447';
 
     // Generate signing key
     const uniqueString =

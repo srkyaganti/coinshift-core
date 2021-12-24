@@ -42,7 +42,7 @@ module.exports = () => {
       const { query } = req;
       const { walletAddress } = query;
       logger.info(`USER GET BY walletAddress :: ${walletAddress}`);
-      let userDetails = await userService.findUserByWalletAddress(
+      const userDetails = await userService.findUserByWalletAddress(
         walletAddress
       );
       res.status(Status.OK).json(Success(userDetails));
@@ -56,7 +56,7 @@ module.exports = () => {
       const { params } = req;
       const { userId } = params;
       logger.info(`USER GET BY userId :: ${userId}`);
-      let userDetails = await userService.findUserByUserId(userId);
+      const userDetails = await userService.findUserByUserId(userId);
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);
@@ -68,7 +68,7 @@ module.exports = () => {
       const { params } = req;
       const { userId } = params;
       logger.info(`Activate user :: ${userId}`);
-      let userDetails = await userService.activateUserByUserId(userId);
+      const userDetails = await userService.activateUserByUserId(userId);
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);

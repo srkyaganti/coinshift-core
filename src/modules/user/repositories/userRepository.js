@@ -1,8 +1,8 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('userRepository', ({ sequelize }) => {
-  let userModel = sequelize['user'];
-  let userAdditionalInfoModel = sequelize['user_additional_info'];
+  const userModel = sequelize.user;
+  const userAdditionalInfoModel = sequelize.user_additional_info;
 
   const create = (data) =>
     userModel.create(data, {

@@ -44,7 +44,7 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   User.associate = function (models) {
-    User.hasOne(models['user_additional_info'], {
+    User.hasOne(models.user_additional_info, {
       foreignKey: 'userId',
     });
   };

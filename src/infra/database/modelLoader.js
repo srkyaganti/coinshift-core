@@ -1,6 +1,6 @@
 module.exports = ({ fs, logger }) => {
   const loadSequelizeModels = (sequelize, DataTypes) => {
-    let models = _loadModels('mysql', sequelize, DataTypes);
+    const models = _loadModels('mysql', sequelize, DataTypes);
     Object.keys(models).forEach((key) => {
       if ('associate' in models[key]) {
         models[key].associate(models);
@@ -10,26 +10,26 @@ module.exports = ({ fs, logger }) => {
   };
 
   const _loadModels = (databaseProvider, instance, library) => {
-    let models = {};
-    let rootPath = `/../../modules/`;
-    let rootPathFs = fs.join([__dirname, rootPath]);
-    let modules = fs.readDirSync(rootPathFs);
-    for (let module of modules) {
-      let modelPath = fs.join([
+    const models = {};
+    const rootPath = `/../../modules/`;
+    const rootPathFs = fs.join([__dirname, rootPath]);
+    const modules = fs.readDirSync(rootPathFs);
+    for (const module of modules) {
+      const modelPath = fs.join([
         rootPathFs,
         module,
         `models/${databaseProvider}/`,
       ]);
       if (fs.exist(modelPath)) {
-        let files = fs.readDirSync(modelPath);
-        for (let file of files) {
+        const files = fs.readDirSync(modelPath);
+        for (const file of files) {
           if (file.indexOf('.') !== 0) {
-            let seqFile = file.split('.')[0];
-            let model = require(fs.join([modelPath, seqFile]))(
+            const seqFile = file.split('.')[0];
+            const model = require(fs.join([modelPath, seqFile]))(
               instance,
               library
             );
-            let modelName = model.name;
+            const modelName = model.name;
             models[modelName] = model;
           }
         }

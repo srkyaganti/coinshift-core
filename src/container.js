@@ -1,4 +1,5 @@
 const awilix = require('awilix');
+const { scopePerRequest } = require('awilix-express');
 const server = require('./interfaces/http/server');
 const routes = require('./interfaces/http/router');
 const logger = require('./infra/logger');
@@ -18,7 +19,6 @@ const utils = require('./infra/support/utils');
 const jwt = require('./infra/jwt');
 const web3 = require('./infra/web3');
 const transactionDecorator = require('./infra/transaction');
-const { scopePerRequest } = require('awilix-express');
 
 const { createContainer, asValue, asFunction, Lifetime } = awilix;
 
