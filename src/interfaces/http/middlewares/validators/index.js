@@ -1,3 +1,4 @@
+/* eslint-disable */
 const joi = require('@hapi/joi');
 const {
   isNil,
@@ -8,7 +9,7 @@ const {
   map,
   indexOf,
 } = require('ramda');
-const pathToRegexp = require('path-to-regexp');
+const { pathToRegexp } = require('path-to-regexp');
 const Schemas = require('./schemas');
 
 module.exports =

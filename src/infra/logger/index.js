@@ -1,3 +1,4 @@
+/* eslint-disable */
 const logger = require('./logger');
 
 module.exports = ({ config }) => {

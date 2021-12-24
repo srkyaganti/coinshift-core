@@ -1,7 +1,5 @@
 const { define } = require('src/containerHelper');
 
-const { define } = require('src/containerHelper');
-
 module.exports = define(
   'getTokenDecimalsMultiCall',
   ({ logger, config, web3 }) => {

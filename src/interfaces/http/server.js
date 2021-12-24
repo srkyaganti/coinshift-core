@@ -22,7 +22,7 @@ module.exports = ({ config, router, logger }) => {
   return {
     app,
     start: () =>
-      new Promise((resolve) => {
+      new Promise(() => {
         const http = app.listen(config.port, () => {
           const { port } = http.address();
           logger.info(
