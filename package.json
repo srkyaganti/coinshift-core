@@ -16,15 +16,8 @@
   },
   "husky": {
     "hooks": {
-      "pre-commit": "lint-staged"
+      "pre-commit": "prettier --write && eslint --fix && git add"
     }
-  },
-  "lint-staged": {
-    "*.{js}": [
-      "prettier --write",
-      "eslint --fix",
-      "git add"
-    ]
   },
   "dependencies": {
     "@babel/core": "^7.16.0",
