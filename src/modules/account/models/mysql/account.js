@@ -20,11 +20,12 @@ module.exports = (sequelize, DataTypes) => {
         unique: true,
       },
       networkId: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.STRING,
+        allowNull: false
       },
       isActive: {
         type: DataTypes.BOOLEAN,
-        defaultValue: 0,
+        defaultValue: false,
       },
       createdBy: {
         type: DataTypes.UUID,
