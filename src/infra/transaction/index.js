@@ -1,3 +1,4 @@
+// eslint-disable-func no-unused-vars
 module.exports = ({ sequelize }) => {
   const transaction =
     (fn) =>

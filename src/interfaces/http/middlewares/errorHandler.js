@@ -1,4 +1,4 @@
-// eslint-disable-line no-unused-vars
+/* eslint-disable */
 const { INTERNAL_SERVER_ERROR, BAD_REQUEST } = require('http-status');
 /* istanbul ignore next */
 module.exports =

@@ -11,6 +11,9 @@
     "lint:check": "eslint .",
     "lint:fix": "eslint --fix ."
   },
+  "engines": {
+    "node": ">=8.3.0"
+  },
   "husky": {
     "hooks": {
       "pre-commit": "lint-staged"
