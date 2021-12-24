@@ -1,5 +1,4 @@
 const { define } = require('src/containerHelper');
-const logger = require('../../../infra/logger/logger');
 
 module.exports = define(
   'userVerificationService',
@@ -9,20 +8,15 @@ module.exports = define(
       const payload = {
         signin: uuid,
       };
-      const token = jwt.signin(payload, config.secretKey, { expiresIn: 120 }); // in seconds
-      return token;
+      return jwt.signin(payload, config.secretKey, { expiresIn: 120 }); // in seconds
     };
 
     const verifySignature = (data) => {
-      // decrypt signature with public key and get signin key
       let { signature, publicKey, message } = data;
       try {
         const address = web3.verify(message, signature);
         jwt.verify(message, config.secretKey);
-        if (publicKey !== address) {
-          return false;
-        }
-        return true;
+        return publicKey === address;
       } catch (error) {
         logger.error('Error in verifying signature', error);
         throw new CustomError(

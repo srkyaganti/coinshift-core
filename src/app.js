@@ -4,12 +4,23 @@
  * memcache
  * express server
  */
-module.exports = ({ server, sequelize, logger, cache, cronService }) => {
+module.exports = ({
+  server,
+  sequelize,
+  logger,
+  cache,
+  cronService,
+  config,
+}) => {
   return {
     start: () =>
       Promise.resolve()
         .then(sequelize.sequelize.authenticate())
-        // .then(sequelize.sequelize.sync({ force:true })) // for development
+        .then(() => {
+          if (config.env === 'development' || config.env === 'test') {
+            sequelize.sequelize.sync({ force: true });
+          }
+        }) // for development
         .then(cache.authenticate())
         .then(cronService.init())
         .then(server.start),

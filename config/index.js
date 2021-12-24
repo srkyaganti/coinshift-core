@@ -3,7 +3,6 @@ require('dotenv').config();
 // eslint-disable-next-line import/first
 const fs = require('fs');
 const path = require('path');
-const crons = require('./crons');
 
 function checkUndefined(message, envs) {
   if (ENV === 'development' || ENV === 'test') {
@@ -57,7 +56,6 @@ const config = {
   env: ENV,
   redis: redisConfig,
   ...appConfig,
-  crons,
 };
 
 module.exports = config;

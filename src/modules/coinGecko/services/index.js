@@ -33,7 +33,7 @@ module.exports = define('coinGeckoService', ({ logger }) => {
     const response = await axios.get(
       'https://api.coingecko.com/api/v3/coins/list',
       {
-        params: { include_platform: true },
+        params: { include_platform: includePlatform },
         headers: { accept: 'application/json' },
         timeout: 5000,
       }

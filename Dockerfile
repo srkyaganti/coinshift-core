@@ -6,9 +6,7 @@ WORKDIR /usr/src/app
 
 COPY . .
 
-RUN yarn add global nodemon
-
-RUN yarn install
+RUN yarn install --prod
 
 EXPOSE 3000
 
