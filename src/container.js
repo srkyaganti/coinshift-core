@@ -11,6 +11,7 @@ const fs = require('./interfaces/utils/fs');
 const CustomError = require('./infra/error');
 const cache = require('./infra/cache');
 const constants = require('./constants');
+const abis = require('./modules/blockchain/services/evm/abis');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
@@ -40,6 +41,7 @@ container.register({
     .disposer((client) => client.quit()),
   modelLoader: asFunction(modelLoader),
   constants: asValue(constants),
+  abis: asValue(abis),
 });
 
 // middlewares
