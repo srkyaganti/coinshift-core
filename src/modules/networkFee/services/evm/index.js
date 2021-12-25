@@ -6,6 +6,12 @@ module.exports = define(
     ethereumEvmNetworkFeeService,
     rinkebyEvmNetworkFeeService,
     polygonEvmNetworkFeeService,
+    bscEvmNetworkFeeService,
+    avalancheEvmNetworkFeeService,
+    arbitrumEvmNetworkFeeService,
+    xDaiEvmNetworkFeeService,
+    optimismEvmNetworkFeeService,
+     defaultEvmNetworkFeeService
   }) => {
     const getNetworkFee = async ({ networkId }) => {
       switch (networkId) {
@@ -15,8 +21,18 @@ module.exports = define(
           return await rinkebyEvmNetworkFeeService.getNetworkFee();
         case '137':
           return await polygonEvmNetworkFeeService.getNetworkFee();
+        case '56':
+          return await bscEvmNetworkFeeService.getNetworkFee();
+        case '43114':
+          return await avalancheEvmNetworkFeeService.getNetworkFee();
+        case '42161':
+          return await arbitrumEvmNetworkFeeService.getNetworkFee();
+        case '100':
+          return await xDaiEvmNetworkFeeService.getNetworkFee();
+        case '10':
+          return await optimismEvmNetworkFeeService.getNetworkFee();
         default:
-          throw new Error('networkId is not supported');
+          return await defaultEvmNetworkFeeService.getNetworkFee(networkId);
       }
     };
 

@@ -22,5 +22,7 @@ module.exports = () => {
     web3,
     sign,
     verify,
+    getRpcWeb3Instance,
+    getWsWeb3Instance,
   };
 };
