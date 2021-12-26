@@ -4,7 +4,7 @@ const { MultiCall } = require('eth-multicall');
 const READ_FILE = false;
 const { define } = require('src/containerHelper');
 
-module.exports = define('networkTokenApiService', ({ config }) => {
+module.exports = define('networkTokenApiService', ({ config, logger }) => {
   const getAllCoins = async () => {
     if (process.env.platform === 'dev' && READ_FILE) {
       return require('../../../../resources/network-tokens/coins.json');
@@ -20,13 +20,13 @@ module.exports = define('networkTokenApiService', ({ config }) => {
     );
 
     if (response.status !== 200) {
-      console.error(
+      logger.error(
         `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`
       );
       return [];
     }
     if (response.status === 200) {
-      console.log(`All Coins fetched successfully`);
+      logger.log(`All Coins fetched successfully`);
       return response.data;
     }
   };
@@ -54,7 +54,7 @@ module.exports = define('networkTokenApiService', ({ config }) => {
     );
 
     if (response.status !== 200) {
-      console.error(
+      logger.error(
         `Failed to fetch ${page} logos with status: ${response.status} and payload: ${response.data}`
       );
       return [];
@@ -63,7 +63,7 @@ module.exports = define('networkTokenApiService', ({ config }) => {
       let message = page
         ? `Page ${page} Logos are fetched successfully`
         : `Logos by ids are fetched successfully`;
-      console.log(message);
+      logger.log(message);
       return response.data;
     }
   };
@@ -88,7 +88,7 @@ module.exports = define('networkTokenApiService', ({ config }) => {
           uniqueIdentifier: `${networkId}-${address}`,
         });
       } catch (error) {
-        console.error(
+        logger.error(
           `Failed to create token decimals request for address: ${address} with error`,
           error
         );

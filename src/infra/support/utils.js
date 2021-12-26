@@ -1,7 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
 
-module.exports = () => {
+module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
 
   const constructNetworkTokenId = () => uuidv4();
@@ -12,7 +12,7 @@ module.exports = () => {
       numOfAttempts: 3,
       startingDelay: 1,
       retry: async (e, attemptNumber) => {
-        console.error(
+        logger.error(
           `${apiName} API failed with exception: ${e}, attemptNumber: ${attemptNumber}`
         );
         return true;

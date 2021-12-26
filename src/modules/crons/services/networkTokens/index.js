@@ -14,6 +14,7 @@ module.exports = define(
     networkTokenService,
     utils,
     networkTokenJobUtil,
+    logger,
   }) => {
     const networkNameToIdMapping =
       config.networkTokens.coinGecko.networkNameToIdMapping;
@@ -26,10 +27,10 @@ module.exports = define(
           'COIN GECKO GET ALL COIN',
           networkTokenApiService.getAllCoins()
         );
-        console.log('Coins are getting fetched in async fashion');
+        logger.log('Coins are getting fetched in async fashion');
         let symbolMap = {};
         if (!Object.keys(networkList).length) {
-          console.log('Logos are getting fetched in async fashion');
+          logger.log('Logos are getting fetched in async fashion');
           symbolMap = await networkTokenJobUtil.getLogosMap(allCoins.length);
         }
         let [
@@ -84,9 +85,7 @@ module.exports = define(
         );
         // form decimalInfo
         // let promises = await Promise.all([getDecimalInfoMap({ networkTokenMappingForDecimalInfo,decimalInfoMap }), getLogosMapByIds(chunks)])
-        console.log(
-          'Remaining Symbols and decimals all are fetched parallelly'
-        );
+        logger.log('Remaining Symbols and decimals all are fetched parallelly');
         symbolMap = await networkTokenJobUtil.getLogosMapByIds(chunks);
         decimalInfoMap = await networkTokenJobUtil.getDecimalInfoMap({
           networkTokenMappingForDecimalInfo,
@@ -115,17 +114,17 @@ module.exports = define(
         }
         var endDate = new Date();
         var seconds = (endDate.getTime() - startDate.getTime()) / 1000;
-        console.log(
+        logger.log(
           `Total time take in seconds ${seconds} to fetch coins from coingecko and synced in db :: ${counter}`
         );
       } catch (error) {
-        console.error(`error in network sync cron job ${error.message}`, error);
+        logger.error(`error in network sync cron job ${error.message}`, error);
       }
     };
 
     const init = async () => {
       await syncCoins();
-      console.log('Cron started to sync network tokens from coin gecko');
+      logger.log('Cron started to sync network tokens from coin gecko');
     };
 
     return {

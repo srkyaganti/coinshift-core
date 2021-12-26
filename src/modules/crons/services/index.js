@@ -1,8 +1,7 @@
 const { define } = require('src/containerHelper');
 const CronJob = require('cron').CronJob;
-const cronConfigs = require('./config');
 
-module.exports = define('cronService', ({ config, logger }) => {
+module.exports = define('cronService', ({ config, logger, cronConfigDef }) => {
   const init = async () => {
     // import all crons here.
     if (config.isCronEnabled && config.isCronEnabled === 'true') {
@@ -16,7 +15,7 @@ module.exports = define('cronService', ({ config, logger }) => {
   };
 
   const runJobs = async (allCronJobs) => {
-    for (const cronConfig of cronConfigs) {
+    for (const cronConfig of cronConfigDef.config) {
       if (!cronConfig.isActive) {
         continue;
       }

@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'networkTokenJobUtil',
-  ({ config, utils, networkTokenService, networkTokenApiService }) => {
+  ({ config, utils, networkTokenService, networkTokenApiService, logger }) => {
     async function getLogosMap(len) {
       try {
         const length = Math.ceil(len / 250);
@@ -20,7 +20,7 @@ module.exports = define(
         allSymbols = allSymbols.flat();
         return _arrayToMap(allSymbols);
       } catch (error) {
-        console.log(`Error in getting logos ${error.message}`);
+        logger.log(`Error in getting logos ${error.message}`);
         throw error;
       }
     }
@@ -40,7 +40,7 @@ module.exports = define(
         allSymbols = allSymbols.flat();
         return _arrayToMap(allSymbols);
       } catch (error) {
-        console.log(`Error in getting logos by ids ${error.message}`);
+        logger.log(`Error in getting logos by ids ${error.message}`);
         throw error;
       }
     }
@@ -53,7 +53,7 @@ module.exports = define(
         networkTokenMappingForDecimalInfo
       )) {
         let chunkAddresses = chunk(addresses, TOKEN_DECIMAL_ABI_BATCH_SIZE);
-        console.log(
+        logger.log(
           `Started getting decimal for networkId ${networkId} of total length of addresses ${addresses.length}`
         );
         for (let a of chunkAddresses) {
@@ -61,7 +61,7 @@ module.exports = define(
             networkId,
             a
           );
-          console.log(
+          logger.log(
             `Token fetched successfully for networkId ${networkId} of address length ${
               Object.keys(result).length
             } `
