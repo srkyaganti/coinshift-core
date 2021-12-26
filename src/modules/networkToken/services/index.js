@@ -76,12 +76,21 @@ module.exports = define(
       ]);
     };
 
+    // Apply pagination logic later
+    const findAllByNetworkId = async (networkId) => {
+      return await networkTokenRepository.findAllBy(
+        ['id', 'isActive', 'symbol', 'name', 'networkId', 'source'],
+        { networkId }
+      );
+    };
+
     return {
       bulkCreateNetworkTokens,
       createNetworkToken,
       findNetworkTokenBySourceNetworkIdTokenAddress,
       updateNetworkToken,
       findAll,
+      findAllByNetworkId,
     };
   }
 );
