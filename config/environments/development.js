@@ -12,6 +12,19 @@ module.exports = {
   },
   isCronEnabled: process.env.IS_CRON_ENABLED,
   secretKey: process.env.SECRET_KEY,
+  networkTokens: {
+    coinGecko: {
+      networkNameToIdMapping: {
+        ethereum: 1,
+        'polygon-pos': 137,
+        'binance-smart-chain': 56,
+        avalanche: 43114,
+        'arbitrum-one': 42161,
+        xdai: 100,
+        'optimistic-ethereum': 10,
+      },
+    },
+  },
   // all network related config should be defined here
   networks: {
     1: {
