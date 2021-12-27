@@ -93,32 +93,6 @@ module.exports = define(
       return decimalInfoMap;
     };
 
-    function formNetworkTokenModel({
-      networkId,
-      id,
-      name,
-      symbol,
-      address,
-      source,
-      symbolMap,
-    }) {
-      const payload = {
-        networkId,
-        name,
-        symbol: symbol.toUpperCase(),
-        address,
-        source,
-        sourceId: id,
-        isActive: 1,
-        logoUrl: symbolMap.get(id) || '',
-      };
-      const uniqueId = `${networkId}_${address}_${source}`;
-      return {
-        uniqueId,
-        ...payload,
-      };
-    }
-
     async function getAllNetworkTokens() {
       const networkNameToIdMapping = Object.values(
         config.networkTokens.coinGecko.networkNameToIdMapping
@@ -137,7 +111,6 @@ module.exports = define(
       getDecimalInfoMap,
       getLogosMap,
       getLogosMapByIds,
-      formNetworkTokenModel,
       getAllNetworkTokens,
     };
   }
