@@ -10,6 +10,20 @@ module.exports = {
     maxFiles: 2,
     colorize: false,
   },
+  networkTokens: {
+    coinGecko: {
+      networkNameToIdMapping: {
+        ethereum: 1,
+        'polygon-pos': 137,
+        'binance-smart-chain': 56,
+        avalanche: 43114,
+        'arbitrum-one': 42161,
+        xdai: 100,
+        'optimistic-ethereum': 10,
+      },
+    },
+  },
+  gnosisSafeTokenAbi: require('resources/abis/gnosis/gnosis-safe-token.json'),
   // all new network mapping with network id should be defined here
   isCronEnabled: process.env.IS_CRON_ENABLED,
   secretKey: process.env.SECRET_KEY,

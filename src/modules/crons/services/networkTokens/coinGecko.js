@@ -1,13 +1,13 @@
 const axios = require('axios').default;
 const Web3 = require('web3');
 const { MultiCall } = require('eth-multicall');
-const READ_FILE = false;
+const READ_FILE = true;
 const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenApiService', ({ config, logger }) => {
   const getAllCoins = async () => {
-    if (process.env.platform === 'dev' && READ_FILE) {
-      return require('../../../../resources/network-tokens/coins.json');
+    if (config.env === 'development' && READ_FILE) {
+      return require('resources/network-tokens/coins.json');
     }
 
     const response = await axios.get(
@@ -26,14 +26,14 @@ module.exports = define('networkTokenApiService', ({ config, logger }) => {
       return [];
     }
     if (response.status === 200) {
-      logger.log(`All Coins fetched successfully`);
+      logger.info(`All Coins fetched successfully`);
       return response.data;
     }
   };
 
   const getAllLogos = async ({ page, ids }) => {
-    if (process.env.platform === 'dev' && READ_FILE) {
-      return require('../../../../resources/network-tokens/symbols.json');
+    if (config.env === 'development' && READ_FILE) {
+      return require('resources/network-tokens/symbols.json');
     }
     let params = {
       order: 'market_cap_desc',
@@ -63,7 +63,7 @@ module.exports = define('networkTokenApiService', ({ config, logger }) => {
       let message = page
         ? `Page ${page} Logos are fetched successfully`
         : `Logos by ids are fetched successfully`;
-      logger.log(message);
+      logger.info(message);
       return response.data;
     }
   };

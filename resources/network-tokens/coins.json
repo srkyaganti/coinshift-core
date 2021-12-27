@@ -1,0 +1,21 @@
+[
+    {
+        "id": "0chain",
+        "symbol": "zcn",
+        "name": "0chain",
+        "platforms": {
+            "ethereum": "0xb9ef770b6a5e12e45983c5d80545258aa38f3b78",
+            "polygon-pos": "0x8bb30e0e67b11b978a5040144c410e1ccddcba30"
+        }
+    },
+    {
+        "id": "0x",
+        "symbol": "zrx",
+        "name": "0x",
+        "platforms": {
+            "ethereum": "0xe41d2489571d322189246dafa5ebde1f4699f498",
+            "avalanche": "0x596fa47043f99a4e0f122243b841e55375cde0d2",
+            "harmony-shard-0": "0x8143e2a1085939caa9cef6665c2ff32f7bc08435"
+        }
+    }
+]

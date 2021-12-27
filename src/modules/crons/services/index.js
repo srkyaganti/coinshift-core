@@ -6,7 +6,7 @@ module.exports = define('cronService', ({ config, logger, cronConfigDef }) => {
     // import all crons here.
     if (config.isCronEnabled && config.isCronEnabled === 'true') {
       const allCronJobs = {};
-      logger.info('All Jobs started');
+      logger.info('Job Runner started successfully');
       const appCron = new CronJob('0 */2 * * * *', async () => {
         await runJobs(allCronJobs);
       });

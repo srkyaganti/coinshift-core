@@ -20,7 +20,7 @@ module.exports = define(
         allSymbols = allSymbols.flat();
         return _arrayToMap(allSymbols);
       } catch (error) {
-        logger.log(`Error in getting logos ${error.message}`);
+        logger.info(`Error in getting logos ${error.message}`);
         throw error;
       }
     }
@@ -40,7 +40,7 @@ module.exports = define(
         allSymbols = allSymbols.flat();
         return _arrayToMap(allSymbols);
       } catch (error) {
-        logger.log(`Error in getting logos by ids ${error.message}`);
+        logger.info(`Error in getting logos by ids ${error.message}`);
         throw error;
       }
     }
@@ -53,7 +53,7 @@ module.exports = define(
         networkTokenMappingForDecimalInfo
       )) {
         let chunkAddresses = chunk(addresses, TOKEN_DECIMAL_ABI_BATCH_SIZE);
-        logger.log(
+        logger.info(
           `Started getting decimal for networkId ${networkId} of total length of addresses ${addresses.length}`
         );
         for (let a of chunkAddresses) {
@@ -61,7 +61,7 @@ module.exports = define(
             networkId,
             a
           );
-          logger.log(
+          logger.info(
             `Token fetched successfully for networkId ${networkId} of address length ${
               Object.keys(result).length
             } `

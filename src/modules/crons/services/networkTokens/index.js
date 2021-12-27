@@ -19,7 +19,7 @@ module.exports = define(
     const networkNameToIdMapping =
       config.networkTokens.coinGecko.networkNameToIdMapping;
 
-    const syncCoins = async () => {
+    const init = async () => {
       try {
         var startDate = new Date();
         let networkList = await networkTokenJobUtil.getAllNetworkTokens();
@@ -27,10 +27,10 @@ module.exports = define(
           'COIN GECKO GET ALL COIN',
           networkTokenApiService.getAllCoins()
         );
-        logger.log('Coins are getting fetched in async fashion');
+        logger.info('Coins are getting fetched in async fashion');
         let symbolMap = {};
         if (!Object.keys(networkList).length) {
-          logger.log('Logos are getting fetched in async fashion');
+          logger.info('Logos are getting fetched in async fashion');
           symbolMap = await networkTokenJobUtil.getLogosMap(allCoins.length);
         }
         let [
@@ -85,7 +85,9 @@ module.exports = define(
         );
         // form decimalInfo
         // let promises = await Promise.all([getDecimalInfoMap({ networkTokenMappingForDecimalInfo,decimalInfoMap }), getLogosMapByIds(chunks)])
-        logger.log('Remaining Symbols and decimals all are fetched parallelly');
+        logger.info(
+          'Remaining Symbols and decimals all are fetched parallelly'
+        );
         symbolMap = await networkTokenJobUtil.getLogosMapByIds(chunks);
         decimalInfoMap = await networkTokenJobUtil.getDecimalInfoMap({
           networkTokenMappingForDecimalInfo,
@@ -114,7 +116,7 @@ module.exports = define(
         }
         var endDate = new Date();
         var seconds = (endDate.getTime() - startDate.getTime()) / 1000;
-        logger.log(
+        logger.info(
           `Total time take in seconds ${seconds} to fetch coins from coingecko and synced in db :: ${counter}`
         );
       } catch (error) {
@@ -122,14 +124,8 @@ module.exports = define(
       }
     };
 
-    const init = async () => {
-      await syncCoins();
-      logger.log('Cron started to sync network tokens from coin gecko');
-    };
-
     return {
       init,
-      syncCoins,
     };
   }
 );

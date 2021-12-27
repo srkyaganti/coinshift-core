@@ -12,6 +12,8 @@ module.exports = {
   },
   isCronEnabled: process.env.IS_CRON_ENABLED,
   secretKey: process.env.SECRET_KEY,
+
+  // token definitions
   networkTokens: {
     coinGecko: {
       networkNameToIdMapping: {
@@ -25,6 +27,7 @@ module.exports = {
       },
     },
   },
+  gnosisSafeTokenAbi: require('resources/abis/gnosis/gnosis-safe-token.json'),
   // all network related config should be defined here
   networks: {
     1: {

@@ -9,7 +9,7 @@ module.exports = define(
           jobName: 'test',
           pattern: '0 */2 * * * *',
           fn: async () => {
-            setTimeout(() => logger.log('hie'), 1000);
+            setTimeout(() => logger.info('hie'), 1000);
           },
           isActive: 1,
         },

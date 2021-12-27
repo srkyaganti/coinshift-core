@@ -1,0 +1,402 @@
+[
+  {
+    decimals: '10',
+    uniqueIdentifier: '1-0xb9ef770b6a5e12e45983c5d80545258aa38f3b78'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xe41d2489571d322189246dafa5ebde1f4699f498'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x83e2be8d114f9661221384b3a50d24b96a5653f5'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x035df12e0f3ac6671126525f1015e47d79dfeddf'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x1eb16ec378f0ce8f81449120629f52ba28961d47'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xb5d30c28f87acf675ed5b9f343e5fff39ec9942c'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x92161385c9de8798ad5fb01c0be99ffcbc84dfd8'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x8626b38267e4fc0d8c92e0bb86f97acab3f6aa05'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xd1c15cebfdcd16f00d91666bf64c8b66cbf5e9b5'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xe5ce63ac9a08c1eb160889151cd84855f16c94d2'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x06d0e5aee443093ac5635b709c8a01342e59df19'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xd5d1adf54fbf73a00b197ddcfdad7cc27d93002f'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x4a99cc509f7facf58d7b67e99236db5e0921ef81'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xe82cbb7c29d00a4296ee505d12a473c26cd9c423'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x42b387cdf0951a0e08336d35651544c47cd05c95'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xd5fc0c4c4c5ff316e1e91494d963ff1d52ba25ff'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xb8403b7730368942a5bfe5aac04a31b44015b1cc'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x5e2a09064b2dca8c44aad8a5b69a69bb1854fe72'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9b5b4886033b4abc5eb0552fff7c15a67c3c47c7'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x31820af2d43c08bd82bd94b08974062482bd98d3'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xdd833d0eef6d5d7cec781b03c19f3b425f3039df'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xee2f2212a64ec3f6bc0f7580e10c53cb38b57508'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9d918ee39a356be8ef99734599c7e70160db4db6'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x969d42ad7008e6651e1fd52742153f8743225d98'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x94fa7f8cb8453ad57cd133363b3012044647078c'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xb5dd2b6e0a0422e069e1d2cc3ed16533488a05e3'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x525794473f7ab5715c81d06d10f52d11cc052804'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x5600e25b4f24c63afa655c3bd96e3c178b654fa1'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9f923653a19537b5a1b003854a1920fe67a8ffeb'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x08ad1f3a48be1d23c723a6cc8486b247f5de935a'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x804f6baa10615c85e4b4a5bc4efe516d9f7a4365'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x4e98493920b16dd6642e9d48497c8d0a49150f6f'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xe887dc4fcb5240c0c080aeab8870421d3ebd0b28'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x315699f1ba88383cff2f2f30fcad187adb2e4d72'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xb09850e2b93aa3aaa1476bf0c007cfc960e2de79'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9528a7402c0fe85b817aa6e106eafa03a02924c4'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x41599149f1b52035392402f9e311b1edb0c9f699'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x2adc1cfa726a45264a328d9d2e2c692ceac97458'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x43fed9f9bf7deedcb314b432a8e38219dd62ce9e'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x31aa5fa895fd186fde12347a6fcaf540875b6434'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x63a1849b47ef5913ccc5adb0e2708b11a4ba6972'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x7e95b310724334ff74537dc08bfd3377d25e65ce'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9fef44fc4c571010bccd5b63e1cdc807d3b347bf'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xda47bd33e8f5d17bb81b8752784bfb46c1c44b2a'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x4d0da4e75d40bd7d9c4f7a292bf883bcdf38c45d'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x69d1b42b20f3ded07bec322253d0140b04cbb6f5'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xa81f77e8988b28fb74243b907ace3c83353dc80a'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x8d1090df790ffafdaccda03015c05df3b4cc9c21'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x175cbd54d38f58b530785e01471a2ec0d4596eb5'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xfe17c3c0b6f38cf3bd8ba872bee7a18ab16b43fb'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xf23b80216a10e6f0c0d3b5ad5c9349e9425cad40'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x7f940b5509a22e81d29167581bdeea3fa5a0abee'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xb3d3c1bbcef737204aadb4fa6d90e974bc262197'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xa9f30c907321718e655b74463ca665b690b78894'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xf4657ab08681214bcb1893aa8e9c7613459250ec'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x021bb23a45e9fc824260435e670fc383b7b8cbbb'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x1fdb4015fd5e031c5641752c1e03b973ad5ea168'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xba07997f594a52df179620284b52b50a4e66227d'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x499a6c19f5537dd6005e2b5c6e1263103f558ba4'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x8fcb39a25e639c8fbd28e8a018227d6570e02352'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9856c5ca15a4ac9c65aac090c38a9f39eb3b5eec'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x21f1af3e751317a2f7de7df31d5d092e6a907bde'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x46f8a600337dec5cab03aa9b8f67f1d5b788ce28'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9a99f283e1f6c3b7f24901995624ef7b78e94471'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x75f06b482adbfb04b877d8ee683e2fcdf18ad153'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x2c6f00a020b613c9419bb6c1ac220036dbe9e622'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x9eb90ec3faafc22092c9b91559fddde538042093'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xad91999f534f4075b00ba4231c018e57bdebb342'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x280e9ed3b20c580a2f4219657bb9332d80bc01f1'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x33722ea778df197f1b7b1cf0b124d7a962181d65'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x4cc53ee5ef306a95d407321d4b4acc30814c04ee'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x211618fa0934910666f2c2731101f5a3ac013fd8'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x830b0e9a5ecf36d0a886d21e1c20043cd2d16515'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xc731eca970979cd2da2a1094a808f49894070d35'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x8a9f904b4ead6a97f3ab304d0d2196f5c602c807'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x34ed9e71449529e034d0326cfbb3b5ccdca00cbc'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x24293ab20159cfc0f3d7c8727cd827fba63d4f64'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x3150f0ebc0efee280b5348b9c8c271ad44eb8b13'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x311fc485f1fea0c8cc9b5c783e79f4313ddfa720'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x111111111117dc0aa78b770fa6a738034120c302'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xa4ef4b0b23c1fc81d3f9ecf93510e64f58a4a016'
+  },
+  {
+    decimals: '7',
+    uniqueIdentifier: '1-0xf0bc1ae4ef7ffb126a8347d06ac6f8add770e1ce'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xc86817249634ac209bc73fca1712bbd75e37407d'
+  },
+  {
+    decimals: '8',
+    uniqueIdentifier: '1-0xfdbc1adc26f0f8f8606a5d63b7d3a3cd21c22b23'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x81824663353a9d29b01b2de9dd9a2bb271d298cd'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xfdc3d57eb7839ca68a2fad7a93799c8e8afa61b7'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x02e88a689fdfb920e7aa6174fb7ab72add3c5694'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x1fa3bc860bf823d792f04f662f3aa3a500a68814'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x2840ad41cf25ad58303ba24c416e79dce4161b4f'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x627e2ee3dbda546e168eaaff25a2c5212e4a95a0'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xb38f206615325306dddeb0794a6482486b6b78b8'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x10e1e953ddba597011f8bfa806ab0cc3415a622b'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xf8cc67e304f8e1a351ed83b4dbbe6b4076d51376'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xd0c64d6c0e9aa53fffd8b80313e035f7b83083f3'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x889bc62e94bb6902d022bb82b38f7fcd637df28c'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x1d9cd2180fd4e9771fca28681034d02390b14e4c'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xe58c8df0088cf27b26c7d546a9835deacc29496c'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0x55b54d8fb1640d1321d5164590e7b020ba43def2'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xeedc2f5f4d1226759b1acf9efa23a99661de6663'
+  },
+  {
+    decimals: '18',
+    uniqueIdentifier: '1-0xf18cffb528eca0ea31d1d6b28bc80d2eca34d14d'
+  }
+]
