@@ -1,7 +1,7 @@
 const axios = require('axios').default;
 const Web3 = require('web3');
 const { MultiCall } = require('eth-multicall');
-const READ_FILE = true;
+const READ_FILE = false;
 const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenApiService', ({ config, logger }) => {
