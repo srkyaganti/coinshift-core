@@ -1,6 +1,6 @@
 const axios = require('axios').default;
 
-const READ_FILE = true;
+const READ_FILE = false;
 const { define } = require('src/containerHelper');
 const coinResourceFile = require('resources/network-tokens/coins.json');
 const symbolResourceFile = require('resources/network-tokens/symbols.json');
