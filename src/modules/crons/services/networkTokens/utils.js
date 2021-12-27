@@ -1,19 +1,36 @@
-const { TOKEN_DECIMAL_ABI_BATCH_SIZE } = require('./constants');
 const { define } = require('src/containerHelper');
+const { TOKEN_DECIMAL_ABI_BATCH_SIZE } = require('./constants');
 
 module.exports = define(
   'networkTokenJobUtil',
-  ({ config, utils, networkTokenService, networkTokenApiService, logger }) => {
+  ({
+    config,
+    utils,
+    networkTokenService,
+    networkTokenDecimalAbiService,
+    coinGeckoApiIntegrationService,
+    logger,
+  }) => {
+    function _arrayToMap(array) {
+      const map = new Map();
+      if (array.length) {
+        for (const item of array) {
+          map.set(item.id, item.image);
+        }
+      }
+      return map;
+    }
+
     async function getLogosMap(len) {
       try {
         const length = Math.ceil(len / 250);
         let allSymbols = [];
         for (let i = 0; i < length; i++) {
-          let params = { page: i + 1 };
+          const params = { page: i + 1 };
           allSymbols.push(
             await utils.retryApi(
               'COIN GECKO GET SYMBOL COIN PAGINATION ',
-              networkTokenApiService.getAllLogos(params)
+              coinGeckoApiIntegrationService.getAllLogos(params)
             )
           );
         }
@@ -29,11 +46,11 @@ module.exports = define(
       try {
         let allSymbols = [];
         for (let i = 0; i < chunksArr.length; i++) {
-          let params = { ids: chunksArr[i].join(',') };
+          const params = { ids: chunksArr[i].join(',') };
           allSymbols.push(
             await utils.retryApi(
               'COIN GECKO GET LOGO BY IDS',
-              networkTokenApiService.getAllLogos(params)
+              coinGeckoApiIntegrationService.getAllLogos(params)
             )
           );
         }
@@ -52,12 +69,15 @@ module.exports = define(
       for (const [networkId, addresses] of Object.entries(
         networkTokenMappingForDecimalInfo
       )) {
-        let chunkAddresses = chunk(addresses, TOKEN_DECIMAL_ABI_BATCH_SIZE);
+        const chunkAddresses = utils.chunk(
+          addresses,
+          TOKEN_DECIMAL_ABI_BATCH_SIZE
+        );
         logger.info(
           `Started getting decimal for networkId ${networkId} of total length of addresses ${addresses.length}`
         );
-        for (let a of chunkAddresses) {
-          let result = await networkTokenApiService.getTokenDecimals(
+        for (const a of chunkAddresses) {
+          const result = await networkTokenDecimalAbiService.getTokenDecimals(
             networkId,
             a
           );
@@ -66,32 +86,12 @@ module.exports = define(
               Object.keys(result).length
             } `
           );
+          // eslint-disable-next-line no-param-reassign
           decimalInfoMap = { ...decimalInfoMap, ...result };
         }
       }
       return decimalInfoMap;
     };
-
-    function chunk(items, size = 1000) {
-      const chunks = [];
-      items = [].concat(...items);
-
-      while (items.length) {
-        chunks.push(items.splice(0, size));
-      }
-
-      return chunks;
-    }
-
-    function _arrayToMap(array) {
-      let map = new Map();
-      if (array.length) {
-        for (const item of array) {
-          map.set(item.id, item.image);
-        }
-      }
-      return map;
-    }
 
     function formNetworkTokenModel({
       networkId,
@@ -123,9 +123,9 @@ module.exports = define(
       const networkNameToIdMapping = Object.values(
         config.networkTokens.coinGecko.networkNameToIdMapping
       );
-      let tokenList = {};
+      const tokenList = {};
       for (const networkId of networkNameToIdMapping) {
-        let results = await networkTokenService.findAllByNetworkId(networkId);
+        const results = await networkTokenService.findAllByNetworkId(networkId);
         for (const tokenObj of results) {
           tokenList[`${tokenObj.id}`] = true;
         }
@@ -137,7 +137,6 @@ module.exports = define(
       getDecimalInfoMap,
       getLogosMap,
       getLogosMapByIds,
-      chunk,
       formNetworkTokenModel,
       getAllNetworkTokens,
     };

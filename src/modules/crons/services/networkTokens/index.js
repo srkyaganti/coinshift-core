@@ -9,23 +9,22 @@ const {
 module.exports = define(
   'networkTokenJobService',
   ({
-    networkTokenApiService,
     config,
     networkTokenService,
     utils,
     networkTokenJobUtil,
     logger,
+    coinGeckoApiIntegrationService,
   }) => {
-    const networkNameToIdMapping =
-      config.networkTokens.coinGecko.networkNameToIdMapping;
+    const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const init = async () => {
       try {
-        var startDate = new Date();
-        let networkList = await networkTokenJobUtil.getAllNetworkTokens();
+        const startDate = new Date();
+        const networkList = await networkTokenJobUtil.getAllNetworkTokens();
         const allCoins = await utils.retryApi(
           'COIN GECKO GET ALL COIN',
-          networkTokenApiService.getAllCoins()
+          coinGeckoApiIntegrationService.getAllCoins()
         );
         logger.info('Coins are getting fetched in async fashion');
         let symbolMap = {};
@@ -33,12 +32,8 @@ module.exports = define(
           logger.info('Logos are getting fetched in async fashion');
           symbolMap = await networkTokenJobUtil.getLogosMap(allCoins.length);
         }
-        let [
-          bulkWriteRequests,
-          networkTokenMappingForDecimalInfo,
-          counter,
-          decimalInfoMap,
-        ] = [[], {}, 0, {}];
+        let [counter, decimalInfoMap] = [0, {}];
+        const [bulkWriteRequests, networkTokenMappingForDecimalInfo] = [[], {}];
         allCoins
           .filter((e) => Object.keys(e.platforms).length)
           .forEach(({ id, symbol, name, platforms }) => {
@@ -76,13 +71,10 @@ module.exports = define(
           });
 
         // Add leftout symbols through ids
-        let ids = bulkWriteRequests
+        const ids = bulkWriteRequests
           .filter((bulkWriteRequest) => bulkWriteRequest.logoUrl === '')
           .map((bulkWriteRequest) => bulkWriteRequest.sourceId);
-        let chunks = networkTokenJobUtil.chunk(
-          ids,
-          SYMBOL_RETRY_API_BATCH_SIZE
-        );
+        const chunks = utils.chunk(ids, SYMBOL_RETRY_API_BATCH_SIZE);
         // form decimalInfo
         // let promises = await Promise.all([getDecimalInfoMap({ networkTokenMappingForDecimalInfo,decimalInfoMap }), getLogosMapByIds(chunks)])
         logger.info(
@@ -105,7 +97,7 @@ module.exports = define(
               ] || 18);
         }
         // add in chunk
-        let bulkWriteRequestInChunks = networkTokenJobUtil.chunk(
+        const bulkWriteRequestInChunks = utils.chunk(
           bulkWriteRequests,
           BULK_INSERT_BATCH_SIZE
         );
@@ -114,8 +106,8 @@ module.exports = define(
             bulkWriteRequestItem
           );
         }
-        var endDate = new Date();
-        var seconds = (endDate.getTime() - startDate.getTime()) / 1000;
+        const endDate = new Date();
+        const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
         logger.info(
           `Total time take in seconds ${seconds} to fetch coins from coingecko and synced in db :: ${counter}`
         );

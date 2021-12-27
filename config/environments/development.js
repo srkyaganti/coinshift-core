@@ -1,3 +1,4 @@
+/* eslint-disable global-require */
 /* eslint-disable no-unused-expressions */
 const dotenv = require('dotenv');
 
@@ -19,11 +20,11 @@ module.exports = {
       networkNameToIdMapping: {
         ethereum: 1,
         'polygon-pos': 137,
-        'binance-smart-chain': 56,
-        avalanche: 43114,
-        'arbitrum-one': 42161,
-        xdai: 100,
-        'optimistic-ethereum': 10,
+        // 'binance-smart-chain': 56,
+        // avalanche: 43114,
+        // 'arbitrum-one': 42161,
+        // xdai: 100,
+        // 'optimistic-ethereum': 10,
       },
     },
   },

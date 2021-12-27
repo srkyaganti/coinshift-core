@@ -18,6 +18,11 @@
   "rules": {
     "prettier/prettier": "error",
     "no-unused-vars": "warn",
+    "no-use-before-define": "error",
+    "guard-for-in": "off",
+    "no-await-in-loop": "off",
+    "no-continue": "off",
+    "no-unused-expressions": "off",
     "no-console": "off",
     "func-names": "off",
     "no-plusplus": "off",

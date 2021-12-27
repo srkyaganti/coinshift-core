@@ -4,10 +4,19 @@ const { backOff } = require('exponential-backoff');
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
 
-  const constructNetworkTokenId = () => uuidv4();
+  const chunk = (items, size = 1000) => {
+    const chunks = [];
+    // eslint-disable-next-line no-param-reassign
+    items = [].concat(...items);
+    while (items.length) {
+      chunks.push(items.splice(0, size));
+    }
 
-  const retryApi = (apiName, fn) => {
-    return backOff(async () => fn, {
+    return chunks;
+  };
+
+  const retryApi = (apiName, fn) =>
+    backOff(async () => fn, {
       jitter: 'full',
       numOfAttempts: 3,
       startingDelay: 1,
@@ -18,9 +27,9 @@ module.exports = ({ logger }) => {
         return true;
       },
     });
-  };
 
   return {
+    chunk,
     getUUID,
     retryApi,
   };
