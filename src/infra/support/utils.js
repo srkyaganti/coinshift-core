@@ -1,5 +1,6 @@
 const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
+const Bottleneck = require('bottleneck');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -24,6 +25,13 @@ module.exports = ({ logger }) => {
     };
   };
 
+  const handlePromiseConcurrency = async (plimit, promisesArr) => {
+    const limiter = new Bottleneck({ maxConcurrent: plimit });
+    const tasks = promisesArr.map((promise) => limiter.schedule(() => promise));
+    const result = await Promise.all(tasks);
+    return result;
+  };
+
   const retryApi = (apiName, fn) =>
     backOff(async () => fn, {
       jitter: 'full',
@@ -42,5 +50,6 @@ module.exports = ({ logger }) => {
     getUUID,
     retryApi,
     pagination,
+    handlePromiseConcurrency,
   };
 };

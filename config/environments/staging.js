@@ -27,6 +27,7 @@ module.exports = {
   gnosisSafeTokenAbi: require('resources/abis/gnosis/gnosis-safe-token.json'),
   // all new network mapping with network id should be defined here
   isCronEnabled: process.env.IS_CRON_ENABLED,
+  runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
   // all network related config should be defined here
   networks: {

@@ -29,6 +29,7 @@
     "no-process-exit": "off",
     "class-methods-use-this": "off",
     "no-underscore-dangle": "off",
+    "no-param-reassign": "off",
     "no-restricted-syntax": 0,
     "node/no-missing-require": [
       "error",

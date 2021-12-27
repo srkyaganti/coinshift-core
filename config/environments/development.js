@@ -12,6 +12,7 @@ module.exports = {
     colorize: false,
   },
   isCronEnabled: process.env.IS_CRON_ENABLED,
+  runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
 
   // token definitions

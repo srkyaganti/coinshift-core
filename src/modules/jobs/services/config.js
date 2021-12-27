@@ -4,11 +4,11 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService }) => ({
   config: [
     {
       jobName: 'networkTokenJob',
-      pattern: '0 0 0 * * *',
-      fn: async () => {
+      pattern: '00 00 00 * * *',
+      fn: () => {
         networkTokenJobService.init();
       },
-      isActive: 0,
+      isActive: 1,
     },
   ],
 }));
