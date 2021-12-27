@@ -17,7 +17,7 @@ module.exports = ({
       .then(sequelize.sequelize.authenticate())
       .then(() => {
         if (config.env === 'development' || config.env === 'test') {
-          // sequelize.sequelize.sync({ force: true });
+          sequelize.sequelize.sync({ force: true });
         }
       }) // for development
       .then(cache.authenticate())
