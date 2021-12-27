@@ -1,25 +1,14 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define(
-  'cronConfigDef',
-  ({ networkTokenJobService, logger }) => ({
-    config: [
-      {
-        jobName: 'test',
-        pattern: '0 */2 * * * *',
-        fn: async () => {
-          setTimeout(() => logger.info('hie'), 1000);
-        },
-        isActive: 1,
+module.exports = define('cronConfigDef', ({ networkTokenJobService }) => ({
+  config: [
+    {
+      jobName: 'networkTokenJob',
+      pattern: '0 */2 * * * *',
+      fn: async () => {
+        networkTokenJobService.init();
       },
-      {
-        jobName: 'networkTokenJob',
-        pattern: '0 */2 * * * *',
-        fn: async () => {
-          networkTokenJobService.init();
-        },
-        isActive: 0,
-      },
-    ],
-  })
-);
+      isActive: 0,
+    },
+  ],
+}));
