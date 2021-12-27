@@ -40,10 +40,10 @@ module.exports = () => {
     try {
       const { query } = req;
       const { pageNo, pageSize } = query;
-      logger.info(`Network Token GET`);
+      logger.info(`Network Token GET By Pagination`);
       const userDetails = await networkTokenService.findAll({
-        pageNo,
-        pageSize,
+        pageNo: parseInt(pageNo, 10),
+        pageSize: parseInt(pageSize, 10),
       });
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {

@@ -1,0 +1,14 @@
+const Joi = require('@hapi/joi');
+
+module.exports = {
+  create: Joi.object().keys({
+    networkId: Joi.number().required(),
+    name: Joi.string().required(),
+    source: Joi.string().required(),
+    sourceId: Joi.string().required(),
+    address: Joi.string().required(),
+    symbol: Joi.string().required(),
+    logoUrl: Joi.string().required(),
+    decimal: Joi.number().required(),
+  }),
+};

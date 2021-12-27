@@ -1,17 +1,18 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenRepository', ({ sequelize }) => {
-  const networkTokenModel = sequelize['network_token'];
+  const networkTokenModel = sequelize.network_token;
 
   const create = (data) => networkTokenModel.create(data);
 
   const bulkCreate = (data) =>
     networkTokenModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  const findAllBy = (attributesArr, search) =>
+  const findAllBy = (attributesArr, search, options = {}) =>
     networkTokenModel.findAll({
       attributes: attributesArr,
       where: search,
+      ...options,
     });
 
   const findBy = (attributesArr, search) =>

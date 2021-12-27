@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'networkTokenService',
-  ({ networkTokenRepository, CustomError, constants, logger }) => {
+  ({ networkTokenRepository, CustomError, constants, logger, utils }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
       let networkToken = await networkTokenRepository.findBy(['id'], {
@@ -30,19 +30,19 @@ module.exports = define(
       return networkToken;
     };
 
-    const bulkCreateNetworkTokens = async (networkTokens) =>
-      await networkTokenRepository.bulkCreate(networkTokens);
+    const bulkCreateNetworkTokens = (networkTokens) =>
+      networkTokenRepository.bulkCreate(networkTokens);
 
-    const findNetworkTokenBySourceNetworkIdTokenAddress = async ({
+    const findNetworkTokenBySourceNetworkIdTokenAddress = ({
       networkId,
       source,
       tokenAddress,
-    }) => {
-      return await networkTokenRepository.findBy(
-        ['id', 'isActive', 'symbol', 'name'],
-        { networkId, source: source, address: tokenAddress }
-      );
-    };
+    }) =>
+      networkTokenRepository.findBy(['id', 'isActive', 'symbol', 'name'], {
+        networkId,
+        source,
+        address: tokenAddress,
+      });
 
     const updateNetworkToken = async (data, networkTokenId) => {
       let networkToken = await networkTokenRepository.findBy(
@@ -65,24 +65,38 @@ module.exports = define(
     };
 
     // Apply pagination logic later
-    const findAll = async (pageNo, pageSize) => {
-      return await networkTokenRepository.findAllBy([
-        'id',
-        'isActive',
-        'symbol',
-        'name',
-        'networkId',
-        'source',
-      ]);
-    };
-
-    // Apply pagination logic later
-    const findAllByNetworkId = async (networkId) => {
-      return await networkTokenRepository.findAllBy(
-        ['id', 'isActive', 'symbol', 'name', 'networkId', 'source'],
-        { networkId }
+    const findAll = ({ pageNo, pageSize }) => {
+      const { offset, limit } = utils.pagination(pageNo, pageSize);
+      return networkTokenRepository.findAllBy(
+        [
+          'id',
+          'isActive',
+          'symbol',
+          'name',
+          'networkId',
+          'source',
+          'address',
+          'logoUrl',
+        ],
+        {},
+        { offset, limit }
       );
     };
+
+    const findAllByNetworkId = (networkId) =>
+      networkTokenRepository.findAllBy(
+        [
+          'id',
+          'isActive',
+          'symbol',
+          'name',
+          'networkId',
+          'source',
+          'address',
+          'logoUrl',
+        ],
+        { networkId }
+      );
 
     return {
       bulkCreateNetworkTokens,

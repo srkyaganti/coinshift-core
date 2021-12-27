@@ -15,6 +15,15 @@ module.exports = ({ logger }) => {
     return chunks;
   };
 
+  const pagination = (page, pageSize) => {
+    const offset = (page - 1) * pageSize;
+    const limit = offset + pageSize;
+    return {
+      offset,
+      limit,
+    };
+  };
+
   const retryApi = (apiName, fn) =>
     backOff(async () => fn, {
       jitter: 'full',
@@ -32,5 +41,6 @@ module.exports = ({ logger }) => {
     chunk,
     getUUID,
     retryApi,
+    pagination,
   };
 };
