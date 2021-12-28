@@ -21,33 +21,53 @@ module.exports = {
       networkNameToIdMapping: {
         ethereum: 1,
         'polygon-pos': 137,
-        // 'binance-smart-chain': 56,
-        // avalanche: 43114,
-        // 'arbitrum-one': 42161,
-        // xdai: 100,
-        // 'optimistic-ethereum': 10,
+        'binance-smart-chain': 56,
+        avalanche: 43114,
+        'arbitrum-one': 42161,
+        xdai: 100,
+        'optimistic-ethereum': 10,
       },
     },
   },
-  gnosisSafeTokenAbi: require('resources/abis/gnosis/gnosis-safe-token.json'),
+  abis: {
+    evm: {
+      erc20: require('resources/abis/evm/erc20.json'),
+    },
+  },
   // all network related config should be defined here
   networks: {
     1: {
       networkName: 'mainnet',
       networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
-      multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
     },
     4: {
-      networkName: 'testnet',
+      networkName: 'rinkeby',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
-      multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
     },
     137: {
       networkName: 'polygon',
       networkRpcUrl: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
+    },
+    56: {
+      networkName: 'binance-smart-chain',
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet`,
+    },
+    43114: {
+      networkName: 'avalanche',
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet`,
+    },
+    42161: {
+      networkName: 'arbitrum',
+      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+    },
+    100: {
+      networkName: 'xdai',
+      networkRpcUrl: `https://rpc.xdaichain.com/`,
+    },
+    10: {
+      networkName: 'optimism',
+      networkRpcUrl: `https://optimism-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
     },
   },
 };

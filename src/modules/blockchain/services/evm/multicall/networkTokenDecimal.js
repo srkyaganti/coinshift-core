@@ -19,7 +19,7 @@ module.exports = define(
       tokenAddresses.forEach((address) => {
         try {
           const info = new web3.eth.Contract(
-            config.gnosisSafeTokenAbi,
+            config.abis.evm.erc20,
             address.trim()
           );
           tokenInfo.push({

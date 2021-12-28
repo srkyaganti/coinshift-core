@@ -1,11 +1,10 @@
 const { define } = require('src/containerHelper');
+const axios = require('axios').default;
 
-module.exports = define('ethereumEvmNetworkFeeService', () => {
+module.exports = define('ethereumEvmNetworkFeeService', ({ config }) => {
   const getNetworkFee = async () => {
-    const axios = require('axios').default;
-
     try {
-      const rpcUrl = `https://data-api.defipulse.com/api/v1/egs/api/ethgasAPI.json?api-key=${process.env.ethGasStationApiKey}`;
+      const rpcUrl = `https://data-api.defipulse.com/api/v1/egs/api/ethgasAPI.json?api-key=${config.networks[1].ethGasStationApiKey}`;
 
       const response = await axios.get(rpcUrl);
 

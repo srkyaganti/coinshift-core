@@ -24,26 +24,49 @@ module.exports = {
       },
     },
   },
-  gnosisSafeTokenAbi: require('resources/abis/gnosis/gnosis-safe-token.json'),
+  abis: {
+    evm: {
+      erc20: require('resources/abis/evm/erc20.json'),
+    },
+  },
   // all new network mapping with network id should be defined here
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
   // all network related config should be defined here
   networks: {
-    mainnet: {
-      networkId: 1,
+    1: {
+      networkName: 'mainnet',
       networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
     },
-    testnet: {
-      networkId: 4,
+    4: {
+      networkName: 'rinkeby',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
     },
-    polygon: {
-      networkId: 137,
+    137: {
+      networkName: 'polygon',
       networkRpcUrl: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+    },
+    56: {
+      networkName: 'binance-smart-chain',
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet`,
+    },
+    43114: {
+      networkName: 'avalanche',
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet`,
+    },
+    42161: {
+      networkName: 'arbitrum',
+      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+    },
+    100: {
+      networkName: 'xdai',
+      networkRpcUrl: `https://rpc.xdaichain.com/`,
+    },
+    10: {
+      networkName: 'optimism',
+      networkRpcUrl: `https://optimism-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
     },
   },
 };
