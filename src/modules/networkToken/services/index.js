@@ -97,6 +97,23 @@ module.exports = define(
         'isActive',
       ]);
 
+    const findAllByFilters = (filters) =>
+      networkTokenRepository.findAll(
+        [
+          'id',
+          'networkId',
+          'name',
+          'symbol',
+          'address',
+          'source',
+          'sourceId',
+          'logoUrl',
+          'decimal',
+          'isActive',
+        ],
+        filters
+      );
+
     const findAllByNetworkId = (networkId) =>
       networkTokenRepository.findAllBy(
         [
@@ -121,6 +138,7 @@ module.exports = define(
       findAll,
       findAllByNetworkId,
       findAllPaginated,
+      findAllByFilters,
     };
   }
 );

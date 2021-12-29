@@ -1,21 +1,11 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define(
-  'tokenPricesService',
-  ({ CustomError, constants, logger, cache }) => {
+module.exports = define('tokenPricesService', () => {
+  const getPrices = async () => {
+    // return token prices from cache and optinally filters for given networkType and networkId
+  };
 
-    const syncPrices = async () => {
-      //For all tokens, fetch the token prices and store them in cache
-    }
-
-    const getPrices = async ({ networkType, networkId }) => {
-      //return token prices and optinally filters for given networkType and networkId
-    };
-
-    return {
-      bulkCreateOrganization,
-      createOrganization,
-      findOrganizationByOrganizationId,
-    };
-  }
-);
+  return {
+    getPrices,
+  };
+});

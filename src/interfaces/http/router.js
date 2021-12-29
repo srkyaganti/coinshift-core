@@ -42,6 +42,7 @@ module.exports = ({
   apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
   apiRouter.use(`/api/V1/tokens`, controller('networkToken', 'index'));
   apiRouter.use(`/api/V1/labels`, controller('labels', 'index'));
+  apiRouter.use(`/api/V1/tokenBalances`, controller('tokenBalance', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
   return router;
