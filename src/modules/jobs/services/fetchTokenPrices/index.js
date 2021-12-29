@@ -38,9 +38,11 @@ module.exports = define(
       const prices = responses.flat();
       await cache.set(
         constants.cacheKeys.tokenPrices(),
-        prices,
+        JSON.stringify(prices),
         EXPIRY_IN_MILLIS
       );
+
+      return prices;
     };
 
     return {

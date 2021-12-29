@@ -11,11 +11,8 @@ module.exports = () => {
 
   router.get('/', async (req, res, next) => {
     try {
-      const { networkType, networkId } = req.query;
-      logger.info(
-        `Requesting token prices for networkType: ${networkType}, networkId: ${networkId}`
-      );
-      const result = await tokenPricesService.get({ networkType, networkId });
+      logger.info(`Requesting token prices`);
+      const result = await tokenPricesService.get();
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
