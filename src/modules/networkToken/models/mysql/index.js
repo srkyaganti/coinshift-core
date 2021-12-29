@@ -1,11 +1,15 @@
-module.exports = (sequelize, DataTypes) => {
-  const NetworkToken = sequelize.define(
+module.exports = (sequelize, DataTypes) =>
+  sequelize.define(
     'network_token',
     {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
         primaryKey: true,
+        allowNull: false,
+      },
+      networkType: {
+        type: DataTypes.STRING,
         allowNull: false,
       },
       networkId: {
@@ -59,6 +63,3 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: true,
     }
   );
-
-  return NetworkToken;
-};

@@ -4,7 +4,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'networkTokenDecimalAbiService',
-  ({ config, logger }) => {
+  ({ config, logger, abis }) => {
     const getTokenDecimals = async (networkId, tokenAddresses) => {
       const result = {};
       const web3 = new Web3(
@@ -18,10 +18,7 @@ module.exports = define(
       const tokenInfo = [];
       tokenAddresses.forEach((address) => {
         try {
-          const info = new web3.eth.Contract(
-            config.abis.evm.erc20,
-            address.trim()
-          );
+          const info = new web3.eth.Contract(abis.evm.erc20, address.trim());
           tokenInfo.push({
             decimals: info.methods.decimals(),
             uniqueIdentifier: `${networkId}-${address}`,

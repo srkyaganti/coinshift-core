@@ -60,12 +60,12 @@ module.exports = define(
         );
       }
       networkToken = networkToken.get({ plain: true });
-      networkToken = { ...networkToken, ...data };
+      data = { ...networkToken, ...data };
       await networkTokenRepository.update(data, networkTokenId);
     };
 
     // Apply pagination logic later
-    const findAll = ({ pageNo, pageSize }) => {
+    const findAllPaginated = ({ pageNo, pageSize }) => {
       const { offset, limit } = utils.pagination(pageNo, pageSize);
       return networkTokenRepository.findAllBy(
         [
@@ -83,6 +83,20 @@ module.exports = define(
       );
     };
 
+    const findAll = () =>
+      networkTokenRepository.findAll([
+        'id',
+        'networkId',
+        'name',
+        'symbol',
+        'address',
+        'source',
+        'sourceId',
+        'logoUrl',
+        'decimal',
+        'isActive',
+      ]);
+
     const findAllByNetworkId = (networkId) =>
       networkTokenRepository.findAllBy(
         [
@@ -90,6 +104,7 @@ module.exports = define(
           'isActive',
           'symbol',
           'name',
+          'networkType',
           'networkId',
           'source',
           'address',
@@ -105,6 +120,7 @@ module.exports = define(
       updateNetworkToken,
       findAll,
       findAllByNetworkId,
+      findAllPaginated,
     };
   }
 );

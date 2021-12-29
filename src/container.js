@@ -11,7 +11,7 @@ const fs = require('./interfaces/utils/fs');
 const CustomError = require('./infra/error');
 const cache = require('./infra/cache');
 const constants = require('./constants');
-const abis = require('./modules/blockchain/services/evm/abis');
+const abis = require('../resources/abis');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');

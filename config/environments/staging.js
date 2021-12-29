@@ -29,7 +29,6 @@ module.exports = {
       erc20: require('resources/abis/evm/erc20.json'),
     },
   },
-  // all new network mapping with network id should be defined here
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,

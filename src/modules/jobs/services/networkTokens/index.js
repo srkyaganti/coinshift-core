@@ -2,6 +2,7 @@ const { define } = require('src/containerHelper');
 
 const {
   source,
+  networkType,
   BULK_INSERT_BATCH_SIZE,
   SYMBOL_RETRY_API_BATCH_SIZE,
 } = require('./constants');
@@ -46,6 +47,7 @@ module.exports = define(
               const uniqueId = `${networkId}_${address}_${source}`;
               if (!networkList[uniqueId]) {
                 const payload = {
+                  networkType,
                   networkId,
                   name,
                   symbol: symbol.toUpperCase(),
