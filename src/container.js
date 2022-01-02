@@ -1,5 +1,6 @@
 const awilix = require('awilix');
 const { scopePerRequest } = require('awilix-express');
+const { asClass } = require('awilix');
 const server = require('./interfaces/http/server');
 const routes = require('./interfaces/http/router');
 const logger = require('./infra/logger');
@@ -17,6 +18,8 @@ const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandl
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const response = require('./infra/support/response');
 const utils = require('./infra/support/utils');
+const awsService = require('./infra/aws');
+const CustomEvent = require('./infra/event_channel/customEventClass');
 const jwt = require('./infra/jwt');
 const web3 = require('./infra/web3');
 const transactionDecorator = require('./infra/transaction');
@@ -59,6 +62,17 @@ container.register({
   jwt: asFunction(jwt).singleton(),
   utils: asFunction(utils).singleton(),
   web3: asFunction(web3).singleton(),
+  awsService: asFunction(awsService).singleton(),
+  CustomEvent: asClass(CustomEvent).singleton(),
+});
+
+// EVENT CHANNEL INFRA
+container.loadModules(['infra/event_channel/*.js'], {
+  resolverOptions: {
+    register: asFunction,
+    lifetime: Lifetime.SINGLETON,
+  },
+  cwd: __dirname,
 });
 
 // SERVICES

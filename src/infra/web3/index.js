@@ -13,10 +13,10 @@ module.exports = () => {
   };
 
   const sign = (message, privateKey) =>
-    _web3.eth.accounts.sign(message, privateKey);
+    web3.eth.accounts.sign(message, privateKey);
 
   const verify = (message, signature) =>
-    _web3.eth.accounts.recover(message, signature);
+    web3.eth.accounts.recover(message, signature);
 
   return {
     web3,

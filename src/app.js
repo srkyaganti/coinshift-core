@@ -10,14 +10,16 @@ module.exports = ({
   logger,
   cache,
   cronService,
+  eventService,
   config,
 }) => ({
   start: () =>
     Promise.resolve()
       .then(sequelize.sequelize.authenticate())
+      .then(eventService.initAppEvents())
       .then(() => {
         if (config.env === 'development' || config.env === 'test') {
-          sequelize.sequelize.sync({ force: true });
+          // sequelize.sequelize.sync({ force: true });
         }
       }) // for development
       .then(cache.authenticate())

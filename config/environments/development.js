@@ -14,18 +14,24 @@ module.exports = {
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
-
+  awsRegion: process.env.AWS_REGION,
+  isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
+  aws: {
+    sqs: {
+      appEventSqsName: process.env.APP_EVENT_SQS_NAME,
+    },
+  },
   // token definitions
   networkTokens: {
     coinGecko: {
       networkNameToIdMapping: {
         ethereum: 1,
         'polygon-pos': 137,
-        // 'binance-smart-chain': 56,
-        // avalanche: 43114,
-        // 'arbitrum-one': 42161,
-        // xdai: 100,
-        // 'optimistic-ethereum': 10,
+        'binance-smart-chain': 56,
+        avalanche: 43114,
+        'arbitrum-one': 42161,
+        xdai: 100,
+        'optimistic-ethereum': 10,
       },
     },
   },
