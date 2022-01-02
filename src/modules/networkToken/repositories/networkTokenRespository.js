@@ -15,6 +15,12 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
       ...options,
     });
 
+  const findAll = (attributesArr, filters) =>
+    networkTokenModel.findAll({
+      attributes: attributesArr,
+      filters,
+    });
+
   const findBy = (attributesArr, search) =>
     networkTokenModel.findOne({
       attributes: attributesArr,
@@ -32,5 +38,6 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
     findAllBy,
     update,
     findBy,
+    findAll,
   };
 });

@@ -41,7 +41,7 @@ module.exports = () => {
       const { query } = req;
       const { pageNo, pageSize } = query;
       logger.info(`Network Token GET By Pagination`);
-      const userDetails = await networkTokenService.findAll({
+      const userDetails = await networkTokenService.findAllPaginated({
         pageNo: parseInt(pageNo, 10),
         pageSize: parseInt(pageSize, 10),
       });

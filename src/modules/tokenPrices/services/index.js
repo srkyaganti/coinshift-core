@@ -2,20 +2,18 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'tokenPricesService',
-  ({ CustomError, constants, logger, cache }) => {
-
-    const syncPrices = async () => {
-      //For all tokens, fetch the token prices and store them in cache
-    }
-
-    const getPrices = async ({ networkType, networkId }) => {
-      //return token prices and optinally filters for given networkType and networkId
+  ({ cache, constants, syncTokenPricesJob }) => {
+    const getPrices = async () => {
+      const result = await cache.get(constants.cacheKeys.tokenPrices());
+      if (result) {
+        return result;
+      }
+      // fetch the prices synchronously
+      return syncTokenPricesJob.init();
     };
 
     return {
-      bulkCreateOrganization,
-      createOrganization,
-      findOrganizationByOrganizationId,
+      getPrices,
     };
   }
 );
