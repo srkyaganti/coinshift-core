@@ -10,11 +10,11 @@ module.exports = define(
         fn: () => {
           networkTokenJobService.init();
         },
-        isActive: true,
+        isActive: false,
       },
       {
         jobName: 'syncTokenPricesJob',
-        pattern: '*/30 * * * * *',
+        pattern: '* */30 * * * *',
         fn: () => {
           syncTokenPricesJob.init();
         },
