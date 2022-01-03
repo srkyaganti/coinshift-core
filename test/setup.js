@@ -1,12 +1,12 @@
 const { resolve } = require('src/container');
 
 const logger = resolve('logger');
-const app = resolve('app');
+const cache = resolve('cache');
 
 before(async () => {
   try {
     logger.silent = true;
-    await app.start();
+    await cache.authenticate();
   } catch (error) {
     logger.error('Error in setting up database', error);
   }
