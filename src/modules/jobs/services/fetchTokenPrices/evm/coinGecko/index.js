@@ -25,9 +25,8 @@ module.exports = define(
         .flat()
         .forEach(({ id, current_price: currentPrice }) => {
           const tokenId = sourceIdTokenIdMapping[id];
-          tokenIdPriceMapping[tokenId] = currentPrice;
+          tokenId && (tokenIdPriceMapping[tokenId] = currentPrice);
         });
-
       return tokenIdPriceMapping;
     };
 

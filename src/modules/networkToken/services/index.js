@@ -94,6 +94,7 @@ module.exports = define(
         'sourceId',
         'logoUrl',
         'decimal',
+        'networkType',
         'isActive',
       ]);
 
@@ -109,6 +110,7 @@ module.exports = define(
           'sourceId',
           'logoUrl',
           'decimal',
+          'networkType',
           'isActive',
         ],
         filters
@@ -124,6 +126,7 @@ module.exports = define(
           'networkType',
           'networkId',
           'source',
+          'networkType',
           'address',
           'logoUrl',
         ],

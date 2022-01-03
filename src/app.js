@@ -11,7 +11,6 @@ module.exports = ({
   cache,
   cronService,
   eventService,
-  config,
 }) => ({
   start: () =>
     Promise.resolve()

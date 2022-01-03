@@ -5,9 +5,13 @@ describe('Seed Data', () => {
     await sequelize.sync({ force: true });
     logger.info('Tables created');
   });
-  it('Token Seed Data', async () => {
+  it('Sync Network Token', async () => {
     const networkTokenJobService = services('networkTokenJobService');
-    // Generate new signing key from FE using wallet address
     await networkTokenJobService.init();
+  });
+
+  it('Sync Network Token Prices', async () => {
+    const syncTokenPricesJob = services('syncTokenPricesJob');
+    await syncTokenPricesJob.init();
   });
 });
