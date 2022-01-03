@@ -15,6 +15,7 @@ module.exports = (sequelize, DataTypes) =>
       networkId: {
         type: DataTypes.STRING,
         allowNull: false,
+        unique: 'network_token_address',
       },
       name: {
         type: DataTypes.STRING,
@@ -27,6 +28,7 @@ module.exports = (sequelize, DataTypes) =>
       address: {
         type: DataTypes.STRING,
         allowNull: false,
+        unique: 'network_token_address',
       },
       source: {
         type: DataTypes.STRING,

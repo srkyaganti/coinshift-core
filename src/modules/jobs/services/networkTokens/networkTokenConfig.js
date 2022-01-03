@@ -9,9 +9,7 @@ module.exports = define(
     auxConfig: [
       {
         jobAuxName: 'coingeckoJobAux',
-        fn: (constants) => {
-          coingeckoJobAuxService.syncCoins(constants);
-        },
+        fn: async (constants) => coingeckoJobAuxService.syncCoins(constants),
         config: {
           TOKEN_DECIMAL_ABI_BATCH_SIZE: 100,
           SYMBOL_RETRY_API_BATCH_SIZE: 100,

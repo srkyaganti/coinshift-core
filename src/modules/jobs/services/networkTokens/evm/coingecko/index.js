@@ -4,7 +4,6 @@ module.exports = define(
   'coingeckoJobAuxService',
   ({
     config,
-    networkTokenService,
     utils,
     coingeckoJobAuxUtil,
     logger,
@@ -13,15 +12,15 @@ module.exports = define(
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {
+      const [bulkWriteRequests, networkTokenMappingForDecimalInfo] = [[], {}];
       try {
         const {
           SOURCE,
           NETWORK_TYPE,
-          BULK_INSERT_BATCH_SIZE,
           SYMBOL_RETRY_API_BATCH_SIZE,
           TOKEN_DECIMAL_ABI_BATCH_SIZE,
         } = constants;
-        const startDate = new Date();
+        let decimalInfoMap = {};
         const networkList = await coingeckoJobAuxUtil.getAllNetworkTokens();
         const allCoins = await utils.retryApi(
           'COIN GECKO GET ALL COIN',
@@ -33,8 +32,6 @@ module.exports = define(
           logger.info('Logos are getting fetched in async fashion');
           symbolMap = await coingeckoJobAuxUtil.getLogosMap(allCoins.length);
         }
-        let [counter, decimalInfoMap] = [0, {}];
-        const [bulkWriteRequests, networkTokenMappingForDecimalInfo] = [[], {}];
         allCoins
           .filter((e) => Object.keys(e.platforms).length)
           .forEach(({ id, symbol, name, platforms }) => {
@@ -43,16 +40,15 @@ module.exports = define(
               const address = platforms[networkName];
 
               if (!networkId || !address) continue;
-              counter++;
               const uniqueId = `${networkId}_${address}_${SOURCE}`;
               if (!networkList[uniqueId]) {
                 const payload = {
-                  NETWORK_TYPE,
+                  networkType: NETWORK_TYPE,
                   networkId,
                   name,
                   symbol: symbol.toUpperCase(),
                   address,
-                  SOURCE,
+                  source: SOURCE,
                   sourceId: id,
                   isActive: 1,
                   logoUrl: !Object.keys(networkList).length
@@ -99,24 +95,10 @@ module.exports = define(
                 `${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`
               ] || 18);
         }
-        // add in chunk
-        const bulkWriteRequestInChunks = utils.chunk(
-          bulkWriteRequests,
-          BULK_INSERT_BATCH_SIZE
-        );
-        for (const bulkWriteRequestItem of bulkWriteRequestInChunks) {
-          await networkTokenService.bulkCreateNetworkTokens(
-            bulkWriteRequestItem
-          );
-        }
-        const endDate = new Date();
-        const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
-        logger.info(
-          `Total time take in seconds ${seconds} to fetch coins from coingecko and synced in db :: ${counter}`
-        );
       } catch (error) {
         logger.error(`error in network sync cron job ${error.message}`, error);
       }
+      return bulkWriteRequests;
     };
 
     return {
