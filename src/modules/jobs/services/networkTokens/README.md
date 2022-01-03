@@ -5,14 +5,14 @@
 
 ```
    {
-   networkType: STRING,
-   networkId: STRING
-   name: STRING
-   symbol: STRING
-   address: STRING,
-   source: STRING,
-   sourceId: STRING,
-   logoUrl: STRING,
+      networkType: STRING,
+      networkId: STRING
+      name: STRING
+      symbol: STRING
+      address: STRING,
+      source: STRING,
+      sourceId: STRING,
+      logoUrl: STRING,
    }
 ```
 
