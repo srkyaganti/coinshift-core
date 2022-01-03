@@ -35,6 +35,12 @@ module.exports = {
       },
     },
   },
+  NOTIFICATIONS: {
+    SLACK: {
+      1: 'T01UWFUFQ6Q/B023GE4F056/dWtCGfRcdOKb6jGslty2kzqs',
+      4: 'T01UWFUFQ6Q/B023GE4ARLY/PGX6uugMM6n9kMkRuzK1yr41',
+    },
+  },
   abis: {
     evm: {
       erc20: require('resources/abis/evm/erc20.json'),
