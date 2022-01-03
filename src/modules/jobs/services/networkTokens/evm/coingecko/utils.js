@@ -1,8 +1,7 @@
 const { define } = require('src/containerHelper');
-const { TOKEN_DECIMAL_ABI_BATCH_SIZE } = require('./constants');
 
 module.exports = define(
-  'networkTokenJobUtil',
+  'coingeckoJobAuxUtil',
   ({
     config,
     utils,
@@ -65,6 +64,7 @@ module.exports = define(
     const getDecimalInfoMap = async ({
       networkTokenMappingForDecimalInfo,
       decimalInfoMap,
+      TOKEN_DECIMAL_ABI_BATCH_SIZE,
     }) => {
       for (const [networkId, addresses] of Object.entries(
         networkTokenMappingForDecimalInfo

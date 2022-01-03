@@ -1,8 +1,0 @@
-module.exports = {
-  TOKEN_DECIMAL_ABI_BATCH_SIZE: 100,
-  source: 'COIN_GECKO',
-  networkType: 'evm',
-  BULK_INSERT_BATCH_SIZE: 100,
-  SYMBOL_RETRY_API_BATCH_SIZE: 100,
-  DB_COIN_BATCH_SIZE: 100,
-};
