@@ -5,28 +5,30 @@ module.exports = define(
   ({ networkTokenJobAuxDef, logger, networkTokenService, utils }) => {
     const init = async () => {
       for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {
-        const startDate = new Date();
-        logger.info(`Auxiliary job running ${networkTokenDef.jobAuxName}`);
-        const constants = {
-          ...networkTokenJobAuxDef.globalConfig,
-          ...networkTokenDef.config,
-        };
-        const networkTokens = await networkTokenDef.fn(constants);
-        if (networkTokens.length) {
-          const bulkWriteRequestInChunks = utils.chunk(
-            networkTokens,
-            constants.BULK_INSERT_BATCH_SIZE
-          );
-          for (const bulkWriteRequestItem of bulkWriteRequestInChunks) {
-            await networkTokenService.bulkCreateNetworkTokens(
-              bulkWriteRequestItem
+        if (networkTokenDef.isActive) {
+          const startDate = new Date();
+          logger.info(`Auxiliary job running ${networkTokenDef.jobAuxName}`);
+          const constants = {
+            ...networkTokenJobAuxDef.globalConfig,
+            ...networkTokenDef.config,
+          };
+          const networkTokens = await networkTokenDef.fn(constants);
+          if (networkTokens.length) {
+            const bulkWriteRequestInChunks = utils.chunk(
+              networkTokens,
+              constants.BULK_INSERT_BATCH_SIZE
+            );
+            for (const bulkWriteRequestItem of bulkWriteRequestInChunks) {
+              await networkTokenService.bulkCreateNetworkTokens(
+                bulkWriteRequestItem
+              );
+            }
+            const endDate = new Date();
+            const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
+            logger.info(
+              `Total time took ${seconds} seconds to fetch coins from coingecko and synced in db :: ${networkTokens.length}`
             );
           }
-          const endDate = new Date();
-          const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
-          logger.info(
-            `Total time took ${seconds} seconds to fetch coins from coingecko and synced in db :: ${networkTokens.length}`
-          );
         }
       }
     };

@@ -6,6 +6,7 @@ module.exports = define(
     config,
     utils,
     coingeckoJobAuxUtil,
+    networkTokenJobUtilService,
     logger,
     coinGeckoApiIntegrationService,
   }) => {
@@ -42,7 +43,7 @@ module.exports = define(
               if (!networkId || !address) continue;
               const uniqueId = `${networkId}_${address}_${SOURCE}`;
               if (!networkList[uniqueId]) {
-                const payload = {
+                const payload = networkTokenJobUtilService.getNetworkTokenObj({
                   networkType: NETWORK_TYPE,
                   networkId,
                   name,
@@ -54,7 +55,7 @@ module.exports = define(
                   logoUrl: !Object.keys(networkList).length
                     ? symbolMap.get(id) || ''
                     : '',
-                };
+                });
                 bulkWriteRequests.push({
                   id: uniqueId,
                   ...payload,

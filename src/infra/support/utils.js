@@ -45,11 +45,14 @@ module.exports = ({ logger }) => {
       },
     });
 
+  const valueRequired = (data) => Object.values(data).every((val) => !val);
+
   return {
     chunk,
     getUUID,
     retryApi,
     pagination,
     handlePromiseConcurrency,
+    valueRequired,
   };
 };
