@@ -1,5 +1,3 @@
-const axios = require('axios').default;
-
 const READ_FILE = false;
 const { define } = require('src/containerHelper');
 const coinResourceFile = require('resources/network-tokens/coins.json');
@@ -7,7 +5,7 @@ const symbolResourceFile = require('resources/network-tokens/symbols.json');
 
 module.exports = define(
   'coinGeckoApiIntegrationService',
-  ({ config, logger }) => {
+  ({ config, logger, constants: { URLS }, httpClient }) => {
     const PAGE_SIZE = 250;
     const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
     const TIMEOUT = 5000;
@@ -17,10 +15,10 @@ module.exports = define(
         return coinResourceFile;
       }
 
-      const response = await axios.get(
-        'https://api.coingecko.com/api/v3/coins/list',
+      const response = await httpClient.get(
+        URLS.COINGECKO.COIN_LIST_URL,
+        { include_platform: true },
         {
-          params: { include_platform: true },
           headers: APPLICATION_JSON_HEADERS,
           timeout: TIMEOUT,
         }
@@ -52,10 +50,10 @@ module.exports = define(
         ids,
       };
       !ids && delete params.ids;
-      const response = await axios.get(
-        'https://api.coingecko.com/api/v3/coins/markets',
+      const response = await httpClient.get(
+        URLS.COINGECKO.MARKET_LIST_URL,
+        params,
         {
-          params,
           headers: APPLICATION_JSON_HEADERS,
           timeout: TIMEOUT,
         }
@@ -92,10 +90,10 @@ module.exports = define(
           sparkline: false,
         };
 
-        const request = axios.get(
-          'https://api.coingecko.com/api/v3/coins/markets',
+        const request = await httpClient.get(
+          URLS.COINGECKO.MARKET_LIST_URL,
+          params,
           {
-            params,
             headers: APPLICATION_JSON_HEADERS,
             timeout: TIMEOUT,
           }

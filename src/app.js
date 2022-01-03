@@ -16,7 +16,6 @@ module.exports = ({
   start: () =>
     Promise.resolve()
       .then(sequelize.sequelize.authenticate())
-      .then(eventService.initAppEvents())
       .then(() => {
         if (config.env === 'development' || config.env === 'test') {
           // sequelize.sequelize.sync({ force: true });
@@ -24,6 +23,7 @@ module.exports = ({
       }) // for development
       .then(cache.authenticate())
       .then(cronService.init())
+      .then(eventService.initAppEvents())
       .then(server.start),
   logger,
 });

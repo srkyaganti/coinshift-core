@@ -1,14 +1,14 @@
 const { errorCodes } = require('./errorCodes');
 const { networkTypes, networkIds } = require('./supportedNetworks');
-const cacheProviders = require('./cacheProviders');
 const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
+const httpUrls = require('./httpUrls');
 
 module.exports = {
   ...errorCodes,
   networkTypes,
   networkIds,
-  cacheProviders,
   environments,
+  URLS: httpUrls,
   cacheKeys,
 };

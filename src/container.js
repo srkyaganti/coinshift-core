@@ -18,6 +18,7 @@ const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandl
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const response = require('./infra/support/response');
 const utils = require('./infra/support/utils');
+const httpClient = require('./infra/httpClient');
 const awsService = require('./infra/aws');
 const CustomEvent = require('./infra/event_channel/customEventClass');
 const jwt = require('./infra/jwt');
@@ -64,6 +65,7 @@ container.register({
   web3: asFunction(web3).singleton(),
   awsService: asFunction(awsService).singleton(),
   CustomEvent: asClass(CustomEvent).singleton(),
+  httpClient: asFunction(httpClient).singleton(),
 });
 
 // EVENT CHANNEL INFRA
