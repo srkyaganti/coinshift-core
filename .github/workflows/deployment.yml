@@ -15,6 +15,22 @@ jobs:
       - name: 'Checkout code'
         uses: actions/checkout@v2
 
+      - name: 'Prepare .env file'
+        uses: nohmad/aws-ssm-parameter-store-action@master
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+          path: /service/coinshift-core/${{ steps.branch-name.outputs.current_branch }}/
+          format: dotenv
+          filename: .env
+
+      - name: 'print file list'
+        run: ls
+
+      - name: 'print .env contents'
+        run: cat .env
+
       - name: 'Build and push image to AWS ECR'
         uses: kciter/aws-ecr-action@v3
         with:
