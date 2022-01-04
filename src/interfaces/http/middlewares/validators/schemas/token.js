@@ -10,5 +10,6 @@ module.exports = {
     symbol: Joi.string().required(),
     logoUrl: Joi.string().required(),
     decimal: Joi.number().required(),
+    networkType: Joi.string().required(),
   }),
 };
