@@ -6,23 +6,16 @@ const EXPIRY_IN_MILLIS = 30 * 1000; // 30 seconds
 
 module.exports = define(
   'syncTokenPricesJob',
-  ({
-    cache,
-    networkTokenService,
-    CustomError,
-    constants,
-    evmSyncTokenPrices,
-  }) => {
+  ({ cache, networkTokenService, constants, logger, evmSyncTokenPrices }) => {
     const getNetworkTypeTokenPrices = (networkType, tokens) => {
       switch (networkType) {
         case 'evm':
           return evmSyncTokenPrices.getTokenPrices(tokens);
         default:
-          throw new CustomError(
-            constants.INVALID_REQUEST.code,
-            constants.INVALID_REQUEST.status,
-            `${networkType} is not supported for syncTokenPricesJob `
+          logger.error(
+            `${networkType} is not supported for syncTokenPricesJob`
           );
+          return {};
       }
     };
 
