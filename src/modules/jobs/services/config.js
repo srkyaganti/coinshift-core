@@ -10,7 +10,7 @@ module.exports = define(
         fn: () => {
           networkTokenJobService.init();
         },
-        isActive: false,
+        isActive: true,
       },
       {
         jobName: 'syncTokenPricesJob',
@@ -18,7 +18,7 @@ module.exports = define(
         fn: () => {
           syncTokenPricesJob.init();
         },
-        isActive: true,
+        isActive: false,
       },
     ],
   })

@@ -51,6 +51,8 @@ module.exports = define(
                   address,
                   source: SOURCE,
                   sourceId: id,
+                  priceSource: SOURCE,
+                  priceSourceId: id,
                   isActive: 1,
                   logoUrl: !Object.keys(networkList).length
                     ? symbolMap.get(id) || ''
@@ -97,7 +99,11 @@ module.exports = define(
               ] || 18);
         }
       } catch (error) {
-        logger.error(`error in network sync cron job ${error.message}`, error);
+        logger.error(
+          `error in coingecko network sync cron job ${error.message}`,
+          error
+        );
+        throw error;
       }
       return bulkWriteRequests;
     };

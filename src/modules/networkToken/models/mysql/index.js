@@ -38,6 +38,14 @@ module.exports = (sequelize, DataTypes) =>
         type: DataTypes.STRING,
         allowNull: false,
       },
+      priceSource: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      priceSourceId: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
       logoUrl: {
         type: DataTypes.STRING,
         allowNull: false,

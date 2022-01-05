@@ -14,6 +14,8 @@ module.exports = define('networkTokenJobUtilService', ({ utils }) => {
       address,
       source,
       sourceId,
+      priceSource,
+      priceSourceId,
       logoUrl,
     } = data;
     const payload = {
@@ -24,6 +26,8 @@ module.exports = define('networkTokenJobUtilService', ({ utils }) => {
       address,
       source,
       sourceId,
+      priceSource,
+      priceSourceId,
       isActive: 1,
       logoUrl,
     };

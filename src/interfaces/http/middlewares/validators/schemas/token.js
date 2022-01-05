@@ -6,6 +6,8 @@ module.exports = {
     name: Joi.string().required(),
     source: Joi.string().required(),
     sourceId: Joi.string().required(),
+    priceSource: Joi.string().required(),
+    priceSourceId: Joi.string().required(),
     address: Joi.string().required(),
     symbol: Joi.string().required(),
     logoUrl: Joi.string().required(),
