@@ -6,7 +6,7 @@ module.exports = define(
     config: [
       {
         jobName: 'networkTokenJob',
-        pattern: '00 00 00 * * *',
+        pattern: '* */30 * * * *',
         fn: () => {
           networkTokenJobService.init();
         },
