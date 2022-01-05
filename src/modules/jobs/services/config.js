@@ -18,7 +18,7 @@ module.exports = define(
         fn: () => {
           syncTokenPricesJob.init();
         },
-        isActive: false,
+        isActive: true,
       },
     ],
   })
