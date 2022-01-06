@@ -43,4 +43,4 @@ jobs:
           aws-region: us-east-1
 
       - name: 'Deploy service'
-        run: aws ecs update-service --cluster backend --service ${{ steps.branch-name.outputs.current_branch }}-main-api --force-new-deployment
+        run: aws ecs update-service --cluster dev-cluster --service main-api-service --force-new-deployment
