@@ -9,6 +9,9 @@ function checkUndefined(message, envs) {
     return;
   }
   for (const [key, value] of Object.entries(envs)) {
+    if (key === 'port') {
+      continue;
+    }
     if (value === undefined) {
       console.log(`${message}. Please define ${key}`);
       process.exit();
