@@ -5,7 +5,7 @@ const path = require('path');
 const ENV = process.env.NODE_ENV || 'development';
 
 function checkUndefined(message, envs) {
-  if (ENV === 'development' || ENV === 'test') {
+  if (ENV === 'development' || ENV === 'staging' || ENV === 'test') {
     return;
   }
   for (const [key, value] of Object.entries(envs)) {
