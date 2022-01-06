@@ -43,4 +43,4 @@ jobs:
           aws-region: us-east-1
 
       - name: 'Deploy service'
-        run: aws ecs update-service --cluster backend --service coinshift-core-${{ steps.branch-name.outputs.current_branch }} --force-new-deployment
+        run: aws ecs update-service --cluster staging-cluster --service staging-main-api --force-new-deployment
