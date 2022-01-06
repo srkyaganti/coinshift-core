@@ -17,11 +17,11 @@ module.exports = (sequelize, DataTypes) =>
         allowNull: false,
       },
       status: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING, // ['QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED']
         allowNull: false,
       },
       snapshot: {
-        type: DataTypes.JSON,
+        type: DataTypes.STRING, // s3 url
         allowNull: false,
       },
       requestedBy: {
