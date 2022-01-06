@@ -33,7 +33,7 @@ module.exports = define(
           }
         } catch (error) {
           logger.error(
-            `error in Auxiliary jobName ${networkTokenDef.jobAuxName}`,
+            `error in auxiliary jobName ${networkTokenDef.jobAuxName}`,
             error
           );
         }

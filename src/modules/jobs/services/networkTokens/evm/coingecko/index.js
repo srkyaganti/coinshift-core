@@ -103,7 +103,6 @@ module.exports = define(
           `error in coingecko network sync cron job ${error.message}`,
           error
         );
-        throw error;
       }
       return bulkWriteRequests;
     };

@@ -14,27 +14,31 @@ module.exports = define(
       if (config.env === 'development' && READ_FILE) {
         return coinResourceFile;
       }
-
-      const response = await httpClient.get(
-        URLS.COINGECKO.COIN_LIST_URL,
-        { include_platform: true },
-        {
-          headers: APPLICATION_JSON_HEADERS,
-          timeout: TIMEOUT,
-        }
-      );
-
-      if (response.status !== 200) {
-        logger.error(
-          `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`
+      try {
+        const response = await httpClient.get(
+          URLS.COINGECKO.COIN_LIST_URL,
+          { include_platform: true },
+          {
+            headers: APPLICATION_JSON_HEADERS,
+            timeout: TIMEOUT,
+          }
         );
+
+        if (response.status !== 200) {
+          logger.error(
+            `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`
+          );
+          return [];
+        }
+        if (response.status === 200) {
+          logger.info(`All Coins fetched successfully`);
+          return response.data;
+        }
+        return [];
+      } catch (error) {
+        logger.error(`Request timeout`);
         return [];
       }
-      if (response.status === 200) {
-        logger.info(`All Coins fetched successfully`);
-        return response.data;
-      }
-      return [];
     };
 
     const getAllLogos = async ({ page, ids }) => {
@@ -50,47 +54,8 @@ module.exports = define(
         ids,
       };
       !ids && delete params.ids;
-      const response = await httpClient.get(
-        URLS.COINGECKO.MARKET_LIST_URL,
-        params,
-        {
-          headers: APPLICATION_JSON_HEADERS,
-          timeout: TIMEOUT,
-        }
-      );
-
-      if (response.status !== 200) {
-        logger.error(
-          `Failed to fetch ${page} logos with status: ${response.status} and payload: ${response.data}`
-        );
-        return [];
-      }
-      if (response.status === 200) {
-        const message = page
-          ? `Page ${page} Logos are fetched successfully`
-          : `Logos by ids are fetched successfully`;
-        logger.info(message);
-        return response.data;
-      }
-      return [];
-    };
-
-    const getAllCoinPrices = async () => {
-      const allCoins = await getAllCoins();
-      const totalCoins = allCoins.length;
-      const totalPages = Math.ceil(totalCoins / PAGE_SIZE);
-      const requests = [];
-
-      for (let page = 1; page <= totalPages; page++) {
-        const params = {
-          order: 'market_cap_desc',
-          vs_currency: 'usd',
-          per_page: PAGE_SIZE,
-          page,
-          sparkline: false,
-        };
-
-        const request = await httpClient.get(
+      try {
+        const response = await httpClient.get(
           URLS.COINGECKO.MARKET_LIST_URL,
           params,
           {
@@ -98,12 +63,59 @@ module.exports = define(
             timeout: TIMEOUT,
           }
         );
-
-        requests.push(request);
+        if (response.status !== 200) {
+          logger.error(
+            `Failed to fetch ${page} logos with status: ${response.status} and payload: ${response.data}`
+          );
+          return [];
+        }
+        if (response.status === 200) {
+          const message = page
+            ? `Page ${page} Logos are fetched successfully`
+            : `Logos by ids are fetched successfully`;
+          logger.info(message);
+          return response.data;
+        }
+        return [];
+      } catch (error) {
+        logger.error(`Request timeout`);
+        return [];
       }
+    };
 
-      const response = await Promise.all(requests);
-      return response;
+    const getAllCoinPrices = async () => {
+      const allCoins = await getAllCoins();
+      const totalCoins = allCoins.length;
+      const totalPages = Math.ceil(totalCoins / PAGE_SIZE);
+      const requests = [];
+      try {
+        for (let page = 1; page <= totalPages; page++) {
+          const params = {
+            order: 'market_cap_desc',
+            vs_currency: 'usd',
+            per_page: PAGE_SIZE,
+            page,
+            sparkline: false,
+          };
+
+          const request = await httpClient.get(
+            URLS.COINGECKO.MARKET_LIST_URL,
+            params,
+            {
+              headers: APPLICATION_JSON_HEADERS,
+              timeout: TIMEOUT,
+            }
+          );
+
+          requests.push(request);
+        }
+
+        const response = await Promise.all(requests);
+        return response;
+      } catch (error) {
+        logger.error(`Request timeout`);
+        return [];
+      }
     };
 
     return {
