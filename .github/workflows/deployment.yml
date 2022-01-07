@@ -42,5 +42,20 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: 'Deploy service'
-        run: aws ecs update-service --cluster dev-cluster --service main-api-service --force-new-deployment
+      - name: 'Deploy dev environment'
+        if: steps.branch-name.outputs.current_branch == 'develop'
+        run: |
+          aws ecs update-service --cluster dev-cluster --service coinshift-core --force-new-deployment
+          aws ecs update-service --cluster dev-cluster --service coinshift-core-crons --force-new-deployment
+
+      - name: 'Deploy stage environment'
+        if: steps.branch-name.outputs.current_branch == 'develop'
+        run: |
+          aws ecs update-service --cluster staging-cluster --service coinshift-core --force-new-deployment
+          aws ecs update-service --cluster staging-cluster --service coinshift-core-crons --force-new-deployment
+
+      - name: 'Deploy prod environment'
+        if: steps.branch-name.outputs.current_branch == 'main'
+        run: |
+          aws ecs update-service --cluster prod-cluster --service coinshift-core --force-new-deployment
+          aws ecs update-service --cluster prod-cluster --service coinshift-core-crons --force-new-deployment
