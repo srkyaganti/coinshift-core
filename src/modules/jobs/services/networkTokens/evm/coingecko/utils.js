@@ -14,9 +14,10 @@ module.exports = define(
       const map = new Map();
       if (array.length) {
         for (const item of array) {
-          for (const [sourceId, imageName] of Object.entries(item)) {
-            map.set(sourceId, imageName);
-          }
+          // for (const [sourceId, imageName] of Object.entries(item)) {
+          // map.set(sourceId, imageName);
+          map.set(item.id, item.image);
+          // }
         }
       }
       return map;

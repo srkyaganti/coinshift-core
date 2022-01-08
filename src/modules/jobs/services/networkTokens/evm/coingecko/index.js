@@ -76,8 +76,6 @@ module.exports = define(
           .filter((bulkWriteRequest) => bulkWriteRequest.logoUrl === '')
           .map((bulkWriteRequest) => bulkWriteRequest.sourceId);
         const chunks = utils.chunk(ids, SYMBOL_RETRY_API_BATCH_SIZE);
-        // form decimalInfo
-        // let promises = await Promise.all([getDecimalInfoMap({ networkTokenMappingForDecimalInfo,decimalInfoMap }), getLogosMapByIds(chunks)])
         logger.info(
           'Remaining Symbols and decimals all are fetched parallelly'
         );
@@ -98,13 +96,14 @@ module.exports = define(
                 `${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`
               ] || 18);
         }
+        return bulkWriteRequests;
       } catch (error) {
         logger.error(
           `error in coingecko network sync cron job ${error.message}`,
           error
         );
+        throw error;
       }
-      return bulkWriteRequests;
     };
 
     return {

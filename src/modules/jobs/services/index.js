@@ -9,34 +9,48 @@ module.exports = define(
   ({ config, logger, utils, cronConfigDef }) => {
     const runJobs = async () => {
       for (const cronConfig of cronConfigDef.config) {
-        if (!cronConfig.isActive) {
-          continue;
+        try {
+          if (!cronConfig.isActive) {
+            continue;
+          }
+          if (allCronJobs[cronConfig.jobName]?.job?.running) {
+            continue;
+          }
+          if (allCronJobs[cronConfig.jobName]) {
+            logger.info(`Job ${cronConfig.jobName} deleted`);
+            allCronJobs[cronConfig.jobName].job.stop();
+            delete allCronJobs[cronConfig.jobName];
+          }
+          const job = new CronJob(cronConfig.pattern, cronConfig.fn);
+          logger.info(
+            `Running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`
+          );
+          allCronJobs[cronConfig.jobName] = { cronConfig, job };
+          allCronJobs[cronConfig.jobName].job.start();
+        } catch (error) {
+          logger.error(
+            `Error in running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`,
+            error
+          );
         }
-        if (allCronJobs[cronConfig.jobName]?.job?.running) {
-          continue;
-        }
-        if (allCronJobs[cronConfig.jobName]) {
-          logger.info(`Job ${cronConfig.jobName} deleted`);
-          allCronJobs[cronConfig.jobName].job.stop();
-          delete allCronJobs[cronConfig.jobName];
-        }
-        const job = new CronJob(cronConfig.pattern, cronConfig.fn);
-        logger.info(
-          `Running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`
-        );
-        allCronJobs[cronConfig.jobName] = { cronConfig, job };
-        allCronJobs[cronConfig.jobName].job.start();
       }
     };
 
     const runJobsOnBootUp = async () => {
       const promises = [];
       for (const cronConfig of cronConfigDef.config) {
-        if (!cronConfig.isActive) {
-          continue;
+        try {
+          if (!cronConfig.isActive) {
+            continue;
+          }
+          promises.push(cronConfig.fn());
+          logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
+        } catch (error) {
+          logger.error(
+            `Error in running Boot Job ${cronConfig.jobName}`,
+            error
+          );
         }
-        promises.push(cronConfig.fn());
-        logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
       }
       utils.handlePromiseConcurrency(100, promises);
     };
