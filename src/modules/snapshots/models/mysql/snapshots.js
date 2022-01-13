@@ -26,7 +26,6 @@ module.exports = (sequelize, DataTypes) =>
       },
       requestedBy: {
         type: DataTypes.STRING,
-        allowNull: false,
       },
     },
     {

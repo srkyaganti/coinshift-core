@@ -12,7 +12,7 @@ module.exports = define(
         const networkMultiCallMapping = {};
         const networkMultiCallRequestMapping = {};
 
-        tokens.forEach(({ networkId, address }) => {
+        tokens.forEach(({ networkId, address, symbol }) => {
           let rpcWeb3Instance;
           if (
             Object.prototype.hasOwnProperty.call(networkWeb3Mapping, networkId)
@@ -41,6 +41,7 @@ module.exports = define(
             balance: ecr20Contract.methods.balanceOf(account),
             decimals: ecr20Contract.methods.decimals(),
             uniqueIdentifier: `${account}#${networkId}#${address}`,
+            symbol,
           }));
 
           if (
@@ -72,23 +73,27 @@ module.exports = define(
           .flat(2)
           .forEach(({ uniqueIdentifier, balance, decimals }) => {
             const [account, networkId, token] = uniqueIdentifier.split('#');
+            if (decimals > 0) {
+              const balanceBn = new BN(balance);
+              const decimalsBn = new BN(decimals);
+              const transformedBalance = balanceBn.div(decimalsBn).toString();
 
-            const balanceBn = new BN(balance);
-            const decimalsBn = new BN(decimals);
-            const transformedBalance = balanceBn.div(decimalsBn).toNumber();
-
-            if (Object.prototype.hasOwnProperty.call(result, account)) {
-              result[account][networkId][token] = transformedBalance;
-            } else {
-              result[account] = {
-                [networkId]: { [token]: transformedBalance },
-              };
+              if (Object.prototype.hasOwnProperty.call(result, account)) {
+                result[account][networkId][token] = transformedBalance;
+              } else {
+                result[account] = {
+                  [networkId]: { [token]: transformedBalance },
+                };
+              }
             }
           });
 
         return result;
       } catch (error) {
-        logger.error(error);
+        logger.error(
+          `Error while getting balance of ${JSON.stringify(accounts)}`,
+          error
+        );
         throw error;
       }
     };

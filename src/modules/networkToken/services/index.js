@@ -144,6 +144,31 @@ module.exports = define(
         { networkId }
       );
 
+    const findAllByNetworkType = async (networkType) => {
+      const networkObj = {};
+      const networkList = await networkTokenRepository.findAllBy(
+        [
+          'id',
+          'isActive',
+          'symbol',
+          'name',
+          'networkType',
+          'decimal',
+          'networkId',
+          'sourceId',
+          'source',
+          'address',
+          'logoUrl',
+        ],
+        { networkType }
+      );
+      for (let network of networkList) {
+        network = network.get({ plain: true });
+        networkObj[`${network.networkId}_${network.address}`] = network;
+      }
+      return networkObj;
+    };
+
     return {
       bulkCreateNetworkTokens,
       createNetworkToken,
@@ -153,6 +178,7 @@ module.exports = define(
       findAllByNetworkId,
       findAllPaginated,
       findAllByFilters,
+      findAllByNetworkType,
     };
   }
 );

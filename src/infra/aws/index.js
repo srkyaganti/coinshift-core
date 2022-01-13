@@ -3,6 +3,8 @@ const cls = require('cls-hooked');
 const nsid = 'a6a29a6f-6747-4b5f-b99f-07ee96e32f88';
 const AWS = require('aws-sdk');
 
+const S3 = new AWS.S3();
+
 module.exports = ({ config, logger }) => {
   AWS.config.update({
     region: config.AWS_REGION,
@@ -176,9 +178,29 @@ module.exports = ({ config, logger }) => {
     setImmediate(pullMsgFromQueue, 1000);
   };
 
+  const uploadLargeFileToS3 = async (largeObj, id) => {
+    const data = Buffer.from(JSON.stringify(largeObj));
+    const params = {
+      Bucket: 'coinshift-snapshot',
+      Key: id,
+      Body: data,
+      ContentType: 'application/json',
+      ContentDisposition: 'inline',
+    };
+    try {
+      const stored = await S3.upload(params).promise();
+      logger.info('file uploaded Sucessfully ', stored);
+      return stored.Location;
+    } catch (err) {
+      logger.error(err);
+      throw err;
+    }
+  };
+
   return {
     sendToQueue,
     createQueue,
     registerSQSPooling,
+    uploadLargeFileToS3,
   };
 };
