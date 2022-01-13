@@ -197,10 +197,20 @@ module.exports = ({ config, logger }) => {
     }
   };
 
+  const getPresignedURL = async (key) => {
+    const signedUrl = S3.getSignedUrl('getObject', {
+      Key: key,
+      Bucket: 'coinshift-snapshot',
+      Expires: 60 * 60 * 24, // S3 default is 900 seconds (15 minutes)
+    });
+    return signedUrl;
+  };
+
   return {
     sendToQueue,
     createQueue,
     registerSQSPooling,
     uploadLargeFileToS3,
+    getPresignedURL,
   };
 };

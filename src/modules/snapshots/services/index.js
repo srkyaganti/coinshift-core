@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { loggers } = require('winston');
 
 module.exports = define(
   'snapShotService',
@@ -9,11 +10,12 @@ module.exports = define(
     snapShotRepository,
     eventService,
     constants: { events },
+    logger,
     utils,
   }) => {
     const createSnapShotEventHandler = async ({ eventName, data }) => {
       const { address, networkType, snapShotId } = data;
-
+      const key = utils.getUUID();
       const finalResult = {
         fiatCurrency: 'USD',
       };
@@ -24,7 +26,7 @@ module.exports = define(
       finalResult.balances = wallet;
       const location = await awsService.uploadLargeFileToS3(
         finalResult,
-        `${utils.getUUID()}.json`
+        `${key}.json`
       );
       await snapShotRepository.update(
         {
@@ -33,6 +35,8 @@ module.exports = define(
         },
         snapShotId
       );
+      const url = await awsService.getPresignedURL(`${key}.json`);
+      logger.info(`Get Presigned URL ${url}`);
       return finalResult;
     };
 
