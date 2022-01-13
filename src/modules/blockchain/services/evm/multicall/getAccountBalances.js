@@ -24,9 +24,8 @@ module.exports = define(
             );
 
             networkWeb3Mapping[networkId] = rpcWeb3Instance;
-
             const multiCallContractAddress =
-              config.multiCallContract[networkId];
+              config.networks[networkId].multiCallContract;
             networkMultiCallMapping[networkId] = new MultiCall(
               rpcWeb3Instance,
               multiCallContractAddress
