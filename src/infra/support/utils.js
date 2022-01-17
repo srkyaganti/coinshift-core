@@ -1,6 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
 const Bottleneck = require('bottleneck');
+const joi = require('@hapi/joi');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -47,6 +48,14 @@ module.exports = ({ logger }) => {
 
   const valueRequired = (data) => Object.values(data).every((val) => !val);
 
+  const schemaValidate = async (schema, validateBody) => {
+    await joi.object().validateAsync.call(schema, validateBody, {
+      abortEarly: false, // abort after the last validation error
+      allowUnknown: true, // allow unknown keys that will be ignored
+      stripUnknown: true, // remove unknown keys from the validated data
+    });
+  };
+
   return {
     chunk,
     getUUID,
@@ -54,5 +63,6 @@ module.exports = ({ logger }) => {
     pagination,
     handlePromiseConcurrency,
     valueRequired,
+    schemaValidate,
   };
 };

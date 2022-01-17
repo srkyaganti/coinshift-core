@@ -11,6 +11,16 @@ module.exports = {
     maxFiles: 2,
     colorize: false,
   },
+  isCronEnabled: process.env.IS_CRON_ENABLED,
+  runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
+  secretKey: process.env.SECRET_KEY,
+  awsRegion: process.env.AWS_REGION,
+  isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
+  aws: {
+    sqs: {
+      appEventSqsName: process.env.APP_EVENT_SQS_NAME,
+    },
+  },
   networkTokens: {
     coinGecko: {
       networkNameToIdMapping: {

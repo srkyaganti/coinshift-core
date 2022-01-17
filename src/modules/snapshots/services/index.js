@@ -24,43 +24,52 @@ module.exports = define(
         expires: 60 * 60 * 24,
       });
 
+    const _validate = async ({ schema, result }) => {
+      const firstToken = Object.keys(result)[0];
+      const validationBody = result[firstToken];
+      await utils.schemaValidate(schema, validationBody);
+    };
+
     const createSnapShotEventHandler = async ({ data }) => {
       const { entityId: address, entityType, snapShotId } = data;
-      const snapshotConf = snapshotConfig.config;
-      const { fnList, fiatCurrency } = snapshotConf[entityType];
-      const key = utils.getUUID();
-      const finalResult = {
-        fiatCurrency,
-      };
+      try {
+        const snapshotConf = snapshotConfig.config;
+        const { fnList, fiatCurrency, schema } = snapshotConf[entityType];
+        const key = utils.getUUID();
+        const finalResult = {
+          fiatCurrency,
+        };
 
-      for (const { fn, networkType, protocol } of fnList) {
-        const result = await fn({
-          address: [address],
-          networkType,
-        });
-        // PUT validation of result with proper response
-        finalResult[protocol] = result;
+        for (const { fn, networkType, protocol } of fnList) {
+          const result = await fn({
+            address: [address],
+            networkType,
+          });
+          // PUT validation of result with proper response, check for first object
+          await _validate({ schema, result });
+          finalResult[protocol] = result;
+        }
+
+        await _uploadFile({ body: finalResult, key: `${key}.json` });
+        await snapShotRepository.update(
+          {
+            snapshot: `${key}.json`,
+            status: 'COMPLETE',
+          },
+          snapShotId
+        );
+        const url = await _getPredesignedUrl({ key: `${key}.json` });
+        logger.info(`Get Presigned URL ${url}`);
+      } catch (error) {
+        logger.error(
+          `Error while running snapshot service for entity type ${entityType} entityId ${address} and snapshotId ${snapShotId}`,
+          error
+        );
       }
-
-      await _uploadFile({ body: finalResult, key: `${key}.json` });
-      await snapShotRepository.update(
-        {
-          snapshot: `${key}.json`,
-          status: 'COMPLETE',
-        },
-        snapShotId
-      );
-      const url = await _getPredesignedUrl({ key: `${key}.json` });
-      logger.info(`Get Presigned URL ${url}`);
-      return finalResult;
     };
 
     const initiateSnapShot = async (body) => {
       const { entityType, entityId } = body;
-      // const [address, networkType] = [
-      //   ['0x5e14ed9dCeE22ba758E8de482301028b261c4a14'],
-      //   'evm',
-      // ];
       const snapShotCreated = await snapShotRepository.create({
         entityType,
         entityId,
