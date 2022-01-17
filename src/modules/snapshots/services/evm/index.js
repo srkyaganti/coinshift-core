@@ -6,33 +6,39 @@ module.exports = define(
     tokenBalanceService,
     tokenPricesService,
     networkTokenService,
-    web3,
     logger,
+    bigNumber,
   }) => {
     const _transformer = async ({ tokenBalances, tokenPrices, tokenDef }) => {
-      const { BN } = web3.web3.utils;
       const wallet = {};
       for (const [account, networkObj] of Object.entries(tokenBalances)) {
         for (const [networkId, tokens] of Object.entries(networkObj)) {
           for (const [token, balance] of Object.entries(tokens)) {
-            const symbol = tokenDef[`${networkId}_${token}`]?.symbol;
-            const tokenAddress = tokenDef[`${networkId}_${token}`]?.address;
-            const id = tokenDef[`${networkId}_${token}`]?.id;
-            const fiatValue = new BN(balance)
-              .mul(new BN((tokenPrices[`${id}`] || 0).toString()))
-              .toString();
+            const {
+              symbol,
+              decimal,
+              address: tokenAddress,
+              id,
+            } = tokenDef[`${networkId}_${token}`];
+            const fiatValue = bigNumber.multiply(
+              tokenPrices[`${id}`] || 0,
+              balance
+            );
             logger.info(
               `Balance ${balance} && tokenPrice ${tokenPrices[id]} && sourceId ${id} && fiatValue ${fiatValue} & symbol ${symbol} & token ${tokenAddress}`
             );
-            wallet[tokenAddress] = {
+            wallet[id] = {
               symbol,
+              address: tokenAddress,
+              tokenPrices: tokenPrices[id],
+              decimal,
               balance,
               fiatValue,
             };
           }
         }
       }
-      return { wallet };
+      return wallet;
     };
 
     const getPointInTimeSnapshot = async ({ address, networkType }) => {

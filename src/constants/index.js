@@ -5,6 +5,10 @@ const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
 const events = require('./events');
 
+const BUCKET_LIST = {
+  snapshot: 'coinshift-snapshot',
+};
+
 module.exports = {
   ...errorCodes,
   networkTypes,
@@ -13,4 +17,5 @@ module.exports = {
   URLS: httpUrls,
   cacheKeys,
   events,
+  BUCKET_LIST,
 };

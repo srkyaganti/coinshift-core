@@ -73,18 +73,17 @@ module.exports = define(
           .flat(2)
           .forEach(({ uniqueIdentifier, balance, decimals }) => {
             const [account, networkId, token] = uniqueIdentifier.split('#');
-            if (decimals > 0) {
-              const balanceBn = new BN(balance);
-              const decimalsBn = new BN(decimals);
-              const transformedBalance = balanceBn.div(decimalsBn).toString();
+            const balanceBn = new BN(balance);
+            const decimalsBn = new BN(decimals);
+            const transformedBalance =
+              decimals > 0 ? balanceBn.div(decimalsBn).toString() : 0;
 
-              if (Object.prototype.hasOwnProperty.call(result, account)) {
-                result[account][networkId][token] = transformedBalance;
-              } else {
-                result[account] = {
-                  [networkId]: { [token]: transformedBalance },
-                };
-              }
+            if (Object.prototype.hasOwnProperty.call(result, account)) {
+              result[account][networkId][token] = transformedBalance;
+            } else {
+              result[account] = {
+                [networkId]: { [token]: transformedBalance },
+              };
             }
           });
 

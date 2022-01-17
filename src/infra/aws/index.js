@@ -171,20 +171,20 @@ module.exports = ({ config, logger }) => {
           setImmediate(pullMsgFromQueue, 1000);
         })
         .catch((error) => {
-          logger.error(` Failed To Pull Message, ${queueName} Error ::`, error);
+          logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
           setImmediate(pullMsgFromQueue, 1000);
         });
     };
     setImmediate(pullMsgFromQueue, 1000);
   };
 
-  const uploadLargeFileToS3 = async (largeObj, id) => {
+  const uploadLargeFileToS3 = async (largeObj, id, opts) => {
     const data = Buffer.from(JSON.stringify(largeObj));
     const params = {
-      Bucket: 'coinshift-snapshot',
+      Bucket: opts.bucketName,
       Key: id,
       Body: data,
-      ContentType: 'application/json',
+      ContentType: opts.contentType,
       ContentDisposition: 'inline',
     };
     try {
@@ -197,11 +197,11 @@ module.exports = ({ config, logger }) => {
     }
   };
 
-  const getPresignedURL = async (key) => {
+  const getPresignedURL = async (key, opts) => {
     const signedUrl = S3.getSignedUrl('getObject', {
       Key: key,
-      Bucket: 'coinshift-snapshot',
-      Expires: 60 * 60 * 24, // S3 default is 900 seconds (15 minutes)
+      Bucket: opts.bucketName,
+      Expires: opts.expires, // S3 default is 900 seconds (15 minutes)
     });
     return signedUrl;
   };

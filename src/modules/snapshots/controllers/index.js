@@ -11,8 +11,9 @@ module.exports = () => {
 
   router.get('/', async (req, res, next) => {
     try {
-      logger.info(`Create Snapshot `);
-      await snapShotService.initiateSnapShot();
+      const { query } = req;
+      logger.info(`Create Snapshot ${JSON.stringify(query)}`);
+      await snapShotService.initiateSnapShot(query);
       res
         .status(Status.OK)
         .json(Success('Snapshot Job is running. We will notify you once done'));

@@ -17,6 +17,7 @@ const abis = require('../resources/abis');
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const response = require('./infra/support/response');
+const bigNumber = require('./infra/support/bigNumber');
 const utils = require('./infra/support/utils');
 const httpClient = require('./infra/httpClient');
 const awsService = require('./infra/aws');
@@ -66,6 +67,7 @@ container.register({
   awsService: asFunction(awsService).singleton(),
   CustomEvent: asClass(CustomEvent).singleton(),
   httpClient: asFunction(httpClient).singleton(),
+  bigNumber: asFunction(bigNumber).singleton(),
 });
 
 // EVENT CHANNEL INFRA

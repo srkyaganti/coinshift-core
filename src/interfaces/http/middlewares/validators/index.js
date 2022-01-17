@@ -50,7 +50,7 @@ module.exports =
             const regexp = pathToRegexp(key);
             const match = regexp.exec(route);
             if (match) {
-              _schema = element.baseSchema || element;
+              _schema = element || element;
               break;
             }
           }
@@ -63,7 +63,7 @@ module.exports =
         // get schema for the current route
         if (!_schema) {
           _schema = path([method, route], Schemas);
-          _schema = _schema.baseSchema ? _schema.baseSchema : null;
+          // _schema = _schema.baseSchema ? _schema.baseSchema : null;
         }
         const validateBody = merge(req.query, req.body, req.params);
         if (_schema) {
