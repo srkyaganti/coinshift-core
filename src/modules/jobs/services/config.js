@@ -7,7 +7,7 @@ module.exports = define(
       {
         jobName: 'networkTokenJob',
         pattern: '* */30 * * * *',
-        fn: () => {
+        fn: async () => {
           networkTokenJobService.init();
         },
         isActive: true,
@@ -15,7 +15,7 @@ module.exports = define(
       {
         jobName: 'syncTokenPricesJob',
         pattern: '* */30 * * * *',
-        fn: () => {
+        fn: async () => {
           syncTokenPricesJob.init();
         },
         isActive: true,
