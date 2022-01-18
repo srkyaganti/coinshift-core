@@ -98,10 +98,7 @@ module.exports = define(
         }
         return bulkWriteRequests;
       } catch (error) {
-        logger.error(
-          `error in coingecko network sync cron job ${error.message}`,
-          error
-        );
+        logger.error(`error in coingecko network sync cron job`, error);
         throw error;
       }
     };
