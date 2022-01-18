@@ -39,7 +39,7 @@ module.exports = define(
         allSymbols = allSymbols.flat();
         return _arrayToMap(allSymbols);
       } catch (error) {
-        logger.info(`Error in getting logos ${error.message}`);
+        logger.error(`Error in getting logos`, error);
         throw error;
       }
     }
@@ -59,7 +59,7 @@ module.exports = define(
         allSymbols = allSymbols.flat();
         return _arrayToMap(allSymbols);
       } catch (error) {
-        logger.info(`Error in getting logos by ids ${error.message}`);
+        logger.error(`Error in getting logos by ids`, error);
         throw error;
       }
     }

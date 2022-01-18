@@ -1,3 +1,4 @@
+/* eslint-disable no-return-await */
 const { define } = require('src/containerHelper');
 const { groupBy } = require('ramda');
 
@@ -7,10 +8,10 @@ const EXPIRY_IN_MILLIS = 30 * 1000; // 30 seconds
 module.exports = define(
   'syncTokenPricesJob',
   ({ cache, networkTokenService, constants, logger, evmSyncTokenPrices }) => {
-    const getNetworkTypeTokenPrices = (networkType, tokens) => {
+    const getNetworkTypeTokenPrices = async (networkType, tokens) => {
       switch (networkType) {
         case 'evm':
-          return evmSyncTokenPrices.getTokenPrices(tokens);
+          return await evmSyncTokenPrices.getTokenPrices(tokens);
         default:
           logger.error(
             `${networkType} is not supported for syncTokenPricesJob`

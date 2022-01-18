@@ -36,7 +36,7 @@ module.exports = define(
         }
         return [];
       } catch (error) {
-        logger.info(`Error in getting coingecko coins`, error);
+        logger.error(`Error in getting coingecko coins`, error);
         throw error;
       }
     };
@@ -78,6 +78,7 @@ module.exports = define(
         }
       } catch (error) {
         logger.error(`Error while getting all logos`, error);
+        throw error.response.data;
       }
       return [];
     };
@@ -109,7 +110,9 @@ module.exports = define(
           requests.push(request);
         }
 
-        const response = await Promise.all(requests);
+        const response = await Promise.all(requests).catch((err) => {
+          throw err.response.data;
+        });
         return response;
       } catch (error) {
         logger.error(`Error while getting all coingecko prices`, error);
