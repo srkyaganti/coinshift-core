@@ -10,7 +10,7 @@ module.exports = define(
         fn: async () => {
           networkTokenJobService.init();
         },
-        isActive: true,
+        isActive: false,
       },
       {
         jobName: 'syncTokenPricesJob',

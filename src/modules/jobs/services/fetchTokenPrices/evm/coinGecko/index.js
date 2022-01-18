@@ -31,7 +31,7 @@ module.exports = define(
           });
         return tokenIdPriceMapping;
       } catch (error) {
-        logger.error(`Error while getting all tokens`, error);
+        logger.error(`Error while getting all prices`, error);
         throw error;
       }
     };

@@ -33,18 +33,25 @@ module.exports = ({ logger }) => {
     return result;
   };
 
-  const retryApi = (apiName, fn) =>
-    backOff(async () => fn, {
-      jitter: 'full',
-      numOfAttempts: 3,
-      startingDelay: 1,
-      retry: async (e, attemptNumber) => {
-        logger.error(
-          `${apiName} API failed with exception: ${e}, attemptNumber: ${attemptNumber}`
-        );
-        return true;
-      },
-    });
+  const retryApi = async (apiName, fn) => {
+    try {
+      const response = await backOff(() => fn, {
+        jitter: 'full',
+        numOfAttempts: 3,
+        startingDelay: 1,
+        retry: (e, attemptNumber) => {
+          logger.error(
+            `${apiName} API failed with exception: ${e}, attemptNumber: ${attemptNumber}`
+          );
+          return true;
+        },
+      });
+      return response;
+    } catch (error) {
+      logger.error(`Error while calling ${apiName}`, error);
+      throw error;
+    }
+  };
 
   const valueRequired = (data) => Object.values(data).every((val) => !val);
 

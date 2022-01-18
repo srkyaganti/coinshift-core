@@ -73,7 +73,6 @@ module.exports = define(
         }
       } catch (error) {
         logger.error(`Error while getting all logos`, error);
-        throw error;
       }
       return [];
     };
@@ -93,7 +92,7 @@ module.exports = define(
             sparkline: false,
           };
 
-          const request = await httpClient.get(
+          const request = httpClient.get(
             URLS.COINGECKO.MARKET_LIST_URL,
             params,
             {
