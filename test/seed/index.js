@@ -1,7 +1,7 @@
 const { services, sequelize, logger } = require('../factory');
 
 describe('Seed Data', () => {
-  it('Create table', async () => {
+  it('Database Migration', async () => {
     await sequelize.sync({ force: true });
     logger.info('Tables created');
   });
