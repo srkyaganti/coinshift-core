@@ -14,26 +14,31 @@ module.exports = define(
       if (config.env === 'development' && READ_FILE) {
         return coinResourceFile;
       }
-      const response = await httpClient.get(
-        URLS.COINGECKO.COIN_LIST_URL,
-        { include_platform: true },
-        {
-          headers: APPLICATION_JSON_HEADERS,
-          timeout: TIMEOUT,
-        }
-      );
-
-      if (response.status !== 200) {
-        logger.error(
-          `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`
+      try {
+        const response = await httpClient.get(
+          URLS.COINGECKO.COIN_LIST_URL,
+          { include_platform: true },
+          {
+            headers: APPLICATION_JSON_HEADERS,
+            timeout: TIMEOUT,
+          }
         );
+
+        if (response.status !== 200) {
+          logger.error(
+            `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`
+          );
+          return [];
+        }
+        if (response.status === 200) {
+          logger.info(`All Coins fetched successfully`);
+          return response.data;
+        }
         return [];
+      } catch (error) {
+        logger.info(`Error in getting coingecko coins`, error);
+        throw error;
       }
-      if (response.status === 200) {
-        logger.info(`All Coins fetched successfully`);
-        return response.data;
-      }
-      return [];
     };
 
     const getAllLogos = async ({ page, ids }) => {
@@ -107,7 +112,7 @@ module.exports = define(
         const response = await Promise.all(requests);
         return response;
       } catch (error) {
-        logger.error(`Error while getting all prices`, error);
+        logger.error(`Error while getting all coingecko prices`, error);
         throw error;
       }
     };
