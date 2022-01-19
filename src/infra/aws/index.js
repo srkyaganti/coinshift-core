@@ -68,7 +68,6 @@ module.exports = ({ config, logger }) => {
     return sqs.sendMessage(params).promise();
   };
 
-  // Changed to Throttling :)
   const registerSQSPooling = async (
     eventPublisher,
     queueName,
@@ -135,7 +134,7 @@ module.exports = ({ config, logger }) => {
                       ...messageBody,
                       opts,
                     })
-                      .then(async (res) => {
+                      .then(async () => {
                         logger.info(
                           `Running Listeners in Sync for event :: ${eventName}`
                         );

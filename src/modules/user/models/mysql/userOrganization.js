@@ -18,6 +18,10 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: 'unique_user_organization',
       },
+      status: {
+        type: DataTypes.STRING, // [CREATED, PENDING, ACCEPTED, REJECTED]
+        allowNull: true,
+      },
       isActive: {
         type: DataTypes.INTEGER,
         defaultValue: 0,
