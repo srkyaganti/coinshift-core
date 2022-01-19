@@ -21,10 +21,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      role: {
-        type: DataTypes.STRING, // [ADMIN]
-        allowNull: true,
-      },
       isActive: {
         type: DataTypes.INTEGER,
         defaultValue: 0,

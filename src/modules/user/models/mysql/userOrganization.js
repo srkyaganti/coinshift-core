@@ -18,6 +18,10 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: 'unique_user_organization',
       },
+      role: {
+        type: DataTypes.STRING, // [ADMIN]
+        allowNull: true,
+      },
       status: {
         type: DataTypes.STRING, // [CREATED, PENDING, ACCEPTED, REJECTED]
         allowNull: true,
