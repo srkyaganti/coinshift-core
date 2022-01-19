@@ -15,7 +15,7 @@ module.exports = () => {
     authMiddleware,
   } = container.cradle;
 
-  router.post('/', async (req, res, next) => {
+  router.post('/register', async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
@@ -32,44 +32,6 @@ module.exports = () => {
         user: { id },
       } = req;
       const userDetails = await userService.findUserByUserId(id);
-      res.status(Status.OK).json(Success(userDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.put('/:userId', async (req, res, next) => {
-    try {
-      const { body, params } = req;
-      const { userId } = params;
-      logger.info(`USER PUT payload :: ${JSON.stringify(body)}`);
-      await userService.updateUser(body, userId);
-      res.status(Status.OK).json(Success('User updated successfully'));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.get('/', authMiddleware, async (req, res, next) => {
-    try {
-      const { query } = req;
-      const { walletAddress } = query;
-      logger.info(`USER GET BY walletAddress :: ${walletAddress}`);
-      const userDetails = await userService.findUserByWalletAddress(
-        walletAddress
-      );
-      res.status(Status.OK).json(Success(userDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.get('/:userId', async (req, res, next) => {
-    try {
-      const { params } = req;
-      const { userId } = params;
-      logger.info(`USER GET BY userId :: ${userId}`);
-      const userDetails = await userService.findUserByUserId(userId);
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);

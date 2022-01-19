@@ -22,5 +22,9 @@ module.exports = {
       code: 'AUTHENTICATION_FAILED',
       status: UNAUTHORIZED,
     },
+    ENTITY_NOT_FOUND: {
+      code: 'ENTITY_NOT_FOUND',
+      status: BAD_REQUEST,
+    },
   },
 };
