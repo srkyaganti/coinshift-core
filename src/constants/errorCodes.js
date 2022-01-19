@@ -1,4 +1,4 @@
-const { BAD_REQUEST } = require('http-status');
+const { BAD_REQUEST, UNAUTHORIZED } = require('http-status');
 
 module.exports = {
   errorCodes: {
@@ -9,6 +9,18 @@ module.exports = {
     INVALID_REQUEST: {
       code: 'VALIDATION_ERROR',
       status: BAD_REQUEST,
+    },
+    USER_ALREADY_CREATED: {
+      code: 'USER_ALREADY_CREATED',
+      status: BAD_REQUEST,
+    },
+    SIGNATURE_VERIFICATION_FAILED: {
+      code: 'SIGNATURE_VERIFICATION_FAILED',
+      status: BAD_REQUEST,
+    },
+    AUTHENTICATION_FAILED: {
+      code: 'AUTHENTICATION_FAILED',
+      status: UNAUTHORIZED,
     },
   },
 };

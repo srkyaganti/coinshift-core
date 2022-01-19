@@ -9,7 +9,12 @@ const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
 };
 
+const USER_TOKEN_EXPIRY = 60 * 60 * 24;
+const VERIFICATION_TOKEN_EXPIRY = 120;
+
 module.exports = {
+  USER_TOKEN_EXPIRY,
+  VERIFICATION_TOKEN_EXPIRY,
   ...errorCodes,
   networkTypes,
   networkIds,

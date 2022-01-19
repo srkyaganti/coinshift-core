@@ -1,5 +1,5 @@
 const { expect } = require('chai');
-const { services, infra } = require('../factory');
+const { services, infra, logger } = require('../factory');
 
 describe('Verification Step', () => {
   it('Should return true', async () => {
@@ -16,7 +16,7 @@ describe('Verification Step', () => {
 
     // Generate new signing key from FE using wallet address
     const signature = web3.sign(uniqueString, privateKey);
-
+    logger.info(`signature :: ${JSON.stringify(signature)}`);
     // Verify new signing key with wallet address
     const verify = userVerificationService.verifySignature({
       signature: signature.signature,

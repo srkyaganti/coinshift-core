@@ -5,13 +5,19 @@ module.exports = define(
   ({
     userRepository,
     userVerificationService,
-    userAdditionalInfoRepository,
     CustomError,
     constants,
+    constants: {
+      SIGNATURE_VERIFICATION_FAILED,
+      USER_ALREADY_CREATED,
+      USER_TOKEN_EXPIRY,
+    },
+    jwt,
+    config,
     logger,
   }) => {
     const createUser = async (data) => {
-      const { walletAddress, signature, signinKey } = data;
+      const { walletAddress, signature, signinKey, role, name, email } = data;
       const userExist = await userRepository.findBy(['id'], { walletAddress });
       if (userExist) {
         logger.info(
@@ -20,9 +26,9 @@ module.exports = define(
           )}`
         );
         throw new CustomError(
-          constants.RUNTIME_ERROR.code,
-          constants.RUNTIME_ERROR.status,
-          'User already created'
+          USER_ALREADY_CREATED.code,
+          USER_ALREADY_CREATED.status,
+          `User already created for ${walletAddress}. Please login`
         );
       }
       const isVerified = userVerificationService.verifySignature({
@@ -32,24 +38,33 @@ module.exports = define(
       });
       if (!isVerified) {
         throw new CustomError(
-          constants.RUNTIME_ERROR.code,
-          constants.RUNTIME_ERROR.status,
-          'Verification failed'
+          SIGNATURE_VERIFICATION_FAILED.code,
+          SIGNATURE_VERIFICATION_FAILED.status,
+          'Signature Verification failed'
         );
       }
       const userObj = {
         walletAddress: data.walletAddress,
-        name: data.name,
-        email: data.email,
+        name,
+        email,
         isActive: 1,
+        role,
         user_additional_info: {
           isVerified: 0,
-          isAccountActivated: 1,
+          isAthenticated: 0,
           funnel: data.funnel,
         },
       };
-      const user = await userRepository.create(userObj);
-      return user;
+      let user = await userRepository.create(userObj);
+      user = user.get({ plain: true });
+      // Add other attributes as and when required
+      const payload = {
+        id: user.id,
+      };
+      const token = jwt.signin(payload, config.secretKey, {
+        expiresIn: USER_TOKEN_EXPIRY,
+      });
+      return token;
     };
 
     const updateUser = async (data, userId) => {
@@ -94,27 +109,6 @@ module.exports = define(
       return user;
     };
 
-    const activateUserByUserId = async (userId) => {
-      let userAdditionalInfo = await userAdditionalInfoRepository.findBy(
-        ['isAccountActivated'],
-        { userId }
-      );
-      userAdditionalInfo = userAdditionalInfo.get({ plain: true });
-      if (userAdditionalInfo.isAccountActivated === 1) {
-        logger.info(`Account is already activated for user ${userId}`);
-        throw new CustomError(
-          constants.RUNTIME_ERROR.code,
-          constants.RUNTIME_ERROR.status,
-          'Account is already activated'
-        );
-      }
-      const updated = await userAdditionalInfoRepository.update(
-        { isAccountActivated: 1 },
-        userId
-      );
-      return updated;
-    };
-
     const bulkCreateUsers = async (users) => {
       const user = await userRepository.bulkCreate(users);
       return user;
@@ -126,7 +120,6 @@ module.exports = define(
       findUserByUserId,
       findUserByWalletAddress,
       findUserByWalletAddresses,
-      activateUserByUserId,
       bulkCreateUsers,
     };
   }

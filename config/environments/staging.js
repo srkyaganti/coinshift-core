@@ -32,6 +32,7 @@ module.exports = {
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
+  verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   // all network related config should be defined here
   networks: {
     1: {

@@ -8,7 +8,9 @@ module.exports = define(
       const payload = {
         signin: uuid,
       };
-      return jwt.signin(payload, config.secretKey, { expiresIn: 120 }); // in seconds
+      return jwt.signin(payload, config.verificationSecretKey, {
+        expiresIn: 120,
+      }); // in seconds
     };
 
     const verifySignature = (data) => {

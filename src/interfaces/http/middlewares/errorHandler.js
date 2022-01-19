@@ -14,7 +14,7 @@ module.exports =
         logger.warn(err);
         return res.status(err.status).send(
           Fail({
-            type: err.code,
+            code: err.code,
             description: err.message,
             data: err.data,
             ...((config.env === 'development' ||
@@ -30,7 +30,7 @@ module.exports =
         logger.warn(err);
         return res.status(BAD_REQUEST).send(
           Fail({
-            type: err.errors[0].type.split(' ').join('_'),
+            code: err.errors[0].type.split(' ').join('_'),
             description: err.errors[0].message,
             field: err.errors[0].path,
             ...((config.env === 'development' || config.env === 'test') && {

@@ -12,14 +12,27 @@ module.exports = () => {
     userOrganizationService,
     userVerificationService,
     logger,
+    authMiddleware,
   } = container.cradle;
 
   router.post('/', async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
-      await userService.createUser(body);
-      res.status(Status.OK).json(Success('User created successfully'));
+      const token = await userService.createUser(body);
+      res.status(Status.OK).json(Success(token));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/login', authMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: { id },
+      } = req;
+      const userDetails = await userService.findUserByUserId(id);
+      res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);
     }
@@ -37,7 +50,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', authMiddleware, async (req, res, next) => {
     try {
       const { query } = req;
       const { walletAddress } = query;
@@ -57,18 +70,6 @@ module.exports = () => {
       const { userId } = params;
       logger.info(`USER GET BY userId :: ${userId}`);
       const userDetails = await userService.findUserByUserId(userId);
-      res.status(Status.OK).json(Success(userDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.post('/:userId/activate', async (req, res, next) => {
-    try {
-      const { params } = req;
-      const { userId } = params;
-      logger.info(`Activate user :: ${userId}`);
-      const userDetails = await userService.activateUserByUserId(userId);
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);

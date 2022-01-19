@@ -15,6 +15,7 @@ const constants = require('./constants');
 const abis = require('../resources/abis');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
+const authMiddleware = require('./interfaces/http/middlewares/authMiddleware');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
@@ -52,6 +53,7 @@ container.register({
 // middlewares
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
+  authMiddleware: asFunction(authMiddleware).singleton(),
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
   validatorMiddleware: asFunction(validatorMiddleware).singleton(),
 });
