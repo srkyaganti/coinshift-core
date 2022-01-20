@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { mergeLeft } = require('ramda');
 
 module.exports = define(
   'userOrganizationService',
@@ -12,6 +13,7 @@ module.exports = define(
     logger,
   }) => {
     const bulkCreate = async (data) => {
+      const organizationResp = [];
       const { organizations, userId } = data;
       const userExist = await userService.findUserByUserId(userId);
       if (!userExist) {
@@ -29,18 +31,21 @@ module.exports = define(
           isActive: 1,
         });
       }
-      await transaction(async () => {
+      const userOrganizations = await transaction(async () => {
         const organizationInstances =
           await organizationService.bulkCreateOrganization(organizationArr);
-        for (let organizationInstance of organizationInstances) {
-          organizationInstance = organizationInstance.get({ plain: true });
+        for (const organizationInstance of organizationInstances) {
+          const { name } = organizationInstance.get({ plain: true });
+          organizationResp.push({ id: organizationInstance.id, name });
           userOrganizationArr.push({
             userId,
             organizationId: organizationInstance.id,
           });
         }
         await userOrganizationRepository.bulkCreate(userOrganizationArr);
+        return organizationResp;
       })();
+      return userOrganizations;
     };
 
     return {

@@ -33,8 +33,11 @@ module.exports = () => {
         body,
       } = req;
       logger.info(`Bulk Organization creation :: ${userId}`);
-      await userOrganizationService.bulkCreate({ userId, ...body });
-      res.status(Status.OK).json(Success('Bulk Creation Done'));
+      const organizationDetails = await userOrganizationService.bulkCreate({
+        userId,
+        ...body,
+      });
+      res.status(Status.OK).json(Success(organizationDetails));
     } catch (e) {
       next(e);
     }

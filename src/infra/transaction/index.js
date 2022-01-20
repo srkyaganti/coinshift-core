@@ -3,7 +3,7 @@ module.exports = ({ sequelize }) => {
   const transaction =
     (fn) =>
     async (...args) => {
-      sequelize.sequelize.transaction((t) => fn(...args));
+      return await sequelize.sequelize.transaction((t) => fn(...args));
     };
 
   return {

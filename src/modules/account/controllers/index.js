@@ -6,21 +6,24 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    authMiddleware,
   } = container.cradle;
-  const { accountService, logger } = container.cradle;
+  const { accountService, userAccountOrganizationService, logger } =
+    container.cradle;
 
-  router.post('/', async (req, res, next) => {
+  router.post('/', authMiddleware, async (req, res, next) => {
     try {
-      const { body } = req;
+      const {
+        body,
+        user: { id: userId },
+      } = req;
       logger.info(`Post account payload :: ${JSON.stringify(body)}`);
-      await accountService.createAccount(body);
+      await userAccountOrganizationService.bulkCreateAccount(body);
       res.status(Status.OK).json(Success('Account created successfully'));
     } catch (e) {
       next(e);
     }
   });
-
-  // TODO: Add update flow
 
   router.get('/', async (req, res, next) => {
     try {
