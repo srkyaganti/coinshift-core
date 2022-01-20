@@ -3,97 +3,97 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'userAccountOrganizationService',
   ({
-    userService,
-    accountService,
-    userAccountOrganizationRepository,
-    organizationService,
     transactionDecorator: { transaction },
-    CustomError,
-    constants,
-    logger,
+    userService,
+    userOrganizationService,
+    userAccountOrganizationRepository,
+    accountService,
   }) => {
-    const sequelizeListToMap = (list, key, value) => {
-      const map = new Map();
-      for (let item of list) {
-        item = item.get({ plain: true });
-        !map.get(item[key]) && map.set(item[key], item[value]);
-      }
-      return map;
-    };
-
     const bulkCreateAccount = async (data) => {
-      const { orgAccounts, userId, networkId } = data;
-      orgAccounts.forEach(async (orgAccount) => {
-        const userExist =
-          await organizationService.findOrganizationByOrganizationId(
-            orgAccount.organizationId
+      const {
+        body: { orgAccounts, networkId },
+      } = data;
+      // create accounts
+      for (const orgAccount of orgAccounts) {
+        const { organizationId, role, accounts } = orgAccount;
+        for (const account of accounts) {
+          const { accountAddress, owners } = account;
+          let createdAccount = await accountService.bulkCreateAccounts([
+            {
+              networkId,
+              accountAddress,
+            },
+          ]);
+          createdAccount = createdAccount[0].get({ plain: true });
+          const [
+            userArr,
+            walletAddresses,
+            userWalletMap,
+            userOrganizationArr,
+            userAccountOrganizationArr,
+          ] = [[], [], new Map(), [], []];
+          for (const owner of owners) {
+            walletAddresses.push(owner.walletAddress);
+            userWalletMap.set(owner.walletAddress, owner);
+          }
+          const users = await userService.findUserByWalletAddresses(
+            walletAddresses
           );
-        if (!userExist) {
-          logger.info(
-            `Organization does not exist for given ${orgAccount.organizationId}`
-          );
-          throw new CustomError(
-            constants.RUNTIME_ERROR.code,
-            constants.RUNTIME_ERROR.status,
-            'Organization does not exists'
-          );
-        }
-        const [accountAddrWallerAddMap, userAccountOrgArr] = [{}, []];
-        const [accountArr, userArr] = [[], []];
-        for (const account of orgAccounts.accounts) {
-          accountArr.push({
-            accountAddress: account.accountAddress,
-            networkId,
-            isActive: true,
+          users.forEach((user) => {
+            userOrganizationArr.push({
+              userId: user.id,
+              organizationId,
+              role,
+              status: 'CREATED',
+            });
           });
-          for (const owner of account.owners) {
-            accountAddrWallerAddMap[owner.walletAddress] =
-              account.accountAddress;
+          for (const user of users) {
+            if (userWalletMap.has(user.walletAddress)) {
+              userWalletMap.delete(user.walletAddress);
+            }
+          }
+          for (const [walletAddress, owner] of userWalletMap) {
             userArr.push({
-              walletAddress: owner.walletAddress,
-              isActive: true,
+              walletAddress,
+              name: owner.name,
               user_additional_info: {
                 isVerified: 0,
               },
             });
           }
-        }
-        const accountInstances =
-          await accountService.findAccountByAccountAddresses(
-            accountArr.map((account) => account.accountAddress)
-          );
-        const userInstances = await userService.findUserByWalletAddresses(
-          userArr.map((user) => user.walletAddress)
-        );
-        // bulkCreate with associations change it later
-        await transaction(async () => {
-          accountInstances.push(
-            ...(await accountService.bulkCreateAccounts(accountArr))
-          );
-          userInstances.push(...(await userService.bulkCreateUsers(userArr)));
-          const accountAddressIdMap = sequelizeListToMap(
-            accountInstances,
-            'accountAddress',
-            'id'
-          );
-          const wallerAddressUserIdMap = sequelizeListToMap(
-            userInstances,
-            'walletAddress',
-            'id'
-          );
-          for (const [walletAddress, id] of wallerAddressUserIdMap.entries()) {
-            userAccountOrgArr.push({
-              accountId: accountAddressIdMap.get(
-                accountAddrWallerAddMap[walletAddress]
-              ),
-              userId: id,
-              organizationId: orgAccount.organizationId,
-              isActive: true,
+          // Create or get users
+          await transaction(async () => {
+            const createdUsers = await userService.bulkCreateUsers(userArr);
+            createdUsers.forEach((user) => {
+              user = user.get({ plain: true });
+              userOrganizationArr.push({
+                userId: user.id,
+                organizationId,
+                role,
+                status: 'CREATED',
+              });
             });
-          }
-          await userAccountOrganizationRepository.bulkCreate(userAccountOrgArr);
-        })();
-      });
+            // Map users with organization
+            const createdUserOrganizations =
+              await userOrganizationService.bulkCreateUserOrganization(
+                userOrganizationArr
+              );
+            // Map users with organizations and accounts
+            for (let createdUserOrganization of createdUserOrganizations) {
+              createdUserOrganization = createdUserOrganization.get({
+                plain: true,
+              });
+              userAccountOrganizationArr.push({
+                userOrganizationId: createdUserOrganization.id,
+                accountId: createdAccount.id,
+              });
+            }
+            await userAccountOrganizationRepository.bulkCreate(
+              userAccountOrganizationArr
+            );
+          })();
+        }
+      }
     };
 
     return {

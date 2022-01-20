@@ -1,5 +1,4 @@
 const { define } = require('src/containerHelper');
-const { mergeLeft } = require('ramda');
 
 module.exports = define(
   'userOrganizationService',
@@ -41,8 +40,19 @@ module.exports = define(
       return userOrganizations;
     };
 
+    const bulkCreateUserOrganization = (userOrganization) =>
+      userOrganizationRepository.bulkCreate(userOrganization);
+
+    const findUserOrganizationByUserIdOrgId = (userIdArr, organizationId) =>
+      userOrganizationRepository.findAllBy(['id'], {
+        userId: userIdArr,
+        organizationId,
+      });
+
     return {
       bulkCreate,
+      bulkCreateUserOrganization,
+      findUserOrganizationByUserIdOrgId,
     };
   }
 );

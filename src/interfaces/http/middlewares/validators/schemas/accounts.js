@@ -7,7 +7,12 @@ module.exports = {
       organizationId: Joi.string().required(),
       accounts: Joi.array().items({
         accountAddress: Joi.string().required(),
-        owners: Joi.array().items(Joi.string().required()).required(),
+        owners: Joi.array()
+          .items({
+            walletAddress: Joi.string().required(),
+            name: Joi.string().required(),
+          })
+          .required(),
         threshold: Joi.number().required(),
       }),
     }),

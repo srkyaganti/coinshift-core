@@ -103,17 +103,14 @@ module.exports = define(
     };
 
     const findUserByWalletAddresses = async (walletAddress) => {
-      const user = await userRepository.findAllBy(
+      const users = await userRepository.findAllBy(
         ['id', 'walletAddress', 'name', 'email'],
         { walletAddress }
       );
-      return user;
+      return users;
     };
 
-    const bulkCreateUsers = async (users) => {
-      const user = await userRepository.bulkCreate(users);
-      return user;
-    };
+    const bulkCreateUsers = (users) => userRepository.bulkCreate(users);
 
     return {
       createUser,
