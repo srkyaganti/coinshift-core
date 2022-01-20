@@ -6,6 +6,7 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    authMiddleware,
   } = container.cradle;
   const { organizationService, userAccountOrganizationService, logger } =
     container.cradle;
@@ -36,16 +37,21 @@ module.exports = () => {
     }
   });
 
-  router.post('/:organizationId/bulk', async (req, res, next) => {
+  router.post('/accounts/bulk', authMiddleware, async (req, res, next) => {
     try {
-      const { body, params } = req;
-      const { organizationId } = params;
-      logger.info(`Get Organization by organizationId :: ${organizationId}`);
-      await userAccountOrganizationService.bulkCreate({
-        organizationId,
-        ...body,
-      });
-      res.status(Status.OK).json(Success('Bulk Accounts created with owners'));
+      const {
+        body,
+        user: { id: userId },
+      } = req;
+      logger.info(
+        `Post organization account payload :: ${JSON.stringify(body)}`
+      );
+      const accountsCreated =
+        await userAccountOrganizationService.bulkCreateAccount({
+          body,
+          userId,
+        });
+      res.status(Status.OK).json(Success(accountsCreated));
     } catch (e) {
       next(e);
     }

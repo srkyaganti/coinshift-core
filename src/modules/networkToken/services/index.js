@@ -31,7 +31,7 @@ module.exports = define(
         );
       }
       const networkTokenObj = {
-        isActive: 1,
+        isActive: true,
         ...data,
       };
       networkToken = await networkTokenRepository.create(networkTokenObj);

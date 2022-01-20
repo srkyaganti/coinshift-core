@@ -17,7 +17,7 @@ module.exports = define(
         );
       }
       const accountObj = {
-        isActive: 1,
+        isActive: true,
         ...data,
       };
       account = await accountRepository.create(accountObj);
@@ -27,7 +27,7 @@ module.exports = define(
     const findAccountByAccountAddress = async (accountAddress) => {
       const accounts = await accountRepository.findBy(
         ['name', 'accountAddress', 'networkId'],
-        { accountAddress, isActive: 1 }
+        { accountAddress, isActive: true }
       );
       return accounts;
     };
@@ -35,7 +35,7 @@ module.exports = define(
     const findAccountByAccountAddresses = async (accountAddresses) => {
       const accounts = await accountRepository.findAllBy(
         ['id', 'name', 'accountAddress', 'networkId'],
-        { accountAddress: accountAddresses, isActive: 1 }
+        { accountAddress: accountAddresses, isActive: true }
       );
       return accounts;
     };

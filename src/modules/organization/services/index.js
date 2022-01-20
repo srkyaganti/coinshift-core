@@ -19,7 +19,7 @@ module.exports = define(
         );
       }
       const organizationObj = {
-        isActive: 1,
+        isActive: true,
         ...data,
       };
       organization = await organizationRepository.create(organizationObj);
@@ -27,13 +27,13 @@ module.exports = define(
     };
 
     const findOrganizationByOrganizationId = async (organizationId) =>
-      await organizationRepository.findBy(['name', 'logo', 'type'], {
+      organizationRepository.findBy(['name', 'logo', 'type'], {
         id: organizationId,
-        isActive: 1,
+        isActive: true,
       });
 
     const bulkCreateOrganization = async (organizations) =>
-      await organizationRepository.bulkCreate(organizations);
+      organizationRepository.bulkCreate(organizations);
 
     return {
       bulkCreateOrganization,

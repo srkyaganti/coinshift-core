@@ -28,7 +28,7 @@ module.exports = define('networkTokenJobUtilService', ({ utils }) => {
       sourceId,
       priceSource,
       priceSourceId,
-      isActive: 1,
+      isActive: true,
       logoUrl,
     };
     return payload;

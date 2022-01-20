@@ -8,32 +8,23 @@ module.exports = () => {
     response: { Success },
     authMiddleware,
   } = container.cradle;
-  const { accountService, userAccountOrganizationService, logger } =
-    container.cradle;
+  const { userAccountOrganizationService, logger } = container.cradle;
 
-  router.post('/', authMiddleware, async (req, res, next) => {
+  router.post('/bulk', authMiddleware, async (req, res, next) => {
     try {
       const {
         body,
         user: { id: userId },
       } = req;
-      logger.info(`Post account payload :: ${JSON.stringify(body)}`);
-      await userAccountOrganizationService.bulkCreateAccount(body);
-      res.status(Status.OK).json(Success('Account created successfully'));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.get('/', async (req, res, next) => {
-    try {
-      const { query } = req;
-      const { accountAddress } = query;
-      logger.info(`Get account by accountAddress :: ${accountAddress}`);
-      const safeDetails = await accountService.findAccountByAccountAddress(
-        accountAddress
+      logger.info(
+        `Post organization account payload :: ${JSON.stringify(body)}`
       );
-      res.status(Status.OK).json(Success(safeDetails));
+      const accountsCreated =
+        await userAccountOrganizationService.bulkCreateAccount({
+          body,
+          userId,
+        });
+      res.status(Status.OK).json(Success(accountsCreated));
     } catch (e) {
       next(e);
     }

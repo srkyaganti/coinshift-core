@@ -24,8 +24,9 @@ module.exports = (sequelize, DataTypes) => {
         unique: 'unique_user_account_organization',
       },
       isActive: {
-        type: DataTypes.INTEGER,
-        defaultValue: 0,
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
       createdBy: {
         type: DataTypes.UUID,

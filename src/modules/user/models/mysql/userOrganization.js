@@ -27,8 +27,9 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
       },
       isActive: {
-        type: DataTypes.INTEGER,
-        defaultValue: 0,
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
       createdBy: {
         type: DataTypes.UUID,

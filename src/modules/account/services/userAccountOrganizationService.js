@@ -17,7 +17,7 @@ module.exports = define(
         );
       }
       const accountObj = {
-        isActive: 1,
+        isActive: true,
         ...data,
       };
       account = await accountRepository.create(accountObj);

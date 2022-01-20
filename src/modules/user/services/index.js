@@ -47,7 +47,7 @@ module.exports = define(
         walletAddress: data.walletAddress,
         name,
         email,
-        isActive: 1,
+        isActive: true,
         user_additional_info: {
           isVerified: 0,
           isAthenticated: 0,
@@ -88,7 +88,7 @@ module.exports = define(
     const findUserByUserId = async (userId) => {
       let user = await userRepository.findBy(
         ['walletAddress', 'name', 'email'],
-        { id: userId, isActive: 1 }
+        { id: userId, isActive: true }
       );
       user = user && user.get({ plain: true });
       return user;

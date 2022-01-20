@@ -53,7 +53,7 @@ module.exports = define(
                   sourceId: id,
                   priceSource: SOURCE,
                   priceSourceId: id,
-                  isActive: 1,
+                  isActive: true,
                   logoUrl: !Object.keys(networkList).length
                     ? symbolMap.get(id) || ''
                     : '',

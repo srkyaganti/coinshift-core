@@ -20,7 +20,6 @@ module.exports = define(
         organizationDataMap.set(organization.name, organization);
         organizationArr.push({
           name: organization.name,
-          isActive: 1,
         });
       }
       const userOrganizations = await transaction(async () => {
@@ -34,7 +33,6 @@ module.exports = define(
             organizationId: organizationInstance.id,
             role: organizationDataMap.get(name)?.role,
             status: 'CREATED',
-            isActive: 1,
           });
         }
         await userOrganizationRepository.bulkCreate(userOrganizationArr);

@@ -23,7 +23,8 @@ module.exports = (sequelize, DataTypes) => {
       },
       isActive: {
         type: DataTypes.BOOLEAN,
-        defaultValue: false,
+        allowNull: false,
+        defaultValue: true,
       },
       createdBy: {
         type: DataTypes.UUID,

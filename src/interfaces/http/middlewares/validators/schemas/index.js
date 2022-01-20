@@ -4,6 +4,7 @@ const { create: createLabel, update: updateLabel } = require('./labels');
 const { create: createToken } = require('./token');
 const { getSnapShot } = require('./snapshot');
 const { createOrg } = require('./organization');
+const { createAccounts } = require('./accounts');
 
 module.exports = {
   post: {
@@ -11,6 +12,7 @@ module.exports = {
     '/V1/labels': createLabel,
     '/V1/tokens': createToken,
     '/V1/users/organizations/bulk': createOrg,
+    '/V1/users/organizations/accounts/bulk': createAccounts,
   },
   get: {
     '/V1/networkFee': networkFee,

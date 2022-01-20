@@ -1,0 +1,15 @@
+const Joi = require('@hapi/joi');
+
+module.exports = {
+  createAccounts: Joi.object().keys({
+    networkId: Joi.number().required(),
+    orgAccounts: Joi.array().items({
+      organizationId: Joi.string().required(),
+      accounts: Joi.array().items({
+        accountAddress: Joi.string().required(),
+        owners: Joi.array().items(Joi.string().required()).required(),
+        threshold: Joi.number().required(),
+      }),
+    }),
+  }),
+};
