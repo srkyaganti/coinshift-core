@@ -48,10 +48,10 @@ module.exports = define(
         name,
         email,
         isActive: 1,
-        role,
         user_additional_info: {
           isVerified: 0,
           isAthenticated: 0,
+          defaultRole: role,
           funnel: data.funnel,
         },
       };

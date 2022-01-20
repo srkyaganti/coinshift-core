@@ -5,27 +5,19 @@ module.exports = define(
   'userOrganizationService',
   ({
     userOrganizationRepository,
-    userService,
     organizationService,
     transactionDecorator: { transaction },
-    CustomError,
-    constants,
-    logger,
   }) => {
     const bulkCreate = async (data) => {
       const organizationResp = [];
       const { organizations, userId } = data;
-      const userExist = await userService.findUserByUserId(userId);
-      if (!userExist) {
-        logger.info(`User does not exist for given ${userId}`);
-        throw new CustomError(
-          constants.RUNTIME_ERROR.code,
-          constants.RUNTIME_ERROR.status,
-          'User does not exists'
-        );
-      }
-      const [organizationArr, userOrganizationArr] = [[], []];
+      const [organizationArr, userOrganizationArr, organizationDataMap] = [
+        [],
+        [],
+        new Map(),
+      ];
       for (const organization of organizations) {
+        organizationDataMap.set(organization.name, organization);
         organizationArr.push({
           name: organization.name,
           isActive: 1,
@@ -40,6 +32,9 @@ module.exports = define(
           userOrganizationArr.push({
             userId,
             organizationId: organizationInstance.id,
+            role: organizationDataMap.get(name)?.role,
+            status: 'CREATED',
+            isActive: 1,
           });
         }
         await userOrganizationRepository.bulkCreate(userOrganizationArr);
