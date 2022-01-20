@@ -21,11 +21,12 @@ module.exports =
     }
     const bearer = bearerTokenHeader.split(' ');
     const bearerToken = bearer[1];
+    let payload;
     try {
-      const payload = jwt.verify(bearerToken, config.secretKey);
+      payload = jwt.verify(bearerToken, config.secretKey);
       let id = payload?.id;
-      let userExist = await userService.findUserByUserId(id);
-      if (!userExist) {
+      let user = await userService.findUserByUserId(id);
+      if (!user) {
         return res.status(ENTITY_NOT_FOUND.status).send(
           Fail({
             code: ENTITY_NOT_FOUND.code,
@@ -33,7 +34,7 @@ module.exports =
           })
         );
       }
-      req.user = payload;
+      req.user = { id: payload.id, user };
       next();
     } catch (error) {
       return res.status(UNAUTHORIZED).send(

@@ -86,10 +86,11 @@ module.exports = define(
     };
 
     const findUserByUserId = async (userId) => {
-      const user = await userRepository.findBy(
+      let user = await userRepository.findBy(
         ['walletAddress', 'name', 'email'],
         { id: userId, isActive: 1 }
       );
+      user = user && user.get({ plain: true });
       return user;
     };
 

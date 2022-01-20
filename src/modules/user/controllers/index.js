@@ -26,22 +26,12 @@ module.exports = () => {
     }
   });
 
-  router.post('/login', authMiddleware, async (req, res, next) => {
+  router.post('/organizations/bulk', authMiddleware, async (req, res, next) => {
     try {
       const {
-        user: { id },
+        user: { id: userId },
+        body,
       } = req;
-      const userDetails = await userService.findUserByUserId(id);
-      res.status(Status.OK).json(Success(userDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.post('/:userId/organizations/bulk', async (req, res, next) => {
-    try {
-      const { params, body } = req;
-      const { userId } = params;
       logger.info(`Bulk Organization creation :: ${userId}`);
       await userOrganizationService.bulkCreate({ userId, ...body });
       res.status(Status.OK).json(Success('Bulk Creation Done'));

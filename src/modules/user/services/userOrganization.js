@@ -26,8 +26,6 @@ module.exports = define(
       for (const organization of organizations) {
         organizationArr.push({
           name: organization.name,
-          logo: organization.type,
-          type: organization.type,
           isActive: 1,
         });
       }
