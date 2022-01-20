@@ -8,14 +8,9 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      organizationId: {
+      userOrganizationId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: 'unique_user_account_organization',
-      },
-      userId: {
-        type: DataTypes.UUID,
-        allowNull: true,
         unique: 'unique_user_account_organization',
       },
       accountId: {
