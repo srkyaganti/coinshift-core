@@ -35,10 +35,18 @@ module.exports = define(
     const bulkCreateOrganization = async (organizations) =>
       organizationRepository.bulkCreate(organizations);
 
+    const checkOrgExistence = async (companyName) => {
+      const org = await organizationRepository.findBy(['id'], {
+        name: companyName,
+      });
+      return !!org;
+    };
+
     return {
       bulkCreateOrganization,
       createOrganization,
       findOrganizationByOrganizationId,
+      checkOrgExistence,
     };
   }
 );

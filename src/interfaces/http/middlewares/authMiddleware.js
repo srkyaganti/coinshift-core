@@ -25,6 +25,7 @@ module.exports =
     try {
       payload = jwt.verify(bearerToken, config.secretKey);
       let id = payload?.id;
+      // introduce cache logic later
       let user = await userService.findUserByUserId(id);
       if (!user) {
         return res.status(ENTITY_NOT_FOUND.status).send(

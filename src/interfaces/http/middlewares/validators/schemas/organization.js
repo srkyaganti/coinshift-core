@@ -10,4 +10,7 @@ module.exports = {
         .required(),
     })
     .required(),
+  existence: Joi.object().keys({
+    orgName: Joi.string().trim().uppercase().required(),
+  }),
 };

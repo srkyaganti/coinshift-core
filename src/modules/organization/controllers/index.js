@@ -22,15 +22,15 @@ module.exports = () => {
     }
   });
 
-  router.get('/:organizationId', async (req, res, next) => {
+  router.get('/existence', async (req, res, next) => {
     try {
-      const { params } = req;
-      const { organizationId } = params;
-      logger.info(`Get Organization by organizationId :: ${organizationId}`);
-      const organizationDetails =
-        await organizationService.findOrganizationByOrganizationId(
-          organizationId
-        );
+      const {
+        query: { orgName },
+      } = req;
+      logger.info(`Check Organization exitence :: ${orgName}`);
+      const organizationDetails = await organizationService.checkOrgExistence(
+        orgName
+      );
       res.status(Status.OK).json(Success(organizationDetails));
     } catch (e) {
       next(e);
