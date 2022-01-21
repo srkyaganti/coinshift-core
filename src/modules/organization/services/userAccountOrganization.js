@@ -9,6 +9,43 @@ module.exports = define(
     userAccountOrganizationRepository,
     accountService,
   }) => {
+    const formUserAccountOrgObj = ({ userAccountOrgDetails }) => {
+      const [userMap, userOrgMap, userAccountOrgMap, accountAddressMap] = [
+        new Map(),
+        new Map(),
+        new Map(),
+        new Map(),
+      ];
+      for (let user of userAccountOrgDetails) {
+        user = user.get({ plain: true });
+        userMap.set(`${user.walletAddress}`, {
+          id: user.id,
+        });
+        for (const userOrg of user.user_organizations) {
+          userOrgMap.set(`${user.id}#${userOrg.organizationId}`, {
+            id: userOrg.id,
+          });
+          for (const userAccountOrg of userOrg.user_account_organizations) {
+            accountAddressMap.set(`${userAccountOrg.account.accountAddress}`, {
+              id: userAccountOrg.accountId,
+            });
+            userAccountOrgMap.set(
+              `${userAccountOrg.userOrganizationId}#${userAccountOrg.accountId}`,
+              {
+                id: userAccountOrg.id,
+              }
+            );
+          }
+        }
+      }
+      return {
+        userMap,
+        userOrgMap,
+        userAccountOrgMap,
+        accountAddressMap,
+      };
+    };
+
     const bulkCreateAccount = async (data) => {
       const {
         body: { orgAccounts, networkId },
@@ -18,60 +55,63 @@ module.exports = define(
         const { organizationId, role, accounts } = orgAccount;
         for (const account of accounts) {
           const { accountAddress, owners } = account;
-          let createdAccount = await accountService.bulkCreateAccounts([
-            {
-              networkId,
-              accountAddress,
-            },
-          ]);
-          createdAccount = createdAccount[0].get({ plain: true });
-          const [
-            userArr,
-            walletAddresses,
-            userWalletMap,
-            userOrganizationArr,
-            userAccountOrganizationArr,
-          ] = [[], [], new Map(), [], []];
-          for (const owner of owners) {
-            walletAddresses.push(owner.walletAddress);
-            userWalletMap.set(owner.walletAddress, owner);
-          }
-          const users = await userService.findUserByWalletAddresses(
-            walletAddresses
+          const walletAddresses = owners.map((owner) => owner.walletAddress);
+          let createdAccount;
+          const userAccountOrgDetails =
+            await userService.findUserAccountOrgByWalletAddresses(
+              walletAddresses
+            );
+          // eslint-disable-next-line prefer-const
+          let { userMap, userOrgMap, userAccountOrgMap, accountAddressMap } =
+            formUserAccountOrgObj({ userAccountOrgDetails });
+          console.log(
+            userMap,
+            userOrgMap,
+            userAccountOrgMap,
+            accountAddressMap
           );
-          users.forEach((user) => {
-            userOrganizationArr.push({
-              userId: user.id,
-              organizationId,
-              role,
-              status: 'CREATED',
-            });
-          });
-          for (const user of users) {
-            if (userWalletMap.has(user.walletAddress)) {
-              userWalletMap.delete(user.walletAddress);
-            }
-          }
-          for (const [walletAddress, owner] of userWalletMap) {
-            userArr.push({
-              walletAddress,
-              name: owner.name,
-              user_additional_info: {
-                isVerified: 0,
+          if (accountAddressMap.has(accountAddress)) {
+            createdAccount = accountAddressMap.get(accountAddress);
+          } else {
+            createdAccount = await accountService.bulkCreateAccounts([
+              {
+                networkId,
+                accountAddress,
               },
-            });
+            ]);
+            createdAccount = createdAccount[0].get({ plain: true });
+          }
+
+          const [userArr, userOrganizationArr, userAccountOrganizationArr] = [
+            [],
+            [],
+            [],
+          ];
+          for (const owner of owners) {
+            // New users
+            if (!userMap.has(owner.walletAddress)) {
+              userArr.push({
+                walletAddress: owner.walletAddress,
+                name: owner.name,
+                user_additional_info: {
+                  isVerified: 0,
+                },
+              });
+            }
           }
           // Create or get users
           await transaction(async () => {
             const createdUsers = await userService.bulkCreateUsers(userArr);
             createdUsers.forEach((user) => {
               user = user.get({ plain: true });
-              userOrganizationArr.push({
-                userId: user.id,
-                organizationId,
-                role,
-                status: 'CREATED',
-              });
+              if (!userOrgMap.has(`${user.id}#${organizationId}`)) {
+                userOrganizationArr.push({
+                  userId: user.id,
+                  organizationId,
+                  role,
+                  status: 'CREATED',
+                });
+              }
             });
             // Map users with organization
             const createdUserOrganizations =
@@ -83,10 +123,16 @@ module.exports = define(
               createdUserOrganization = createdUserOrganization.get({
                 plain: true,
               });
-              userAccountOrganizationArr.push({
-                userOrganizationId: createdUserOrganization.id,
-                accountId: createdAccount.id,
-              });
+              if (
+                !userAccountOrgMap.has(
+                  `${createdUserOrganization.id}#${createdAccount.id}`
+                )
+              ) {
+                userAccountOrganizationArr.push({
+                  userOrganizationId: createdUserOrganization.id,
+                  accountId: createdAccount.id,
+                });
+              }
             }
             await userAccountOrganizationRepository.bulkCreate(
               userAccountOrganizationArr

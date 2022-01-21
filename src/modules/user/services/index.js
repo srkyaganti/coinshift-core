@@ -110,6 +110,12 @@ module.exports = define(
       return users;
     };
 
+    const findUserAccountOrgByWalletAddresses = async (walletAddress) => {
+      const userAccountOrgDetails =
+        await userRepository.findUserAccountOrgByWalletAddress(walletAddress);
+      return userAccountOrgDetails;
+    };
+
     const bulkCreateUsers = (users) => userRepository.bulkCreate(users);
 
     return {
@@ -119,6 +125,7 @@ module.exports = define(
       findUserByWalletAddress,
       findUserByWalletAddresses,
       bulkCreateUsers,
+      findUserAccountOrgByWalletAddresses,
     };
   }
 );

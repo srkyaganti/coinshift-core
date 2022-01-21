@@ -2,6 +2,9 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('userRepository', ({ sequelize }) => {
   const userModel = sequelize.user;
+  const userOrganizationModel = sequelize.user_organization;
+  const userAccountOrganizationModel = sequelize.user_account_organization;
+  const accountModel = sequelize.account;
   const userAdditionalInfoModel = sequelize.user_additional_info;
 
   const create = (data) =>
@@ -33,11 +36,38 @@ module.exports = define('userRepository', ({ sequelize }) => {
   const update = (data, userId) =>
     userModel.update(data, { where: { id: userId } });
 
+  const findUserAccountOrgByWalletAddress = (walletAddress) =>
+    userModel.findAll({
+      attributes: ['id', 'walletAddress'],
+      where: {
+        walletAddress,
+      },
+      include: [
+        {
+          attributes: ['id', 'userId', 'organizationId'],
+          model: userOrganizationModel,
+          include: [
+            {
+              attributes: ['id', 'userOrganizationId', 'accountId'],
+              model: userAccountOrganizationModel,
+              include: [
+                {
+                  model: accountModel,
+                  attributes: ['accountAddress'],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
     findAllBy,
     update,
     findBy,
+    findUserAccountOrgByWalletAddress,
   };
 });
