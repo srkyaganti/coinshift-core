@@ -5,40 +5,41 @@ module.exports = define(
   ({
     userOrganizationRepository,
     organizationService,
+    logger,
     transactionDecorator: { transaction },
-    constants: { ORGANIZATION_STATUS },
+    constants: { ORGANIZATION_STATUS, USER_ROLES },
   }) => {
     const bulkCreate = async (data) => {
-      const organizationResp = [];
-      const { organizations, userId } = data;
-      const [organizationArr, userOrganizationArr, organizationDataMap] = [
-        [],
-        [],
-        new Map(),
-      ];
-      for (const organization of organizations) {
-        organizationDataMap.set(organization.name, organization);
-        organizationArr.push({
-          name: organization.name,
-        });
-      }
-      const userOrganizations = await transaction(async () => {
-        const organizationInstances =
-          await organizationService.bulkCreateOrganization(organizationArr);
-        for (const organizationInstance of organizationInstances) {
-          const { name } = organizationInstance.get({ plain: true });
-          organizationResp.push({ id: organizationInstance.id, name });
-          userOrganizationArr.push({
-            userId,
-            organizationId: organizationInstance.id,
-            role: organizationDataMap.get(name)?.role,
-            status: ORGANIZATION_STATUS.CREATED,
+      try {
+        const organizationResp = [];
+        const { organizations, userId } = data;
+        const [organizationArr, userOrganizationArr] = [[], []];
+        for (const organization of organizations) {
+          organizationArr.push({
+            name: organization.name,
           });
         }
-        await userOrganizationRepository.bulkCreate(userOrganizationArr);
-        return organizationResp;
-      })();
-      return userOrganizations;
+        const userOrganizations = await transaction(async () => {
+          const organizationInstances =
+            await organizationService.bulkCreateOrganization(organizationArr);
+          for (const organizationInstance of organizationInstances) {
+            const { name } = organizationInstance.get({ plain: true });
+            organizationResp.push({ id: organizationInstance.id, name });
+            userOrganizationArr.push({
+              userId,
+              organizationId: organizationInstance.id,
+              role: USER_ROLES.ADMIN,
+              status: ORGANIZATION_STATUS.CREATED,
+            });
+          }
+          await userOrganizationRepository.bulkCreate(userOrganizationArr);
+          return organizationResp;
+        })();
+        return userOrganizations;
+      } catch (error) {
+        logger.error(`Error whil creating bulk organizations`, error);
+        throw error;
+      }
     };
 
     const bulkCreateUserOrganization = (userOrganization) =>

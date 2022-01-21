@@ -16,6 +16,16 @@ module.exports = define(
     config,
     logger,
   }) => {
+    const _generateUserToken = (userInfo) => {
+      // Add other attributes as and when required
+      const payload = {
+        id: userInfo.id,
+      };
+      return jwt.signin(payload, config.secretKey, {
+        expiresIn: USER_TOKEN_EXPIRY,
+      });
+    };
+
     const createUser = async (data) => {
       const { walletAddress, signature, signinKey, title, name, email } = data;
       const userExist = await userRepository.findBy(['id'], { walletAddress });
@@ -56,14 +66,7 @@ module.exports = define(
       };
       let user = await userRepository.create(userObj);
       user = user.get({ plain: true });
-      // Add other attributes as and when required
-      const payload = {
-        id: user.id,
-      };
-      const token = jwt.signin(payload, config.secretKey, {
-        expiresIn: USER_TOKEN_EXPIRY,
-      });
-      return token;
+      return _generateUserToken(user);
     };
 
     const updateUser = async (data, userId) => {
@@ -120,13 +123,7 @@ module.exports = define(
     const login = async (data) => {
       const { walletAddress } = data;
       const userInfo = await findUserByWalletAddresses(walletAddress);
-      const payload = {
-        id: userInfo.id,
-      };
-      const token = jwt.signin(payload, config.secretKey, {
-        expiresIn: USER_TOKEN_EXPIRY,
-      });
-      return token;
+      return _generateUserToken(userInfo);
     };
 
     return {

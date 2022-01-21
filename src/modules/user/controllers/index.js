@@ -43,7 +43,9 @@ module.exports = () => {
         user: { id: userId },
         body,
       } = req;
-      logger.info(`Bulk Organization creation :: ${userId}`);
+      logger.info(
+        `Bulk Organization creation :: ${userId} ${JSON.stringify(body)}`
+      );
       const organizationDetails = await userOrganizationService.bulkCreate({
         userId,
         ...body,
