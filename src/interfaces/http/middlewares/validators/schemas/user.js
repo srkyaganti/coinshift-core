@@ -5,7 +5,7 @@ module.exports = {
     walletAddress: Joi.string().required(),
     name: Joi.string().optional(),
     email: Joi.string().email().optional(),
-    role: Joi.string().required(),
+    title: Joi.string().required(),
     funnel: Joi.string().allow('', null).empty(['', null]).default('ORGANIC'),
     signature: Joi.string().required(),
     signinKey: Joi.string().required(),

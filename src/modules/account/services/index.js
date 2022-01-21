@@ -4,11 +4,13 @@ module.exports = define(
   'accountService',
   ({ accountRepository, CustomError, constants, logger }) => {
     const createAccount = async (data) => {
-      const { name } = data;
-      let account = await accountRepository.findBy(['id'], { name });
+      const { accountAddress } = data;
+      let account = await accountRepository.findBy(['id'], { accountAddress });
       if (account) {
         logger.info(
-          `Account exist for given ${name} :: ${JSON.stringify(account)}`
+          `Account exist for given ${accountAddress} :: ${JSON.stringify(
+            account
+          )}`
         );
         throw new CustomError(
           constants.RUNTIME_ERROR.code,
@@ -26,7 +28,7 @@ module.exports = define(
 
     const findAccountByAccountAddress = async (accountAddress) => {
       const accounts = await accountRepository.findBy(
-        ['name', 'accountAddress', 'networkId'],
+        ['id', 'name', 'accountAddress', 'networkId'],
         { accountAddress, isActive: true }
       );
       return accounts;
@@ -45,11 +47,24 @@ module.exports = define(
       return accountsInstance;
     };
 
+    const findOrCreateAccount = async ({ networkId, accountAddress }) => {
+      let account = await findAccountByAccountAddress(accountAddress);
+      if (!account) {
+        account = await createAccount({
+          networkId,
+          accountAddress,
+        });
+      }
+      account = account.get({ plain: true });
+      return account;
+    };
+
     return {
       createAccount,
       bulkCreateAccounts,
       findAccountByAccountAddress,
       findAccountByAccountAddresses,
+      findOrCreateAccount,
     };
   }
 );

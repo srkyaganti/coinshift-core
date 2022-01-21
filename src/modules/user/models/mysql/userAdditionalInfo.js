@@ -15,12 +15,8 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.TINYINT,
         defaultValue: 0,
       },
-      defaultRole: {
+      title: {
         type: DataTypes.STRING,
-      },
-      isAuthenticated: {
-        type: DataTypes.TINYINT,
-        defaultValue: 0,
       },
       funnel: {
         type: DataTypes.STRING, // ORGANIC, REFERRAL, PROGRAMME

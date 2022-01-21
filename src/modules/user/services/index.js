@@ -17,7 +17,7 @@ module.exports = define(
     logger,
   }) => {
     const createUser = async (data) => {
-      const { walletAddress, signature, signinKey, role, name, email } = data;
+      const { walletAddress, signature, signinKey, title, name, email } = data;
       const userExist = await userRepository.findBy(['id'], { walletAddress });
       if (userExist) {
         logger.info(
@@ -50,8 +50,7 @@ module.exports = define(
         isActive: true,
         user_additional_info: {
           isVerified: 0,
-          isAthenticated: 0,
-          defaultRole: role,
+          title,
           funnel: data.funnel,
         },
       };

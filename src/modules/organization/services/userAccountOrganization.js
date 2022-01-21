@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { loggers } = require('winston');
 
 module.exports = define(
   'userAccountOrganizationService',
@@ -8,9 +9,10 @@ module.exports = define(
     userOrganizationService,
     userAccountOrganizationRepository,
     accountService,
+    logger,
   }) => {
     const formUserAccountOrgMap = ({ userAccountOrgDetails }) => {
-      const [userMap, userOrgMap, userAccountOrgMap, accountAddressMap] = [
+      const [userMap, userOrgMap, userAccountOrgMap] = [
         new Map(),
         new Map(),
         new Map(),
@@ -26,9 +28,6 @@ module.exports = define(
             id: userOrg.id,
           });
           for (const userAccountOrg of userOrg.user_account_organizations) {
-            accountAddressMap.set(`${userAccountOrg.account.accountAddress}`, {
-              id: userAccountOrg.accountId,
-            });
             userAccountOrgMap.set(
               `${userAccountOrg.userOrganizationId}#${userAccountOrg.accountId}`,
               {
@@ -42,17 +41,18 @@ module.exports = define(
         userMap,
         userOrgMap,
         userAccountOrgMap,
-        accountAddressMap,
       };
     };
 
     const _formUserOrganizationArr = ({
       createdUsers,
+      alreadyCreatedUsers,
       userOrgMap,
       organizationId,
       role,
     }) => {
-      const userOrganizationArr = [];
+      const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
+      // create new user organization
       createdUsers.forEach((user) => {
         user = user.get({ plain: true });
         if (!userOrgMap.has(`${user.id}#${organizationId}`)) {
@@ -64,16 +64,35 @@ module.exports = define(
           });
         }
       });
-      return userOrganizationArr;
+      // create user organization with those users who are not associated with any org
+      alreadyCreatedUsers.forEach((user) => {
+        if (!userOrgMap.has(`${user.userId}#${organizationId}`)) {
+          userOrganizationArr.push({
+            userId: user.userId,
+            organizationId,
+            role,
+            status: 'CREATED',
+          });
+        }
+      });
+      // create new fresh list of user organizations which are not created
+      for (const [identifier, userOrg] of userOrgMap) {
+        const userId = identifier.split('#')[0];
+        alreadyUserOrganizationArr.push({
+          id: userOrgMap.get(`${userId}#${organizationId}`).id,
+        });
+      }
+      return { userOrganizationArr, alreadyUserOrganizationArr };
     };
 
     const _formUserAccountOrganizationArr = ({
       createdUserOrganizations,
+      alreadyCreatedUserOrganizations,
       userAccountOrgMap,
       createdAccount,
     }) => {
       const userAccountOrganizationArr = [];
-      for (let createdUserOrganization of createdUserOrganizations) {
+      createdUserOrganizations.forEach((createdUserOrganization) => {
         createdUserOrganization = createdUserOrganization.get({
           plain: true,
         });
@@ -87,13 +106,27 @@ module.exports = define(
             accountId: createdAccount.id,
           });
         }
-      }
+      });
+      alreadyCreatedUserOrganizations.forEach(
+        (alreadyCreatedUserOrganization) => {
+          if (
+            !userAccountOrgMap.has(
+              `${alreadyCreatedUserOrganization.id}#${createdAccount.id}`
+            )
+          ) {
+            userAccountOrganizationArr.push({
+              userOrganizationId: alreadyCreatedUserOrganization.id,
+              accountId: createdAccount.id,
+            });
+          }
+        }
+      );
       return userAccountOrganizationArr;
     };
 
     const _formUserArr = ({ owners, userMap }) => {
-      const userArr = [];
-      for (const owner of owners) {
+      const [userArr, alreadyCreatedUserArr] = [[], []];
+      owners.forEach((owner) => {
         // New users
         if (!userMap.has(owner.walletAddress)) {
           userArr.push({
@@ -104,65 +137,80 @@ module.exports = define(
             },
           });
         }
+      });
+      for (const [walletAddress, user] of userMap) {
+        alreadyCreatedUserArr.push({
+          userId: user.id,
+        });
       }
-      return userArr;
+      return { userArr, alreadyCreatedUserArr };
     };
+
+    const findOrCreateAccount = async ({ networkId, accountAddress }) =>
+      accountService.findOrCreateAccount({
+        networkId,
+        accountAddress,
+      });
 
     const bulkCreateAccount = async (data) => {
       const {
         body: { orgAccounts, networkId },
       } = data;
-      // create accounts
-      for (const orgAccount of orgAccounts) {
-        const { organizationId, role, accounts } = orgAccount;
-        for (const account of accounts) {
-          const { accountAddress, owners } = account;
-          const walletAddresses = owners.map((owner) => owner.walletAddress);
-          let createdAccount;
-          const userAccountOrgDetails =
-            await userService.findUserAccountOrgByWalletAddresses(
-              walletAddresses
-            );
-          const { userMap, userOrgMap, userAccountOrgMap, accountAddressMap } =
-            formUserAccountOrgMap({ userAccountOrgDetails });
-          if (accountAddressMap.has(accountAddress)) {
-            createdAccount = accountAddressMap.get(accountAddress);
-          } else {
-            createdAccount = await accountService.bulkCreateAccounts([
-              {
-                networkId,
-                accountAddress,
-              },
-            ]);
-            createdAccount = createdAccount[0].get({ plain: true });
-          }
-          // Get all fresh rows to insert
-          const userArr = _formUserArr({ owners, userMap });
-          await transaction(async () => {
-            const createdUsers = await userService.bulkCreateUsers(userArr);
-            // Get all fresh rows to insert
-            const userOrganizationArr = _formUserOrganizationArr({
-              createdUsers,
-              userOrgMap,
-              organizationId,
-              role,
+      try {
+        // create accounts
+        for (const orgAccount of orgAccounts) {
+          const { organizationId, role, accounts } = orgAccount;
+          for (const account of accounts) {
+            const { accountAddress, owners } = account;
+            const walletAddresses = owners.map((owner) => owner.walletAddress);
+            const createdAccount = await findOrCreateAccount({
+              networkId,
+              accountAddress,
             });
-            // Map users with organization
-            const createdUserOrganizations =
-              await userOrganizationService.bulkCreateUserOrganization(
-                userOrganizationArr
+            const userAccountOrgDetails =
+              await userService.findUserAccountOrgByWalletAddresses(
+                walletAddresses
               );
+            const { userMap, userOrgMap, userAccountOrgMap } =
+              formUserAccountOrgMap({ userAccountOrgDetails });
             // Get all fresh rows to insert
-            const userAccountOrganizationArr = _formUserAccountOrganizationArr({
-              createdUserOrganizations,
-              userAccountOrgMap,
-              createdAccount,
+            const { userArr, alreadyCreatedUserArr } = _formUserArr({
+              owners,
+              userMap,
             });
-            await userAccountOrganizationRepository.bulkCreate(
-              userAccountOrganizationArr
-            );
-          })();
+            await transaction(async () => {
+              const createdUsers = await userService.bulkCreateUsers(userArr);
+              // Get all fresh rows to insert
+              const { userOrganizationArr, alreadyUserOrganizationArr } =
+                _formUserOrganizationArr({
+                  createdUsers,
+                  alreadyCreatedUsers: alreadyCreatedUserArr,
+                  userOrgMap,
+                  organizationId,
+                  role,
+                });
+              // Map users with organization
+              const createdUserOrganizations =
+                await userOrganizationService.bulkCreateUserOrganization(
+                  userOrganizationArr
+                );
+              // Get all fresh rows to insert
+              const userAccountOrganizationArr =
+                _formUserAccountOrganizationArr({
+                  createdUserOrganizations,
+                  alreadyCreatedUserOrganizations: alreadyUserOrganizationArr,
+                  userAccountOrgMap,
+                  createdAccount,
+                });
+              await userAccountOrganizationRepository.bulkCreate(
+                userAccountOrganizationArr
+              );
+            })();
+          }
         }
+      } catch (error) {
+        logger.error(`Error while creating accounts`, error);
+        throw error;
       }
     };
 
