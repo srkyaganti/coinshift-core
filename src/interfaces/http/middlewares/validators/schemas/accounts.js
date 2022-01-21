@@ -8,6 +8,7 @@ module.exports = {
         .items({
           organizationId: Joi.string().required(),
           role: Joi.string().required(),
+          threshold: Joi.number().required(),
           accounts: Joi.array()
             .items({
               accountAddress: Joi.string().required(),

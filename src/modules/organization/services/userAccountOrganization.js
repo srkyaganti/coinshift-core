@@ -18,6 +18,7 @@ module.exports = define(
       userOrgMap,
       organizationId,
       role,
+      threshold,
     }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
       // create new user organization
@@ -29,6 +30,7 @@ module.exports = define(
             organizationId,
             role,
             status: ORGANIZATION_STATUS.INVITE,
+            threshold,
           });
         }
       });
@@ -40,6 +42,7 @@ module.exports = define(
             organizationId,
             role,
             status: ORGANIZATION_STATUS.INVITE,
+            threshold,
           });
         }
       });
@@ -129,7 +132,7 @@ module.exports = define(
       try {
         // create accounts
         for (const orgAccount of orgAccounts) {
-          const { organizationId, role, accounts } = orgAccount;
+          const { organizationId, role, threshold, accounts } = orgAccount;
           for (const account of accounts) {
             const { accountAddress, owners } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
@@ -156,6 +159,7 @@ module.exports = define(
                   userOrgMap,
                   organizationId,
                   role,
+                  threshold,
                 });
               // Map users with organization
               const createdUserOrganizations =
