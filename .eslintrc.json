@@ -16,6 +16,7 @@
   },
   "plugins": ["prettier"],
   "rules": {
+    "no-extra-boolean-cast": "off",
     "prettier/prettier": "error",
     "no-unused-vars": "warn",
     "no-use-before-define": "error",

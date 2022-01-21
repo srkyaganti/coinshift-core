@@ -15,6 +15,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.TINYINT,
         defaultValue: 0,
       },
+      isAuthenticated: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+      },
       title: {
         type: DataTypes.STRING,
       },

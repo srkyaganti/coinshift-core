@@ -9,7 +9,7 @@ module.exports = define(
     userAccountOrganizationRepository,
     accountService,
     userUtilService,
-    constants: { ORGANIZATION_STATUS, USER_ROLES },
+    constants: { ORGANIZATION_STATUS },
     logger,
   }) => {
     const _formUserOrganizationArr = ({

@@ -31,6 +31,9 @@ module.exports = define('userRepository', ({ sequelize }) => {
     userModel.findOne({
       attributes: attributesArr,
       where: search,
+      include: {
+        model: userAdditionalInfoModel,
+      },
     });
 
   const update = (data, userId) =>
