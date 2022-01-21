@@ -5,7 +5,7 @@ module.exports = {
     .keys({
       organizations: Joi.array()
         .items({
-          name: Joi.string().required(),
+          name: Joi.string().trim().uppercase().required(),
         })
         .required(),
     })
