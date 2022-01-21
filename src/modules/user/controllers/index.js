@@ -26,6 +26,17 @@ module.exports = () => {
     }
   });
 
+  router.post('/login', async (req, res, next) => {
+    try {
+      const { body } = req;
+      logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
+      const token = await userService.login(body);
+      res.status(Status.OK).json(Success(token));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.post('/organizations/bulk', authMiddleware, async (req, res, next) => {
     try {
       const {

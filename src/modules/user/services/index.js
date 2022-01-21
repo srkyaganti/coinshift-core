@@ -117,6 +117,18 @@ module.exports = define(
 
     const bulkCreateUsers = (users) => userRepository.bulkCreate(users);
 
+    const login = async (data) => {
+      const { walletAddress } = data;
+      const userInfo = await findUserByWalletAddresses(walletAddress);
+      const payload = {
+        id: userInfo.id,
+      };
+      const token = jwt.signin(payload, config.secretKey, {
+        expiresIn: USER_TOKEN_EXPIRY,
+      });
+      return token;
+    };
+
     return {
       createUser,
       updateUser,
@@ -125,6 +137,7 @@ module.exports = define(
       findUserByWalletAddresses,
       bulkCreateUsers,
       findUserAccountOrgByWalletAddresses,
+      login,
     };
   }
 );

@@ -46,12 +46,11 @@ module.exports = () => {
       logger.info(
         `Post organization account payload :: ${JSON.stringify(body)}`
       );
-      const accountsCreated =
-        await userAccountOrganizationService.bulkCreateAccount({
-          body,
-          userId,
-        });
-      res.status(Status.OK).json(Success(accountsCreated));
+      await userAccountOrganizationService.bulkCreateAccount({
+        body,
+        userId,
+      });
+      res.status(Status.OK).json(Success('Bulk Account Created successfully'));
     } catch (e) {
       next(e);
     }

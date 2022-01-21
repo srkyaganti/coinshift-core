@@ -45,11 +45,13 @@ module.exports = define('userRepository', ({ sequelize }) => {
       include: [
         {
           attributes: ['id', 'userId', 'organizationId'],
+          required: false,
           model: userOrganizationModel,
           include: [
             {
               attributes: ['id', 'userOrganizationId', 'accountId'],
               model: userAccountOrganizationModel,
+              required: false,
               include: [
                 {
                   model: accountModel,

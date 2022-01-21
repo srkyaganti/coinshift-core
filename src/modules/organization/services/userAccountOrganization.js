@@ -1,5 +1,4 @@
 const { define } = require('src/containerHelper');
-const { loggers } = require('winston');
 
 module.exports = define(
   'userAccountOrganizationService',
@@ -9,41 +8,10 @@ module.exports = define(
     userOrganizationService,
     userAccountOrganizationRepository,
     accountService,
+    userUtilService,
+    constants: { ORGANIZATION_STATUS },
     logger,
   }) => {
-    const formUserAccountOrgMap = ({ userAccountOrgDetails }) => {
-      const [userMap, userOrgMap, userAccountOrgMap] = [
-        new Map(),
-        new Map(),
-        new Map(),
-        new Map(),
-      ];
-      for (let user of userAccountOrgDetails) {
-        user = user.get({ plain: true });
-        userMap.set(`${user.walletAddress}`, {
-          id: user.id,
-        });
-        for (const userOrg of user.user_organizations) {
-          userOrgMap.set(`${user.id}#${userOrg.organizationId}`, {
-            id: userOrg.id,
-          });
-          for (const userAccountOrg of userOrg.user_account_organizations) {
-            userAccountOrgMap.set(
-              `${userAccountOrg.userOrganizationId}#${userAccountOrg.accountId}`,
-              {
-                id: userAccountOrg.id,
-              }
-            );
-          }
-        }
-      }
-      return {
-        userMap,
-        userOrgMap,
-        userAccountOrgMap,
-      };
-    };
-
     const _formUserOrganizationArr = ({
       createdUsers,
       alreadyCreatedUsers,
@@ -60,7 +28,7 @@ module.exports = define(
             userId: user.id,
             organizationId,
             role,
-            status: 'CREATED',
+            status: ORGANIZATION_STATUS.INVITE,
           });
         }
       });
@@ -71,12 +39,12 @@ module.exports = define(
             userId: user.userId,
             organizationId,
             role,
-            status: 'CREATED',
+            status: ORGANIZATION_STATUS.INVITE,
           });
         }
       });
       // create new fresh list of user organizations which are not created
-      for (const [identifier, userOrg] of userOrgMap) {
+      for (const [identifier, _] of userOrgMap) {
         const userId = identifier.split('#')[0];
         alreadyUserOrganizationArr.push({
           id: userOrgMap.get(`${userId}#${organizationId}`).id,
@@ -92,6 +60,7 @@ module.exports = define(
       createdAccount,
     }) => {
       const userAccountOrganizationArr = [];
+      // create new user account organization
       createdUserOrganizations.forEach((createdUserOrganization) => {
         createdUserOrganization = createdUserOrganization.get({
           plain: true,
@@ -107,6 +76,7 @@ module.exports = define(
           });
         }
       });
+      // create new user account organization who are not associated with any org or accounts
       alreadyCreatedUserOrganizations.forEach(
         (alreadyCreatedUserOrganization) => {
           if (
@@ -138,7 +108,7 @@ module.exports = define(
           });
         }
       });
-      for (const [walletAddress, user] of userMap) {
+      for (const [_, user] of userMap) {
         alreadyCreatedUserArr.push({
           userId: user.id,
         });
@@ -167,12 +137,10 @@ module.exports = define(
               networkId,
               accountAddress,
             });
-            const userAccountOrgDetails =
-              await userService.findUserAccountOrgByWalletAddresses(
-                walletAddresses
-              );
             const { userMap, userOrgMap, userAccountOrgMap } =
-              formUserAccountOrgMap({ userAccountOrgDetails });
+              await userUtilService.getUserOrgAccountInfoByMap({
+                walletAddresses,
+              });
             // Get all fresh rows to insert
             const { userArr, alreadyCreatedUserArr } = _formUserArr({
               owners,

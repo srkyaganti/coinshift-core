@@ -9,10 +9,18 @@ const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
 };
 
+const ORGANIZATION_STATUS = {
+  CREATED: 'CREATED',
+  ACCEPT: 'ACCEPT',
+  REJECT: 'REJECT',
+  INVITE: 'INVITE',
+};
+
 const USER_TOKEN_EXPIRY = 60 * 60 * 24;
 const VERIFICATION_TOKEN_EXPIRY = 120;
 
 module.exports = {
+  ORGANIZATION_STATUS,
   USER_TOKEN_EXPIRY,
   VERIFICATION_TOKEN_EXPIRY,
   ...errorCodes,

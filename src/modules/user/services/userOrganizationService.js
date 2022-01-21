@@ -6,6 +6,7 @@ module.exports = define(
     userOrganizationRepository,
     organizationService,
     transactionDecorator: { transaction },
+    constants: { ORGANIZATION_STATUS },
   }) => {
     const bulkCreate = async (data) => {
       const organizationResp = [];
@@ -31,7 +32,7 @@ module.exports = define(
             userId,
             organizationId: organizationInstance.id,
             role: organizationDataMap.get(name)?.role,
-            status: 'CREATED',
+            status: ORGANIZATION_STATUS.CREATED,
           });
         }
         await userOrganizationRepository.bulkCreate(userOrganizationArr);
