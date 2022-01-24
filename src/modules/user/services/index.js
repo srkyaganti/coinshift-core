@@ -113,6 +113,13 @@ module.exports = define(
           },
           userId
         );
+        await userAdditionalInfoRepository.update(
+          {
+            createdBy: userId,
+            updatedBy: userId,
+          },
+          userId
+        );
       })();
       return _generateUserToken(createdUser);
     };

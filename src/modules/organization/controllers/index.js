@@ -7,47 +7,61 @@ module.exports = () => {
   const {
     response: { Success },
     authMiddleware,
+    userContextMiddleware,
   } = container.cradle;
   const { organizationService, userAccountOrganizationService, logger } =
     container.cradle;
 
-  router.get('/existence', async (req, res, next) => {
-    try {
-      const {
-        query: { orgName },
-      } = req;
-      logger.info(`Check Organization exitence :: ${orgName}`);
-      const organizationDetails = await organizationService.checkOrgExistence(
-        orgName
-      );
-      res.status(Status.OK).json(Success(organizationDetails));
-    } catch (e) {
-      next(e);
+  router.get(
+    '/existence',
+    authMiddleware,
+    userContextMiddleware,
+    async (req, res, next) => {
+      try {
+        const {
+          query: { orgName },
+        } = req;
+        logger.info(`Check Organization exitence :: ${orgName}`);
+        const organizationDetails = await organizationService.checkOrgExistence(
+          orgName
+        );
+        res.status(Status.OK).json(Success(organizationDetails));
+      } catch (e) {
+        next(e);
+      }
     }
-  });
+  );
 
-  router.post('/accounts/bulk', authMiddleware, async (req, res, next) => {
-    try {
-      const {
-        body,
-        user: { id: userId },
-      } = req;
-      logger.info(
-        `Post organization account payload :: ${JSON.stringify(body)}`
-      );
-      await userAccountOrganizationService.bulkCreateAccount({
-        body,
-        userId,
-      });
-      res.status(Status.OK).json(Success('Bulk Account Created successfully'));
-    } catch (e) {
-      next(e);
+  router.post(
+    '/accounts/bulk',
+    authMiddleware,
+    userContextMiddleware,
+    async (req, res, next) => {
+      try {
+        const {
+          body,
+          user: { id: userId },
+        } = req;
+        logger.info(
+          `Post organization account payload :: ${JSON.stringify(body)}`
+        );
+        await userAccountOrganizationService.bulkCreateAccount({
+          body,
+          userId,
+        });
+        res
+          .status(Status.OK)
+          .json(Success('Bulk Account Created successfully'));
+      } catch (e) {
+        next(e);
+      }
     }
-  });
+  );
 
   router.get(
     '/:organizationId/accounts',
     authMiddleware,
+    userContextMiddleware,
     async (req, res, next) => {
       try {
         const {
