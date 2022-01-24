@@ -45,5 +45,26 @@ module.exports = () => {
     }
   });
 
+  router.get(
+    '/:organizationId/accounts',
+    authMiddleware,
+    async (req, res, next) => {
+      try {
+        const {
+          params: { organizationId },
+          user: { id: userId },
+        } = req;
+        const accountDetails =
+          await userAccountOrganizationService.findUserOrgAccountsByUserIdOrgId(
+            userId,
+            organizationId
+          );
+        res.status(Status.OK).json(Success(accountDetails));
+      } catch (e) {
+        next(e);
+      }
+    }
+  );
+
   return router;
 };

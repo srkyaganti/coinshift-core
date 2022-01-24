@@ -47,12 +47,17 @@ module.exports = define(
       return accountsInstance;
     };
 
-    const findOrCreateAccount = async ({ networkId, accountAddress }) => {
+    const findOrCreateAccount = async ({
+      networkId,
+      accountAddress,
+      threshold,
+    }) => {
       let account = await findAccountByAccountAddress(accountAddress);
       if (!account) {
         account = await createAccount({
           networkId,
           accountAddress,
+          threshold,
         });
       }
       account = account.get({ plain: true });

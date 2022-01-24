@@ -19,7 +19,7 @@ module.exports = (sequelize, DataTypes) => {
         unique: 'unique_user_organization',
       },
       role: {
-        type: DataTypes.STRING, // [ADMIN]
+        type: DataTypes.STRING, // [ADMIN, SAFE_OWNER]
         allowNull: true,
       },
       status: {

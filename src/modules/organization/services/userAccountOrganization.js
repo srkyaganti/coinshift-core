@@ -19,7 +19,6 @@ module.exports = define(
       userOrgMap,
       organizationId,
       role,
-      threshold,
     }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
       // create new user organization
@@ -31,7 +30,6 @@ module.exports = define(
             organizationId,
             role,
             status: ORGANIZATION_STATUS.INVITE,
-            threshold,
           });
         }
       });
@@ -43,7 +41,6 @@ module.exports = define(
             organizationId,
             role,
             status: ORGANIZATION_STATUS.INVITE,
-            threshold,
           });
         }
       });
@@ -120,10 +117,15 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr };
     };
 
-    const findOrCreateAccount = async ({ networkId, accountAddress }) =>
+    const findOrCreateAccount = async ({
+      networkId,
+      accountAddress,
+      threshold,
+    }) =>
       accountService.findOrCreateAccount({
         networkId,
         accountAddress,
+        threshold,
       });
 
     const bulkCreateAccount = async (data) => {
@@ -140,6 +142,7 @@ module.exports = define(
             const createdAccount = await findOrCreateAccount({
               networkId,
               accountAddress,
+              threshold,
             });
             const { userMap, userOrgMap, userAccountOrgMap } =
               await userUtilService.getUserOrgAccountInfoByMap({
@@ -160,7 +163,6 @@ module.exports = define(
                   userOrgMap,
                   organizationId,
                   role,
-                  threshold,
                 });
               // Map users with organization
               const createdUserOrganizations =
@@ -187,8 +189,15 @@ module.exports = define(
       }
     };
 
+    const findUserOrgAccountsByUserIdOrgId = (userId, orgId) =>
+      userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(
+        userId,
+        orgId
+      );
+
     return {
       bulkCreateAccount,
+      findUserOrgAccountsByUserIdOrgId,
     };
   }
 );

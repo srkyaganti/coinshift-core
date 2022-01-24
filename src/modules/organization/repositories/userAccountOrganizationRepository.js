@@ -4,6 +4,9 @@ module.exports = define(
   'userAccountOrganizationRepository',
   ({ sequelize }) => {
     const userAccountOrganizationModel = sequelize.user_account_organization;
+    const userModel = sequelize.user;
+    const userOrganizationModel = sequelize.user_organization;
+    const accountModel = sequelize.account;
 
     const create = (data) => userAccountOrganizationModel.create(data);
 
@@ -27,10 +30,43 @@ module.exports = define(
         where: { userId, accountId, organizationId },
       });
 
+    const findUserAccountOrgByUserIdOrgId = (userId, orgId) =>
+      userOrganizationModel.findAll({
+        attributes: ['id', 'userId', 'organizationId'],
+        subQuery: false,
+        where: {
+          userId,
+          organizationId: orgId,
+          isActive: 1,
+        },
+        include: [
+          {
+            attributes: ['walletAddress', 'name', 'email'],
+            where: { isActive: 1 },
+            required: false,
+            model: userModel,
+          },
+          {
+            attributes: ['id', 'userOrganizationId', 'accountId'],
+            where: { isActive: 1 },
+            model: userAccountOrganizationModel,
+            required: false,
+            include: [
+              {
+                where: { isActive: 1 },
+                model: accountModel,
+                attributes: ['accountAddress', 'threshold'],
+              },
+            ],
+          },
+        ],
+      });
+
     return {
       create,
       bulkCreate,
       findAllBy,
+      findUserAccountOrgByUserIdOrgId,
       update,
       findBy,
     };
