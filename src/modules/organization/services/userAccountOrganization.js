@@ -10,7 +10,7 @@ module.exports = define(
     userAccountOrganizationRepository,
     accountService,
     userUtilService,
-    constants: { ORGANIZATION_STATUS },
+    constants: { ORGANIZATION_STATUS, USER_ROLES },
     logger,
   }) => {
     const _formUserOrganizationArr = ({
@@ -28,7 +28,7 @@ module.exports = define(
           userOrganizationArr.push({
             userId: user.id,
             organizationId,
-            role,
+            role: USER_ROLES.SIGNER,
             status: ORGANIZATION_STATUS.INVITE,
           });
         }
@@ -39,7 +39,7 @@ module.exports = define(
           userOrganizationArr.push({
             userId: user.userId,
             organizationId,
-            role,
+            role: USER_ROLES.SIGNER,
             status: ORGANIZATION_STATUS.INVITE,
           });
         }
@@ -130,14 +130,14 @@ module.exports = define(
 
     const bulkCreateAccount = async (data) => {
       const {
-        body: { orgAccounts, networkId },
+        body: { orgAccounts },
       } = data;
       try {
         // create accounts
         for (const orgAccount of orgAccounts) {
-          const { organizationId, role, threshold, accounts } = orgAccount;
+          const { organizationId, accounts } = orgAccount;
           for (const account of accounts) {
-            const { accountAddress, owners } = account;
+            const { accountAddress, owners, threshold, networkId } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             const createdAccount = await findOrCreateAccount({
               networkId,
@@ -162,7 +162,6 @@ module.exports = define(
                   alreadyCreatedUsers: alreadyCreatedUserArr,
                   userOrgMap,
                   organizationId,
-                  role,
                 });
               // Map users with organization
               const createdUserOrganizations =

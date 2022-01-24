@@ -3,14 +3,12 @@ const Joi = require('@hapi/joi');
 module.exports = {
   createAccounts: Joi.object()
     .keys({
-      networkId: Joi.number().required(),
       orgAccounts: Joi.array()
         .items({
           organizationId: Joi.string().required(),
-          role: Joi.string().required(),
-          threshold: Joi.number().required(),
           accounts: Joi.array()
             .items({
+              networkId: Joi.number().required(),
               accountAddress: Joi.string().required(),
               owners: Joi.array()
                 .items({

@@ -1,7 +1,5 @@
-const httpContext = require('express-http-context');
-
 /* eslint-disable */
-module.exports = ({ fs }) => {
+module.exports = ({ fs, cls }) => {
   const _loadModels = (databaseProvider, instance, library) => {
     const models = {};
     const rootPath = `/../../modules/`;
@@ -22,7 +20,6 @@ module.exports = ({ fs }) => {
               instance,
               library
             );
-            console.log('model11 :: ', model);
             const modelName = model.name;
             models[modelName] = model;
           }
@@ -36,7 +33,7 @@ module.exports = ({ fs }) => {
     const models = _loadModels('mysql', sequelize, DataTypes);
     Object.keys(models).forEach((modelName) => {
       models[modelName].addHook('beforeCreate', (schema, options) => {
-        const loggedInUserContext = httpContext.get('currentUser');
+        const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
           options.fields.includes('createdBy') &&
@@ -46,7 +43,7 @@ module.exports = ({ fs }) => {
         }
       });
       models[modelName].addHook('beforeBulkCreate', (schema, options) => {
-        const loggedInUserContext = httpContext.get('currentUser');
+        const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
           if (options.fields.includes('updatedBy')) {
@@ -60,7 +57,7 @@ module.exports = ({ fs }) => {
         }
       });
       models[modelName].addHook('beforeBulkUpdate', (schema, options) => {
-        const loggedInUserContext = httpContext.get('currentUser');
+        const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
           if (
