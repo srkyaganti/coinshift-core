@@ -51,6 +51,7 @@ module.exports = define(
       networkId,
       accountAddress,
       threshold,
+      isImported,
     }) => {
       let account = await findAccountByAccountAddress(accountAddress);
       if (!account) {
@@ -58,6 +59,7 @@ module.exports = define(
           networkId,
           accountAddress,
           threshold,
+          isImported,
         });
       }
       account = account.get({ plain: true });

@@ -121,11 +121,13 @@ module.exports = define(
       networkId,
       accountAddress,
       threshold,
+      isImported,
     }) =>
       accountService.findOrCreateAccount({
         networkId,
         accountAddress,
         threshold,
+        isImported,
       });
 
     const bulkCreateAccount = async (data) => {
@@ -137,12 +139,14 @@ module.exports = define(
         for (const orgAccount of orgAccounts) {
           const { organizationId, accounts } = orgAccount;
           for (const account of accounts) {
-            const { accountAddress, owners, threshold, networkId } = account;
+            const { accountAddress, owners, threshold, networkId, isImported } =
+              account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             const createdAccount = await findOrCreateAccount({
               networkId,
               accountAddress,
               threshold,
+              isImported,
             });
             const { userMap, userOrgMap, userAccountOrgMap } =
               await userUtilService.getUserOrgAccountInfoByMap({

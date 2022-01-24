@@ -10,6 +10,7 @@ module.exports = {
             .items({
               networkId: Joi.number().required(),
               accountAddress: Joi.string().required(),
+              isImported: Joi.boolean().required(),
               owners: Joi.array()
                 .items({
                   walletAddress: Joi.string().required(),
