@@ -6,19 +6,28 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    authMiddleware,
+    userContextMiddleware,
   } = container.cradle;
   const { networkTokenService, logger } = container.cradle;
 
-  router.post('/', async (req, res, next) => {
-    try {
-      const { body } = req;
-      logger.info(`NETWORK TOKEN POST payload :: ${JSON.stringify(body)}`);
-      await networkTokenService.createNetworkToken(body);
-      res.status(Status.OK).json(Success('Network Token created successfully'));
-    } catch (e) {
-      next(e);
+  router.post(
+    '/',
+    authMiddleware,
+    userContextMiddleware,
+    async (req, res, next) => {
+      try {
+        const { body } = req;
+        logger.info(`NETWORK TOKEN POST payload :: ${JSON.stringify(body)}`);
+        await networkTokenService.createNetworkToken(body);
+        res
+          .status(Status.OK)
+          .json(Success('Network Token created successfully'));
+      } catch (e) {
+        next(e);
+      }
     }
-  });
+  );
 
   router.put('/:id', async (req, res, next) => {
     try {

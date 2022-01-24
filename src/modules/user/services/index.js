@@ -49,6 +49,7 @@ module.exports = define(
 
     const createUser = async (data) => {
       const { walletAddress, signature, signinKey, title, name, email } = data;
+      let createdUser;
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });
       if (user && user?.user_additional_info?.isAuthenticated) {
@@ -84,6 +85,8 @@ module.exports = define(
             {
               name: userObj.name,
               email: userObj.email,
+              createdBy: user.id,
+              updatedBy: user.id,
             },
             user.id
           );
@@ -91,14 +94,26 @@ module.exports = define(
             {
               isAuthenticated: true,
               funnel: data.funnel,
+              createdBy: user.id,
+              updatedBy: user.id,
             },
             user.id
           );
         })();
         return _generateUserToken(user);
       }
-      let createdUser = await userRepository.create(userObj);
-      createdUser = createdUser.get({ plain: true });
+      await transaction(async () => {
+        createdUser = await userRepository.create(userObj);
+        createdUser = createdUser.get({ plain: true });
+        const userId = createdUser.id;
+        await userRepository.update(
+          {
+            createdBy: userId,
+            updatedBy: userId,
+          },
+          userId
+        );
+      })();
       return _generateUserToken(createdUser);
     };
 

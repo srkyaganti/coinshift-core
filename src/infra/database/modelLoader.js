@@ -1,3 +1,5 @@
+const httpContext = require('express-http-context');
+
 /* eslint-disable */
 module.exports = ({ fs }) => {
   const _loadModels = (databaseProvider, instance, library) => {
@@ -20,6 +22,7 @@ module.exports = ({ fs }) => {
               instance,
               library
             );
+            console.log('model11 :: ', model);
             const modelName = model.name;
             models[modelName] = model;
           }
@@ -31,9 +34,50 @@ module.exports = ({ fs }) => {
 
   const loadSequelizeModels = (sequelize, DataTypes) => {
     const models = _loadModels('mysql', sequelize, DataTypes);
-    Object.keys(models).forEach((key) => {
-      if ('associate' in models[key]) {
-        models[key].associate(models);
+    Object.keys(models).forEach((modelName) => {
+      models[modelName].addHook('beforeCreate', (schema, options) => {
+        const loggedInUserContext = httpContext.get('currentUser');
+        const loggedInUserId = loggedInUserContext?.id;
+        if (loggedInUserId) {
+          options.fields.includes('createdBy') &&
+            (schema.dataValues.createdBy = loggedInUserId);
+          options.fields.includes('updatedBy') &&
+            (schema.dataValues.updatedBy = loggedInUserId);
+        }
+      });
+      models[modelName].addHook('beforeBulkCreate', (schema, options) => {
+        const loggedInUserContext = httpContext.get('currentUser');
+        const loggedInUserId = loggedInUserContext?.id;
+        if (loggedInUserId) {
+          if (options.fields.includes('updatedBy')) {
+            options.fields.push('updatedBy');
+            for (const s of schema) {
+              !s._previousDataValues.createdBy &&
+                (s.dataValues.createdBy = loggedInUserId);
+              !s.updatedBy && (s.dataValues.updatedBy = loggedInUserId);
+            }
+          }
+        }
+      });
+      models[modelName].addHook('beforeBulkUpdate', (schema, options) => {
+        const loggedInUserContext = httpContext.get('currentUser');
+        const loggedInUserId = loggedInUserContext?.id;
+        if (loggedInUserId) {
+          if (
+            options.fields.includes('updatedBy') ||
+            options.fields.includes('updated_by')
+          ) {
+            options.fields.push('updatedBy');
+            for (const s of schema) {
+              !s._previousDataValues.createdBy &&
+                (s.dataValues.createdBy = loggedInUserId);
+              !s.updatedBy && (s.dataValues.updatedBy = loggedInUserId);
+            }
+          }
+        }
+      });
+      if ('associate' in models[modelName]) {
+        models[modelName].associate(models);
       }
     });
     return models;

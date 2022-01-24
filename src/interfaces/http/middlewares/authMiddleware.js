@@ -1,5 +1,6 @@
 /* eslint-disable */
 const { UNAUTHORIZED } = require('http-status');
+
 module.exports =
   ({
     config,
@@ -8,6 +9,7 @@ module.exports =
     userService,
     response: { Fail },
     logger,
+    cls,
   }) =>
   async (req, res, next) => {
     let bearerTokenHeader = req.headers.authorization;
@@ -36,7 +38,7 @@ module.exports =
           })
         );
       }
-      req.user = { id: payload.id, user };
+      req.user = { id: payload.id, ...user };
       next();
     } catch (error) {
       logger.error(`Error while validating JWT token`, error);

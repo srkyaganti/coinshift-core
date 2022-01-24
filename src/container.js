@@ -17,10 +17,12 @@ const abis = require('../resources/abis');
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const authMiddleware = require('./interfaces/http/middlewares/authMiddleware');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
+const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
 const utils = require('./infra/support/utils');
 const httpClient = require('./infra/httpClient');
+const cls = require('./infra/cls');
 const awsService = require('./infra/aws');
 const CustomEvent = require('./infra/event_channel/customEventClass');
 const jwt = require('./infra/jwt');
@@ -56,6 +58,7 @@ container.register({
   authMiddleware: asFunction(authMiddleware).singleton(),
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
   validatorMiddleware: asFunction(validatorMiddleware).singleton(),
+  userContextMiddleware: asFunction(userContextMiddleware).singleton(),
 });
 
 // INFRA
@@ -70,6 +73,7 @@ container.register({
   CustomEvent: asClass(CustomEvent).singleton(),
   httpClient: asFunction(httpClient).singleton(),
   bigNumber: asFunction(bigNumber).singleton(),
+  cls: asFunction(cls).singleton(),
 });
 
 // EVENT CHANNEL INFRA

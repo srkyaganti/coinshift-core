@@ -13,7 +13,6 @@ module.exports = {
   },
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
-  verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   secretKey: process.env.SECRET_KEY,
   awsRegion: process.env.AWS_REGION,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
