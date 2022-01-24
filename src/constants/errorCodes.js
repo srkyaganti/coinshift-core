@@ -14,6 +14,10 @@ module.exports = {
       code: 'USER_ALREADY_CREATED',
       status: BAD_REQUEST,
     },
+    USER_NOT_EXIST: {
+      code: 'USER_NOT_EXIST',
+      status: BAD_REQUEST,
+    },
     SIGNATURE_VERIFICATION_FAILED: {
       code: 'SIGNATURE_VERIFICATION_FAILED',
       status: BAD_REQUEST,

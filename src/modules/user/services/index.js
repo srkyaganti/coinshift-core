@@ -18,6 +18,25 @@ module.exports = define(
     config,
     logger,
   }) => {
+    const _signatureVerificationStep = ({
+      walletAddress,
+      signature,
+      signinKey,
+    }) => {
+      const isVerified = userVerificationService.verifySignature({
+        publicKey: walletAddress,
+        signature,
+        message: signinKey,
+      });
+      if (!isVerified) {
+        throw new CustomError(
+          SIGNATURE_VERIFICATION_FAILED.code,
+          SIGNATURE_VERIFICATION_FAILED.status,
+          'Signature Verification failed'
+        );
+      }
+    };
+
     const _generateUserToken = (userInfo) => {
       // Add other attributes as and when required
       const payload = {
@@ -42,18 +61,11 @@ module.exports = define(
           `User already created for ${walletAddress}. Please login`
         );
       }
-      // const isVerified = userVerificationService.verifySignature({
-      //   publicKey: walletAddress,
-      //   signature,
-      //   message: signinKey,
-      // });
-      // if (!isVerified) {
-      //   throw new CustomError(
-      //     SIGNATURE_VERIFICATION_FAILED.code,
-      //     SIGNATURE_VERIFICATION_FAILED.status,
-      //     'Signature Verification failed'
-      //   );
-      // }
+      _signatureVerificationStep({
+        walletAddress,
+        signature,
+        signinKey,
+      });
       const userObj = {
         walletAddress: data.walletAddress,
         name,
@@ -142,8 +154,21 @@ module.exports = define(
     const bulkCreateUsers = (users) => userRepository.bulkCreate(users);
 
     const login = async (data) => {
-      const { walletAddress } = data;
-      const userInfo = await findUserByWalletAddresses(walletAddress);
+      const { walletAddress, signature, signinKey } = data;
+      let userInfo = await findUserByWalletAddress(walletAddress);
+      if (!userInfo) {
+        throw new CustomError(
+          constants.USER_NOT_EXIST.code,
+          constants.USER_NOT_EXIST.status,
+          "User doesn't exists"
+        );
+      }
+      _signatureVerificationStep({
+        walletAddress,
+        signature,
+        signinKey,
+      });
+      userInfo = userInfo.get({ plain: true });
       return _generateUserToken(userInfo);
     };
 

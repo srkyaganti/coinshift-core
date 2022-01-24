@@ -10,4 +10,9 @@ module.exports = {
     signature: Joi.string().required(),
     signinKey: Joi.string().required(),
   }),
+  login: Joi.object().keys({
+    walletAddress: Joi.string().required(),
+    signature: Joi.string().required(),
+    signinKey: Joi.string().required(),
+  }),
 };

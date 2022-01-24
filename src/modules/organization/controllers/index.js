@@ -11,17 +11,6 @@ module.exports = () => {
   const { organizationService, userAccountOrganizationService, logger } =
     container.cradle;
 
-  router.post('/', async (req, res, next) => {
-    try {
-      const { body } = req;
-      logger.info(`Post Organization payload :: ${JSON.stringify(body)}`);
-      await organizationService.createOrganization(body);
-      res.status(Status.OK).json(Success('Organization created successfully'));
-    } catch (e) {
-      next(e);
-    }
-  });
-
   router.get('/existence', async (req, res, next) => {
     try {
       const {
