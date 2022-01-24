@@ -42,11 +42,17 @@ module.exports = define(
       return !!org;
     };
 
+    const findAllOrgByName = async (companyNames) =>
+      organizationRepository.findAllBy(['id', 'name'], {
+        name: companyNames,
+      });
+
     return {
       bulkCreateOrganization,
       createOrganization,
       findOrganizationByOrganizationId,
       checkOrgExistence,
+      findAllOrgByName,
     };
   }
 );

@@ -9,48 +9,6 @@ module.exports = define(
     transactionDecorator: { transaction },
     constants: { ORGANIZATION_STATUS, USER_ROLES },
   }) => {
-    const bulkCreate = async (data) => {
-      try {
-        const organizationResp = [];
-        const { organizations, userId } = data;
-        const [organizationArr, userOrganizationArr] = [[], []];
-        for (const organization of organizations) {
-          organizationArr.push({
-            name: organization.name,
-          });
-        }
-        const userOrganizations = await transaction(async () => {
-          const organizationInstances =
-            await organizationService.bulkCreateOrganization(organizationArr);
-          for (const organizationInstance of organizationInstances) {
-            const { name } = organizationInstance.get({ plain: true });
-            organizationResp.push({ id: organizationInstance.id, name });
-            userOrganizationArr.push({
-              userId,
-              organizationId: organizationInstance.id,
-              role: USER_ROLES.ADMIN,
-              status: ORGANIZATION_STATUS.CREATED,
-            });
-          }
-          await userOrganizationRepository.bulkCreate(userOrganizationArr);
-          return organizationResp;
-        })();
-        return userOrganizations;
-      } catch (error) {
-        logger.error(`Error whil creating bulk organizations`, error);
-        throw error;
-      }
-    };
-
-    const bulkCreateUserOrganization = (userOrganization) =>
-      userOrganizationRepository.bulkCreate(userOrganization);
-
-    const findUserOrganizationByUserIdOrgId = (userIdArr, organizationId) =>
-      userOrganizationRepository.findAllBy(['id'], {
-        userId: userIdArr,
-        organizationId,
-      });
-
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
       const orgDetails = await userOrganizationRepository.findOrgByUserId(
@@ -63,10 +21,93 @@ module.exports = define(
           role: orgDetail.role,
           id: orgDetail.id,
           logo: orgDetail.organization.logo,
+          orgId: orgDetail.organizationId,
+          userId: orgDetail.userId,
         });
       }
       return transformedOrgDetails;
     };
+
+    const bulkCreate = async (data) => {
+      try {
+        const organizationResp = [];
+        const { organizations, userId } = data;
+        const [organizationArr, orgNames, userOrganizationArr] = [[], [], []];
+        const [organizationMap, userOrgMap] = [new Map(), new Map()];
+        const alreadyCreatedUserOrg = await findAllOrganizationsByUserId(
+          userId
+        );
+        for (const organization of organizations) {
+          orgNames.push(organization.name);
+          organizationMap.set(organization.name, {
+            name: organization.name,
+          });
+        }
+        const alreadyCreatedOrg = await organizationService.findAllOrgByName(
+          orgNames
+        );
+        for (let org of alreadyCreatedOrg) {
+          org = org.get({ plain: true });
+          if (organizationMap.has(org.name)) {
+            organizationMap.delete(org.name);
+          }
+        }
+        for (const [_, organization] of organizationMap) {
+          organizationArr.push(organization);
+        }
+        for (const userOrg of alreadyCreatedUserOrg) {
+          userOrgMap.set(`${userOrg.userId}#${userOrg.orgId}`, {
+            userId,
+            organizationId: userOrg.id,
+            name: userOrg.name,
+          });
+        }
+        const userOrganizations = await transaction(async () => {
+          const organizationInstances =
+            await organizationService.bulkCreateOrganization(organizationArr);
+          for (const organizationInstance of organizationInstances) {
+            userOrgMap.set(`${userId}#${organizationInstance.id}`, {
+              userId,
+              organizationId: organizationInstance.id,
+              name: organizationInstance.name,
+            });
+          }
+          for (const userOrg of alreadyCreatedUserOrg) {
+            if (userOrgMap.has(`${userOrg.userId}#${userOrg.organizationId}`)) {
+              userOrgMap.delete(`${userOrg.userId}#${userOrg.organizationId}`);
+            }
+          }
+          for (const [_, userOrg] of userOrgMap) {
+            userOrganizationArr.push({
+              userId: userOrg.userId,
+              organizationId: userOrg.organizationId,
+              name: userOrg.name,
+              role: USER_ROLES.ADMIN,
+              status: ORGANIZATION_STATUS.CREATED,
+            });
+            organizationResp.push({
+              organizationId: userOrg.organizationId,
+              name: userOrg.name,
+            });
+          }
+          await userOrganizationRepository.bulkCreate(userOrganizationArr);
+          return organizationResp;
+        })();
+        return userOrganizations;
+      } catch (error) {
+        logger.error(`Error while creating bulk organizations`, error);
+        throw error;
+      }
+    };
+
+    const bulkCreateUserOrganization = (userOrganization) =>
+      userOrganizationRepository.bulkCreate(userOrganization);
+
+    const findUserOrganizationByUserIdOrgId = (userIdArr, organizationId) =>
+      userOrganizationRepository.findAllBy(['id'], {
+        userId: userIdArr,
+        organizationId,
+      });
 
     return {
       bulkCreate,
