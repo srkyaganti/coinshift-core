@@ -22,8 +22,8 @@ const USER_ROLES = {
   SAFE_OWNER: 'SAFE_OWNER',
 };
 
-const USER_TOKEN_EXPIRY = 60 * 60 * 24;
-const VERIFICATION_TOKEN_EXPIRY = 60 * 5;
+const USER_TOKEN_EXPIRY = 60 * 60 * 24; // 24 hours for token expiry
+const VERIFICATION_TOKEN_EXPIRY = 60 * 30; // 30 minutes for now, later change it to 5 minutes
 
 module.exports = {
   ORGANIZATION_STATUS,

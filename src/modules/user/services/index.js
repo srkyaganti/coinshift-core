@@ -131,7 +131,7 @@ module.exports = define(
 
     const findUserByWalletAddress = async (walletAddress) => {
       const user = await userRepository.findBy(
-        ['walletAddress', 'name', 'email'],
+        ['id', 'walletAddress', 'name', 'email'],
         { walletAddress }
       );
       return user;

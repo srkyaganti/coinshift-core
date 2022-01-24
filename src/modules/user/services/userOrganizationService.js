@@ -51,10 +51,28 @@ module.exports = define(
         organizationId,
       });
 
+    const findAllOrganizationsByUserId = async (userId) => {
+      const transformedOrgDetails = [];
+      const orgDetails = await userOrganizationRepository.findOrgByUserId(
+        userId
+      );
+      for (let orgDetail of orgDetails) {
+        orgDetail = orgDetail.get({ plain: true });
+        transformedOrgDetails.push({
+          name: orgDetail.organization.name,
+          role: orgDetail.role,
+          id: orgDetail.id,
+          logo: orgDetail.organization.logo,
+        });
+      }
+      return transformedOrgDetails;
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganization,
       findUserOrganizationByUserIdOrgId,
+      findAllOrganizationsByUserId,
     };
   }
 );

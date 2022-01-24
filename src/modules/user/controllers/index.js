@@ -37,6 +37,20 @@ module.exports = () => {
     }
   });
 
+  router.get('/organizations', authMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: { id: userId },
+      } = req;
+      logger.info(`Organization Details by ${userId}`);
+      const orgDetails =
+        await userOrganizationService.findAllOrganizationsByUserId(userId);
+      res.status(Status.OK).json(Success(orgDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.post('/organizations/bulk', authMiddleware, async (req, res, next) => {
     try {
       const {

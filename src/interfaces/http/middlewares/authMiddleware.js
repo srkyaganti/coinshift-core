@@ -7,6 +7,7 @@ module.exports =
     jwt,
     userService,
     response: { Fail },
+    logger,
   }) =>
   async (req, res, next) => {
     let bearerTokenHeader = req.headers.authorization;
@@ -38,6 +39,7 @@ module.exports =
       req.user = { id: payload.id, user };
       next();
     } catch (error) {
+      logger.error(`Error while validating JWT token`, error);
       return res.status(UNAUTHORIZED).send(
         Fail({
           code: AUTHENTICATION_FAILED.code,
