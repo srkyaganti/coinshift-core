@@ -37,7 +37,15 @@ module.exports = ({
   apiRouter.use(validatorMiddleware());
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
   apiRouter.use(`/api/V1/users`, controller('user', 'index'));
+  apiRouter.use(
+    `/api/V1/users/organizations`,
+    controller('user', 'userOrganization')
+  );
   apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'));
+  apiRouter.use(
+    `/api/V1/users/organizations/accounts`,
+    controller('organization', 'userAccountOrganization')
+  );
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'));
   apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
   apiRouter.use(`/api/V1/tokens`, controller('networkToken', 'index'));

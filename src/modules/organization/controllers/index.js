@@ -32,32 +32,6 @@ module.exports = () => {
     }
   );
 
-  router.post(
-    '/accounts/bulk',
-    authMiddleware,
-    userContextMiddleware,
-    async (req, res, next) => {
-      try {
-        const {
-          body,
-          user: { id: userId },
-        } = req;
-        logger.info(
-          `Post organization account payload :: ${JSON.stringify(body)}`
-        );
-        await userAccountOrganizationService.bulkCreateAccount({
-          body,
-          userId,
-        });
-        res
-          .status(Status.OK)
-          .json(Success('Bulk Account Created successfully'));
-      } catch (e) {
-        next(e);
-      }
-    }
-  );
-
   router.get(
     '/:organizationId/accounts',
     authMiddleware,
@@ -66,11 +40,11 @@ module.exports = () => {
       try {
         const {
           params: { organizationId },
-          user: { id: userId },
+          user,
         } = req;
         const accountDetails =
           await userAccountOrganizationService.findUserOrgAccountsByUserIdOrgId(
-            userId,
+            user,
             organizationId
           );
         res.status(Status.OK).json(Success(accountDetails));

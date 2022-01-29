@@ -25,4 +25,28 @@ describe('Verification Step', () => {
     });
     expect(verify).to.eq(true);
   });
+
+  it('Should also return true', async () => {
+    const userVerificationService = services('userVerificationService');
+    const web3 = infra('web3');
+    // Use your own wallet public private keys
+    const privateKey =
+      '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c';
+    const publicKey = '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9';
+
+    // Generate signing key
+    const uniqueString =
+      userVerificationService.generateRandomStringForVerification();
+
+    // Generate new signing key from FE using wallet address
+    const signature = web3.sign(uniqueString, privateKey);
+    logger.info(`signature :: ${JSON.stringify(signature)}`);
+    // Verify new signing key with wallet address
+    const verify = userVerificationService.verifySignature({
+      signature: signature.signature,
+      publicKey,
+      message: uniqueString,
+    });
+    expect(verify).to.eq(true);
+  });
 });

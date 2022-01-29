@@ -46,8 +46,7 @@ module.exports = ({ fs, cls }) => {
         const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
-          if (options.fields.includes('updatedBy')) {
-            options.fields.push('updatedBy');
+          if (options?.fields?.includes('updatedBy')) {
             for (const s of schema) {
               !s._previousDataValues.createdBy &&
                 (s.dataValues.createdBy = loggedInUserId);
@@ -60,10 +59,7 @@ module.exports = ({ fs, cls }) => {
         const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
-          if (
-            options.fields.includes('updatedBy') ||
-            options.fields.includes('updated_by')
-          ) {
+          if (options?.fields?.includes('updatedBy')) {
             options.fields.push('updatedBy');
             for (const s of schema) {
               !s._previousDataValues.createdBy &&

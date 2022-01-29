@@ -9,7 +9,7 @@ module.exports = define(
     userOrganizationService,
     userAccountOrganizationRepository,
     accountService,
-    userUtilService,
+    userAccountOrgUtilService,
     constants: { ORGANIZATION_STATUS, USER_ROLES },
     logger,
   }) => {
@@ -18,7 +18,6 @@ module.exports = define(
       alreadyCreatedUsers,
       userOrgMap,
       organizationId,
-      role,
     }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
       // create new user organization
@@ -29,7 +28,7 @@ module.exports = define(
             userId: user.id,
             organizationId,
             role: USER_ROLES.SIGNER,
-            status: ORGANIZATION_STATUS.INVITE,
+            status: ORGANIZATION_STATUS.INVITED,
           });
         }
       });
@@ -40,7 +39,7 @@ module.exports = define(
             userId: user.userId,
             organizationId,
             role: USER_ROLES.SIGNER,
-            status: ORGANIZATION_STATUS.INVITE,
+            status: ORGANIZATION_STATUS.INVITED,
           });
         }
       });
@@ -149,7 +148,7 @@ module.exports = define(
               isImported,
             });
             const { userMap, userOrgMap, userAccountOrgMap } =
-              await userUtilService.getUserOrgAccountInfoByMap({
+              await userAccountOrgUtilService.getUserOrgAccountInfoByMap({
                 walletAddresses,
               });
             // Get all fresh rows to insert
@@ -167,7 +166,6 @@ module.exports = define(
                   userOrgMap,
                   organizationId,
                 });
-              // Map users with organization
               const createdUserOrganizations =
                 await userOrganizationService.bulkCreateUserOrganization(
                   userOrganizationArr
@@ -192,11 +190,57 @@ module.exports = define(
       }
     };
 
-    const findUserOrgAccountsByUserIdOrgId = (userId, orgId) =>
-      userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(
-        userId,
-        orgId
-      );
+    const _transformer = (userAccDetails, walletAddress) => {
+      const transformedResult = new Map();
+      const formattedResponse = [];
+      userAccDetails.forEach((userAccDetail) => {
+        userAccDetail = userAccDetail.get({ plain: true });
+        const isAccountPart =
+          userAccDetail.user_organization.walletAddress === walletAddress;
+        if (transformedResult.has(userAccDetail.accountId)) {
+          const transformedResultObj = transformedResult.get(
+            userAccDetail.accountId
+          );
+          if (transformedResultObj.owners.watchedSafe) {
+            transformedResultObj.owners.watchedSafe = isAccountPart;
+          }
+          transformedResultObj.owners.push(
+            userAccDetail.user_organization.user
+          );
+        } else {
+          const userAccountObj = {
+            ...userAccDetail.account,
+            owners: [userAccDetail.user_organization.user],
+            watchedSafe: isAccountPart,
+          };
+          transformedResult.set(userAccDetail.accountId, userAccountObj);
+        }
+      });
+      for (const [accountId, userAccount] of transformedResult) {
+        formattedResponse.push({
+          accountId,
+          ...userAccount,
+        });
+      }
+      return formattedResponse;
+    };
+
+    const findUserOrgAccountsByUserIdOrgId = async (user, orgId) => {
+      const { walletAddress } = user;
+      // Get userOrgId from user_org table through orgId
+      const userOrgDetails =
+        await userOrganizationService.findUserOrganizationByOrgId(orgId);
+      const userOrgIdArr = [];
+      userOrgDetails.forEach((userOrgDetail) => {
+        userOrgIdArr.push(userOrgDetail.id);
+      });
+      // Get complete details from user account org through userOrgId
+      const userAccDetails =
+        await userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(
+          userOrgIdArr
+        );
+      return _transformer(userAccDetails, walletAddress);
+    };
 
     return {
       bulkCreateAccount,

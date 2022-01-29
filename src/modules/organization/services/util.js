@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userUtilService', ({ userService }) => {
+module.exports = define('userAccountOrgUtilService', ({ userService }) => {
   const _formUserAccountOrgMap = ({ userAccountOrgDetails }) => {
     const [userMap, userOrgMap, userAccountOrgMap] = [
       new Map(),

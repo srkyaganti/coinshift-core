@@ -10,7 +10,7 @@ module.exports = define(
       };
       return jwt.signin(payload, config.verificationSecretKey, {
         expiresIn: constants.VERIFICATION_TOKEN_EXPIRY,
-      }); // in seconds
+      });
     };
 
     const verifySignature = (data) => {

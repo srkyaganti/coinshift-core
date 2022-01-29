@@ -30,32 +30,36 @@ module.exports = define(
         where: { userId, accountId, organizationId },
       });
 
-    const findUserAccountOrgByUserIdOrgId = (userId, orgId) =>
-      userOrganizationModel.findAll({
-        attributes: ['id', 'userId', 'organizationId'],
+    const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
+      userAccountOrganizationModel.findAll({
+        attributes: ['id', 'accountId'],
         subQuery: false,
         where: {
-          userId,
-          organizationId: orgId,
+          userOrganizationId: userOrgId,
           isActive: 1,
         },
         include: [
           {
-            attributes: ['walletAddress', 'name', 'email'],
+            attributes: [
+              'accountAddress',
+              'networkId',
+              'threshold',
+              'isImported',
+            ],
             where: { isActive: 1 },
             required: false,
-            model: userModel,
+            model: accountModel,
           },
           {
-            attributes: ['id', 'userOrganizationId', 'accountId'],
+            attributes: ['id', 'organizationId', 'role'],
             where: { isActive: 1 },
-            model: userAccountOrganizationModel,
+            model: userOrganizationModel,
             required: false,
             include: [
               {
                 where: { isActive: 1 },
-                model: accountModel,
-                attributes: ['accountAddress', 'threshold'],
+                model: userModel,
+                attributes: ['walletAddress', 'name', 'email'],
               },
             ],
           },

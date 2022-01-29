@@ -7,7 +7,8 @@ module.exports = define(
     organizationService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANIZATION_STATUS, USER_ROLES },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR },
+    CustomError,
   }) => {
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
@@ -109,11 +110,47 @@ module.exports = define(
         organizationId,
       });
 
+    const findUserOrganizationByOrgId = (organizationId) =>
+      userOrganizationRepository.findAllBy(['id'], {
+        organizationId,
+      });
+
+    const acceptInvitation = async (userId, organizationId) => {
+      let userOrg = await userOrganizationRepository.findBy(['id', 'status'], {
+        userId,
+        organizationId,
+      });
+      if (!userOrg) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          'User Org not found'
+        );
+      }
+      userOrg = userOrg.get({ plain: true });
+      if (userOrg.status === ORGANIZATION_STATUS.ACCEPTED) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          'Invitation is already accepted for the organization'
+        );
+      }
+      await userOrganizationRepository.update(
+        {
+          status: ORGANIZATION_STATUS.ACCEPTED,
+        },
+        organizationId,
+        userId
+      );
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganization,
       findUserOrganizationByUserIdOrgId,
       findAllOrganizationsByUserId,
+      findUserOrganizationByOrgId,
+      acceptInvitation,
     };
   }
 );

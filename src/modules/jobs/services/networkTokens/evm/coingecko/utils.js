@@ -14,19 +14,17 @@ module.exports = define(
       const map = new Map();
       if (array.length) {
         for (const item of array) {
-          // for (const [sourceId, imageName] of Object.entries(item)) {
-          // map.set(sourceId, imageName);
           map.set(item.id, item.image);
-          // }
         }
       }
       return map;
     }
 
     async function getLogosMap(len) {
+      let allSymbols = [];
       try {
         const length = Math.ceil(len / 250);
-        let allSymbols = [];
+
         for (let i = 0; i < length; i++) {
           const params = { page: i + 1 };
           allSymbols.push(
@@ -37,16 +35,15 @@ module.exports = define(
           );
         }
         allSymbols = allSymbols.flat();
-        return _arrayToMap(allSymbols);
       } catch (error) {
         logger.error(`Error in getting logos`, error);
-        throw error;
       }
+      return _arrayToMap(allSymbols);
     }
 
     async function getLogosMapByIds(chunksArr) {
+      let allSymbols = [];
       try {
-        let allSymbols = [];
         for (let i = 0; i < chunksArr.length; i++) {
           const params = { ids: chunksArr[i].join(',') };
           allSymbols.push(
@@ -57,11 +54,10 @@ module.exports = define(
           );
         }
         allSymbols = allSymbols.flat();
-        return _arrayToMap(allSymbols);
       } catch (error) {
         logger.error(`Error in getting logos by ids`, error);
-        throw error;
       }
+      return _arrayToMap(allSymbols);
     }
 
     const getDecimalInfoMap = async ({

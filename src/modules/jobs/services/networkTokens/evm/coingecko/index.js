@@ -96,11 +96,10 @@ module.exports = define(
                 `${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`
               ] || 18);
         }
-        return bulkWriteRequests;
       } catch (error) {
         logger.error(`error in coingecko network sync cron job`, error);
-        throw error;
       }
+      return bulkWriteRequests;
     };
 
     return {

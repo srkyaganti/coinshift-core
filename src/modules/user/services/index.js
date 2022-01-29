@@ -6,11 +6,12 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants,
     constants: {
       SIGNATURE_VERIFICATION_FAILED,
       USER_ALREADY_CREATED,
       USER_TOKEN_EXPIRY,
+      RUNTIME_ERROR,
+      USER_NOT_EXIST,
     },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
@@ -41,6 +42,7 @@ module.exports = define(
       // Add other attributes as and when required
       const payload = {
         id: userInfo.id,
+        walletAddress: userInfo.walletAddress,
       };
       return jwt.signin(payload, config.secretKey, {
         expiresIn: USER_TOKEN_EXPIRY,
@@ -132,8 +134,8 @@ module.exports = define(
       if (!user) {
         logger.info(`User not exist for given ${userId}`);
         throw new CustomError(
-          constants.RUNTIME_ERROR.code,
-          constants.RUNTIME_ERROR.status,
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
           'User doesnt exists'
         );
       }
@@ -180,8 +182,8 @@ module.exports = define(
       let userInfo = await findUserByWalletAddress(walletAddress);
       if (!userInfo) {
         throw new CustomError(
-          constants.USER_NOT_EXIST.code,
-          constants.USER_NOT_EXIST.status,
+          USER_NOT_EXIST.code,
+          USER_NOT_EXIST.status,
           "User doesn't exists"
         );
       }
@@ -191,6 +193,13 @@ module.exports = define(
         signinKey,
       });
       userInfo = userInfo.get({ plain: true });
+      if (!userInfo.user_additional_info.isAuthenticated) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          'Please complete sign up process'
+        );
+      }
       return _generateUserToken(userInfo);
     };
 
