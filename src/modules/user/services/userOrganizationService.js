@@ -48,7 +48,7 @@ module.exports = define(
             organizationMap.delete(org.name);
           }
         }
-        for (const [_, organization] of organizationMap) {
+        for (const organization of organizationMap.values()) {
           organizationArr.push(organization);
         }
         for (const userOrg of alreadyCreatedUserOrg) {
@@ -76,7 +76,7 @@ module.exports = define(
               });
             }
           }
-          for (const [_, userOrg] of userOrgMap) {
+          for (const userOrg of userOrgMap.values()) {
             userOrganizationArr.push({
               userId: userOrg.userId,
               organizationId: userOrg.organizationId,
