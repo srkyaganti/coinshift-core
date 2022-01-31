@@ -53,6 +53,33 @@ module.exports = () => {
     }
   );
 
+  router.post(
+    '/',
+    authMiddleware,
+    userContextMiddleware,
+    async (req, res, next) => {
+      try {
+        const {
+          user: { id: userId },
+          body,
+        } = req;
+        logger.info(
+          `Create User Organization creation :: ${userId} ${JSON.stringify(
+            body
+          )}`
+        );
+        const organizationDetails =
+          await userOrganizationService.createUserOrganization({
+            userId,
+            ...body,
+          });
+        res.status(Status.OK).json(Success(organizationDetails));
+      } catch (e) {
+        next(e);
+      }
+    }
+  );
+
   router.patch(
     '/:organizationId/accept',
     authMiddleware,

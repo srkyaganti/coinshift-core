@@ -14,31 +14,22 @@ module.exports = define(
       if (config.env === 'development' && READ_FILE) {
         return coinResourceFile;
       }
-      try {
-        const response = await httpClient.get(
+      return httpClient
+        .get(
           URLS.COINGECKO.COIN_LIST_URL,
           { include_platform: true },
           {
             headers: APPLICATION_JSON_HEADERS,
             timeout: TIMEOUT,
           }
-        );
-
-        if (response.status !== 200) {
-          logger.error(
-            `Failed to fetch coins with status: ${response.status} and payload: ${response.data}`
-          );
-          return [];
-        }
-        if (response.status === 200) {
+        )
+        .then((response) => {
           logger.info(`All Coins fetched successfully`);
           return response.data;
-        }
-        return [];
-      } catch (error) {
-        logger.error(`Error in getting coingecko coins`, error);
-        throw error;
-      }
+        })
+        .catch((err) => {
+          logger.error(`Failed to fetch coins with status`, err);
+        });
     };
 
     const getAllLogos = async ({ page, ids }) => {
@@ -54,33 +45,21 @@ module.exports = define(
         ids,
       };
       !ids && delete params.ids;
-      try {
-        const response = await httpClient.get(
-          URLS.COINGECKO.MARKET_LIST_URL,
-          params,
-          {
-            headers: APPLICATION_JSON_HEADERS,
-            timeout: TIMEOUT,
-          }
-        );
-        if (response.status !== 200) {
-          logger.error(
-            `Failed to fetch ${page} logos with status: ${response.status} and payload: ${response.data}`
-          );
-          return [];
-        }
-        if (response.status === 200) {
+      return httpClient
+        .get(URLS.COINGECKO.MARKET_LIST_URL, params, {
+          headers: APPLICATION_JSON_HEADERS,
+          timeout: TIMEOUT,
+        })
+        .then((res) => {
           const message = page
             ? `Page ${page} Logos are fetched successfully`
             : `Logos by ids are fetched successfully`;
           logger.info(message);
-          return response.data;
-        }
-      } catch (error) {
-        logger.error(`Error while getting all logos`, error);
-        throw error.response.data;
-      }
-      return [];
+          res.data;
+        })
+        .catch((err) =>
+          logger.error(`Failed to fetch ${page} logos with error`, err)
+        );
     };
 
     const getAllCoinPrices = async () => {

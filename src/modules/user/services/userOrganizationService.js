@@ -1,3 +1,4 @@
+const { pick } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -149,6 +150,23 @@ module.exports = define(
       );
     };
 
+    const createUserOrganization = async (data) => {
+      const { organizationName, userId } = data;
+      const organizationCreated = await organizationService.createOrganization({
+        name: organizationName,
+      });
+      await userOrganizationRepository.create({
+        organizationId: organizationCreated.id,
+        userId,
+        role: USER_ROLES.ADMIN,
+        status: ORGANIZATION_STATUS.CREATED,
+      });
+      return {
+        organizationId: organizationCreated.id,
+        name: organizationName,
+      };
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganization,
@@ -156,6 +174,7 @@ module.exports = define(
       findAllOrganizationsByUserId,
       findUserOrganizationByOrgId,
       acceptInvitation,
+      createUserOrganization,
     };
   }
 );

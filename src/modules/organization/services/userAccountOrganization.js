@@ -240,13 +240,13 @@ module.exports = define(
         );
       }
       userOrgDetails = userOrgDetails.get({ plain: true });
-      if (userOrgDetails.status === ORGANIZATION_STATUS.INVITED) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          'Please accept the invitation first'
-        );
-      }
+      // if (userOrgDetails.status === ORGANIZATION_STATUS.INVITED) {
+      //   throw new CustomError(
+      //     RUNTIME_ERROR.code,
+      //     RUNTIME_ERROR.status,
+      //     'Please accept the invitation first'
+      //   );
+      // }
       userOrgIdArr.push(userOrgDetails.id);
       // Get complete details from user account org through userOrgId
       const userAccDetails =

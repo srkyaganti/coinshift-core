@@ -42,22 +42,22 @@ module.exports = define(
     }
 
     async function getLogosMapByIds(chunksArr) {
-      let allSymbols = [];
+      let allSymbolPromises = [];
       try {
         for (let i = 0; i < chunksArr.length; i++) {
           const params = { ids: chunksArr[i].join(',') };
-          allSymbols.push(
-            await utils.retryApi(
+          allSymbolPromises.push(
+            utils.retryApi(
               'COIN GECKO GET LOGO BY IDS',
               coinGeckoApiIntegrationService.getAllLogos(params)
             )
           );
         }
-        allSymbols = allSymbols.flat();
+        allSymbolPromises = allSymbolPromises.flat();
       } catch (error) {
         logger.error(`Error in getting logos by ids`, error);
       }
-      return _arrayToMap(allSymbols);
+      return _arrayToMap(allSymbolPromises);
     }
 
     const getDecimalInfoMap = async ({

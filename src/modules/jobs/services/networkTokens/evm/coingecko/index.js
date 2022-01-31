@@ -22,11 +22,14 @@ module.exports = define(
           TOKEN_DECIMAL_ABI_BATCH_SIZE,
         } = constants;
         let decimalInfoMap = {};
-        const networkList = await coingeckoJobAuxUtil.getAllNetworkTokens();
-        const allCoins = await utils.retryApi(
-          'COIN GECKO GET ALL COIN',
-          coinGeckoApiIntegrationService.getAllCoins()
-        );
+        const allTokensPromises = await utils.handlePromiseConcurrency(2, [
+          coingeckoJobAuxUtil.getAllNetworkTokens(),
+          utils.retryApi(
+            'COIN GECKO GET ALL COIN',
+            coinGeckoApiIntegrationService.getAllCoins()
+          ),
+        ]);
+        const [networkList, allCoins] = allTokensPromises;
         logger.info('Coins are getting fetched in async fashion');
         let symbolMap = {};
         if (!Object.keys(networkList).length) {
@@ -79,12 +82,15 @@ module.exports = define(
         logger.info(
           'Remaining Symbols and decimals all are fetched parallelly'
         );
-        symbolMap = await coingeckoJobAuxUtil.getLogosMapByIds(chunks);
-        decimalInfoMap = await coingeckoJobAuxUtil.getDecimalInfoMap({
-          networkTokenMappingForDecimalInfo,
-          decimalInfoMap,
-          TOKEN_DECIMAL_ABI_BATCH_SIZE,
-        });
+        const multiplePromises = await utils.handlePromiseConcurrency(2, [
+          coingeckoJobAuxUtil.getLogosMapByIds(chunks),
+          coingeckoJobAuxUtil.getDecimalInfoMap({
+            networkTokenMappingForDecimalInfo,
+            decimalInfoMap,
+            TOKEN_DECIMAL_ABI_BATCH_SIZE,
+          }),
+        ]);
+        [symbolMap, decimalInfoMap] = multiplePromises;
         for (const bulkWriteRequest of bulkWriteRequests) {
           bulkWriteRequest.logoUrl === '' &&
             (bulkWriteRequest.logoUrl = symbolMap.get(
