@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'userAccountOrganizationRepository',
-  ({ sequelize }) => {
+  ({ sequelize, constants: { USER_ROLES } }) => {
     const userAccountOrganizationModel = sequelize.user_account_organization;
     const userModel = sequelize.user;
     const userOrganizationModel = sequelize.user_organization;
@@ -52,7 +52,7 @@ module.exports = define(
           },
           {
             attributes: ['id', 'organizationId', 'role'],
-            where: { isActive: 1 },
+            where: { isActive: 1, role: USER_ROLES.SIGNER },
             model: userOrganizationModel,
             required: false,
             include: [

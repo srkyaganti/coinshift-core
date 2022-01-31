@@ -19,7 +19,7 @@ module.exports = () => {
       try {
         const {
           body,
-          user: { id: userId },
+          user: { id: userId, walletAddress },
         } = req;
         logger.info(
           `Post organization account payload :: ${JSON.stringify(body)}`
@@ -27,6 +27,7 @@ module.exports = () => {
         await userAccountOrganizationService.bulkCreateAccount({
           body,
           userId,
+          walletAddress,
         });
         res
           .status(Status.OK)

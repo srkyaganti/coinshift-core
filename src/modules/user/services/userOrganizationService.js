@@ -1,4 +1,3 @@
-const { pick } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -13,9 +12,10 @@ module.exports = define(
   }) => {
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
-      const orgDetails = await userOrganizationRepository.findOrgByUserId(
-        userId
-      );
+      const orgDetails =
+        await userOrganizationRepository.findNonPendingOrgInvitationByUserId(
+          userId
+        );
       for (let orgDetail of orgDetails) {
         orgDetail = orgDetail.get({ plain: true });
         transformedOrgDetails.push({
@@ -23,7 +23,7 @@ module.exports = define(
           role: orgDetail.role,
           id: orgDetail.id,
           logo: orgDetail.organization.logo,
-          status: orgDetail.status,
+          status: orgDetail.status === 'CREATED' ? 'ADMIN' : orgDetail.status,
           organizationId: orgDetail.organizationId,
           userId: orgDetail.userId,
         });
@@ -117,7 +117,7 @@ module.exports = define(
       });
 
     const findUserOrganizationByOrgId = (organizationId) =>
-      userOrganizationRepository.findBy(['id', 'status'], {
+      userOrganizationRepository.findAllBy(['id', 'status'], {
         organizationId,
       });
 
@@ -172,9 +172,9 @@ module.exports = define(
       bulkCreateUserOrganization,
       findUserOrganizationByUserIdOrgId,
       findAllOrganizationsByUserId,
-      findUserOrganizationByOrgId,
       acceptInvitation,
       createUserOrganization,
+      findUserOrganizationByOrgId,
     };
   }
 );

@@ -14,6 +14,7 @@ const ORGANIZATION_STATUS = {
   ACCEPTED: 'ACCEPTED',
   REJECTED: 'REJECTED',
   INVITED: 'INVITED',
+  PENDING: 'PENDING',
 };
 
 const USER_ROLES = {
@@ -23,7 +24,7 @@ const USER_ROLES = {
 };
 
 const USER_TOKEN_EXPIRY = 60 * 60 * 24; // 24 hours for token expiry
-const VERIFICATION_TOKEN_EXPIRY = 60 * 30; // 30 minutes for now, later change it to 5 minutes
+const VERIFICATION_TOKEN_EXPIRY = 60 * 60 * 24; // 30 minutes for now, later change it to 5 minutes
 
 module.exports = {
   ORGANIZATION_STATUS,

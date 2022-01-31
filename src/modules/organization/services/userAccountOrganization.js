@@ -29,7 +29,7 @@ module.exports = define(
             userId: user.id,
             organizationId,
             role: USER_ROLES.SIGNER,
-            status: ORGANIZATION_STATUS.INVITED,
+            status: ORGANIZATION_STATUS.PENDING,
           });
         }
       });
@@ -40,7 +40,7 @@ module.exports = define(
             userId: user.userId,
             organizationId,
             role: USER_ROLES.SIGNER,
-            status: ORGANIZATION_STATUS.INVITED,
+            status: ORGANIZATION_STATUS.PENDING,
           });
         }
       });
@@ -59,6 +59,7 @@ module.exports = define(
       alreadyCreatedUserOrganizations,
       userAccountOrgMap,
       createdAccount,
+      userId,
     }) => {
       const userAccountOrganizationArr = [];
       // create new user account organization
@@ -133,6 +134,8 @@ module.exports = define(
     const bulkCreateAccount = async (data) => {
       const {
         body: { orgAccounts },
+        userId,
+        walletAddress,
       } = data;
       try {
         // create accounts
@@ -142,6 +145,7 @@ module.exports = define(
             const { accountAddress, owners, threshold, networkId, isImported } =
               account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
+            walletAddresses.push(walletAddress);
             const createdAccount = await findOrCreateAccount({
               networkId,
               accountAddress,
@@ -178,6 +182,7 @@ module.exports = define(
                   alreadyCreatedUserOrganizations: alreadyUserOrganizationArr,
                   userAccountOrgMap,
                   createdAccount,
+                  userId,
                 });
               await userAccountOrganizationRepository.bulkCreate(
                 userAccountOrganizationArr
@@ -196,25 +201,28 @@ module.exports = define(
       const formattedResponse = [];
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
-        const isAccountPart =
-          userAccDetail.user_organization.user.walletAddress === walletAddress;
-        if (transformedResult.has(userAccDetail.accountId)) {
-          const transformedResultObj = transformedResult.get(
-            userAccDetail.accountId
-          );
-          if (transformedResultObj.owners.watchedSafe) {
-            transformedResultObj.owners.watchedSafe = isAccountPart;
+        if (userAccDetail.user_organization) {
+          const isAccountPart =
+            userAccDetail?.user_organization?.user?.walletAddress ===
+            walletAddress;
+          if (transformedResult.has(userAccDetail.accountId)) {
+            const transformedResultObj = transformedResult.get(
+              userAccDetail.accountId
+            );
+            if (transformedResultObj.owners.watchedSafe) {
+              transformedResultObj.owners.watchedSafe = isAccountPart;
+            }
+            transformedResultObj.owners.push(
+              userAccDetail.user_organization.user
+            );
+          } else {
+            const userAccountObj = {
+              ...userAccDetail.account,
+              owners: [userAccDetail.user_organization.user],
+              watchedSafe: isAccountPart,
+            };
+            transformedResult.set(userAccDetail.accountId, userAccountObj);
           }
-          transformedResultObj.owners.push(
-            userAccDetail.user_organization.user
-          );
-        } else {
-          const userAccountObj = {
-            ...userAccDetail.account,
-            owners: [userAccDetail.user_organization.user],
-            watchedSafe: isAccountPart,
-          };
-          transformedResult.set(userAccDetail.accountId, userAccountObj);
         }
       });
       for (const [accountId, userAccount] of transformedResult) {
@@ -229,25 +237,12 @@ module.exports = define(
     const findUserOrgAccountsByUserIdOrgId = async (user, orgId) => {
       const { walletAddress } = user;
       // Get userOrgId from user_org table through orgId
-      let userOrgDetails =
+      const userOrgDetails =
         await userOrganizationService.findUserOrganizationByOrgId(orgId);
       const userOrgIdArr = [];
-      if (!userOrgDetails) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          "Organization doesn't exists"
-        );
-      }
-      userOrgDetails = userOrgDetails.get({ plain: true });
-      // if (userOrgDetails.status === ORGANIZATION_STATUS.INVITED) {
-      //   throw new CustomError(
-      //     RUNTIME_ERROR.code,
-      //     RUNTIME_ERROR.status,
-      //     'Please accept the invitation first'
-      //   );
-      // }
-      userOrgIdArr.push(userOrgDetails.id);
+      userOrgDetails.forEach((userOrgDetail) => {
+        userOrgIdArr.push(userOrgDetail.id);
+      });
       // Get complete details from user account org through userOrgId
       const userAccDetails =
         await userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(
