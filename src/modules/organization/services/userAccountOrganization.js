@@ -196,7 +196,7 @@ module.exports = define(
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
         const isAccountPart =
-          userAccDetail.user_organization.walletAddress === walletAddress;
+          userAccDetail.user_organization.user.walletAddress === walletAddress;
         if (transformedResult.has(userAccDetail.accountId)) {
           const transformedResultObj = transformedResult.get(
             userAccDetail.accountId

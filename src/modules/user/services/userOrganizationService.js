@@ -22,7 +22,8 @@ module.exports = define(
           role: orgDetail.role,
           id: orgDetail.id,
           logo: orgDetail.organization.logo,
-          orgId: orgDetail.organizationId,
+          status: orgDetail.status,
+          organizationId: orgDetail.organizationId,
           userId: orgDetail.userId,
         });
       }
@@ -76,6 +77,10 @@ module.exports = define(
           for (const userOrg of alreadyCreatedUserOrg) {
             if (userOrgMap.has(`${userOrg.userId}#${userOrg.organizationId}`)) {
               userOrgMap.delete(`${userOrg.userId}#${userOrg.organizationId}`);
+              organizationResp.push({
+                organizationId: userOrg.organizationId,
+                name: userOrg.name,
+              });
             }
           }
           for (const [_, userOrg] of userOrgMap) {

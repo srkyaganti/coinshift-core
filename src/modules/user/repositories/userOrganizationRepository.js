@@ -26,7 +26,7 @@ module.exports = define('userOrganizationRepository', ({ sequelize }) => {
 
   const findOrgByUserId = (userId) =>
     userOrganizationModel.findAll({
-      attributes: ['id', 'userId', 'organizationId', 'role'],
+      attributes: ['id', 'userId', 'organizationId', 'role', 'status'],
       where: {
         userId,
         isActive: 1,
