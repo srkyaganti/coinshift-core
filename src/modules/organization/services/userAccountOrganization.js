@@ -229,7 +229,7 @@ module.exports = define(
     const findUserOrgAccountsByUserIdOrgId = async (user, orgId) => {
       const { walletAddress } = user;
       // Get userOrgId from user_org table through orgId
-      const userOrgDetails =
+      let userOrgDetails =
         await userOrganizationService.findUserOrganizationByOrgId(orgId);
       const userOrgIdArr = [];
       if (!userOrgDetails) {
@@ -239,6 +239,7 @@ module.exports = define(
           "Organization doesn't exists"
         );
       }
+      userOrgDetails = userOrgDetails.get({ plain: true });
       if (userOrgDetails.status === ORGANIZATION_STATUS.INVITED) {
         throw new CustomError(
           RUNTIME_ERROR.code,
