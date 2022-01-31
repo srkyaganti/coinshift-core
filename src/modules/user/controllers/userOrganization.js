@@ -81,7 +81,7 @@ module.exports = () => {
   );
 
   router.patch(
-    '/:organizationId/accept',
+    '/:organizationId/invitation/accept',
     authMiddleware,
     userContextMiddleware,
     async (req, res, next) => {
