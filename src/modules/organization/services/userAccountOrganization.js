@@ -10,7 +10,8 @@ module.exports = define(
     userAccountOrganizationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANIZATION_STATUS, USER_ROLES },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR },
+    CustomError,
     logger,
   }) => {
     const _formUserOrganizationArr = ({
@@ -231,9 +232,21 @@ module.exports = define(
       const userOrgDetails =
         await userOrganizationService.findUserOrganizationByOrgId(orgId);
       const userOrgIdArr = [];
-      userOrgDetails.forEach((userOrgDetail) => {
-        userOrgIdArr.push(userOrgDetail.id);
-      });
+      if (!userOrgDetails) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          "Organization doesn't exists"
+        );
+      }
+      if (userOrgDetails.status === ORGANIZATION_STATUS.INVITED) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          'Please accept the invitation first'
+        );
+      }
+      userOrgIdArr.push(userOrgDetails.id);
       // Get complete details from user account org through userOrgId
       const userAccDetails =
         await userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(

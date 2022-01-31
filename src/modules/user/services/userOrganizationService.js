@@ -116,7 +116,7 @@ module.exports = define(
       });
 
     const findUserOrganizationByOrgId = (organizationId) =>
-      userOrganizationRepository.findAllBy(['id'], {
+      userOrganizationRepository.findBy(['id'], {
         organizationId,
       });
 
