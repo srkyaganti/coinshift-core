@@ -40,9 +40,7 @@ module.exports = ({ logger }) => {
         numOfAttempts: 3,
         startingDelay: 1,
         retry: (e, attemptNumber) => {
-          logger.error(
-            `${apiName} API failed with exception: ${e}, attemptNumber: ${attemptNumber}`
-          );
+          logger.error(`${apiName} API failed with exception: ${e}, attemptNumber: ${attemptNumber}`);
           return true;
         },
       });

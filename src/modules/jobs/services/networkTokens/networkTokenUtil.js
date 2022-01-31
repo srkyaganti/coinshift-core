@@ -6,18 +6,7 @@ module.exports = define('networkTokenJobUtilService', ({ utils }) => {
     if (isUndefined) {
       throw new Error(`Please defined object properly ${JSON.stringify(data)}`);
     }
-    const {
-      networkType,
-      networkId,
-      name,
-      symbol,
-      address,
-      source,
-      sourceId,
-      priceSource,
-      priceSourceId,
-      logoUrl,
-    } = data;
+    const { networkType, networkId, name, symbol, address, source, sourceId, priceSource, priceSourceId, logoUrl } = data;
     const payload = {
       networkType,
       networkId,

@@ -12,10 +12,7 @@ module.exports = define(
   }) => {
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
-      const orgDetails =
-        await userOrganizationRepository.findNonPendingOrgInvitationByUserId(
-          userId
-        );
+      const orgDetails = await userOrganizationRepository.findNonPendingOrgInvitationByUserId(userId);
       for (let orgDetail of orgDetails) {
         orgDetail = orgDetail.get({ plain: true });
         transformedOrgDetails.push({
@@ -37,18 +34,14 @@ module.exports = define(
         const { organizations, userId } = data;
         const [organizationArr, orgNames, userOrganizationArr] = [[], [], []];
         const [organizationMap, userOrgMap] = [new Map(), new Map()];
-        const alreadyCreatedUserOrg = await findAllOrganizationsByUserId(
-          userId
-        );
+        const alreadyCreatedUserOrg = await findAllOrganizationsByUserId(userId);
         for (const organization of organizations) {
           orgNames.push(organization.name);
           organizationMap.set(organization.name, {
             name: organization.name,
           });
         }
-        const alreadyCreatedOrg = await organizationService.findAllOrgByName(
-          orgNames
-        );
+        const alreadyCreatedOrg = await organizationService.findAllOrgByName(orgNames);
         for (let org of alreadyCreatedOrg) {
           org = org.get({ plain: true });
           if (organizationMap.has(org.name)) {
@@ -66,8 +59,7 @@ module.exports = define(
           });
         }
         const userOrganizations = await transaction(async () => {
-          const organizationInstances =
-            await organizationService.bulkCreateOrganization(organizationArr);
+          const organizationInstances = await organizationService.bulkCreateOrganization(organizationArr);
           for (const organizationInstance of organizationInstances) {
             userOrgMap.set(`${userId}#${organizationInstance.id}`, {
               userId,
@@ -107,8 +99,7 @@ module.exports = define(
       }
     };
 
-    const bulkCreateUserOrganization = (userOrganization) =>
-      userOrganizationRepository.bulkCreate(userOrganization);
+    const bulkCreateUserOrganization = (userOrganization) => userOrganizationRepository.bulkCreate(userOrganization);
 
     const findUserOrganizationByUserIdOrgId = (userIdArr, organizationId) =>
       userOrganizationRepository.findAllBy(['id'], {
@@ -127,19 +118,11 @@ module.exports = define(
         organizationId,
       });
       if (!userOrg) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          'User Org not found'
-        );
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
       if (userOrg.status === ORGANIZATION_STATUS.ACCEPTED) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          'Invitation is already accepted for the organization'
-        );
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Invitation is already accepted for the organization');
       }
       await userOrganizationRepository.update(
         {

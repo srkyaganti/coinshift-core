@@ -1,18 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('labelsService', ({ labelsRepository, logger }) => {
-  const _fields = [
-    'id',
-    'entityId',
-    'name',
-    'description',
-    'colorCode',
-    'isActive',
-    'createdBy',
-    'createdAt',
-    'updatedBy',
-    'updatedAt',
-  ];
+  const _fields = ['id', 'entityId', 'name', 'description', 'colorCode', 'isActive', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'];
 
   const _generateEntityId = ({ organizationId, accountId }) => {
     if (!accountId) {
@@ -36,8 +25,7 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
   };
 
   const _transformLabelToExternalPayload = (label) => {
-    const { organizationId, accountId } =
-      _generateOrganizationAccountFromEntityId(label.entityId);
+    const { organizationId, accountId } = _generateOrganizationAccountFromEntityId(label.entityId);
     delete label.entityId;
     return {
       ...label,
@@ -65,15 +53,7 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
   const update = async (items) => {
     // TODO: Add updatedBy
     const data = items.map((item) => {
-      const {
-        id,
-        organizationId,
-        accountId,
-        name,
-        description,
-        colorCode,
-        isActive,
-      } = item;
+      const { id, organizationId, accountId, name, description, colorCode, isActive } = item;
       return {
         entityId: _generateEntityId({ organizationId, accountId }),
         name,
@@ -88,12 +68,7 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
 
   const get = async ({ organizationId, accountId, limit, offset }) => {
     const entityId = _generateEntityId({ organizationId, accountId });
-    const labels = labelsRepository.findAllBy(
-      _fields,
-      { entityId, isActive: true },
-      limit,
-      offset
-    );
+    const labels = labelsRepository.findAllBy(_fields, { entityId, isActive: true }, limit, offset);
     return labels.map((label) => _transformLabelToExternalPayload(label));
   };
 

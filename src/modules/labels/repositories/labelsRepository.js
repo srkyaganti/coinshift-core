@@ -19,8 +19,7 @@ module.exports = define('labelsRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const update = (data) =>
-    labelsModel.bulkCreate(data, { updateOnDuplicate: ['id'] });
+  const update = (data) => labelsModel.bulkCreate(data, { updateOnDuplicate: ['id'] });
 
   return {
     create,

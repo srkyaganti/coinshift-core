@@ -5,9 +5,7 @@ module.exports = define('polygonEvmNetworkFeeService', () => {
     const axios = require('axios').default;
 
     try {
-      const response = await axios.get(
-        `https://gasstation-mainnet.matic.network/`
-      );
+      const response = await axios.get(`https://gasstation-mainnet.matic.network/`);
       if (response.status === 200) {
         return {
           standard: response.data.standard * 10e7,
@@ -15,9 +13,7 @@ module.exports = define('polygonEvmNetworkFeeService', () => {
           rapid: response.data.fastest * 10e7,
         };
       }
-      throw new Error(
-        `Error in fetching the gas prices for polygon with status code: ${response.status}`
-      );
+      throw new Error(`Error in fetching the gas prices for polygon with status code: ${response.status}`);
     } catch (error) {
       throw new Error(error);
     }

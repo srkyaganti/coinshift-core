@@ -15,9 +15,7 @@ module.exports = define('ethereumEvmNetworkFeeService', ({ config }) => {
           rapid: response.data.fastest * 10e7,
         };
       }
-      throw new Error(
-        `Error in fetching the gas prices for ethereum with status code: ${response.status}`
-      );
+      throw new Error(`Error in fetching the gas prices for ethereum with status code: ${response.status}`);
     } catch (error) {
       throw new Error(error);
     }

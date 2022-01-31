@@ -12,9 +12,7 @@ module.exports = () => {
   router.post('/', async (req, res, next) => {
     try {
       const { body } = req;
-      logger.info(
-        `Requesting people creation for payload: ${JSON.stringify(body)}`
-      );
+      logger.info(`Requesting people creation for payload: ${JSON.stringify(body)}`);
       await labelsService.create(body);
       res.sendStatus(Status.CREATED);
     } catch (e) {
@@ -25,9 +23,7 @@ module.exports = () => {
   router.put('/', async (req, res, next) => {
     try {
       const { body } = req;
-      logger.info(
-        `Requesting people updation for payload: ${JSON.stringify(body)}`
-      );
+      logger.info(`Requesting people updation for payload: ${JSON.stringify(body)}`);
       await labelsService.update(body);
       res.sendStatus(Status.NO_CONTENT);
     } catch (e) {
@@ -49,9 +45,7 @@ module.exports = () => {
   router.get('/', async (req, res, next) => {
     try {
       const { organizationId, accountId, limit = 100, offset = 0 } = req.query;
-      logger.info(
-        `Requesting people for organizationId: ${organizationId}, accountId: ${accountId}, limit: ${limit}, offset: ${offset}`
-      );
+      logger.info(`Requesting people for organizationId: ${organizationId}, accountId: ${accountId}, limit: ${limit}, offset: ${offset}`);
       const labels = await labelsService.get({
         organizationId,
         accountId,

@@ -25,11 +25,7 @@ module.exports = ({ logger, config }) => {
     await multiOperation.exec();
   };
 
-  const set = (
-    key,
-    value,
-    expiryInMillis = config.redis.defaultExpiryInMillis
-  ) => redisClient.set(key, value, { PX: expiryInMillis });
+  const set = (key, value, expiryInMillis = config.redis.defaultExpiryInMillis) => redisClient.set(key, value, { PX: expiryInMillis });
 
   const get = (key) => redisClient.get(key);
 

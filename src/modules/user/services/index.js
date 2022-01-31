@@ -6,35 +6,21 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants: {
-      SIGNATURE_VERIFICATION_FAILED,
-      USER_ALREADY_CREATED,
-      USER_TOKEN_EXPIRY,
-      RUNTIME_ERROR,
-      USER_NOT_EXIST,
-    },
+    constants: { SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, USER_TOKEN_EXPIRY, RUNTIME_ERROR, USER_NOT_EXIST },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
     jwt,
     config,
     logger,
   }) => {
-    const _signatureVerificationStep = ({
-      walletAddress,
-      signature,
-      signinKey,
-    }) => {
+    const _signatureVerificationStep = ({ walletAddress, signature, signinKey }) => {
       const isVerified = userVerificationService.verifySignature({
         publicKey: walletAddress,
         signature,
         message: signinKey,
       });
       if (!isVerified) {
-        throw new CustomError(
-          SIGNATURE_VERIFICATION_FAILED.code,
-          SIGNATURE_VERIFICATION_FAILED.status,
-          'Signature Verification failed'
-        );
+        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Signature Verification failed');
       }
     };
 
@@ -55,14 +41,8 @@ module.exports = define(
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });
       if (user && user?.user_additional_info?.isAuthenticated) {
-        logger.info(
-          `User created for given ${walletAddress} :: ${JSON.stringify(user)}`
-        );
-        throw new CustomError(
-          USER_ALREADY_CREATED.code,
-          USER_ALREADY_CREATED.status,
-          `User already created for ${walletAddress}. Please login`
-        );
+        logger.info(`User created for given ${walletAddress} :: ${JSON.stringify(user)}`);
+        throw new CustomError(USER_ALREADY_CREATED.code, USER_ALREADY_CREATED.status, `User already created for ${walletAddress}. Please login`);
       }
       _signatureVerificationStep({
         walletAddress,
@@ -127,17 +107,10 @@ module.exports = define(
     };
 
     const updateUser = async (data, userId) => {
-      let user = await userRepository.findBy(
-        ['walletAddress', 'name', 'email'],
-        { id: userId }
-      );
+      let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId });
       if (!user) {
         logger.info(`User not exist for given ${userId}`);
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          'User doesnt exists'
-        );
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User doesnt exists');
       }
       user = user.get({ plain: true });
       const mergeObj = { ...user, ...data };
@@ -145,33 +118,23 @@ module.exports = define(
     };
 
     const findUserByUserId = async (userId) => {
-      let user = await userRepository.findBy(
-        ['walletAddress', 'name', 'email'],
-        { id: userId, isActive: true }
-      );
+      let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
       user = user && user.get({ plain: true });
       return user;
     };
 
     const findUserByWalletAddress = async (walletAddress) => {
-      const user = await userRepository.findBy(
-        ['id', 'walletAddress', 'name', 'email'],
-        { walletAddress }
-      );
+      const user = await userRepository.findBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
       return user;
     };
 
     const findUserByWalletAddresses = async (walletAddress) => {
-      const users = await userRepository.findAllBy(
-        ['id', 'walletAddress', 'name', 'email'],
-        { walletAddress }
-      );
+      const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
       return users;
     };
 
     const findUserAccountOrgByWalletAddresses = async (walletAddress) => {
-      const userAccountOrgDetails =
-        await userRepository.findUserAccountOrgByWalletAddress(walletAddress);
+      const userAccountOrgDetails = await userRepository.findUserAccountOrgByWalletAddress(walletAddress);
       return userAccountOrgDetails;
     };
 
@@ -181,11 +144,7 @@ module.exports = define(
       const { walletAddress, signature, signinKey } = data;
       let userInfo = await findUserByWalletAddress(walletAddress);
       if (!userInfo) {
-        throw new CustomError(
-          USER_NOT_EXIST.code,
-          USER_NOT_EXIST.status,
-          "User doesn't exists"
-        );
+        throw new CustomError(USER_NOT_EXIST.code, USER_NOT_EXIST.status, "User doesn't exists");
       }
       _signatureVerificationStep({
         walletAddress,
@@ -194,11 +153,7 @@ module.exports = define(
       });
       userInfo = userInfo.get({ plain: true });
       if (!userInfo.user_additional_info.isAuthenticated) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          'Please complete sign up process'
-        );
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Please complete sign up process');
       }
       return _generateUserToken(userInfo);
     };

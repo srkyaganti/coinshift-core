@@ -17,7 +17,14 @@
   "plugins": ["prettier"],
   "rules": {
     "no-extra-boolean-cast": "off",
-    "prettier/prettier": "error",
+    "prettier/prettier": ["error", {
+      "trailingComma": "es5",
+      "tabWidth": 2,
+      "semi": true,
+      "singleQuote": true,
+      "printWidth": 150,
+      "parser": "flow"
+    }],
     "no-unused-vars": "warn",
     "no-use-before-define": "error",
     "guard-for-in": "off",

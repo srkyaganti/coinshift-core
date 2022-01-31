@@ -4,14 +4,7 @@
  * memcache
  * express server
  */
-module.exports = ({
-  server,
-  sequelize,
-  logger,
-  cache,
-  cronService,
-  eventService,
-}) => ({
+module.exports = ({ server, sequelize, logger, cache, cronService, eventService }) => ({
   start: () =>
     Promise.resolve()
       .then(sequelize.sequelize.authenticate())

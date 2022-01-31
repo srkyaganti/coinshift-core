@@ -14,12 +14,7 @@ module.exports = define(
     CustomError,
     logger,
   }) => {
-    const _formUserOrganizationArr = ({
-      createdUsers,
-      alreadyCreatedUsers,
-      userOrgMap,
-      organizationId,
-    }) => {
+    const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organizationId }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
       // create new user organization
       createdUsers.forEach((user) => {
@@ -67,11 +62,7 @@ module.exports = define(
         createdUserOrganization = createdUserOrganization.get({
           plain: true,
         });
-        if (
-          !userAccountOrgMap.has(
-            `${createdUserOrganization.id}#${createdAccount.id}`
-          )
-        ) {
+        if (!userAccountOrgMap.has(`${createdUserOrganization.id}#${createdAccount.id}`)) {
           userAccountOrganizationArr.push({
             userOrganizationId: createdUserOrganization.id,
             accountId: createdAccount.id,
@@ -79,20 +70,14 @@ module.exports = define(
         }
       });
       // create new user account organization who are not associated with any org or accounts
-      alreadyCreatedUserOrganizations.forEach(
-        (alreadyCreatedUserOrganization) => {
-          if (
-            !userAccountOrgMap.has(
-              `${alreadyCreatedUserOrganization.id}#${createdAccount.id}`
-            )
-          ) {
-            userAccountOrganizationArr.push({
-              userOrganizationId: alreadyCreatedUserOrganization.id,
-              accountId: createdAccount.id,
-            });
-          }
+      alreadyCreatedUserOrganizations.forEach((alreadyCreatedUserOrganization) => {
+        if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganization.id}#${createdAccount.id}`)) {
+          userAccountOrganizationArr.push({
+            userOrganizationId: alreadyCreatedUserOrganization.id,
+            accountId: createdAccount.id,
+          });
         }
-      );
+      });
       return userAccountOrganizationArr;
     };
 
@@ -118,12 +103,7 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr };
     };
 
-    const findOrCreateAccount = async ({
-      networkId,
-      accountAddress,
-      threshold,
-      isImported,
-    }) =>
+    const findOrCreateAccount = async ({ networkId, accountAddress, threshold, isImported }) =>
       accountService.findOrCreateAccount({
         networkId,
         accountAddress,
@@ -142,8 +122,7 @@ module.exports = define(
         for (const orgAccount of orgAccounts) {
           const { organizationId, accounts } = orgAccount;
           for (const account of accounts) {
-            const { accountAddress, owners, threshold, networkId, isImported } =
-              account;
+            const { accountAddress, owners, threshold, networkId, isImported } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             walletAddresses.push(walletAddress);
             const createdAccount = await findOrCreateAccount({
@@ -152,10 +131,9 @@ module.exports = define(
               threshold,
               isImported,
             });
-            const { userMap, userOrgMap, userAccountOrgMap } =
-              await userAccountOrgUtilService.getUserOrgAccountInfoByMap({
-                walletAddresses,
-              });
+            const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({
+              walletAddresses,
+            });
             // Get all fresh rows to insert
             const { userArr, alreadyCreatedUserArr } = _formUserArr({
               owners,
@@ -164,29 +142,22 @@ module.exports = define(
             await transaction(async () => {
               const createdUsers = await userService.bulkCreateUsers(userArr);
               // Get all fresh rows to insert
-              const { userOrganizationArr, alreadyUserOrganizationArr } =
-                _formUserOrganizationArr({
-                  createdUsers,
-                  alreadyCreatedUsers: alreadyCreatedUserArr,
-                  userOrgMap,
-                  organizationId,
-                });
-              const createdUserOrganizations =
-                await userOrganizationService.bulkCreateUserOrganization(
-                  userOrganizationArr
-                );
+              const { userOrganizationArr, alreadyUserOrganizationArr } = _formUserOrganizationArr({
+                createdUsers,
+                alreadyCreatedUsers: alreadyCreatedUserArr,
+                userOrgMap,
+                organizationId,
+              });
+              const createdUserOrganizations = await userOrganizationService.bulkCreateUserOrganization(userOrganizationArr);
               // Get all fresh rows to insert
-              const userAccountOrganizationArr =
-                _formUserAccountOrganizationArr({
-                  createdUserOrganizations,
-                  alreadyCreatedUserOrganizations: alreadyUserOrganizationArr,
-                  userAccountOrgMap,
-                  createdAccount,
-                  userId,
-                });
-              await userAccountOrganizationRepository.bulkCreate(
-                userAccountOrganizationArr
-              );
+              const userAccountOrganizationArr = _formUserAccountOrganizationArr({
+                createdUserOrganizations,
+                alreadyCreatedUserOrganizations: alreadyUserOrganizationArr,
+                userAccountOrgMap,
+                createdAccount,
+                userId,
+              });
+              await userAccountOrganizationRepository.bulkCreate(userAccountOrganizationArr);
             })();
           }
         }
@@ -202,19 +173,13 @@ module.exports = define(
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
         if (userAccDetail.user_organization) {
-          const isAccountPart =
-            userAccDetail?.user_organization?.user?.walletAddress ===
-            walletAddress;
+          const isAccountPart = userAccDetail?.user_organization?.user?.walletAddress === walletAddress;
           if (transformedResult.has(userAccDetail.accountId)) {
-            const transformedResultObj = transformedResult.get(
-              userAccDetail.accountId
-            );
+            const transformedResultObj = transformedResult.get(userAccDetail.accountId);
             if (transformedResultObj.owners.watchedSafe) {
               transformedResultObj.owners.watchedSafe = isAccountPart;
             }
-            transformedResultObj.owners.push(
-              userAccDetail.user_organization.user
-            );
+            transformedResultObj.owners.push(userAccDetail.user_organization.user);
           } else {
             const userAccountObj = {
               ...userAccDetail.account,
@@ -237,17 +202,13 @@ module.exports = define(
     const findUserOrgAccountsByUserIdOrgId = async (user, orgId) => {
       const { walletAddress } = user;
       // Get userOrgId from user_org table through orgId
-      const userOrgDetails =
-        await userOrganizationService.findUserOrganizationByOrgId(orgId);
+      const userOrgDetails = await userOrganizationService.findUserOrganizationByOrgId(orgId);
       const userOrgIdArr = [];
       userOrgDetails.forEach((userOrgDetail) => {
         userOrgIdArr.push(userOrgDetail.id);
       });
       // Get complete details from user account org through userOrgId
-      const userAccDetails =
-        await userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(
-          userOrgIdArr
-        );
+      const userAccDetails = await userAccountOrganizationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       return _transformer(userAccDetails, walletAddress);
     };
 

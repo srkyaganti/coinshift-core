@@ -4,14 +4,8 @@ module.exports = ({ config, router, logger }) => {
   const app = express();
   app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader(
-      'Access-Control-Allow-Methods',
-      'GET, POST, OPTIONS, PUT, PATCH, DELETE'
-    );
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'X-Requested-With,content-type,browsertimezone,Authorization'
-    );
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, PATCH, DELETE');
+    res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With,content-type,browsertimezone,Authorization');
     res.setHeader('Access-Control-Allow-Credentials', true);
     next();
   });
@@ -25,9 +19,7 @@ module.exports = ({ config, router, logger }) => {
       new Promise(() => {
         const http = app.listen(config.port, () => {
           const { port } = http.address();
-          logger.info(
-            `🤘 API === Port ${port} :: Environment === ${process.env.NODE_ENV}`
-          );
+          logger.info(`🤘 API === Port ${port} :: Environment === ${process.env.NODE_ENV}`);
         });
       }),
   };

@@ -12,9 +12,7 @@ module.exports = () => {
   router.get('/', async (req, res, next) => {
     try {
       const { networkType, networkId } = req.query;
-      logger.info(
-        `Requesting network fee of networkType: ${networkType}, networkId: ${networkId}`
-      );
+      logger.info(`Requesting network fee of networkType: ${networkType}, networkId: ${networkId}`);
       const networkFee = await networkFeeService.getNetworkFee({
         networkType,
         networkId,

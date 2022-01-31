@@ -2,12 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'eventService',
-  ({
-    logger,
-    eventQueueService: { bindEmitterWithSQS, sendEventToSQS },
-    CustomEvent,
-    config: { aws, isEventServiceEnabled },
-  }) => {
+  ({ logger, eventQueueService: { bindEmitterWithSQS, sendEventToSQS }, CustomEvent, config: { aws, isEventServiceEnabled } }) => {
     const appEventInstanceWrapper = (() => {
       let _appEventInstance = null;
       return {
@@ -23,14 +18,11 @@ module.exports = define(
       };
     })();
 
-    const forwardEventToSQS = async (queueName, eventName, data, opts) =>
-      sendEventToSQS(queueName, eventName, data, opts);
+    const forwardEventToSQS = async (queueName, eventName, data, opts) => sendEventToSQS(queueName, eventName, data, opts);
 
     const subscribeEvent = async function (eventNameOrEventArray, fn, opts) {
       const eventInstance = this.getEventInstance();
-      const eventNameArray = Array.isArray(eventNameOrEventArray)
-        ? eventNameOrEventArray
-        : [eventNameOrEventArray];
+      const eventNameArray = Array.isArray(eventNameOrEventArray) ? eventNameOrEventArray : [eventNameOrEventArray];
       if (eventNameArray && eventNameArray.length) {
         Array(...eventNameArray).forEach(async (eventName) => {
           // fn.fnName = opts?.fnName || Symbol(eventName)
@@ -38,10 +30,7 @@ module.exports = define(
             apply: async (...args) => {
               // logger.info(`eventName :: ${eventName}, ${console.time(eventName)}`)
               const result = await Reflect.apply(...args).catch((e) => {
-                logger.info(
-                  `eventName :: ${eventName}, args :: ${args} Error:: `,
-                  e
-                );
+                logger.info(`eventName :: ${eventName}, args :: ${args} Error:: `, e);
                 throw e;
               });
               // logger.info(`eventName :: ${eventName}, ${console.timeEnd(eventName)}`)
@@ -51,10 +40,7 @@ module.exports = define(
           };
           const pFn = new Proxy(fn, handlerOpt);
           await eventInstance.subscribeEvent(eventName, pFn).catch((e) => {
-            logger.info(
-              `Failed to subscribe eventName :: ${eventName}, Error ::`,
-              e
-            );
+            logger.info(`Failed to subscribe eventName :: ${eventName}, Error ::`, e);
           });
         });
       }
@@ -65,20 +51,11 @@ module.exports = define(
     const publishEvent = async function (eventName, data, opts) {
       const eventInstance = this.getEventInstance();
       const eventType = this.getEventType();
-      logger.info(
-        `Publishing Event :: ${eventName}, Type:: ${
-          this.getEventType
-        }, Data: ${JSON.stringify(data)}, opts: ${opts}`
-      );
+      logger.info(`Publishing Event :: ${eventName}, Type:: ${this.getEventType}, Data: ${JSON.stringify(data)}, opts: ${opts}`);
       if (opts?.isInternalEvent) {
         return eventInstance.publishEvent(eventName, data);
       }
-      const messageReceipt = await forwardEventToSQS(
-        this.getQueueName(),
-        eventName,
-        data,
-        opts
-      );
+      const messageReceipt = await forwardEventToSQS(this.getQueueName(), eventName, data, opts);
       return {
         messageId: messageReceipt?.MessageId,
       };
@@ -92,21 +69,15 @@ module.exports = define(
         const listenersArry = eventInstance.rawListeners(eventName);
         if (listenersArry && listenersArry.length) {
           for await (const listenerWrapper of listenersArry) {
-            const result = await listenerWrapper({ eventName, data }).catch(
-              async (err) => {
-                logger.error(
-                  `${listenersArry.length}/${
-                    listenersArry.indexOf(listenerWrapper) + 1
-                  } :: AppEvent eventName ${eventName}, data :: ${JSON.stringify(
-                    data
-                  )}, Exec Sync Failed with :: fnName :: ${
-                    listenerWrapper.name || null
-                  } Error :: `,
-                  err
-                );
-                throw err;
-              }
-            );
+            const result = await listenerWrapper({ eventName, data }).catch(async (err) => {
+              logger.error(
+                `${listenersArry.length}/${listenersArry.indexOf(listenerWrapper) + 1} :: AppEvent eventName ${eventName}, data :: ${JSON.stringify(
+                  data
+                )}, Exec Sync Failed with :: fnName :: ${listenerWrapper.name || null} Error :: `,
+                err
+              );
+              throw err;
+            });
             logger.info(` Successfully Consumed ${eventName}`);
             results.push(result);
           }

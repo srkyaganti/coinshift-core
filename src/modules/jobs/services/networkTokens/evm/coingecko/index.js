@@ -2,32 +2,17 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxService',
-  ({
-    config,
-    utils,
-    coingeckoJobAuxUtil,
-    networkTokenJobUtilService,
-    logger,
-    coinGeckoApiIntegrationService,
-  }) => {
+  ({ config, utils, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {
       const [bulkWriteRequests, networkTokenMappingForDecimalInfo] = [[], {}];
       try {
-        const {
-          SOURCE,
-          NETWORK_TYPE,
-          SYMBOL_RETRY_API_BATCH_SIZE,
-          TOKEN_DECIMAL_ABI_BATCH_SIZE,
-        } = constants;
+        const { SOURCE, NETWORK_TYPE, SYMBOL_RETRY_API_BATCH_SIZE, TOKEN_DECIMAL_ABI_BATCH_SIZE } = constants;
         let decimalInfoMap = {};
         const allTokensPromises = await utils.handlePromiseConcurrency(2, [
           coingeckoJobAuxUtil.getAllNetworkTokens(),
-          utils.retryApi(
-            'COIN GECKO GET ALL COIN',
-            coinGeckoApiIntegrationService.getAllCoins()
-          ),
+          utils.retryApi('COIN GECKO GET ALL COIN', coinGeckoApiIntegrationService.getAllCoins()),
         ]);
         const [networkList, allCoins] = allTokensPromises;
         logger.info('Coins are getting fetched in async fashion');
@@ -57,9 +42,7 @@ module.exports = define(
                   priceSource: SOURCE,
                   priceSourceId: id,
                   isActive: true,
-                  logoUrl: !Object.keys(networkList).length
-                    ? symbolMap.get(id) || ''
-                    : '',
+                  logoUrl: !Object.keys(networkList).length ? symbolMap.get(id) || '' : '',
                 });
                 bulkWriteRequests.push({
                   id: uniqueId,
@@ -79,9 +62,7 @@ module.exports = define(
           .filter((bulkWriteRequest) => bulkWriteRequest.logoUrl === '')
           .map((bulkWriteRequest) => bulkWriteRequest.sourceId);
         const chunks = utils.chunk(ids, SYMBOL_RETRY_API_BATCH_SIZE);
-        logger.info(
-          'Remaining Symbols and decimals all are fetched parallelly'
-        );
+        logger.info('Remaining Symbols and decimals all are fetched parallelly');
         const multiplePromises = await utils.handlePromiseConcurrency(2, [
           coingeckoJobAuxUtil.getLogosMapByIds(chunks),
           coingeckoJobAuxUtil.getDecimalInfoMap({
@@ -92,15 +73,8 @@ module.exports = define(
         ]);
         [symbolMap, decimalInfoMap] = multiplePromises;
         for (const bulkWriteRequest of bulkWriteRequests) {
-          bulkWriteRequest.logoUrl === '' &&
-            (bulkWriteRequest.logoUrl = symbolMap.get(
-              bulkWriteRequest.sourceId
-            ));
-          !bulkWriteRequest.decimal &&
-            (bulkWriteRequest.decimal =
-              decimalInfoMap[
-                `${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`
-              ] || 18);
+          bulkWriteRequest.logoUrl === '' && (bulkWriteRequest.logoUrl = symbolMap.get(bulkWriteRequest.sourceId));
+          !bulkWriteRequest.decimal && (bulkWriteRequest.decimal = decimalInfoMap[`${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`] || 18);
         }
       } catch (error) {
         logger.error(`error in coingecko network sync cron job`, error);

@@ -11,7 +11,7 @@ module.exports = define(
     arbitrumEvmNetworkFeeService,
     xDaiEvmNetworkFeeService,
     optimismEvmNetworkFeeService,
-     defaultEvmNetworkFeeService
+    defaultEvmNetworkFeeService,
   }) => {
     const getNetworkFee = async ({ networkId }) => {
       switch (networkId) {

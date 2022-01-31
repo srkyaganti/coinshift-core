@@ -1,5 +1,7 @@
 {
   "verbose": true,
-  "ignore": ["*.test.js"],
+  "ignore": [
+    "*.test.js"
+  ],
   "delay": 1
 }

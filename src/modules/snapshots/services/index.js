@@ -2,15 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'snapShotService',
-  ({
-    awsService,
-    snapShotRepository,
-    eventService,
-    constants: { events, BUCKET_LIST },
-    logger,
-    snapshotConfig,
-    utils,
-  }) => {
+  ({ awsService, snapShotRepository, eventService, constants: { events, BUCKET_LIST }, logger, snapshotConfig, utils }) => {
     const _uploadFile = async ({ body, key }) => {
       await awsService.uploadLargeFileToS3(body, key, {
         bucketName: BUCKET_LIST.snapshot,
@@ -61,10 +53,7 @@ module.exports = define(
         const url = await _getPredesignedUrl({ key: `${key}.json` });
         logger.info(`Get Presigned URL ${url}`);
       } catch (error) {
-        logger.error(
-          `Error while running snapshot service for entity type ${entityType} entityId ${address} and snapshotId ${snapShotId}`,
-          error
-        );
+        logger.error(`Error while running snapshot service for entity type ${entityType} entityId ${address} and snapshotId ${snapShotId}`, error);
       }
     };
 
@@ -85,10 +74,7 @@ module.exports = define(
 
     return {
       initiateSnapShot,
-      createSnapShotEventHandler: eventService.subscribeToAppEvent(
-        [events.SNAPSHOT_CHANNEL],
-        createSnapShotEventHandler
-      ),
+      createSnapShotEventHandler: eventService.subscribeToAppEvent([events.SNAPSHOT_CHANNEL], createSnapShotEventHandler),
     };
   }
 );

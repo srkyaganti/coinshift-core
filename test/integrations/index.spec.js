@@ -6,13 +6,11 @@ describe('Verification Step', () => {
     const userVerificationService = services('userVerificationService');
     const web3 = infra('web3');
     // Use your own wallet public private keys
-    const privateKey =
-      'e921cfa688557c1efc23bfbbffad98cda3a5c80588b582575a8b57f0c543f926';
+    const privateKey = 'e921cfa688557c1efc23bfbbffad98cda3a5c80588b582575a8b57f0c543f926';
     const publicKey = '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447';
 
     // Generate signing key
-    const uniqueString =
-      userVerificationService.generateRandomStringForVerification();
+    const uniqueString = userVerificationService.generateRandomStringForVerification();
 
     // Generate new signing key from FE using wallet address
     const signature = web3.sign(uniqueString, privateKey);
@@ -30,13 +28,11 @@ describe('Verification Step', () => {
     const userVerificationService = services('userVerificationService');
     const web3 = infra('web3');
     // Use your own wallet public private keys
-    const privateKey =
-      '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c';
+    const privateKey = '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c';
     const publicKey = '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9';
 
     // Generate signing key
-    const uniqueString =
-      userVerificationService.generateRandomStringForVerification();
+    const uniqueString = userVerificationService.generateRandomStringForVerification();
 
     // Generate new signing key from FE using wallet address
     const signature = web3.sign(uniqueString, privateKey);

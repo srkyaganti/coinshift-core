@@ -17,8 +17,7 @@ module.exports = define('userAdditionalInfoRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const update = (data, userId) =>
-    userAdditionalInfoModel.update(data, { where: { userId } });
+  const update = (data, userId) => userAdditionalInfoModel.update(data, { where: { userId } });
 
   return {
     create,

@@ -5,8 +5,7 @@ module.exports = define('organizationRepository', ({ sequelize }) => {
 
   const create = (data) => organizationModel.create(data);
 
-  const bulkCreate = (data) =>
-    organizationModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) => organizationModel.bulkCreate(data, { ignoreDuplicates: true });
 
   const findAllBy = (attributesArr, search) =>
     organizationModel.findAll({
@@ -20,8 +19,7 @@ module.exports = define('organizationRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const update = (data, organizationId) =>
-    organizationModel.update(data, { where: { id: organizationId } });
+  const update = (data, organizationId) => organizationModel.update(data, { where: { id: organizationId } });
 
   return {
     create,

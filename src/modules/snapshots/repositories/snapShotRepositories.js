@@ -17,8 +17,7 @@ module.exports = define('snapShotRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const update = (data, id) =>
-    snapShotRepositoryModel.update(data, { where: { id } });
+  const update = (data, id) => snapShotRepositoryModel.update(data, { where: { id } });
 
   return {
     create,

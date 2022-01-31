@@ -2,14 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxUtil',
-  ({
-    config,
-    utils,
-    networkTokenService,
-    networkTokenDecimalAbiService,
-    coinGeckoApiIntegrationService,
-    logger,
-  }) => {
+  ({ config, utils, networkTokenService, networkTokenDecimalAbiService, coinGeckoApiIntegrationService, logger }) => {
     function _arrayToMap(array) {
       const map = new Map();
       if (array.length) {
@@ -27,12 +20,7 @@ module.exports = define(
 
         for (let i = 0; i < length; i++) {
           const params = { page: i + 1 };
-          allSymbols.push(
-            await utils.retryApi(
-              'COIN GECKO GET SYMBOL COIN PAGINATION ',
-              coinGeckoApiIntegrationService.getAllLogos(params)
-            )
-          );
+          allSymbols.push(await utils.retryApi('COIN GECKO GET SYMBOL COIN PAGINATION ', coinGeckoApiIntegrationService.getAllLogos(params)));
         }
         allSymbols = allSymbols.flat();
       } catch (error) {
@@ -46,12 +34,7 @@ module.exports = define(
       try {
         for (let i = 0; i < chunksArr.length; i++) {
           const params = { ids: chunksArr[i].join(',') };
-          allSymbolPromises.push(
-            utils.retryApi(
-              'COIN GECKO GET LOGO BY IDS',
-              coinGeckoApiIntegrationService.getAllLogos(params)
-            )
-          );
+          allSymbolPromises.push(utils.retryApi('COIN GECKO GET LOGO BY IDS', coinGeckoApiIntegrationService.getAllLogos(params)));
         }
         allSymbolPromises = allSymbolPromises.flat();
       } catch (error) {
@@ -60,31 +43,13 @@ module.exports = define(
       return _arrayToMap(allSymbolPromises);
     }
 
-    const getDecimalInfoMap = async ({
-      networkTokenMappingForDecimalInfo,
-      decimalInfoMap,
-      TOKEN_DECIMAL_ABI_BATCH_SIZE,
-    }) => {
-      for (const [networkId, addresses] of Object.entries(
-        networkTokenMappingForDecimalInfo
-      )) {
-        const chunkAddresses = utils.chunk(
-          addresses,
-          TOKEN_DECIMAL_ABI_BATCH_SIZE
-        );
-        logger.info(
-          `Started getting decimal for networkId ${networkId} of total length of addresses ${addresses.length}`
-        );
+    const getDecimalInfoMap = async ({ networkTokenMappingForDecimalInfo, decimalInfoMap, TOKEN_DECIMAL_ABI_BATCH_SIZE }) => {
+      for (const [networkId, addresses] of Object.entries(networkTokenMappingForDecimalInfo)) {
+        const chunkAddresses = utils.chunk(addresses, TOKEN_DECIMAL_ABI_BATCH_SIZE);
+        logger.info(`Started getting decimal for networkId ${networkId} of total length of addresses ${addresses.length}`);
         for (const a of chunkAddresses) {
-          const result = await networkTokenDecimalAbiService.getTokenDecimals(
-            networkId,
-            a
-          );
-          logger.info(
-            `Token fetched successfully for networkId ${networkId} of address length ${
-              Object.keys(result).length
-            } `
-          );
+          const result = await networkTokenDecimalAbiService.getTokenDecimals(networkId, a);
+          logger.info(`Token fetched successfully for networkId ${networkId} of address length ${Object.keys(result).length} `);
           // eslint-disable-next-line no-param-reassign
           decimalInfoMap = { ...decimalInfoMap, ...result };
         }
@@ -93,9 +58,7 @@ module.exports = define(
     };
 
     async function getAllNetworkTokens() {
-      const networkNameToIdMapping = Object.values(
-        config.networkTokens.coinGecko.networkNameToIdMapping
-      );
+      const networkNameToIdMapping = Object.values(config.networkTokens.coinGecko.networkNameToIdMapping);
       const tokenList = {};
       for (const networkId of networkNameToIdMapping) {
         const results = await networkTokenService.findAllByNetworkId(networkId);

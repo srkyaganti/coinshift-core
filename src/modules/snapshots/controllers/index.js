@@ -14,9 +14,7 @@ module.exports = () => {
       const { query } = req;
       logger.info(`Create Snapshot ${JSON.stringify(query)}`);
       await snapShotService.initiateSnapShot(query);
-      res
-        .status(Status.OK)
-        .json(Success('Snapshot Job is running. We will notify you once done'));
+      res.status(Status.OK).json(Success('Snapshot Job is running. We will notify you once done'));
     } catch (e) {
       next(e);
     }

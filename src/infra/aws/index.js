@@ -95,17 +95,10 @@ module.exports = ({ config, logger }) => {
         .deleteMessage(deleteParams)
         .promise()
         .then((res) => {
-          logger.info(
-            `Deleting ${eventName} From ${queueName} Successful, Delete Params :: ${JSON.stringify(
-              deleteParams
-            )}`
-          );
+          logger.info(`Deleting ${eventName} From ${queueName} Successful, Delete Params :: ${JSON.stringify(deleteParams)}`);
         })
         .catch((err) => {
-          logger.error(
-            `Failed To delete ${eventName} from ${queueName} :: Error :: `,
-            err
-          );
+          logger.error(`Failed To delete ${eventName} from ${queueName} :: Error :: `, err);
         });
     };
     // this will be throttled
@@ -124,27 +117,19 @@ module.exports = ({ config, logger }) => {
                     ReceiptHandle: message.ReceiptHandle,
                   };
                   const { eventName } = messageBody;
-                  logger.info(
-                    `Received Event :: ${eventName}, Message Data:: ${JSON.stringify(
-                      messageBody.data
-                    )}`
-                  );
+                  logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
                   if (opts && opts.executeAllSync) {
                     await eventPublisher({
                       ...messageBody,
                       opts,
                     })
                       .then(async () => {
-                        logger.info(
-                          `Running Listeners in Sync for event :: ${eventName}`
-                        );
+                        logger.info(`Running Listeners in Sync for event :: ${eventName}`);
                         await deleteMsgFromSQS(deleteParams, eventName);
                       })
                       .catch((error) => {
                         logger.error(
-                          `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(
-                            messageBody.data
-                          )}, Error ::`,
+                          `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
                           error
                         );
                       });
@@ -155,12 +140,7 @@ module.exports = ({ config, logger }) => {
                         await deleteMsgFromSQS(deleteParams, eventName);
                       })
                       .catch((error) => {
-                        logger.error(
-                          `Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(
-                            messageBody.data
-                          )}, Error ::`,
-                          error
-                        );
+                        logger.error(`Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
                       });
                   }
                 }

@@ -2,11 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('userAccountOrgUtilService', ({ userService }) => {
   const _formUserAccountOrgMap = ({ userAccountOrgDetails }) => {
-    const [userMap, userOrgMap, userAccountOrgMap] = [
-      new Map(),
-      new Map(),
-      new Map(),
-    ];
+    const [userMap, userOrgMap, userAccountOrgMap] = [new Map(), new Map(), new Map()];
     for (let user of userAccountOrgDetails) {
       user = user.get({ plain: true });
       userMap.set(`${user.walletAddress}`, {
@@ -17,12 +13,9 @@ module.exports = define('userAccountOrgUtilService', ({ userService }) => {
           id: userOrg.id,
         });
         for (const userAccountOrg of userOrg.user_account_organizations) {
-          userAccountOrgMap.set(
-            `${userAccountOrg.userOrganizationId}#${userAccountOrg.accountId}`,
-            {
-              id: userAccountOrg.id,
-            }
-          );
+          userAccountOrgMap.set(`${userAccountOrg.userOrganizationId}#${userAccountOrg.accountId}`, {
+            id: userAccountOrg.id,
+          });
         }
       }
     }
@@ -34,8 +27,7 @@ module.exports = define('userAccountOrgUtilService', ({ userService }) => {
   };
 
   const getUserOrgAccountInfoByMap = async ({ walletAddresses }) => {
-    const userAccountOrgDetails =
-      await userService.findUserAccountOrgByWalletAddresses(walletAddresses);
+    const userAccountOrgDetails = await userService.findUserAccountOrgByWalletAddresses(walletAddresses);
     return _formUserAccountOrgMap({ userAccountOrgDetails });
   };
 

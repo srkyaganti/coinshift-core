@@ -1,47 +1,34 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define(
-  'networkTokenJobService',
-  ({ networkTokenJobAuxDef, logger, networkTokenService, utils }) => {
-    const init = async () => {
-      for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {
-        try {
-          if (networkTokenDef.isActive) {
-            const startDate = new Date();
-            logger.info(`Auxiliary job running ${networkTokenDef.jobAuxName}`);
-            const constants = {
-              ...networkTokenJobAuxDef.globalConfig,
-              ...networkTokenDef.config,
-            };
-            const networkTokens = await networkTokenDef.fn(constants);
-            if (networkTokens.length) {
-              const bulkWriteRequestInChunks = utils.chunk(
-                networkTokens,
-                constants.BULK_INSERT_BATCH_SIZE
-              );
-              for (const bulkWriteRequestItem of bulkWriteRequestInChunks) {
-                await networkTokenService.bulkCreateNetworkTokens(
-                  bulkWriteRequestItem
-                );
-              }
-              const endDate = new Date();
-              const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
-              logger.info(
-                `Total time took ${seconds} seconds to fetch coins from coingecko and synced in db :: ${networkTokens.length}`
-              );
+module.exports = define('networkTokenJobService', ({ networkTokenJobAuxDef, logger, networkTokenService, utils }) => {
+  const init = async () => {
+    for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {
+      try {
+        if (networkTokenDef.isActive) {
+          const startDate = new Date();
+          logger.info(`Auxiliary job running ${networkTokenDef.jobAuxName}`);
+          const constants = {
+            ...networkTokenJobAuxDef.globalConfig,
+            ...networkTokenDef.config,
+          };
+          const networkTokens = await networkTokenDef.fn(constants);
+          if (networkTokens.length) {
+            const bulkWriteRequestInChunks = utils.chunk(networkTokens, constants.BULK_INSERT_BATCH_SIZE);
+            for (const bulkWriteRequestItem of bulkWriteRequestInChunks) {
+              await networkTokenService.bulkCreateNetworkTokens(bulkWriteRequestItem);
             }
+            const endDate = new Date();
+            const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
+            logger.info(`Total time took ${seconds} seconds to fetch coins from coingecko and synced in db :: ${networkTokens.length}`);
           }
-        } catch (error) {
-          logger.error(
-            `error in auxiliary jobName ${networkTokenDef.jobAuxName}`,
-            error
-          );
         }
+      } catch (error) {
+        logger.error(`error in auxiliary jobName ${networkTokenDef.jobAuxName}`, error);
       }
-    };
+    }
+  };
 
-    return {
-      init,
-    };
-  }
-);
+  return {
+    init,
+  };
+});

@@ -36,8 +36,7 @@ module.exports = define('userRepository', ({ sequelize }) => {
       },
     });
 
-  const update = (data, userId) =>
-    userModel.update(data, { where: { id: userId } });
+  const update = (data, userId) => userModel.update(data, { where: { id: userId } });
 
   const findUserAccountOrgByWalletAddress = (walletAddress) =>
     userModel.findAll({

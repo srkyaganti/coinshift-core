@@ -5,8 +5,7 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
 
   const create = (data) => networkTokenModel.create(data);
 
-  const bulkCreate = (data) =>
-    networkTokenModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) => networkTokenModel.bulkCreate(data, { ignoreDuplicates: true });
 
   const findAllBy = (attributesArr, search, options = {}) =>
     networkTokenModel.findAll({

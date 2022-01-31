@@ -6,12 +6,7 @@ const multipart = require('connect-multiparty');
 const httpContext = require('express-http-context');
 const controller = require('../utils/createController');
 
-module.exports = ({
-  config,
-  containerMiddleware,
-  errorHandlerMiddleware,
-  validatorMiddleware,
-}) => {
+module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, validatorMiddleware }) => {
   const router = Router();
 
   const apiRouter = Router();
@@ -37,15 +32,9 @@ module.exports = ({
   apiRouter.use(validatorMiddleware());
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
   apiRouter.use(`/api/V1/users`, controller('user', 'index'));
-  apiRouter.use(
-    `/api/V1/users/organizations`,
-    controller('user', 'userOrganization')
-  );
+  apiRouter.use(`/api/V1/users/organizations`, controller('user', 'userOrganization'));
   apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'));
-  apiRouter.use(
-    `/api/V1/users/organizations/accounts`,
-    controller('organization', 'userAccountOrganization')
-  );
+  apiRouter.use(`/api/V1/users/organizations/accounts`, controller('organization', 'userAccountOrganization'));
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'));
   apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
   apiRouter.use(`/api/V1/tokens`, controller('networkToken', 'index'));

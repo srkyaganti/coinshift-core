@@ -13,9 +13,7 @@ module.exports = () => {
   router.get('/', async (req, res, next) => {
     try {
       const { query } = req;
-      logger.info(
-        `Get account balances for payload :: ${JSON.stringify(query)}`
-      );
+      logger.info(`Get account balances for payload :: ${JSON.stringify(query)}`);
       const result = await tokenBalanceService.getAccountBalances(query);
       res.status(Status.OK).json(Success(result));
     } catch (e) {
