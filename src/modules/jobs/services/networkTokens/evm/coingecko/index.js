@@ -15,7 +15,7 @@ module.exports = define(
           utils.retryApi('COIN GECKO GET ALL COIN', coinGeckoApiIntegrationService.getAllCoins()),
         ]);
         const [networkList, allCoins] = allTokensPromises;
-        logger.info('Coins are getting fetched in async fashion');
+        logger.info(`${allCoins.length} coins fetched succesfully of length`);
         let symbolMap = {};
         if (!Object.keys(networkList).length) {
           logger.info('Logos are getting fetched in async fashion');
@@ -67,7 +67,6 @@ module.exports = define(
           coingeckoJobAuxUtil.getLogosMapByIds(chunks),
           coingeckoJobAuxUtil.getDecimalInfoMap({
             networkTokenMappingForDecimalInfo,
-            decimalInfoMap,
             TOKEN_DECIMAL_ABI_BATCH_SIZE,
           }),
         ]);

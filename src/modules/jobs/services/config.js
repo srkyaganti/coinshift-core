@@ -16,7 +16,7 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
       fn: async () => {
         syncTokenPricesJob.init();
       },
-      isActive: true,
+      isActive: false,
     },
   ],
 }));
