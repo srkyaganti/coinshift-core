@@ -23,7 +23,7 @@ module.exports = define('networkTokenDecimalAbiService', ({ config, logger, abis
     });
     const [tokenInfoResult] = await multicall.all([tokenInfo]);
     for (const token of tokenInfoResult) {
-      result[tokenInfo.uniqueIdentifier] = token.decimals;
+      result[token.uniqueIdentifier] = token.decimals;
     }
     return result;
   };

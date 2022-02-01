@@ -29,8 +29,7 @@ module.exports = ({ logger }) => {
   const handlePromiseConcurrency = async (plimit, promisesArr) => {
     const limiter = new Bottleneck({ maxConcurrent: plimit });
     const tasks = promisesArr.map((promise) => limiter.schedule(() => promise));
-    const result = await Promise.all(tasks);
-    return result;
+    return Promise.all(tasks).then((res) => res);
   };
 
   const retryApi = async (apiName, fn) => {

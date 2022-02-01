@@ -27,6 +27,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
       })
       .catch((err) => {
         logger.error(`Failed to fetch coins with status`, err);
+        return [];
       });
   };
 
@@ -48,10 +49,10 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
         headers: APPLICATION_JSON_HEADERS,
         timeout: TIMEOUT,
       })
-      .then((res) => {
+      .then((response) => {
         const message = page ? `Page ${page} Logos are fetched successfully` : `Logos by ids are fetched successfully`;
         logger.info(message);
-        res.data;
+        return response.data;
       })
       .catch((err) => logger.error(`Failed to fetch ${page} logos with error`, err));
   };

@@ -12,15 +12,15 @@ module.exports = define(
         let decimalInfoMap = {};
         const allTokensPromises = await utils.handlePromiseConcurrency(2, [
           coingeckoJobAuxUtil.getAllNetworkTokens(),
-          utils.retryApi('COIN GECKO GET ALL COIN', coinGeckoApiIntegrationService.getAllCoins()),
+          coinGeckoApiIntegrationService.getAllCoins(),
         ]);
         const [networkList, allCoins] = allTokensPromises;
         logger.info(`${allCoins.length} coins fetched succesfully of length`);
         let symbolMap = {};
-        if (!Object.keys(networkList).length) {
-          logger.info('Logos are getting fetched in async fashion');
-          symbolMap = await coingeckoJobAuxUtil.getLogosMap(allCoins.length);
-        }
+        // if (!Object.keys(networkList).length) {
+        //   symbolMap = await coingeckoJobAuxUtil.getLogosMap(allCoins.length);
+        //   logger.info(`${Object.keys(symbolMap).length} logos are fetched successfully`);
+        // }
         allCoins
           .filter((e) => Object.keys(e.platforms).length)
           .forEach(({ id, symbol, name, platforms }) => {
@@ -42,7 +42,8 @@ module.exports = define(
                   priceSource: SOURCE,
                   priceSourceId: id,
                   isActive: true,
-                  logoUrl: !Object.keys(networkList).length ? symbolMap.get(id) || '' : '',
+                  logoUrl: '',
+                  // logoUrl: !Object.keys(networkList).length ? symbolMap.get(id) || '' : '',
                 });
                 bulkWriteRequests.push({
                   id: uniqueId,
@@ -71,14 +72,17 @@ module.exports = define(
           }),
         ]);
         [symbolMap, decimalInfoMap] = multiplePromises;
-        for (const bulkWriteRequest of bulkWriteRequests) {
-          bulkWriteRequest.logoUrl === '' && (bulkWriteRequest.logoUrl = symbolMap.get(bulkWriteRequest.sourceId));
+        return bulkWriteRequests.filter((bulkWriteRequest) => {
+          bulkWriteRequest.logoUrl === '' &&
+            symbolMap.get(bulkWriteRequest.sourceId) &&
+            (bulkWriteRequest.logoUrl = symbolMap.get(bulkWriteRequest.sourceId));
           !bulkWriteRequest.decimal && (bulkWriteRequest.decimal = decimalInfoMap[`${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`] || 18);
-        }
+          return bulkWriteRequest.logoUrl !== '';
+        });
       } catch (error) {
         logger.error(`error in coingecko network sync cron job`, error);
       }
-      return bulkWriteRequests;
+      return [];
     };
 
     return {
