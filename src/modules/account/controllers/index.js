@@ -6,7 +6,7 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    authMiddleware,
+    authenticateMiddleware,
   } = container.cradle;
   const { logger } = container.cradle;
 

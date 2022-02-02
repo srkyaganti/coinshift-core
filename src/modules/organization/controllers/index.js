@@ -6,12 +6,12 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    authMiddleware,
+    authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
   const { organizationService, userAccountOrganizationService, logger } = container.cradle;
 
-  router.get('/existence', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/existence', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         query: { orgName },
@@ -24,7 +24,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/:organizationId/accounts', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/:organizationId/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         params: { organizationId },

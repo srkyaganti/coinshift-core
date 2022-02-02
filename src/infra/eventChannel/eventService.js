@@ -87,6 +87,8 @@ module.exports = define(
       }
       return eventInstance.publishEvent(`${eventName}`, data);
     };
+
+    // eslint-disable-next-line consistent-return
     const initAppEvents = async () => {
       if (isEventServiceEnabled && isEventServiceEnabled === 'true') {
         return bindEmitterWithSQS(publishFromAppQueue, aws.sqs.appEventSqsName);

@@ -1,3 +1,3 @@
 module.exports = {
-  '/api/v1/users/register': 'USER_REGISTRATION',
+  '/api/V1/users/organizations': { resource: 'ORGANIZATION' },
 };

@@ -15,16 +15,17 @@ const constants = require('./constants');
 const abis = require('../resources/abis');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
-const authMiddleware = require('./interfaces/http/middlewares/authMiddleware');
+const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
+const taggingtMiddleware = require('./interfaces/http/middlewares/taggingMiddleware');
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
 const utils = require('./infra/support/utils');
 const httpClient = require('./infra/httpClient');
 const cls = require('./infra/cls');
 const awsService = require('./infra/aws');
-const CustomEvent = require('./infra/event_channel/customEventClass');
+const CustomEvent = require('./infra/eventChannel/customEventClass');
 const jwt = require('./infra/jwt');
 const web3 = require('./infra/web3');
 const transactionDecorator = require('./infra/transaction');
@@ -55,10 +56,11 @@ container.register({
 // middlewares
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
-  authMiddleware: asFunction(authMiddleware).singleton(),
+  authenticateMiddleware: asFunction(authenticateMiddleware).singleton(),
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
   validatorMiddleware: asFunction(validatorMiddleware).singleton(),
   userContextMiddleware: asFunction(userContextMiddleware).singleton(),
+  taggingtMiddleware: asFunction(taggingtMiddleware).singleton(),
 });
 
 // INFRA
@@ -77,7 +79,7 @@ container.register({
 });
 
 // EVENT CHANNEL INFRA
-container.loadModules(['infra/event_channel/*.js'], {
+container.loadModules(['infra/eventChannel/*.js'], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,

@@ -6,12 +6,12 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    authMiddleware,
+    authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
   const { userAccountOrganizationService, logger } = container.cradle;
 
-  router.post('/bulk', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         body,

@@ -6,12 +6,12 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    authMiddleware,
+    authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
   const { networkTokenService, logger } = container.cradle;
 
-  router.post('/', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`NETWORK TOKEN POST payload :: ${JSON.stringify(body)}`);

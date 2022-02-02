@@ -8,9 +8,9 @@ module.exports = () => {
     response: { Success },
     userContextMiddleware,
   } = container.cradle;
-  const { userOrganizationService, logger, authMiddleware } = container.cradle;
+  const { userOrganizationService, logger, authenticateMiddleware } = container.cradle;
 
-  router.get('/', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },
@@ -23,7 +23,7 @@ module.exports = () => {
     }
   });
 
-  router.post('/bulk', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },
@@ -40,7 +40,7 @@ module.exports = () => {
     }
   });
 
-  router.post('/', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },
@@ -57,7 +57,7 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organizationId/invitation/accept', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organizationId/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },
@@ -71,7 +71,7 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organizationId/invitation/send', authMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organizationId/invitation/send', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         params: { organizationId },
