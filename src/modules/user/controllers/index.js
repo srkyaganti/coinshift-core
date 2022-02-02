@@ -6,8 +6,10 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    authMiddleware,
+    userContextMiddleware,
   } = container.cradle;
-  const { userService, userVerificationService, logger } = container.cradle;
+  const { userService, userManagementService, userVerificationService, logger } = container.cradle;
 
   router.post('/register', async (req, res, next) => {
     try {
@@ -36,6 +38,19 @@ module.exports = () => {
       logger.info(`Get Unique Message`);
       const payload = userVerificationService.generateRandomStringForVerification();
       res.status(Status.OK).json(Success(payload));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/:organizationId', async (req, res, next) => {
+    try {
+      const {
+        params: { organizationId },
+      } = req;
+      logger.info(`Get all users ${organizationId}`);
+      const userDetails = await userManagementService.getAllUsersByOrgId({ organizationId });
+      res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);
     }

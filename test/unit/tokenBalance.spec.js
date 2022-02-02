@@ -9,7 +9,6 @@ describe('Account Balance', () => {
       accounts: [testAccount],
       networkType: 'evm',
     });
-    console.log(JSON.stringify(result));
     expect(Object.keys(result)[0]).to.eq(testAccount);
   });
 });

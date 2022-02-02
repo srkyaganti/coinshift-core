@@ -4,6 +4,7 @@ const { define } = require('src/containerHelper');
 module.exports = define('userOrganizationRepository', ({ sequelize, constants: { ORGANIZATION_STATUS } }) => {
   const userOrganizationModel = sequelize.user_organization;
   const organizationModel = sequelize.organization;
+  const userModel = sequelize.user;
 
   const create = (data) => userOrganizationModel.create(data);
 
@@ -44,6 +45,24 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
       ],
     });
 
+  const findAllUsersByOrgId = async (organizationId) =>
+    userOrganizationModel.findAll({
+      where: {
+        organizationId,
+        isActive: 1,
+      },
+      attributes: ['role', 'status'],
+      include: [
+        {
+          model: userModel,
+          attributes: ['walletAddress', 'name', 'email'],
+          where: {
+            isActive: 1,
+          },
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
@@ -52,5 +71,6 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
     update,
     findBy,
     findNonPendingOrgInvitationByUserId,
+    findAllUsersByOrgId,
   };
 });

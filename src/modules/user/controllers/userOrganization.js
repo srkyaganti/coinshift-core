@@ -71,7 +71,7 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organizationId/invitation/send', async (req, res, next) => {
+  router.patch('/:organizationId/invitation/send', authMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         params: { organizationId },
