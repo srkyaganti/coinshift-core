@@ -21,7 +21,7 @@ const ORGANIZATION_STATUS = {
 const USER_ROLES = {
   SUPER_ADMIN: 'SUPER_ADMIN',
   ADMIN: 'ADMIN',
-  SIGNER: 'SIGNER',
+  MODERATOR: 'MODERATOR',
 };
 
 const USER_TOKEN_EXPIRY = 60 * 60 * 24; // 24 hours for token expiry

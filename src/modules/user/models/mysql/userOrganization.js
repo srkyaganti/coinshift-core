@@ -18,8 +18,8 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: 'unique_user_organization',
       },
-      role: {
-        type: DataTypes.STRING, // [ADMIN, SAFE_OWNER]
+      roleId: {
+        type: DataTypes.UUID, // [ADMIN, SAFE_OWNER]
         allowNull: true,
       },
       status: {
@@ -53,6 +53,9 @@ module.exports = (sequelize, DataTypes) => {
     });
     UserOrganization.belongsTo(models.user, {
       foreignKey: 'userId',
+    });
+    UserOrganization.belongsTo(models.role_master, {
+      foreignKey: 'roleId',
     });
     UserOrganization.hasMany(models.user_account_organization, {
       sourceKey: 'id',

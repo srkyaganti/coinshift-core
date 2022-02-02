@@ -9,6 +9,7 @@ module.exports = define(
     transactionDecorator: { transaction },
     constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR },
     CustomError,
+    roleManagementService,
   }) => {
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
@@ -30,6 +31,7 @@ module.exports = define(
 
     const bulkCreate = async (data) => {
       try {
+        const adminRole = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
         const organizationResp = [];
         const { organizations, userId } = data;
         const [organizationArr, orgNames, userOrganizationArr] = [[], [], []];
@@ -81,7 +83,7 @@ module.exports = define(
               userId: userOrg.userId,
               organizationId: userOrg.organizationId,
               name: userOrg.name,
-              role: USER_ROLES.ADMIN,
+              roleId: adminRole?.id,
               status: ORGANIZATION_STATUS.CREATED,
             });
             organizationResp.push({
@@ -134,6 +136,7 @@ module.exports = define(
     };
 
     const createUserOrganization = async (data) => {
+      const adminRole = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const { organizationName, userId } = data;
       const organizationCreated = await organizationService.createOrganization({
         name: organizationName,
@@ -141,7 +144,7 @@ module.exports = define(
       await userOrganizationRepository.create({
         organizationId: organizationCreated.id,
         userId,
-        role: USER_ROLES.ADMIN,
+        roleId: adminRole?.id,
         status: ORGANIZATION_STATUS.CREATED,
       });
       return {

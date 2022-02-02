@@ -13,8 +13,9 @@ module.exports = define(
     constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR },
     CustomError,
     logger,
+    roleManagementService,
   }) => {
-    const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organizationId }) => {
+    const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organizationId, moderatorRole }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
       // create new user organization
       createdUsers.forEach((user) => {
@@ -23,7 +24,7 @@ module.exports = define(
           userOrganizationArr.push({
             userId: user.id,
             organizationId,
-            role: USER_ROLES.SIGNER,
+            roleId: moderatorRole?.id,
             status: ORGANIZATION_STATUS.PENDING,
           });
         }
@@ -34,7 +35,7 @@ module.exports = define(
           userOrganizationArr.push({
             userId: user.userId,
             organizationId,
-            role: USER_ROLES.SIGNER,
+            roleId: moderatorRole?.id,
             status: ORGANIZATION_STATUS.PENDING,
           });
         }
@@ -118,6 +119,7 @@ module.exports = define(
         walletAddress,
       } = data;
       try {
+        const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
         // create accounts
         for (const orgAccount of orgAccounts) {
           const { organizationId, accounts } = orgAccount;
@@ -147,6 +149,7 @@ module.exports = define(
                 alreadyCreatedUsers: alreadyCreatedUserArr,
                 userOrgMap,
                 organizationId,
+                moderatorRole,
               });
               const createdUserOrganizations = await userOrganizationService.bulkCreateUserOrganization(userOrganizationArr);
               // Get all fresh rows to insert

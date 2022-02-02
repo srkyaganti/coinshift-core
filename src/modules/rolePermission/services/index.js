@@ -14,9 +14,12 @@ module.exports = define('roleManagementService', ({ roleMasterRepository, roleRe
     return permissionCache;
   };
 
+  const getRoleByRoleName = async (roleName) => roleMasterRepository.findBy(['id'], { role: roleName, isActive: 1 });
+
   return {
     addRole,
     addPermissions,
     getPermissionByRoleId,
+    getRoleByRoleName,
   };
 });

@@ -117,6 +117,7 @@ module.exports = define(
       await userRepository.update(mergeObj, userId);
     };
 
+    // Use for sessions
     const findUserByUserId = async (userId) => {
       let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
       user = user && user.get({ plain: true });
