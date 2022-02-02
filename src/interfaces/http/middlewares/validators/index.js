@@ -1,24 +1,11 @@
 /* eslint-disable */
 const joi = require('@hapi/joi');
-const {
-  isNil,
-  includes,
-  merge,
-  hasPath,
-  path,
-  map,
-  indexOf,
-} = require('ramda');
+const { isNil, includes, hasPath, path, map, indexOf, mergeLeft } = require('ramda');
 const { pathToRegexp } = require('path-to-regexp');
 const Schemas = require('./schemas');
 
 module.exports =
-  ({
-    CustomError,
-    constants: { INVALID_REQUEST, DEVELOPMENT },
-    logger,
-    config,
-  }) =>
+  ({ CustomError, constants: { INVALID_REQUEST, DEVELOPMENT }, logger, config }) =>
   (useJoiError = false) => {
     // useJoiError determines if we should respond with the base Joi error
     // boolean: defaults to false
@@ -35,14 +22,11 @@ module.exports =
     };
 
     return (req, res, next) => {
-      const sanitizedRoute =
-        req.path.lastIndexOf('/') === req.path.length - 1
-          ? req.path.substring(0, req.path.lastIndexOf('/'))
-          : req.path;
+      const sanitizedRoute = req.path.lastIndexOf('/') === req.path.length - 1 ? req.path.substring(0, req.path.lastIndexOf('/')) : req.path;
       const route = sanitizedRoute.replace('/api', '');
       const method = req.method.toLowerCase();
       let _schema = null;
-      if (method === 'put' || method === 'post') {
+      if (method === 'put' || method === 'post' || method === 'patch') {
         const methodObj = Schemas[method];
         for (const key in methodObj) {
           if (Object.prototype.hasOwnProperty.call(methodObj, key)) {
@@ -51,21 +35,26 @@ module.exports =
             const match = regexp.exec(route);
             if (match) {
               _schema = element || element;
+              let matchCounter = 0;
+              key.split('/').forEach((route) => {
+                if (route.startsWith(':')) {
+                  matchCounter++;
+                  req.params[route.replaceAll(':', '')] = match[matchCounter];
+                }
+              });
               break;
             }
           }
         }
       }
-      if (
-        includes(method, _supportedMethods) &&
-        (_schema || hasPath([method, route], Schemas))
-      ) {
+      if (includes(method, _supportedMethods) && (_schema || hasPath([method, route], Schemas))) {
         // get schema for the current route
         if (!_schema) {
           _schema = path([method, route], Schemas);
           // _schema = _schema.baseSchema ? _schema.baseSchema : null;
         }
-        const validateBody = merge(req.query, req.body, req.params);
+        let validateBody = mergeLeft(req.query, req.body);
+        validateBody = mergeLeft(validateBody, req.params);
         if (_schema) {
           // Validate req.body using the schema and validation options
           return joi
@@ -117,9 +106,7 @@ module.exports =
                   new CustomError(
                     INVALID_REQUEST.code,
                     INVALID_REQUEST.status,
-                    isNil(JoiError.error.details)
-                      ? 'Please check the request again'
-                      : JoiError.error.details
+                    isNil(JoiError.error.details) ? 'Please check the request again' : JoiError.error.details
                   )
                 );
               }

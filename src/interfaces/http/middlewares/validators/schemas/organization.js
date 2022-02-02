@@ -13,4 +13,8 @@ module.exports = {
   existence: Joi.object().keys({
     orgName: Joi.string().trim().uppercase().required(),
   }),
+  sendInvitation: Joi.object().keys({
+    organizationId: Joi.string().trim().required(),
+    invitees: Joi.array().items(Joi.string().required()).required(),
+  }),
 };

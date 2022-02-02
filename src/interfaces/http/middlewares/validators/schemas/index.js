@@ -3,7 +3,7 @@ const { networkFee } = require('./networkFee');
 const { create: createLabel, update: updateLabel } = require('./labels');
 const { create: createToken } = require('./token');
 const { getSnapShot } = require('./snapshot');
-const { createOrg, existence } = require('./organization');
+const { createOrg, existence, sendInvitation } = require('./organization');
 const { createAccounts } = require('./accounts');
 
 module.exports = {
@@ -20,6 +20,9 @@ module.exports = {
     '/V1/organizations/existence': existence,
   },
   put: {
-    'V1/labels': updateLabel,
+    '/V1/labels': updateLabel,
+  },
+  patch: {
+    '/V1/users/organizations/:organizationId/invitation/send': sendInvitation,
   },
 };

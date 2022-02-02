@@ -20,6 +20,8 @@ module.exports = define('networkTokenJobService', ({ networkTokenJobAuxDef, logg
             const endDate = new Date();
             const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
             logger.info(`Total time took ${seconds} seconds to fetch coins from coingecko and synced in db :: ${networkTokens.length}`);
+          } else {
+            logger.info(`No tokens found :: ${networkTokens.length}`);
           }
         }
       } catch (error) {

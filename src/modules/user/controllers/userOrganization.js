@@ -3,7 +3,7 @@ const Status = require('http-status');
 const container = require('../../../container');
 
 module.exports = () => {
-  const router = Router();
+  const router = Router({ mergeParams: true });
   const {
     response: { Success },
     userContextMiddleware,
@@ -65,6 +65,20 @@ module.exports = () => {
       } = req;
       logger.info(`Organization Accept invitation by ${userId} for organization ${organizationId}`);
       await userOrganizationService.acceptInvitation(userId, organizationId);
+      res.status(Status.OK).json(Success('Invitation is accepted'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.patch('/:organizationId/invitation/send', async (req, res, next) => {
+    try {
+      const {
+        params: { organizationId },
+        body: { invitees },
+      } = req;
+      logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organization ${organizationId}`);
+      await userOrganizationService.sendInvitation({ userIds: invitees, organizationId });
       res.status(Status.OK).json(Success('Invitation is accepted'));
     } catch (e) {
       next(e);

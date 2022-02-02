@@ -150,6 +150,16 @@ module.exports = define(
       };
     };
 
+    const sendInvitation = async (data) => {
+      const { organizationId, userIds } = data;
+      const bulkSendInviteArr = userIds.map((userId) => ({
+        organizationId,
+        userId,
+        status: ORGANIZATION_STATUS.INVITED,
+      }));
+      await userOrganizationRepository.bulkUpdate(bulkSendInviteArr);
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganization,
@@ -158,6 +168,7 @@ module.exports = define(
       acceptInvitation,
       createUserOrganization,
       findUserOrganizationByOrgId,
+      sendInvitation,
     };
   }
 );
