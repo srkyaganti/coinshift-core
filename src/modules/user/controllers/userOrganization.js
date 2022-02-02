@@ -7,10 +7,24 @@ module.exports = () => {
   const {
     response: { Success },
     userContextMiddleware,
+    authorizationMiddleware,
   } = container.cradle;
-  const { userOrganizationService, logger, authenticateMiddleware } = container.cradle;
+  const { userOrganizationService, userManagementService, logger, authenticateMiddleware } = container.cradle;
 
-  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/:organizationId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { organizationId },
+      } = req;
+      logger.info(`Get all users ${organizationId}`);
+      const userDetails = await userManagementService.getAllUsersByOrgId({ organizationId });
+      res.status(Status.OK).json(Success(userDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },
@@ -78,6 +92,20 @@ module.exports = () => {
         body: { invitees },
       } = req;
       logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organization ${organizationId}`);
+      await userOrganizationService.sendInvitation({ userIds: invitees, organizationId });
+      res.status(Status.OK).json(Success('Invitation is accepted'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.patch('/:organizationId/join', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { organizationId },
+        body: { invitees },
+      } = req;
+      logger.info(`Join Organization by organization ${organizationId}`);
       await userOrganizationService.sendInvitation({ userIds: invitees, organizationId });
       res.status(Status.OK).json(Success('Invitation is accepted'));
     } catch (e) {

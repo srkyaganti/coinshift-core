@@ -5,6 +5,7 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
   const userOrganizationModel = sequelize.user_organization;
   const organizationModel = sequelize.organization;
   const userModel = sequelize.user;
+  const roleMasterModel = sequelize.role_master;
 
   const create = (data) => userOrganizationModel.create(data);
 
@@ -28,7 +29,7 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
 
   const findNonPendingOrgInvitationByUserId = (userId) =>
     userOrganizationModel.findAll({
-      attributes: ['id', 'userId', 'organizationId', 'role', 'status'],
+      attributes: ['id', 'userId', 'organizationId', 'role_id', 'status'],
       where: {
         userId,
         isActive: 1,
@@ -51,11 +52,31 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
         organizationId,
         isActive: 1,
       },
-      attributes: ['role', 'status'],
+      attributes: ['role_id', 'status'],
       include: [
         {
           model: userModel,
           attributes: ['walletAddress', 'name', 'email'],
+          where: {
+            isActive: 1,
+          },
+        },
+      ],
+    });
+
+  const findRoleByUserIdOrgId = (userId, organizationId) =>
+    userOrganizationModel.findOne({
+      subQuery: false,
+      where: {
+        userId,
+        organizationId,
+        isActive: 1,
+      },
+      attributes: ['role_id'],
+      include: [
+        {
+          model: roleMasterModel,
+          attributes: ['role'],
           where: {
             isActive: 1,
           },
@@ -72,5 +93,6 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
     findBy,
     findNonPendingOrgInvitationByUserId,
     findAllUsersByOrgId,
+    findRoleByUserIdOrgId,
   };
 });

@@ -6,12 +6,13 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants: { SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, USER_TOKEN_EXPIRY, RUNTIME_ERROR, USER_NOT_EXIST },
+    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, USER_TOKEN_EXPIRY, RUNTIME_ERROR, USER_NOT_EXIST },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
     jwt,
     config,
     logger,
+    cache,
   }) => {
     const _signatureVerificationStep = ({ walletAddress, signature, signinKey }) => {
       const isVerified = userVerificationService.verifySignature({
@@ -117,11 +118,15 @@ module.exports = define(
       await userRepository.update(mergeObj, userId);
     };
 
-    // Use for sessions
     const findUserByUserId = async (userId) => {
-      let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
-      user = user && user.get({ plain: true });
-      return user;
+      const info = await cache.get(cacheKeys.userInfo(userId));
+      if (!info) {
+        let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
+        user = user && user.get({ plain: true });
+        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user));
+        return user;
+      }
+      return JSON.parse(info);
     };
 
     const findUserByWalletAddress = async (walletAddress) => {

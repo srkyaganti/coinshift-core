@@ -2,15 +2,7 @@
 const { UNAUTHORIZED } = require('http-status');
 
 module.exports =
-  ({
-    config,
-    constants: { AUTHENTICATION_FAILED, ENTITY_NOT_FOUND },
-    jwt,
-    userService,
-    response: { Fail },
-    logger,
-    cls,
-  }) =>
+  ({ config, constants: { AUTHENTICATION_FAILED, ENTITY_NOT_FOUND }, jwt, userService, response: { Fail }, logger, cls }) =>
   async (req, res, next) => {
     let bearerTokenHeader = req.headers.authorization;
     if (!bearerTokenHeader) {
@@ -28,7 +20,6 @@ module.exports =
     try {
       payload = jwt.verify(bearerToken, config.secretKey);
       let id = payload?.id;
-      // introduce cache logic later
       let user = await userService.findUserByUserId(id);
       if (!user) {
         return res.status(ENTITY_NOT_FOUND.status).send(

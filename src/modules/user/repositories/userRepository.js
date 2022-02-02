@@ -3,6 +3,7 @@ const { define } = require('src/containerHelper');
 module.exports = define('userRepository', ({ sequelize }) => {
   const userModel = sequelize.user;
   const userOrganizationModel = sequelize.user_organization;
+  const roleMasterModel = sequelize.role_master;
   const userAccountOrganizationModel = sequelize.user_account_organization;
   const accountModel = sequelize.account;
   const userAdditionalInfoModel = sequelize.user_additional_info;
@@ -66,6 +67,34 @@ module.exports = define('userRepository', ({ sequelize }) => {
       ],
     });
 
+  const getUserInfoById = (userId) =>
+    userModel.findOne({
+      subQuery: false,
+      where: {
+        id: userId,
+        isActive: 1,
+      },
+      attributes: ['walletAddress', 'name', 'email'],
+      include: [
+        {
+          model: userOrganizationModel,
+          attributes: ['role_id'],
+          required: false,
+          where: {
+            isActive: 1,
+          },
+          include: {
+            model: roleMasterModel,
+            required: false,
+            attributes: ['role'],
+            where: {
+              isActive: 1,
+            },
+          },
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
@@ -73,5 +102,6 @@ module.exports = define('userRepository', ({ sequelize }) => {
     update,
     findBy,
     findUserAccountOrgByWalletAddress,
+    getUserInfoById,
   };
 });

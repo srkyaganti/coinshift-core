@@ -43,7 +43,7 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize, const
           model: accountModel,
         },
         {
-          attributes: ['id', 'organizationId', 'role'],
+          attributes: ['id', 'organizationId', 'role_id'],
           where: { isActive: 1, role: USER_ROLES.MODERATOR },
           model: userOrganizationModel,
           required: false,

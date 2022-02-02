@@ -8,10 +8,15 @@ module.exports = define('roleManagementService', ({ roleMasterRepository, roleRe
   const getPermissionByRoleId = async (roleId) => {
     const permissionCache = await cache.get(cacheKeys.permissions(roleId));
     if (!permissionCache) {
-      const permissions = await roleResourcePermissionRepository.findAllBy(roleId);
-      return cache.set(cacheKeys.permissions(roleId), permissions);
+      const permissionsMap = {};
+      const permissionsObj = await roleResourcePermissionRepository.findAllBy(['resource', 'permissions'], { roleId });
+      permissionsObj.forEach((permission) => {
+        permissionsMap[permission.resource] = permission.permissions;
+      });
+      cache.set(cacheKeys.permissions(roleId), JSON.stringify(permissionsMap));
+      return permissionsMap;
     }
-    return permissionCache;
+    return JSON.parse(permissionCache);
   };
 
   const getRoleByRoleName = async (roleName) => roleMasterRepository.findBy(['id'], { role: roleName, isActive: 1 });

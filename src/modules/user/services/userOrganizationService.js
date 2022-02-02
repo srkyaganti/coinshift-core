@@ -103,11 +103,14 @@ module.exports = define(
 
     const bulkCreateUserOrganization = (userOrganization) => userOrganizationRepository.bulkCreate(userOrganization);
 
-    const findUserOrganizationByUserIdOrgId = (userIdArr, organizationId) =>
-      userOrganizationRepository.findAllBy(['id'], {
-        userId: userIdArr,
-        organizationId,
-      });
+    const findRoleByUserIdOrgId = async (userId, organizationId) => {
+      let userOrg = await userOrganizationRepository.findRoleByUserIdOrgId(userId, organizationId);
+      userOrg = userOrg.get({ plain: true });
+      return {
+        roleId: userOrg.role_id,
+        roleName: userOrg.role_master.role,
+      };
+    };
 
     const findUserOrganizationByOrgId = (organizationId) =>
       userOrganizationRepository.findAllBy(['id', 'status'], {
@@ -166,7 +169,7 @@ module.exports = define(
     return {
       bulkCreate,
       bulkCreateUserOrganization,
-      findUserOrganizationByUserIdOrgId,
+      findRoleByUserIdOrgId,
       findAllOrganizationsByUserId,
       acceptInvitation,
       createUserOrganization,

@@ -60,6 +60,17 @@ module.exports = ({ logger }) => {
     });
   };
 
+  const getPermissionNameByRequestType = (requestType) => {
+    const request = {
+      POST: 'create',
+      PUT: 'update',
+      PATCH: 'update',
+      GET: 'read',
+      DELETE: 'delete',
+    };
+    return request[requestType];
+  };
+
   return {
     chunk,
     getUUID,
@@ -68,5 +79,6 @@ module.exports = ({ logger }) => {
     handlePromiseConcurrency,
     valueRequired,
     schemaValidate,
+    getPermissionNameByRequestType,
   };
 };
