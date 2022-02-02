@@ -43,7 +43,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/:organizationId', async (req, res, next) => {
+  router.get('/:organizationId', authMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         params: { organizationId },
