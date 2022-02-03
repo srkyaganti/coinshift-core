@@ -30,7 +30,7 @@ module.exports = () => {
         params: { organizationId },
         user,
       } = req;
-      const accountDetails = await userAccountOrganizationService.findUserOrgAccountsByUserIdOrgId(user, organizationId);
+      const accountDetails = await userAccountOrganizationService.getAccountDetails(user, organizationId);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

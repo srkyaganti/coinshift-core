@@ -29,11 +29,12 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize, const
 
   const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
     userAccountOrganizationModel.findAll({
-      attributes: ['id', 'accountId'],
+      attributes: ['id', 'accountId', 'isSigner'],
       subQuery: false,
       where: {
         userOrganizationId: userOrgId,
         isActive: 1,
+        isSigner: 1,
       },
       include: [
         {
@@ -44,7 +45,7 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize, const
         },
         {
           attributes: ['id', 'organizationId', 'role_id'],
-          where: { isActive: 1, role: USER_ROLES.MODERATOR },
+          where: { isActive: 1 },
           model: userOrganizationModel,
           required: false,
           include: [

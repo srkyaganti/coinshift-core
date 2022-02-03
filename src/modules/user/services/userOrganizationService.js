@@ -166,6 +166,8 @@ module.exports = define(
       await userOrganizationRepository.bulkUpdate(bulkSendInviteArr);
     };
 
+    const findUserOrgByUserIdOrgId = (userId, organizationId) => userOrganizationRepository.findBy(['id'], { userId, organizationId });
+
     return {
       bulkCreate,
       bulkCreateUserOrganization,
@@ -175,6 +177,7 @@ module.exports = define(
       createUserOrganization,
       findUserOrganizationByOrgId,
       sendInvitation,
+      findUserOrgByUserIdOrgId,
     };
   }
 );
