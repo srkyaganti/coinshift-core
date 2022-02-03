@@ -16,6 +16,16 @@ describe('Seed Data', () => {
         read: true,
       },
     });
+    await roleManagementService.addPermissions({
+      roleId: adminRole.id,
+      resource: 'ROLE',
+      permissions: {
+        create: true,
+        update: true,
+        delete: true,
+        read: true,
+      },
+    });
     logger.info('Tables created');
   });
   it('Sync Network Token', async () => {
