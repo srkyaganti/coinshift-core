@@ -5,6 +5,7 @@ const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
 const events = require('./events');
 const routeTag = require('./routeTagging');
+const rules = require('./rules');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -41,4 +42,5 @@ module.exports = {
   events,
   BUCKET_LIST,
   routeTag,
+  rules,
 };

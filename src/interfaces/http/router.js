@@ -34,6 +34,7 @@ module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, validat
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
   apiRouter.use(`/api/V1/roles`, controller('rolePermission', 'index'));
   apiRouter.use(`/api/V1/users`, controller('user', 'index'));
+  apiRouter.use(`/api/V1/users/roles`, controller('user', 'userRole'));
   apiRouter.use(`/api/V1/users/organizations`, controller('user', 'userOrganization'));
   apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'));
   apiRouter.use(`/api/V1/users/organizations/accounts`, controller('organization', 'userAccountOrganization'));

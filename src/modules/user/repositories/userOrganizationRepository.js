@@ -61,6 +61,13 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
             isActive: 1,
           },
         },
+        {
+          model: roleMasterModel,
+          attributes: ['role'],
+          where: {
+            isActive: 1,
+          },
+        },
       ],
     });
 

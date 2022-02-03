@@ -5,7 +5,6 @@ module.exports =
   ({ roleManagementService, constants: { AUTHENTICATION_FAILED }, response: { Fail }, utils, userOrganizationService }) =>
   async (req, res, next) => {
     const organizationId = req.headers['x-organization-id'];
-    console.log(organizationId);
     if (!organizationId) {
       return res.status(UNAUTHORIZED).send(
         Fail({
@@ -17,7 +16,7 @@ module.exports =
     }
     const userId = req.user.id;
     // get role
-    const { roleId } = await userOrganizationService.findRoleByUserIdOrgId(userId, organizationId);
+    const { roleId, roleName } = await userOrganizationService.findRoleByUserIdOrgId(userId, organizationId);
     const resourcePermissions = await roleManagementService.getPermissionByRoleId(roleId);
     const permissions = resourcePermissions[req.tag];
     if (!permissions) {
@@ -38,5 +37,7 @@ module.exports =
         })
       );
     }
+    req.user.organizationId = organizationId;
+    req.user.roleName = roleName;
     next();
   };

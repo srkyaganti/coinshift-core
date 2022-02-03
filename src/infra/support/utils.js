@@ -2,6 +2,7 @@ const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
 const Bottleneck = require('bottleneck');
 const joi = require('@hapi/joi');
+const jexl = require('jexl');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -71,6 +72,15 @@ module.exports = ({ logger }) => {
     return request[requestType];
   };
 
+  const evalExpr = (expressionObj, data) => {
+    for (const [expresssion, value] of Object.entries(expressionObj)) {
+      if (jexl.evalSync(expresssion, data)) {
+        return value;
+      }
+    }
+    return false;
+  };
+
   return {
     chunk,
     getUUID,
@@ -80,5 +90,6 @@ module.exports = ({ logger }) => {
     valueRequired,
     schemaValidate,
     getPermissionNameByRequestType,
+    evalExpr,
   };
 };
