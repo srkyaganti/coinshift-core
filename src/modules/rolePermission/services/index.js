@@ -59,16 +59,31 @@ module.exports = define(
       return Array.from(resourceActionMap.values());
     };
 
-    const addResourceAction = async (data) => {
+    const assignResourceToRole = async (data) => {
       const { roleId, resources } = data;
       const roleResources = [];
-      resources.forEach((resourceId) => {
+      for (const resource of resources) {
         roleResources.push({
           roleId,
-          resourceId,
+          resourceActionId: resource,
         });
-      });
-      await roleResourceRepository.bulkCreate(resources);
+      }
+      await roleResourceRepository.bulkCreate(roleResources);
+    };
+
+    const getAllResourcesOfGivenRols = async (roleId) => {
+      const formatResp = [];
+      const result = await roleResourceRepository.findAllResourceByRoleId(roleId);
+      for (const role of result) {
+        formatResp.push({
+          actionId: role.resource_action.id,
+          resource: role.resource_action.resource.resourceName,
+          resourceId: role.resource_action.resourceId,
+          actionName: role.resource_action.actionName,
+          actionType: role.resource_action.actionType,
+        });
+      }
+      return formatResp;
     };
 
     return {
@@ -76,8 +91,9 @@ module.exports = define(
       getAllRoles,
       getRoleByRoleName,
       addResources,
-      addResourceAction,
+      assignResourceToRole,
       getResources,
+      getAllResourcesOfGivenRols,
     };
   }
 );

@@ -11,10 +11,12 @@ module.exports = (sequelize, DataTypes) => {
       roleId: {
         type: DataTypes.UUID,
         allowNull: false,
+        unique: 'role_resource_action',
       },
       resourceActionId: {
         type: DataTypes.UUID,
         allowNull: false,
+        unique: 'role_resource_action',
       },
       isActive: {
         type: DataTypes.BOOLEAN,

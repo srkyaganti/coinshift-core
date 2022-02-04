@@ -53,5 +53,32 @@ module.exports = () => {
     }
   });
 
+  router.post('/:roleId/resources/assign', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { roleId },
+        body: { resources },
+      } = req;
+      logger.info(`Assign resources to role`);
+      await roleManagementService.assignResourceToRole({ roleId, resources });
+      res.status(Status.OK).json(Success('Resources assign successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/:roleId/resources/actions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { roleId },
+      } = req;
+      logger.info(`Assign resources to role`);
+      const resourcesActions = await roleManagementService.getAllResourcesOfGivenRols(roleId);
+      res.status(Status.OK).json(Success(resourcesActions));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

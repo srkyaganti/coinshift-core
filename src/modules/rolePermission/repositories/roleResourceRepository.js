@@ -1,11 +1,11 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('roleResourceRepository', ({ sequelize }) => {
-  const roleResourceModel = sequelize.role_resource;
+  const { resource, role_resource: roleResourceModel, role_master: roleMasterModel, resource_action: resourceActionModel } = sequelize;
 
   const create = (data) => roleResourceModel.create(data);
 
-  const bulkCreate = (data) => roleResourceModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) => roleResourceModel.bulkCreate(data);
 
   const findAllBy = (attributesArr, search) =>
     roleResourceModel.findAll({
@@ -21,11 +21,28 @@ module.exports = define('roleResourceRepository', ({ sequelize }) => {
 
   const update = (data, userId) => roleResourceModel.update(data, { where: { id: userId } });
 
+  const findAllResourceByRoleId = (roleId) =>
+    roleResourceModel.findAll({
+      where: { roleId },
+      include: [
+        {
+          model: roleMasterModel,
+        },
+        {
+          model: resourceActionModel,
+          include: {
+            model: resource,
+          },
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
     findAllBy,
     update,
     findBy,
+    findAllResourceByRoleId,
   };
 });
