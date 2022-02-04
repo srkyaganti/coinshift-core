@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const Account = sequelize.define(
-    'account',
+  const AccountTokenBalance = sequelize.define(
+    'account_token_balance',
     {
       id: {
         type: DataTypes.UUID,
@@ -42,5 +42,5 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  return Account;
+  return AccountTokenBalance;
 };
