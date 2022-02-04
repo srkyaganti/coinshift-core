@@ -6,10 +6,11 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    userContextMiddleware,
   } = container.cradle;
   const { userService, userVerificationService, logger } = container.cradle;
 
-  router.post('/register', async (req, res, next) => {
+  router.post('/register', userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
@@ -20,7 +21,7 @@ module.exports = () => {
     }
   });
 
-  router.post('/login', async (req, res, next) => {
+  router.post('/login', userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
@@ -31,7 +32,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/generate/signin-key', async (req, res, next) => {
+  router.get('/generate/signin-key', userContextMiddleware, async (req, res, next) => {
     try {
       logger.info(`Get Unique Message`);
       const payload = userVerificationService.generateRandomStringForVerification();

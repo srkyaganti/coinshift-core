@@ -6,8 +6,9 @@ module.exports =
     if (!req.request_id) {
       req.request_id = uuidv4();
     }
+    cls.setRequestId(req.request_id);
     cls.setUserContext(req.user);
     cls.setModuleName(req.module);
-    cls.setAction(req.action);
+    cls.setActionName(req.action);
     next();
   };

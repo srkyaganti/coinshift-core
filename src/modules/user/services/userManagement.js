@@ -35,7 +35,6 @@ module.exports = define(
       const result = await utils.evalExpr(rules.updateRole, { loggedInUserId, userId, currentRole, newRole });
       if (result) {
         const role = await roleManagementService.getRoleByRoleName(newRole);
-        console.log(role.id);
         const roleId = role?.id;
         await userOrganizationRepository.update({ roleId }, organizationId, userId);
         return;
