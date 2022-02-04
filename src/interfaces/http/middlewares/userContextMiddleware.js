@@ -7,5 +7,7 @@ module.exports =
       req.request_id = uuidv4();
     }
     cls.setUserContext(req.user);
+    cls.setModuleName(req.module);
+    cls.setAction(req.action);
     next();
   };

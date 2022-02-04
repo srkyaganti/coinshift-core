@@ -4,7 +4,6 @@ const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
 const events = require('./events');
-const routeTag = require('./routeTagging');
 const rules = require('./rules');
 
 const BUCKET_LIST = {
@@ -41,6 +40,5 @@ module.exports = {
   cacheKeys,
   events,
   BUCKET_LIST,
-  routeTag,
   rules,
 };

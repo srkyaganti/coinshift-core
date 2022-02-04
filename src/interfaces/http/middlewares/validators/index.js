@@ -26,11 +26,12 @@ module.exports =
       const route = sanitizedRoute.replace('/api', '');
       const method = req.method.toLowerCase();
       let _schema = null;
+      let extraParams = {};
       if (method === 'put' || method === 'post' || method === 'patch') {
         const methodObj = Schemas[method];
         for (const key in methodObj) {
           if (Object.prototype.hasOwnProperty.call(methodObj, key)) {
-            const element = methodObj[key];
+            const element = methodObj[key].schema;
             const regexp = pathToRegexp(key);
             const match = regexp.exec(route);
             if (match) {
@@ -39,7 +40,7 @@ module.exports =
               key.split('/').forEach((route) => {
                 if (route.startsWith(':')) {
                   matchCounter++;
-                  req.params[route.replaceAll(':', '')] = match[matchCounter];
+                  extraParams[route.replaceAll(':', '')] = match[matchCounter];
                 }
               });
               break;
@@ -51,10 +52,14 @@ module.exports =
         // get schema for the current route
         if (!_schema) {
           _schema = path([method, route], Schemas);
+          _schema = _schema.schema;
+          req.action = _schema.action;
+          req.module = _schema.module;
           // _schema = _schema.baseSchema ? _schema.baseSchema : null;
         }
         let validateBody = mergeLeft(req.query, req.body);
         validateBody = mergeLeft(validateBody, req.params);
+        validateBody = mergeLeft(validateBody, extraParams);
         if (_schema) {
           // Validate req.body using the schema and validation options
           return joi

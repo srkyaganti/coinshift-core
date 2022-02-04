@@ -7,9 +7,15 @@ module.exports = () => {
 
   const setRequestId = (id) => httpContext.set('requestId', id);
 
+  const setModuleName = (name) => httpContext.set('module', name);
+
+  const setActionName = (name) => httpContext.set('action', name);
+
   return {
     setUserContext,
     getUserContext,
     setRequestId,
+    setModuleName,
+    setActionName,
   };
 };

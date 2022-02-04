@@ -18,7 +18,7 @@ module.exports =
     // get role
     const { roleId, roleName } = await userOrganizationService.findRoleByUserIdOrgId(userId, organizationId);
     const resourcePermissions = await roleManagementService.getPermissionByRoleId(roleId);
-    const permissions = resourcePermissions[req.tag];
+    const permissions = resourcePermissions[req.action];
     if (!permissions) {
       return res.status(UNAUTHORIZED).send(
         Fail({

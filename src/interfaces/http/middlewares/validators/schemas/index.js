@@ -8,21 +8,21 @@ const { createAccounts } = require('./accounts');
 
 module.exports = {
   post: {
-    '/V1/users': createUser,
-    '/V1/labels': createLabel,
-    '/V1/tokens': createToken,
-    '/V1/users/organizations/bulk': createOrg,
-    '/V1/users/organizations/accounts/bulk': createAccounts,
+    '/V1/users': { schema: createUser },
+    '/V1/labels': { schema: createLabel },
+    '/V1/tokens': { schema: createToken },
+    '/V1/users/organizations/bulk': { schema: createOrg },
+    '/V1/users/organizations/accounts/bulk': { schema: createAccounts },
   },
   get: {
-    '/V1/networkFee': networkFee,
-    '/V1/snapshot': getSnapShot,
-    '/V1/organizations/existence': existence,
+    '/V1/networkFee': { schema: networkFee },
+    '/V1/snapshot': { schema: getSnapShot },
+    '/V1/organizations/existence': { schema: existence },
   },
   put: {
-    '/V1/labels': updateLabel,
+    '/V1/labels': { schema: updateLabel },
   },
   patch: {
-    '/V1/users/organizations/:organizationId/invitation/send': sendInvitation,
+    '/V1/users/organizations/:organizationId/invitation/send': { schema: sendInvitation, action: 'SEND_INVITATION' },
   },
 };

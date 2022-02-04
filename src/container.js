@@ -18,7 +18,6 @@ const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandl
 const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
 const validatorMiddleware = require('./interfaces/http/middlewares/validators');
 const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
-const taggingMiddleware = require('./interfaces/http/middlewares/taggingMiddleware');
 const authorizationMiddleware = require('./interfaces/http/middlewares/authorizationMiddleware');
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
@@ -61,7 +60,6 @@ container.register({
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
   validatorMiddleware: asFunction(validatorMiddleware).singleton(),
   userContextMiddleware: asFunction(userContextMiddleware).singleton(),
-  taggingMiddleware: asFunction(taggingMiddleware).singleton(),
   authorizationMiddleware: asFunction(authorizationMiddleware).singleton(),
 });
 
