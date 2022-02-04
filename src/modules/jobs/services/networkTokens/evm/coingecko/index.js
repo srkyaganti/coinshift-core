@@ -10,10 +10,7 @@ module.exports = define(
       try {
         const { SOURCE, NETWORK_TYPE, SYMBOL_RETRY_API_BATCH_SIZE, TOKEN_DECIMAL_ABI_BATCH_SIZE } = constants;
         let decimalInfoMap = {};
-        const allTokensPromises = await utils.handlePromiseConcurrency(2, [
-          coingeckoJobAuxUtil.getAllNetworkTokens(),
-          coinGeckoApiIntegrationService.getAllCoins(),
-        ]);
+        const allTokensPromises = await Promise.all([coingeckoJobAuxUtil.getAllNetworkTokens(), coinGeckoApiIntegrationService.getAllCoins()]);
         const [networkList, allCoins] = allTokensPromises;
         logger.info(`${allCoins.length} coins fetched succesfully of length`);
         let symbolMap = {};
@@ -63,7 +60,7 @@ module.exports = define(
           .map((bulkWriteRequest) => bulkWriteRequest.sourceId);
         const chunks = utils.chunk(ids, SYMBOL_RETRY_API_BATCH_SIZE);
         logger.info('Remaining Symbols and decimals all are fetched parallelly');
-        const multiplePromises = await utils.handlePromiseConcurrency(2, [
+        const multiplePromises = await Promise.all([
           coingeckoJobAuxUtil.getLogosMapByIds(chunks),
           coingeckoJobAuxUtil.getDecimalInfoMap({
             networkTokenMappingForDecimalInfo,

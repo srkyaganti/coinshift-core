@@ -42,7 +42,7 @@ module.exports = define('cronService', ({ config, logger, utils, cronConfigDef }
         logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);
       }
     }
-    utils.handlePromiseConcurrency(100, promises);
+    await Promise.all(100, promises);
   };
 
   const initJob = async () => {

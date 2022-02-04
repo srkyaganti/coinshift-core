@@ -57,7 +57,7 @@ module.exports = define(
         for (const a of chunkAddresses) {
           promisesArr.push(networkTokenDecimalAbiService.getTokenDecimals(networkId, a));
         }
-        const decimals = await utils.handlePromiseConcurrency(10, promisesArr);
+        const decimals = await Promise.all(promisesArr).flat();
         mergeDeepLeft(decimalInfoMap, decimals);
       }
       return decimalInfoMap;
