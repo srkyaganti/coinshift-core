@@ -46,7 +46,6 @@ module.exports = define(
                   // logoUrl: !Object.keys(networkList).length ? symbolMap.get(id) || '' : '',
                 });
                 bulkWriteRequests.push({
-                  id: uniqueId,
                   ...payload,
                 });
                 if (!networkTokenMappingForDecimalInfo[networkId]) {

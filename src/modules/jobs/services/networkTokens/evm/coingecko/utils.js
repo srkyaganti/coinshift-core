@@ -69,7 +69,7 @@ module.exports = define(
       for (const networkId of networkNameToIdMapping) {
         const results = await networkTokenService.findAllByNetworkId(networkId);
         for (const tokenObj of results) {
-          tokenList[`${tokenObj.id}`] = true;
+          tokenList[`${tokenObj.networkId}_${tokenObj.address}_${tokenObj.source}`] = true;
         }
       }
       return tokenList;
