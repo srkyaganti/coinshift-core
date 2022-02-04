@@ -25,7 +25,7 @@ module.exports = define(
           allSymbolsPromises.push(utils.retryApi('COIN GECKO GET LOGO BY PAGINATION', coinGeckoApiIntegrationService.getAllLogos(params)));
         }
         allSymbols = await Promise.all(allSymbolsPromises).then((res) => res);
-        allSymbols = allSymbols.flat();
+        allSymbols = allSymbols && allSymbols.flat();
       } catch (error) {
         logger.error(`Error in getting logos`, error);
       }
@@ -40,8 +40,12 @@ module.exports = define(
           const params = { ids: chunksArr[i].join(',') };
           allSymbolsPromises.push(utils.retryApi('COIN GECKO GET LOGO BY IDS', coinGeckoApiIntegrationService.getAllLogos(params)));
         }
-        allSymbols = await Promise.all(allSymbolsPromises).then((res) => res);
-        allSymbols = allSymbols.flat();
+        allSymbols = await Promise.all(allSymbolsPromises)
+          .then((res) => res)
+          .catch((err) => {
+            throw err;
+          });
+        allSymbols = allSymbols && allSymbols.flat();
       } catch (error) {
         logger.error(`Error in getting logos by ids`, error);
       }
@@ -57,8 +61,11 @@ module.exports = define(
         for (const a of chunkAddresses) {
           promisesArr.push(networkTokenDecimalAbiService.getTokenDecimals(networkId, a));
         }
-        const decimals = await Promise.all(promisesArr).flat();
-        mergeDeepLeft(decimalInfoMap, decimals);
+        const decimalPromises = await Promise.all(promisesArr).catch((err) => {
+          throw err;
+        });
+        const decimals = decimalPromises && decimalPromises.flat();
+        decimals && mergeDeepLeft(decimalInfoMap, decimals);
       }
       return decimalInfoMap;
     };

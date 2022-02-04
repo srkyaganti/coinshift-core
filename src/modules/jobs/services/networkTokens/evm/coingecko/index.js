@@ -66,7 +66,9 @@ module.exports = define(
             networkTokenMappingForDecimalInfo,
             TOKEN_DECIMAL_ABI_BATCH_SIZE,
           }),
-        ]);
+        ]).catch((err) => {
+          throw err;
+        });
         [symbolMap, decimalInfoMap] = multiplePromises;
         return bulkWriteRequests.filter((bulkWriteRequest) => {
           bulkWriteRequest.logoUrl === '' &&
