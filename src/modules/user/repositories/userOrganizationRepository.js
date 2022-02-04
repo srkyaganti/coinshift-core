@@ -56,7 +56,7 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
       include: [
         {
           model: userModel,
-          attributes: ['walletAddress', 'name', 'email'],
+          attributes: ['id', 'walletAddress', 'name', 'email'],
           where: {
             isActive: 1,
           },

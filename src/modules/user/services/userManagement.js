@@ -14,6 +14,7 @@ module.exports = define(
   }) => {
     const _transformer = (userDetails) =>
       userDetails.map((userDetail) => ({
+        id: userDetail.id,
         role: userDetail.role_master.role,
         status: userDetail.status,
         walletAddress: userDetail.user.walletAddress,
