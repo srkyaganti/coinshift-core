@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const RoleResourcePermission = sequelize.define(
-    'role_resource_permission',
+  const ResourceAction = sequelize.define(
+    'resource_action',
     {
       id: {
         type: DataTypes.UUID,
@@ -8,17 +8,20 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      roleId: {
+      resourceId: {
         type: DataTypes.UUID,
         allowNull: false,
+        unique: 'resource_action_type',
       },
-      resource: {
+      actionName: {
         type: DataTypes.STRING,
         allowNull: false,
+        unique: 'resource_action_type',
       },
-      permissions: {
-        type: DataTypes.JSON,
+      actionType: {
+        type: DataTypes.STRING,
         allowNull: false,
+        unique: 'resource_action_type',
       },
       isActive: {
         type: DataTypes.BOOLEAN,
@@ -40,11 +43,11 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: true,
     }
   );
-  RoleResourcePermission.associate = function (models) {
-    RoleResourcePermission.belongsTo(models.role_master, {
-      foreignKey: 'roleId',
+  ResourceAction.associate = function (models) {
+    ResourceAction.belongsTo(models.resource, {
+      foreignKey: 'resourceId',
     });
   };
 
-  return RoleResourcePermission;
+  return ResourceAction;
 };

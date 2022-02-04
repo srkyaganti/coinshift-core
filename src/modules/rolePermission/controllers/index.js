@@ -15,19 +15,39 @@ module.exports = () => {
     try {
       const { body } = req;
       logger.info(`Add role :: ${JSON.stringify(body)}`);
-      const token = await roleManagementService.addRole(body);
-      res.status(Status.OK).json(Success(token));
+      const roles = await roleManagementService.addRole(body);
+      res.status(Status.OK).json(Success(roles));
     } catch (e) {
       next(e);
     }
   });
 
-  router.post('/permissions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
-      logger.info(`Add permissions :: ${JSON.stringify(body)}`);
-      const token = await roleManagementService.addPermissions(body);
-      res.status(Status.OK).json(Success(token));
+      const roles = await roleManagementService.getAllRoles(body);
+      res.status(Status.OK).json(Success(roles));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/resources/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { body } = req;
+      logger.info(`Add Resources with actions :: ${JSON.stringify(body)}`);
+      const resources = await roleManagementService.addResources(body);
+      res.status(Status.OK).json(Success(resources));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/resources', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      logger.info(`Get All Resource`);
+      const resources = await roleManagementService.getResources();
+      res.status(Status.OK).json(Success(resources));
     } catch (e) {
       next(e);
     }

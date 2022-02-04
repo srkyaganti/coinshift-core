@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) => {
       role: {
         type: DataTypes.STRING,
         allowNull: false,
+        unique: true,
       },
       isActive: {
         type: DataTypes.BOOLEAN,
@@ -33,11 +34,7 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  RoleMaster.associate = function (models) {
-    RoleMaster.hasMany(models.role_resource_permission, {
-      sourceKey: 'id',
-    });
-  };
+  RoleMaster.associate = function (models) {};
 
   return RoleMaster;
 };

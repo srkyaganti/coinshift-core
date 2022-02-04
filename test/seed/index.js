@@ -2,30 +2,12 @@ const { services, sequelize, logger } = require('../factory');
 
 describe('Seed Data', () => {
   it('Database Migration', async () => {
+    await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
-    const roleManagementService = services('roleManagementService');
-    const adminRole = await roleManagementService.addRole({ role: 'ADMIN' });
-    await roleManagementService.addRole({ role: 'MODERATOR' });
-    await roleManagementService.addPermissions({
-      roleId: adminRole.id,
-      resource: 'ORGANIZATION',
-      permissions: {
-        create: true,
-        update: true,
-        delete: true,
-        read: true,
-      },
-    });
-    await roleManagementService.addPermissions({
-      roleId: adminRole.id,
-      resource: 'ROLE',
-      permissions: {
-        create: true,
-        update: true,
-        delete: true,
-        read: true,
-      },
-    });
+    await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
+    // const roleManagementService = services('roleManagementService');
+    // const adminRole = await roleManagementService.addRole({ role: 'ADMIN' });
+    // await roleManagementService.addRole({ role: 'MODERATOR' });
     logger.info('Tables created');
   });
   it('Sync Network Token', async () => {
