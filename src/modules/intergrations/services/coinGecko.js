@@ -15,7 +15,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
     return httpClient
       .get(
         URLS.COINGECKO.COIN_LIST_URL,
-        { include_platform: true },
+        { include_platform: true, x_cg_pro_api_key: config.apiKeys.coinGecko },
         {
           headers: APPLICATION_JSON_HEADERS,
           timeout: TIMEOUT,
@@ -42,6 +42,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
       page,
       sparkline: false,
       ids,
+      x_cg_pro_api_key: config.apiKeys.coinGecko,
     };
     !ids && delete params.ids;
     return httpClient
@@ -70,6 +71,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
           per_page: PAGE_SIZE,
           page,
           sparkline: false,
+          x_cg_pro_api_key: config.apiKeys.coinGecko,
         };
 
         const request = httpClient.get(URLS.COINGECKO.MARKET_LIST_URL, params, {

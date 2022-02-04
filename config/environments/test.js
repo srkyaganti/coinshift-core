@@ -40,6 +40,9 @@ module.exports = {
       erc20: require('resources/abis/evm/erc20.json'),
     },
   },
+  apiKeys: {
+    coinGecko: process.env.COINGECKO_API_KEY,
+  },
   // all network related config should be defined here
   networks: {
     1: {
