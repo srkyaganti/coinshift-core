@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 module.exports = define('evmSnapShotService', ({ tokenBalanceService, tokenPricesService, networkTokenService, logger, bigNumber }) => {
   const _transformer = async ({ tokenBalances, tokenPrices, tokenDef }) => {
     const wallet = {};
-    for (const [account, networkObj] of Object.entries(tokenBalances)) {
+    for (const networkObj of Object.values(tokenBalances)) {
       for (const [networkId, tokens] of Object.entries(networkObj)) {
         for (const [token, balance] of Object.entries(tokens)) {
           const { symbol, decimal, address: tokenAddress, id } = tokenDef[`${networkId}_${token}`];

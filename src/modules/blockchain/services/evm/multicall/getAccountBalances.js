@@ -51,8 +51,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, 
         const [account, networkId, token] = uniqueIdentifier.split('#');
         const balanceBn = new BN(balance);
         const decimalsBn = new BN(decimals);
-        const transformedBalance = decimals > 0 ? balanceBn.div(decimalsBn).toString() : 0;
-
+        const transformedBalance = decimals > 0 ? balanceBn.div(new BN(10).pow(decimalsBn)).toString() : balanceBn.toString();
         if (Object.prototype.hasOwnProperty.call(result, account)) {
           if (!Object.prototype.hasOwnProperty.call(result[account], networkId)) {
             result[account][networkId] = {};
