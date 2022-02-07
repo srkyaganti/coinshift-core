@@ -7,7 +7,7 @@
 module.exports = ({ server, sequelize, logger, cache, cronService, eventService }) => ({
   start: () =>
     Promise.resolve()
-      .then(sequelize.sequelize.authenticate())
+      .then(sequelize.connect())
       .then(cache.authenticate())
       .then(cronService.init())
       .then(eventService.initAppEvents())

@@ -6,11 +6,6 @@ dotenv.config().parsed;
 
 module.exports = {
   port: process.env.NODE_PORT,
-  logging: {
-    maxsize: 100 * 1024,
-    maxFiles: 2,
-    colorize: false,
-  },
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,

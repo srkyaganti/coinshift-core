@@ -6,20 +6,13 @@ module.exports = ({ fs, cls }) => {
     const rootPathFs = fs.join([__dirname, rootPath]);
     const modules = fs.readDirSync(rootPathFs);
     for (const module of modules) {
-      const modelPath = fs.join([
-        rootPathFs,
-        module,
-        `models/${databaseProvider}/`,
-      ]);
+      const modelPath = fs.join([rootPathFs, module, `models/${databaseProvider}/`]);
       if (fs.exist(modelPath)) {
         const files = fs.readDirSync(modelPath);
         for (const file of files) {
           if (file.indexOf('.') !== 0) {
             const seqFile = file.split('.')[0];
-            const model = require(fs.join([modelPath, seqFile]))(
-              instance,
-              library
-            );
+            const model = require(fs.join([modelPath, seqFile]))(instance, library);
             const modelName = model.name;
             models[modelName] = model;
           }
@@ -36,10 +29,8 @@ module.exports = ({ fs, cls }) => {
         const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
-          options.fields.includes('createdBy') &&
-            (schema.dataValues.createdBy = loggedInUserId);
-          options.fields.includes('updatedBy') &&
-            (schema.dataValues.updatedBy = loggedInUserId);
+          options.fields.includes('createdBy') && (schema.dataValues.createdBy = loggedInUserId);
+          options.fields.includes('updatedBy') && (schema.dataValues.updatedBy = loggedInUserId);
         }
       });
       models[modelName].addHook('beforeBulkCreate', (schema, options) => {
@@ -48,8 +39,7 @@ module.exports = ({ fs, cls }) => {
         if (loggedInUserId) {
           if (options?.fields?.includes('updatedBy')) {
             for (const s of schema) {
-              !s._previousDataValues.createdBy &&
-                (s.dataValues.createdBy = loggedInUserId);
+              !s._previousDataValues.createdBy && (s.dataValues.createdBy = loggedInUserId);
               !s.updatedBy && (s.dataValues.updatedBy = loggedInUserId);
             }
           }
@@ -62,8 +52,7 @@ module.exports = ({ fs, cls }) => {
           if (options?.fields?.includes('updatedBy')) {
             options.fields.push('updatedBy');
             for (const s of schema) {
-              !s._previousDataValues.createdBy &&
-                (s.dataValues.createdBy = loggedInUserId);
+              !s._previousDataValues.createdBy && (s.dataValues.createdBy = loggedInUserId);
               !s.updatedBy && (s.dataValues.updatedBy = loggedInUserId);
             }
           }

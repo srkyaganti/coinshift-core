@@ -6,12 +6,10 @@ const namespace = cls.createNamespace('transaction-namespace');
 Sequelize.useCLS(namespace);
 
 module.exports = ({ config, modelLoader, logger }) => {
-  const sequelize = new Sequelize(
-    config.dbConfig.database,
-    config.dbConfig.username,
-    config.dbConfig.password,
-    { ...config.dbConfig }
-  );
+  const sequelize = new Sequelize(config.dbConfig.database, config.dbConfig.username, config.dbConfig.password, {
+    ...config.dbConfig,
+    logging: (msg) => logger.info(msg),
+  });
   const models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
   const connect = () => {
     sequelize

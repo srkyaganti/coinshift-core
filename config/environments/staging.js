@@ -6,11 +6,6 @@ dotenv.config().parsed;
 
 module.exports = {
   port: process.env.NODE_PORT,
-  logging: {
-    maxsize: 100 * 1024,
-    maxFiles: 2,
-    colorize: false,
-  },
   networkTokens: {
     coinGecko: {
       networkNameToIdMapping: {
