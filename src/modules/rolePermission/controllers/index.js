@@ -7,11 +7,12 @@ module.exports = () => {
   const {
     response: { Success },
     authenticateMiddleware,
+    authorizationMiddleware,
     userContextMiddleware,
   } = container.cradle;
   const { roleManagementService, logger } = container.cradle;
 
-  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`Add role :: ${JSON.stringify(body)}`);
@@ -73,7 +74,7 @@ module.exports = () => {
         params: { roleId },
       } = req;
       logger.info(`Assign resources to role`);
-      const resourcesActions = await roleManagementService.getAllResourcesOfGivenRols(roleId);
+      const resourcesActions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
       res.status(Status.OK).json(Success(resourcesActions));
     } catch (e) {
       next(e);

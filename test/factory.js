@@ -4,6 +4,7 @@ const { sequelize } = resolve('sequelize');
 const redis = resolve('cache');
 const models = (name) => resolve('sequelize')[name];
 const services = (name) => resolve(name);
+const repositories = (name) => resolve(name);
 const infra = (name) => resolve(name);
 const constants = resolve('constants');
 const logger = resolve('logger');
@@ -16,4 +17,5 @@ module.exports = {
   constants,
   redis,
   logger,
+  repositories,
 };

@@ -5,6 +5,7 @@ const { create: createToken } = require('./token');
 const { getSnapShot } = require('./snapshot');
 const { createOrg, existence, sendInvitation } = require('./organization');
 const { createAccounts } = require('./accounts');
+const { createRole, createResourceWithActions } = require('./roles');
 
 module.exports = {
   post: {
@@ -13,6 +14,19 @@ module.exports = {
     '/V1/tokens': { schema: createToken },
     '/V1/users/organizations/bulk': { schema: createOrg },
     '/V1/users/organizations/accounts/bulk': { schema: createAccounts },
+    '/V1/roles': {
+      schema: createRole,
+      module: 'ROLE',
+      actionName: 'ADD_ROLE',
+      rules: [{ "loggedInUserRole == 'MODERATOR'": true }],
+      rulesContext: [{ loggedInUserRole: 'user.roleName' }],
+    },
+    '/V1/roles/resources/bulk': {
+      schema: createResourceWithActions,
+      module: 'ROLE',
+      actionName: 'BULK_RESOURCE_CREATION',
+      rules: [{ "loggedInUserRole == 'ADMIN'": true }],
+    },
   },
   get: {
     '/V1/networkFee': { schema: networkFee },
@@ -23,6 +37,6 @@ module.exports = {
     '/V1/labels': { schema: updateLabel },
   },
   patch: {
-    '/V1/users/organizations/:organizationId/invitation/send': { schema: sendInvitation, action: 'SEND_INVITATION' },
+    '/V1/users/organizations/:organizationId/invitation/send': { schema: sendInvitation },
   },
 };

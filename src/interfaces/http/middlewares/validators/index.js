@@ -31,7 +31,7 @@ module.exports =
         const methodObj = Schemas[method];
         for (const key in methodObj) {
           if (Object.prototype.hasOwnProperty.call(methodObj, key)) {
-            const element = methodObj[key].schema;
+            const element = methodObj[key];
             const regexp = pathToRegexp(key);
             const match = regexp.exec(route);
             if (match) {
@@ -52,19 +52,14 @@ module.exports =
         // get schema for the current route
         if (!_schema) {
           _schema = path([method, route], Schemas);
-          _schema = _schema.schema;
-          req.action = _schema.action;
-          req.module = _schema.module;
-          // _schema = _schema.baseSchema ? _schema.baseSchema : null;
+          _schema = _schema;
         }
-        let validateBody = mergeLeft(req.query, req.body);
-        validateBody = mergeLeft(validateBody, req.params);
-        validateBody = mergeLeft(validateBody, extraParams);
+        let validateBody = Object.assign({}, req.query, req.body, req.params, extraParams);
         if (_schema) {
           // Validate req.body using the schema and validation options
           return joi
             .object()
-            .validateAsync.call(_schema, validateBody, _validationOptions)
+            .validateAsync.call(_schema.schema, validateBody, _validationOptions)
             .then((value) => {
               // Replace req.body with the data after Joi validation
               if (indexOf(method, ['post', 'put', 'patch']) >= 0) {
@@ -79,6 +74,10 @@ module.exports =
                 }
                 req.query = value;
               }
+              req.actionName = _schema.actionName;
+              req.module = _schema.module;
+              req.rules = _schema.rules;
+              req.rulesContext = _schema.rulesContext;
               next();
             })
             .catch((error) => {

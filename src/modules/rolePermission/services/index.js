@@ -6,7 +6,7 @@ module.exports = define(
     roleMasterRepository,
     transactionDecorator: { transaction },
     resourceActionRepository,
-    roleResourceRepository,
+    roleResourceActionRepository,
     resourceRepository,
     cache,
     constants: { cacheKeys },
@@ -68,14 +68,14 @@ module.exports = define(
           resourceActionId: resource,
         });
       }
-      await roleResourceRepository.bulkCreate(roleResources);
+      await roleResourceActionRepository.bulkCreate(roleResources);
     };
 
-    const getAllResourcesOfGivenRols = async (roleId) => {
-      const formatResp = [];
-      const result = await roleResourceRepository.findAllResourceByRoleId(roleId);
+    const getAllResourcesOfGivenRole = async (roleId) => {
+      const formatResp = new Map();
+      const result = await roleResourceActionRepository.findAllResourceByRoleId(roleId);
       for (const role of result) {
-        formatResp.push({
+        formatResp.set(`${role.resource_action.resource.resourceName}-${role.resource_action.actionName}`, {
           actionId: role.resource_action.id,
           resource: role.resource_action.resource.resourceName,
           resourceId: role.resource_action.resourceId,
@@ -93,7 +93,7 @@ module.exports = define(
       addResources,
       assignResourceToRole,
       getResources,
-      getAllResourcesOfGivenRols,
+      getAllResourcesOfGivenRole,
     };
   }
 );

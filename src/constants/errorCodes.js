@@ -1,4 +1,4 @@
-const { BAD_REQUEST, UNAUTHORIZED } = require('http-status');
+const { BAD_REQUEST, UNAUTHORIZED, FORBIDDEN } = require('http-status');
 
 module.exports = {
   errorCodes: {
@@ -25,6 +25,14 @@ module.exports = {
     AUTHENTICATION_FAILED: {
       code: 'AUTHENTICATION_FAILED',
       status: UNAUTHORIZED,
+    },
+    AUTHORIZATION_FAILED: {
+      code: 'AUTHORIZATION_FAILED',
+      status: UNAUTHORIZED,
+    },
+    RESOURCE_FORBIDDEN: {
+      code: 'RESOURCE_FORBIDDEN',
+      status: FORBIDDEN,
     },
     ENTITY_NOT_FOUND: {
       code: 'ENTITY_NOT_FOUND',

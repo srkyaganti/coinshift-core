@@ -1,14 +1,63 @@
-const { services, sequelize, logger } = require('../factory');
+const { services, repositories, sequelize, logger } = require('../factory');
 
 describe('Seed Data', () => {
   it('Database Migration', async () => {
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
-    // const roleManagementService = services('roleManagementService');
-    // const adminRole = await roleManagementService.addRole({ role: 'ADMIN' });
-    // await roleManagementService.addRole({ role: 'MODERATOR' });
-    logger.info('Tables created');
+    const roleManagementService = services('roleManagementService');
+    const userService = services('userService');
+    const userOrganizationRepository = repositories('userOrganizationRepository');
+    const userAdditionalInfoRepository = repositories('userAdditionalInfoRepository');
+    const resourceActionRepository = repositories('resourceActionRepository');
+    const organizationRepository = repositories('organizationRepository');
+    const userOrganizationService = services('userOrganizationService');
+    const users = [
+      {
+        walletAddress: '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447',
+        name: 'Vikram',
+        user_additional_info: {
+          isAuthenticated: 1,
+          isVerified: 0,
+        },
+      },
+    ];
+    const usersCreated = await userService.bulkCreateUsers(users);
+    const adminUserId = usersCreated[0]?.id;
+    const mixin = {
+      createdBy: adminUserId,
+      updatedBy: adminUserId,
+    };
+    await userService.updateUser(mixin, adminUserId);
+    await roleManagementService.addRole({ role: 'ADMIN', mixin });
+    const userOrganization = await userOrganizationService.createUserOrganization({
+      organizationName: 'COINSHIFT',
+      userId: adminUserId,
+    });
+    const { organizationId } = userOrganization;
+    await userOrganizationRepository.update(mixin, organizationId, adminUserId);
+    await organizationRepository.update(mixin, organizationId);
+    await userAdditionalInfoRepository.update(mixin, adminUserId);
+    await roleManagementService.addResources([
+      {
+        resourceName: 'ROLE',
+        resourceActions: [
+          {
+            actionName: 'ADD_ROLE',
+            actionType: 'CREATE',
+          },
+        ],
+      },
+    ]);
+    const resourceAction = await resourceActionRepository.findBy(['id'], {
+      actionName: 'ADD_ROLE',
+    });
+    const roleObj = await roleManagementService.getRoleByRoleName('ADMIN');
+    await roleManagementService.assignResourceToRole({
+      roleId: roleObj.id,
+      resources: [resourceAction.id],
+    });
+    await logger.info('Tables and seed data created');
   });
   it('Sync Network Token', async () => {
     const networkTokenJobService = services('networkTokenJobService');

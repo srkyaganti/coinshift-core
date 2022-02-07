@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('roleResourceRepository', ({ sequelize }) => {
+module.exports = define('roleResourceActionRepository', ({ sequelize }) => {
   const { resource, role_resource: roleResourceModel, role_master: roleMasterModel, resource_action: resourceActionModel } = sequelize;
 
   const create = (data) => roleResourceModel.create(data);

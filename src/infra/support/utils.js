@@ -63,23 +63,27 @@ module.exports = ({ logger }) => {
 
   const getPermissionNameByRequestType = (requestType) => {
     const request = {
-      POST: 'create',
-      PUT: 'update',
-      PATCH: 'update',
-      GET: 'read',
-      DELETE: 'delete',
+      POST: 'WRITE',
+      PUT: 'UPDATE',
+      PATCH: 'UPDATE',
+      GET: 'READ',
+      DELETE: 'DELETE',
     };
     return request[requestType];
   };
 
-  const evalExpr = (expressionObj, data) => {
-    for (const [expresssion, value] of Object.entries(expressionObj)) {
-      if (jexl.evalSync(expresssion, data)) {
-        return value;
+  const evalExprArr = (expressionArr, data) => {
+    for (const expresssion of expressionArr) {
+      for (const [expr, value] of Object.entries(expresssion)) {
+        if (jexl.evalSync(expr, data)) {
+          return value;
+        }
       }
     }
     return false;
   };
+
+  const evalExprAndReturnVal = (expression, data) => jexl.evalSync('user.roleName', data);
 
   return {
     chunk,
@@ -90,6 +94,7 @@ module.exports = ({ logger }) => {
     valueRequired,
     schemaValidate,
     getPermissionNameByRequestType,
-    evalExpr,
+    evalExprArr,
+    evalExprAndReturnVal,
   };
 };
