@@ -7,7 +7,7 @@ module.exports = define(
     organizationService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR, cacheKeys, USER_TOKEN_EXPIRY },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR, cacheKeys, CACHE_EXPIRY },
     CustomError,
     roleManagementService,
     userUtilService,
@@ -142,7 +142,7 @@ module.exports = define(
       await cache.set(
         cacheKeys.userInfo(user.id),
         JSON.stringify({ ...user, organization: organizationDetail, role: roleDetail }),
-        USER_TOKEN_EXPIRY
+        CACHE_EXPIRY.USER_TOKEN_EXPIRY
       );
       return userUtilService.generateUserToken({ ...user, organization: organizationDetail, role: roleDetail });
     };

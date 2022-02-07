@@ -9,7 +9,7 @@ const { createRole, createResourceWithActions } = require('./roles');
 
 module.exports = {
   post: {
-    '/V1/users': { schema: createUser },
+    '/V1/users': { schema: createUser, module: 'USER', actionName: 'ADD_USER' },
     '/V1/labels': { schema: createLabel },
     '/V1/tokens': { schema: createToken },
     '/V1/users/organizations/bulk': { schema: createOrg },
@@ -18,7 +18,7 @@ module.exports = {
       schema: createRole,
       module: 'ROLE',
       actionName: 'ADD_ROLE',
-      rules: [{ "loggedInUserRole == 'MODERATOR'": true }],
+      rules: [{ "loggedInUserRole == 'ADMIN'": true }],
       rulesContext: [{ loggedInUserRole: 'user.role.roleName' }],
     },
     '/V1/roles/resources/bulk': {

@@ -2,7 +2,6 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenService', ({ networkTokenRepository, CustomError, constants, logger, utils, cache }) => {
   const createNetworkToken = async (data) => {
-    await cache.set('test', 'vikram');
     const { address, networkId, source } = data;
     let networkToken = await networkTokenRepository.findBy(['id'], {
       address,

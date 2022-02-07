@@ -24,7 +24,12 @@ const USER_ROLES = {
   MODERATOR: 'MODERATOR',
 };
 
+const CACHE_EXPIRY = {
+  USER_TOKEN_EXPIRY: 60 * 60 * 60 * 23,
+};
+
 const USER_TOKEN_EXPIRY = 60 * 60 * 24; // 24 hours for token expiry
+
 const VERIFICATION_TOKEN_EXPIRY = 60 * 60 * 24; // 30 minutes for now, later change it to 5 minutes
 
 module.exports = {
@@ -32,6 +37,7 @@ module.exports = {
   USER_ROLES,
   USER_TOKEN_EXPIRY,
   VERIFICATION_TOKEN_EXPIRY,
+  CACHE_EXPIRY,
   ...errorCodes,
   networkTypes,
   networkIds,

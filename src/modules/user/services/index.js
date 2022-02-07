@@ -6,7 +6,7 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, RUNTIME_ERROR, USER_NOT_EXIST, USER_TOKEN_EXPIRY },
+    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, RUNTIME_ERROR, USER_NOT_EXIST, CACHE_EXPIRY },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
     logger,
@@ -75,7 +75,7 @@ module.exports = define(
       if (!info) {
         let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
         user = user && user.get({ plain: true });
-        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user), USER_TOKEN_EXPIRY);
+        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user), CACHE_EXPIRY.USER_TOKEN_EXPIRY);
         return user;
       }
       return JSON.parse(info);

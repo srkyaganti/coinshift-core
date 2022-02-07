@@ -10,7 +10,7 @@ module.exports =
         Fail({
           code: ENTITY_NOT_FOUND.code,
           status: ENTITY_NOT_FOUND.status,
-          description: 'Please pass organization id',
+          description: 'Please pass organization id. Please Generate token after selecting organization',
         })
       );
     }
@@ -35,13 +35,11 @@ module.exports =
       }
       const isAllowed = utils.evalExprArr(req.rules, evalExpressionContextData);
       if (!isAllowed) {
-        return res.status(UNAUTHORIZED).send(
-          Fail({
-            code: AUTHORIZATION_FAILED.code,
-            status: AUTHORIZATION_FAILED.status,
-            description: 'You are not eligible to access the resource',
-          })
-        );
+        return res
+          .status(UNAUTHORIZED)
+          .send(
+            Fail({ code: AUTHORIZATION_FAILED.code, status: AUTHORIZATION_FAILED.status, description: 'You are not eligible to access the resource' })
+          );
       }
     }
     next();

@@ -6,8 +6,8 @@ module.exports = define('userUtilService', ({ jwt, config, constants: { USER_TOK
     const payload = {
       id: userInfo.id,
       walletAddress: userInfo.walletAddress,
-      organization: { id: userInfo.organization.id, name: userInfo.organization.name },
-      role: { id: userInfo.role.roleId, name: userInfo.role.roleName },
+      organization: { id: userInfo?.organization?.id, name: userInfo?.organization?.name },
+      role: { id: userInfo?.role?.roleId, name: userInfo?.role?.roleName },
     };
     return jwt.signin(payload, config.secretKey, {
       expiresIn: USER_TOKEN_EXPIRY,

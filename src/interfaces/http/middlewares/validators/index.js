@@ -74,10 +74,12 @@ module.exports =
                 }
                 req.query = value;
               }
-              req.actionName = _schema.actionName;
-              req.module = _schema.module;
-              req.rules = _schema.rules;
-              req.rulesContext = _schema.rulesContext;
+              Object.assign(req, {
+                actionName: _schema.actionName,
+                module: _schema.module,
+                rules: _schema.rules,
+                rulesContext: _schema.rulesContext,
+              });
               next();
             })
             .catch((error) => {
