@@ -11,7 +11,7 @@ module.exports =
         In case the error has already been handled, we just transform the error
         to our return object.
       */
-        logger.info(JSON.stringify(err));
+        logger.error(`CustomError :: `, err);
         return res.status(err.status).send(
           Fail({
             code: err.code,
@@ -25,13 +25,13 @@ module.exports =
         );
       }
       if (err.name === 'SequelizeUniqueConstraintError') {
-        logger.info(JSON.stringify(err));
+        logger.error('SequelizeUniqueConstraintError :: ', err);
         return res.status(BAD_REQUEST).send(
           Fail({
             code: err.errors[0].type.split(' ').join('_'),
             description: err.errors[0].message,
             field: err.errors[0].path,
-            ...((config.env === 'development' || config.env === 'test') && {
+            ...((config.env === 'development' || config.env === 'staging' || config.env === 'test') && {
               message: err.message,
               stack: err.stack,
             }),
@@ -40,7 +40,7 @@ module.exports =
       }
       const response = {
         type: 'InternalServerError',
-        ...((config.env === 'development' || config.env === 'test') && {
+        ...((config.env === 'development' || config.env === 'staging' || config.env === 'test') && {
           message: err.message,
           stack: err.stack,
         }),
