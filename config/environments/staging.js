@@ -28,6 +28,7 @@ module.exports = {
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
+  version: '1.0',
   apiKeys: {
     coinGecko: process.env.COINGECKO_API_KEY,
   },

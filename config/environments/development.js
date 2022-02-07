@@ -11,6 +11,7 @@ module.exports = {
   secretKey: process.env.SECRET_KEY,
   awsRegion: process.env.AWS_REGION,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
+  version: '1.0',
   aws: {
     sqs: {
       appEventSqsName: process.env.APP_EVENT_SQS_NAME,
