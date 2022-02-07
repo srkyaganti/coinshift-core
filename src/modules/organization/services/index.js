@@ -17,7 +17,7 @@ module.exports = define('organizationService', ({ organizationRepository, Custom
   };
 
   const findOrganizationByOrganizationId = async (organizationId) =>
-    organizationRepository.findBy(['name', 'logo', 'type'], {
+    organizationRepository.findBy(['id', 'name', 'logo', 'type'], {
       id: organizationId,
       isActive: true,
     });

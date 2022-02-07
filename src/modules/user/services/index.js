@@ -6,34 +6,18 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, USER_TOKEN_EXPIRY, RUNTIME_ERROR, USER_NOT_EXIST },
+    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, RUNTIME_ERROR, USER_NOT_EXIST, USER_TOKEN_EXPIRY },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
-    jwt,
-    config,
     logger,
+    userUtilService,
     cache,
   }) => {
     const _signatureVerificationStep = ({ walletAddress, signature, signinKey }) => {
-      const isVerified = userVerificationService.verifySignature({
-        publicKey: walletAddress,
-        signature,
-        message: signinKey,
-      });
+      const isVerified = userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey });
       if (!isVerified) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Signature Verification failed');
       }
-    };
-
-    const _generateUserToken = (userInfo) => {
-      // Add other attributes as and when required
-      const payload = {
-        id: userInfo.id,
-        walletAddress: userInfo.walletAddress,
-      };
-      return jwt.signin(payload, config.secretKey, {
-        expiresIn: USER_TOKEN_EXPIRY,
-      });
     };
 
     const createUser = async (data) => {
@@ -45,11 +29,7 @@ module.exports = define(
         logger.info(`User created for given ${walletAddress} :: ${JSON.stringify(user)}`);
         throw new CustomError(USER_ALREADY_CREATED.code, USER_ALREADY_CREATED.status, `User already created for ${walletAddress}. Please login`);
       }
-      _signatureVerificationStep({
-        walletAddress,
-        signature,
-        signinKey,
-      });
+      _signatureVerificationStep({ walletAddress, signature, signinKey });
       const userObj = {
         walletAddress: data.walletAddress,
         name,
@@ -64,47 +44,19 @@ module.exports = define(
       };
       if (user && !user?.user_additional_info?.isAuthenticated) {
         await transaction(async () => {
-          await userRepository.update(
-            {
-              name: userObj.name,
-              email: userObj.email,
-              createdBy: user.id,
-              updatedBy: user.id,
-            },
-            user.id
-          );
-          await userAdditionalInfoRepository.update(
-            {
-              isAuthenticated: true,
-              funnel: data.funnel,
-              createdBy: user.id,
-              updatedBy: user.id,
-            },
-            user.id
-          );
+          await userRepository.update({ name: userObj.name, email: userObj.email, createdBy: user.id, updatedBy: user.id }, user.id);
+          await userAdditionalInfoRepository.update({ isAuthenticated: true, funnel: data.funnel, createdBy: user.id, updatedBy: user.id }, user.id);
         })();
-        return _generateUserToken(user);
+        return userUtilService.generateUserToken(user);
       }
       await transaction(async () => {
         createdUser = await userRepository.create(userObj);
         createdUser = createdUser.get({ plain: true });
         const userId = createdUser.id;
-        await userRepository.update(
-          {
-            createdBy: userId,
-            updatedBy: userId,
-          },
-          userId
-        );
-        await userAdditionalInfoRepository.update(
-          {
-            createdBy: userId,
-            updatedBy: userId,
-          },
-          userId
-        );
+        await userRepository.update({ createdBy: userId, updatedBy: userId }, userId);
+        await userAdditionalInfoRepository.update({ createdBy: userId, updatedBy: userId }, userId);
       })();
-      return _generateUserToken(createdUser);
+      return userUtilService.generateUserToken(createdUser);
     };
 
     const updateUser = async (data, userId) => {
@@ -123,7 +75,7 @@ module.exports = define(
       if (!info) {
         let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
         user = user && user.get({ plain: true });
-        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user));
+        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user), USER_TOKEN_EXPIRY);
         return user;
       }
       return JSON.parse(info);
@@ -152,16 +104,12 @@ module.exports = define(
       if (!userInfo) {
         throw new CustomError(USER_NOT_EXIST.code, USER_NOT_EXIST.status, "User doesn't exists");
       }
-      _signatureVerificationStep({
-        walletAddress,
-        signature,
-        signinKey,
-      });
+      _signatureVerificationStep({ walletAddress, signature, signinKey });
       userInfo = userInfo.get({ plain: true });
       if (!userInfo.user_additional_info.isAuthenticated) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Please complete sign up process');
       }
-      return _generateUserToken(userInfo);
+      return userUtilService.generateUserToken(userInfo);
     };
 
     return {

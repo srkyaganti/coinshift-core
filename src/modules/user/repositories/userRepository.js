@@ -34,6 +34,7 @@ module.exports = define('userRepository', ({ sequelize }) => {
       where: search,
       include: {
         model: userAdditionalInfoModel,
+        attributes: ['isVerified', 'isAuthenticated'],
       },
     });
 

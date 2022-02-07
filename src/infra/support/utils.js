@@ -83,7 +83,7 @@ module.exports = ({ logger }) => {
     return false;
   };
 
-  const evalExprAndReturnVal = (expression, data) => jexl.evalSync('user.roleName', data);
+  const evalExprAndReturnVal = (expression, data) => jexl.evalSync(expression, data);
 
   return {
     chunk,

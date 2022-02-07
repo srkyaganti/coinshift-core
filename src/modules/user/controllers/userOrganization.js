@@ -99,15 +99,15 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organizationId/join', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organizationId/token', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
+        user,
         params: { organizationId },
-        body: { invitees },
       } = req;
-      logger.info(`Join Organization by organization ${organizationId}`);
-      await userOrganizationService.sendInvitation({ userIds: invitees, organizationId });
-      res.status(Status.OK).json(Success('Invitation is accepted'));
+      logger.info(`Get Token after selecting organization ${organizationId}`);
+      const token = await userOrganizationService.generateToken({ user, organizationId });
+      res.status(Status.OK).json(Success(token));
     } catch (e) {
       next(e);
     }

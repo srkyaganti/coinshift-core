@@ -19,13 +19,14 @@ module.exports = {
       module: 'ROLE',
       actionName: 'ADD_ROLE',
       rules: [{ "loggedInUserRole == 'MODERATOR'": true }],
-      rulesContext: [{ loggedInUserRole: 'user.roleName' }],
+      rulesContext: [{ loggedInUserRole: 'user.role.roleName' }],
     },
     '/V1/roles/resources/bulk': {
       schema: createResourceWithActions,
       module: 'ROLE',
       actionName: 'BULK_RESOURCE_CREATION',
       rules: [{ "loggedInUserRole == 'ADMIN'": true }],
+      rulesContext: [{ loggedInUserRole: 'user.role.roleName' }],
     },
   },
   get: {

@@ -2,37 +2,19 @@
 const { UNAUTHORIZED } = require('http-status');
 
 module.exports =
-  ({
-    roleManagementService,
-    constants: { ENTITY_NOT_FOUND, RESOURCE_FORBIDDEN, AUTHORIZATION_FAILED },
-    response: { Fail },
-    utils,
-    userOrganizationService,
-  }) =>
+  ({ roleManagementService, constants: { ENTITY_NOT_FOUND, RESOURCE_FORBIDDEN, AUTHORIZATION_FAILED }, response: { Fail }, utils }) =>
   async (req, res, next) => {
-    const organizationId = req.headers['x-organization-id'];
-    if (!organizationId) {
+    const { organization, role } = req.user;
+    if (!organization) {
       return res.status(UNAUTHORIZED).send(
         Fail({
           code: ENTITY_NOT_FOUND.code,
           status: ENTITY_NOT_FOUND.status,
-          description: 'Please pass organization id in headers',
+          description: 'Please pass organization id',
         })
       );
     }
-    const userId = req.user.id;
-    // get role
-    const orgDetails = await userOrganizationService.findRoleByUserIdOrgId(userId, organizationId);
-    if (!orgDetails) {
-      return res.status(UNAUTHORIZED).send(
-        Fail({
-          code: ENTITY_NOT_FOUND.code,
-          status: ENTITY_NOT_FOUND.status,
-          description: 'Details not found, please pass valid organization Id',
-        })
-      );
-    }
-    const { roleId, roleName } = orgDetails;
+    const { roleId } = role;
     const resourcePermissions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
     if (!resourcePermissions.has(`${req.module}-${req.actionName}`)) {
       return res.status(RESOURCE_FORBIDDEN.status).send(
@@ -43,8 +25,6 @@ module.exports =
         })
       );
     }
-    req.user.organizationId = organizationId;
-    req.user.roleName = roleName;
     if (req.rules) {
       const evalExpressionContextData = {};
       const contextDataList = req.rulesContext;
