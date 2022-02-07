@@ -3,12 +3,8 @@ const { define } = require('src/containerHelper');
 module.exports = define('userVerificationService', ({ jwt, utils, config, logger, CustomError, constants, web3 }) => {
   const generateRandomStringForVerification = () => {
     const uuid = utils.getUUID();
-    const payload = {
-      signin: uuid,
-    };
-    return jwt.signin(payload, config.verificationSecretKey, {
-      expiresIn: constants.VERIFICATION_TOKEN_EXPIRY,
-    });
+    const payload = { signin: uuid };
+    return jwt.signin(payload, config.verificationSecretKey, { expiresIn: constants.VERIFICATION_TOKEN_EXPIRY });
   };
 
   const verifySignature = (data) => {
