@@ -32,7 +32,7 @@ module.exports = {
   get: {
     '/v1/roles': {
       module: 'ROLE',
-      actionName: 'BULK_RESOURCE_CREATION',
+      actionName: 'LIST_ROLES',
     },
     '/V1/networkFee': { schema: networkFee },
     '/V1/snapshot': { schema: getSnapShot },

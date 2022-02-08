@@ -49,14 +49,27 @@ describe('Seed Data', () => {
           },
         ],
       },
+      {
+        resourceName: 'ROLE',
+        resourceActions: [
+          {
+            actionName: 'LIST_ROLES',
+            actionType: 'LIST',
+            allowedFields: ['*'],
+          },
+        ],
+      },
     ]);
-    const resourceAction = await resourceActionRepository.findBy(['id'], {
+    const addRoleResourceAction = await resourceActionRepository.findBy(['id'], {
       actionName: 'ADD_ROLE',
+    });
+    const listRoleResourceAction = await resourceActionRepository.findBy(['id'], {
+      actionName: 'LIST_ROLES',
     });
     const roleObj = await roleManagementService.getRoleByRoleName('ADMIN');
     await roleManagementService.assignResourceToRole({
       roleId: roleObj.id,
-      resources: [resourceAction.id],
+      resources: [addRoleResourceAction.id, listRoleResourceAction.id],
     });
     await logger.info('Tables and seed data created');
   });

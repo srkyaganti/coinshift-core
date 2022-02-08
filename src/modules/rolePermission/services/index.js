@@ -13,7 +13,7 @@ module.exports = define(
   }) => {
     const addRole = (data) => roleMasterRepository.create(data);
 
-    const getAllRoles = () => roleMasterRepository.findAllBy(['id', 'role', 'isActive'], {});
+    const getAllRoles = () => roleMasterRepository.findAllBy(['id', 'role', 'isActive', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'], {});
 
     const getRoleByRoleName = async (roleName) => roleMasterRepository.findBy(['id'], { role: roleName, isActive: 1 });
 

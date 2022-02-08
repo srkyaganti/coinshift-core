@@ -23,7 +23,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       const roles = await roleManagementService.getAllRoles(body);
