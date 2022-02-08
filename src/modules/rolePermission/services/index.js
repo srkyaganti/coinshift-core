@@ -2,15 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'roleManagementService',
-  ({
-    roleMasterRepository,
-    transactionDecorator: { transaction },
-    resourceActionRepository,
-    roleResourceActionRepository,
-    resourceRepository,
-    cache,
-    constants: { cacheKeys },
-  }) => {
+  ({ roleMasterRepository, transactionDecorator: { transaction }, resourceActionRepository, roleResourceActionRepository, resourceRepository }) => {
     const addRole = (data) => roleMasterRepository.create(data);
 
     const getAllRoles = () => roleMasterRepository.findAllBy(['id', 'role', 'isActive', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'], {});
@@ -64,10 +56,7 @@ module.exports = define(
       const { roleId, resources } = data;
       const roleResources = [];
       for (const resource of resources) {
-        roleResources.push({
-          roleId,
-          resourceActionId: resource,
-        });
+        roleResources.push({ roleId, resourceActionId: resource });
       }
       await roleResourceActionRepository.bulkCreate(roleResources);
     };
