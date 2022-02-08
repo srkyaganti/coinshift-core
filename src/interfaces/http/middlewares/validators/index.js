@@ -1,6 +1,6 @@
 /* eslint-disable */
 const joi = require('@hapi/joi');
-const { isNil, includes, hasPath, path, map, indexOf, mergeLeft } = require('ramda');
+const { isNil, includes, hasPath, path, map, indexOf, omit } = require('ramda');
 const { pathToRegexp } = require('path-to-regexp');
 const Schemas = require('./schemas');
 
@@ -27,7 +27,7 @@ module.exports =
       const method = req.method.toLowerCase();
       let _schema = null;
       let extraParams = {};
-      if (method === 'put' || method === 'post' || method === 'patch') {
+      if (_supportedMethods.includes(method)) {
         const methodObj = Schemas[method];
         for (const key in methodObj) {
           if (Object.prototype.hasOwnProperty.call(methodObj, key)) {
@@ -55,12 +55,7 @@ module.exports =
           _schema = _schema;
         }
         let validateBody = Object.assign({}, req.query, req.body, req.params, extraParams);
-        req.resource = {
-          actionName: _schema.actionName,
-          module: _schema.module,
-          rules: _schema.rules,
-          rulesContext: _schema.rulesContext,
-        };
+        req.resource = omit(['schema'], _schema);
         if (_schema.schema) {
           // Validate req.body using the schema and validation options
           return joi

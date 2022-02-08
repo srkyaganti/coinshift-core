@@ -5,6 +5,10 @@ describe('Seed Data', () => {
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
+    await logger.info('Tables and seed data created');
+  });
+
+  it('Seed Data', async () => {
     const roleManagementService = services('roleManagementService');
     const userService = services('userService');
     const userOrganizationRepository = repositories('userOrganizationRepository');
@@ -13,73 +17,35 @@ describe('Seed Data', () => {
     const organizationRepository = repositories('organizationRepository');
     const userOrganizationService = services('userOrganizationService');
     const users = [
-      {
-        walletAddress: '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447',
-        name: 'Vikram',
-        user_additional_info: {
-          isAuthenticated: 1,
-          isVerified: 0,
-        },
-      },
+      { walletAddress: '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
     ];
     const usersCreated = await userService.bulkCreateUsers(users);
     const adminUserId = usersCreated[0]?.id;
-    const mixin = {
-      createdBy: adminUserId,
-      updatedBy: adminUserId,
-    };
+    const mixin = { createdBy: adminUserId, updatedBy: adminUserId };
     await userService.updateUser(mixin, adminUserId);
     await roleManagementService.addRole({ role: 'ADMIN', mixin });
-    const userOrganization = await userOrganizationService.createUserOrganization({
-      organizationName: 'COINSHIFT',
-      userId: adminUserId,
-    });
+    const userOrganization = await userOrganizationService.createUserOrganization({ organizationName: 'COINSHIFT', userId: adminUserId });
     const { organizationId } = userOrganization;
     await userOrganizationRepository.update(mixin, organizationId, adminUserId);
     await organizationRepository.update(mixin, organizationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
     await roleManagementService.addResources([
-      {
-        resourceName: 'ROLE',
-        resourceActions: [
-          {
-            actionName: 'ADD_ROLE',
-            actionType: 'CREATE',
-            allowedFields: ['*'],
-          },
-        ],
-      },
-      {
-        resourceName: 'ROLE',
-        resourceActions: [
-          {
-            actionName: 'LIST_ROLES',
-            actionType: 'LIST',
-            allowedFields: ['*'],
-          },
-        ],
-      },
+      { resourceName: 'ROLE', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },
+      { resourceName: 'ROLE', resourceActions: [{ actionName: 'LIST_ROLES', actionType: 'LIST', allowedFields: ['*'] }] },
     ]);
-    const addRoleResourceAction = await resourceActionRepository.findBy(['id'], {
-      actionName: 'ADD_ROLE',
-    });
-    const listRoleResourceAction = await resourceActionRepository.findBy(['id'], {
-      actionName: 'LIST_ROLES',
-    });
+    const addRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'ADD_ROLE' });
+    const listRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'LIST_ROLES' });
     const roleObj = await roleManagementService.getRoleByRoleName('ADMIN');
-    await roleManagementService.assignResourceToRole({
-      roleId: roleObj.id,
-      resources: [addRoleResourceAction.id, listRoleResourceAction.id],
-    });
-    await logger.info('Tables and seed data created');
+    await roleManagementService.assignResourceToRole({ roleId: roleObj.id, resources: [addRoleResourceAction.id, listRoleResourceAction.id] });
   });
-  // it('Sync Network Token', async () => {
-  //   const networkTokenJobService = services('networkTokenJobService');
-  //   await networkTokenJobService.init();
-  // });
 
-  // it('Sync Network Token Prices', async () => {
-  //   const syncTokenPricesJob = services('syncTokenPricesJob');
-  //   await syncTokenPricesJob.init();
-  // });
+  it('Sync Network Token', async () => {
+    const networkTokenJobService = services('networkTokenJobService');
+    await networkTokenJobService.init();
+  });
+
+  it('Sync Network Token Prices', async () => {
+    const syncTokenPricesJob = services('syncTokenPricesJob');
+    await syncTokenPricesJob.init();
+  });
 });

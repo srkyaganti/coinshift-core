@@ -7,7 +7,6 @@ module.exports = () => {
   const {
     response: { Success },
     userContextMiddleware,
-    authorizationMiddleware,
   } = container.cradle;
   const { userOrganizationService, userManagementService, logger, authenticateMiddleware } = container.cradle;
 
@@ -24,7 +23,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },

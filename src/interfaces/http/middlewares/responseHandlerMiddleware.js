@@ -30,7 +30,7 @@ module.exports =
       if (typeof data === 'string') {
         const responseData = JSON.parse(data);
         // for object
-        if (utils.isInstanceOf(Object, responseData.data) && !utils.isInstanceOf(Array, responseData.data) && req.resource) {
+        if (utils.isInstanceOf(Object, responseData.data) && !utils.isInstanceOf(Array, responseData.data) && req.resource.allowedFields) {
           if (responseData.data) {
             const { keepFields, formattedResponse } = sanitizedResponse({ response: responseData.data });
             keepFields.length && (responseData.data = formattedResponse);
@@ -40,7 +40,7 @@ module.exports =
           }
         }
         // for array of objects
-        if (utils.isInstanceOf(Object, responseData.data) && utils.isInstanceOf(Array, responseData.data) && req.resource) {
+        if (utils.isInstanceOf(Object, responseData.data) && utils.isInstanceOf(Array, responseData.data) && req.resource.allowedFields) {
           const formattedResponseArr = [];
           if (responseData.data) {
             for (const response of responseData.data) {

@@ -2,7 +2,7 @@ const { expect } = require('chai');
 const { services, infra, logger } = require('../factory');
 
 describe('Verification Step', () => {
-  it('Should return true', async () => {
+  it('Owner One Should return true', async () => {
     const userVerificationService = services('userVerificationService');
     const web3 = infra('web3');
     // Use your own wallet public private keys
@@ -16,15 +16,11 @@ describe('Verification Step', () => {
     const signature = web3.sign(uniqueString, privateKey);
     logger.info(`signature :: ${JSON.stringify(signature)}`);
     // Verify new signing key with wallet address
-    const verify = userVerificationService.verifySignature({
-      signature: signature.signature,
-      publicKey,
-      message: uniqueString,
-    });
+    const verify = userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString });
     expect(verify).to.eq(true);
   });
 
-  it('Should also return true', async () => {
+  it('Owner Two Should also return true', async () => {
     const userVerificationService = services('userVerificationService');
     const web3 = infra('web3');
     // Use your own wallet public private keys
@@ -38,11 +34,23 @@ describe('Verification Step', () => {
     const signature = web3.sign(uniqueString, privateKey);
     logger.info(`signature :: ${JSON.stringify(signature)}`);
     // Verify new signing key with wallet address
-    const verify = userVerificationService.verifySignature({
-      signature: signature.signature,
-      publicKey,
-      message: uniqueString,
-    });
+    const verify = userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString });
+    expect(verify).to.eq(true);
+  });
+
+  it('Owner Three Should also return true', async () => {
+    const userVerificationService = services('userVerificationService');
+    const web3 = infra('web3');
+    // Use your own wallet public private keys
+    const privateKey = 'REDACTED';
+    const publicKey = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';
+    // Generate signing key
+    const uniqueString = userVerificationService.generateRandomStringForVerification();
+    // Generate new signing key from FE using wallet address
+    const signature = web3.sign(uniqueString, privateKey);
+    logger.info(`signature :: ${JSON.stringify(signature)}`);
+    // Verify new signing key with wallet address
+    const verify = userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString });
     expect(verify).to.eq(true);
   });
 });
