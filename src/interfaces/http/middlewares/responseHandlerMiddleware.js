@@ -5,7 +5,7 @@ module.exports =
     res.send = function (data) {
       if (typeof data === 'string') {
         const responseData = JSON.parse(data);
-        if (utils.isInstanceOf(Object, responseData.data)) {
+        if (utils.isInstanceOf(Object, responseData.data) && !utils.isInstanceOf(Array, responseData.data) && req.resource) {
           const keepFields = [];
           let formattedResponse = {};
           if (responseData.data) {

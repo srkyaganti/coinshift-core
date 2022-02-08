@@ -30,6 +30,10 @@ module.exports = {
     },
   },
   get: {
+    '/v1/roles': {
+      module: 'ROLE',
+      actionName: 'BULK_RESOURCE_CREATION',
+    },
     '/V1/networkFee': { schema: networkFee },
     '/V1/snapshot': { schema: getSnapShot },
     '/V1/organizations/existence': { schema: existence },
