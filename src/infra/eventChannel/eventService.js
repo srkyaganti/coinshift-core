@@ -56,9 +56,7 @@ module.exports = define(
         return eventInstance.publishEvent(eventName, data);
       }
       const messageReceipt = await forwardEventToSQS(this.getQueueName(), eventName, data, opts);
-      return {
-        messageId: messageReceipt?.MessageId,
-      };
+      return { messageId: messageReceipt?.MessageId };
     };
     const publishAppEvent = publishEvent.bind(appEventInstanceWrapper);
 

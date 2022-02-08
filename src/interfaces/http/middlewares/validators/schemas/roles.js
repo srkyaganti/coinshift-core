@@ -12,7 +12,7 @@ module.exports = {
               .keys({
                 actionName: Joi.string().required(),
                 actionType: Joi.string().required(),
-                allowedFields: Joi.array.items(Joi.string().required()).required(),
+                allowedFields: Joi.array().items(Joi.string().required()).required(),
               })
               .required()
           ),
