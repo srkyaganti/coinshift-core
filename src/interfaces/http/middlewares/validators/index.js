@@ -55,7 +55,13 @@ module.exports =
           _schema = _schema;
         }
         let validateBody = Object.assign({}, req.query, req.body, req.params, extraParams);
-        if (_schema) {
+        req.resource = {
+          actionName: _schema.actionName,
+          module: _schema.module,
+          rules: _schema.rules,
+          rulesContext: _schema.rulesContext,
+        };
+        if (_schema.schema) {
           // Validate req.body using the schema and validation options
           return joi
             .object()
@@ -74,12 +80,6 @@ module.exports =
                 }
                 req.query = value;
               }
-              Object.assign(req, {
-                actionName: _schema.actionName,
-                module: _schema.module,
-                rules: _schema.rules,
-                rulesContext: _schema.rulesContext,
-              });
               next();
             })
             .catch((error) => {

@@ -45,6 +45,7 @@ describe('Seed Data', () => {
           {
             actionName: 'ADD_ROLE',
             actionType: 'CREATE',
+            allowedFields: ['*'],
           },
         ],
       },
@@ -59,13 +60,13 @@ describe('Seed Data', () => {
     });
     await logger.info('Tables and seed data created');
   });
-  it('Sync Network Token', async () => {
-    const networkTokenJobService = services('networkTokenJobService');
-    await networkTokenJobService.init();
-  });
+  // it('Sync Network Token', async () => {
+  //   const networkTokenJobService = services('networkTokenJobService');
+  //   await networkTokenJobService.init();
+  // });
 
-  it('Sync Network Token Prices', async () => {
-    const syncTokenPricesJob = services('syncTokenPricesJob');
-    await syncTokenPricesJob.init();
-  });
+  // it('Sync Network Token Prices', async () => {
+  //   const syncTokenPricesJob = services('syncTokenPricesJob');
+  //   await syncTokenPricesJob.init();
+  // });
 });

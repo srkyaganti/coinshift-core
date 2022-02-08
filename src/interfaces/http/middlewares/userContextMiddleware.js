@@ -8,7 +8,6 @@ module.exports =
     }
     cls.setRequestId(req.request_id);
     cls.setUserContext(req.user);
-    cls.setModuleName(req.module);
-    cls.setActionName(req.action);
+    cls.setResourceContext(req.resource);
     next();
   };

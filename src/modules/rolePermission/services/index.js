@@ -28,6 +28,7 @@ module.exports = define(
                 resourceId,
                 actionName: resourceAction.actionName,
                 actionType: resourceAction.actionType,
+                allowedFields: resourceAction.allowedFields,
               });
             }
           }
@@ -81,6 +82,7 @@ module.exports = define(
           resourceId: role.resource_action.resourceId,
           actionName: role.resource_action.actionName,
           actionType: role.resource_action.actionType,
+          allowedFields: role.resource_action.allowedFields,
         });
       }
       return formatResp;

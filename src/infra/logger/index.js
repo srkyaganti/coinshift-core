@@ -6,8 +6,7 @@ module.exports = ({ config, cls }) => {
     const metaData = {
       user: cls.getUserContext(),
       requestId: cls.getRequestId(),
-      module: cls.getModuleName(),
-      action: cls.getActionName(),
+      resource: cls.getResourceContext(),
     };
     return metaData;
   };

@@ -9,22 +9,16 @@ module.exports = () => {
 
   const getRequestId = () => httpContext.get('requestId');
 
-  const setModuleName = (name) => httpContext.set('module', name);
+  const setResourceContext = (resource) => httpContext.set('resource', resource);
 
-  const getModuleName = () => httpContext.get('module');
-
-  const setActionName = (name) => httpContext.set('action', name);
-
-  const getActionName = () => httpContext.get('action');
+  const getResourceContext = () => httpContext.get('resource');
 
   return {
     setUserContext,
     getUserContext,
     setRequestId,
     getRequestId,
-    setModuleName,
-    getModuleName,
-    setActionName,
-    getActionName,
+    setResourceContext,
+    getResourceContext,
   };
 };

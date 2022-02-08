@@ -3,6 +3,8 @@ const { backOff } = require('exponential-backoff');
 const Bottleneck = require('bottleneck');
 const joi = require('@hapi/joi');
 const jexl = require('jexl');
+const dot = require('dot-object');
+const { is } = require('ramda');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -85,6 +87,10 @@ module.exports = ({ logger }) => {
 
   const evalExprAndReturnVal = (expression, data) => jexl.evalSync(expression, data);
 
+  const dotStringToObj = (string) => dot.object(string);
+
+  const isInstanceOf = (datatype, obj) => is(datatype, obj);
+
   return {
     chunk,
     getUUID,
@@ -96,5 +102,7 @@ module.exports = ({ logger }) => {
     getPermissionNameByRequestType,
     evalExprArr,
     evalExprAndReturnVal,
+    dotStringToObj,
+    isInstanceOf,
   };
 };

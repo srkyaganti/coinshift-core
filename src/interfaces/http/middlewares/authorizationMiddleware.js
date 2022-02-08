@@ -16,7 +16,7 @@ module.exports =
     }
     const { roleId } = role;
     const resourcePermissions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
-    if (!resourcePermissions.has(`${req.module}-${req.actionName}`)) {
+    if (!resourcePermissions.has(`${req.resource.module}-${req.resource.actionName}`)) {
       return res.status(RESOURCE_FORBIDDEN.status).send(
         Fail({
           code: RESOURCE_FORBIDDEN.code,
@@ -25,6 +25,8 @@ module.exports =
         })
       );
     }
+    const resourcePermissionVal = resourcePermissions.get(`${req.resource.module}-${req.resource.actionName}`);
+    req.resource.allowedFields = resourcePermissionVal.allowedFields;
     if (req.rules) {
       const evalExpressionContextData = {};
       const contextDataList = req.rulesContext;
