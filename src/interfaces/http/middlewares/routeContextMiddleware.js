@@ -2,7 +2,7 @@
 const joi = require('@hapi/joi');
 const { isNil, includes, hasPath, path, map, indexOf, omit } = require('ramda');
 const { pathToRegexp } = require('path-to-regexp');
-const Schemas = require('./schemas');
+const Schemas = require('./context');
 
 module.exports =
   ({ CustomError, constants: { INVALID_REQUEST, DEVELOPMENT }, logger, config }) =>

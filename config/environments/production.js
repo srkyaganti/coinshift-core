@@ -11,6 +11,7 @@ module.exports = {
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
   secretKey: process.env.SECRET_KEY,
   version: '1.0',
+  env: process.env.NODE_ENV,
   // token definitions
   networkTokens: {
     coinGecko: {

@@ -16,7 +16,7 @@ const abis = require('../resources/abis');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
-const validatorMiddleware = require('./interfaces/http/middlewares/validators');
+const routeContextMiddleware = require('./interfaces/http/middlewares/routeContextMiddleware');
 const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
 const responseHandlerMiddleware = require('./interfaces/http/middlewares/responseHandlerMiddleware');
 const authorizationMiddleware = require('./interfaces/http/middlewares/authorizationMiddleware');
@@ -59,7 +59,7 @@ container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
   authenticateMiddleware: asFunction(authenticateMiddleware).singleton(),
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
-  validatorMiddleware: asFunction(validatorMiddleware).singleton(),
+  routeContextMiddleware: asFunction(routeContextMiddleware).singleton(),
   userContextMiddleware: asFunction(userContextMiddleware).singleton(),
   authorizationMiddleware: asFunction(authorizationMiddleware).singleton(),
   responseHandlerMiddleware: asFunction(responseHandlerMiddleware).singleton(),

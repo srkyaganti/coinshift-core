@@ -29,6 +29,7 @@ module.exports = {
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   version: '1.0',
+  env: process.env.NODE_ENV,
   apiKeys: {
     coinGecko: process.env.COINGECKO_API_KEY,
   },
