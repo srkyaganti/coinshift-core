@@ -75,7 +75,7 @@ module.exports = () => {
       } = req;
       logger.info(`Assign resources to role`);
       const resourcesActions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
-      res.status(Status.OK).json(Success(resourcesActions));
+      res.status(Status.OK).json(Success(Array.from(resourcesActions.values())));
     } catch (e) {
       next(e);
     }

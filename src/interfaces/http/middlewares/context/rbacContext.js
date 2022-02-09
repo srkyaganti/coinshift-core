@@ -1,0 +1,22 @@
+const { createRole, createResourceWithActions } = require('../validators/schemas/roles');
+
+const MODULE = 'RBAC';
+
+module.exports = {
+  post: {
+    '/V1/roles': {
+      schema: createRole,
+      module: MODULE,
+      actionName: 'ADD_ROLE',
+      rules: [{ "loggedInUserRole == 'ADMIN'": true }],
+      rulesContext: [{ loggedInUserRole: 'user.role.roleName' }],
+    },
+    '/V1/roles/resources/bulk': { schema: createResourceWithActions, module: MODULE, actionName: 'BULK_INSERT_RESOURCES' },
+    '/V1/roles/:roleId/resources/assign': { module: MODULE, actionName: 'BULK_ASSIGN_RESOURCES_TO_ROLE' },
+  },
+  get: {
+    '/V1/roles/resources': { module: MODULE, actionName: 'LIST_RESOURCES' },
+    '/V1/roles/:roleId/resources/actions': { module: MODULE, actionName: 'LIST_RESOURCES_ACTIONS' },
+    '/V1/roles': { module: MODULE, actionName: 'LIST_ROLES' },
+  },
+};
