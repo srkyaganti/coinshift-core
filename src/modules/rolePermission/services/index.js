@@ -16,12 +16,15 @@ module.exports = define(
           const resourceId = resourceInstance?.[0]?.id;
           if (resourceId) {
             for (const resourceAction of resource.resourceActions) {
-              await resourceActionRepository.findOrCreate({
-                resourceId,
-                actionName: resourceAction.actionName,
-                actionType: resourceAction.actionType,
-                allowedFields: resourceAction.allowedFields,
-              });
+              await resourceActionRepository.findOrCreate(
+                { resourceId, actionName: resourceAction.actionName, actionType: resourceAction.actionType },
+                {
+                  resourceId,
+                  actionName: resourceAction.actionName,
+                  actionType: resourceAction.actionType,
+                  allowedFields: resourceAction.allowedFields,
+                }
+              );
             }
           }
         })();
