@@ -2,7 +2,7 @@
 const { UNAUTHORIZED } = require('http-status');
 
 module.exports =
-  ({ roleManagementService, constants: { ENTITY_NOT_FOUND, RESOURCE_FORBIDDEN, AUTHORIZATION_FAILED }, response: { Fail }, utils }) =>
+  ({ roleManagementService, constants: { ENTITY_NOT_FOUND, RESOURCE_FORBIDDEN, AUTHORIZATION_FAILED }, response: { Fail }, utils, logger }) =>
   async (req, res, next) => {
     const { organization, role } = req.user;
     if (!organization) {
@@ -16,7 +16,7 @@ module.exports =
     }
     const { roleId } = role;
     const resourcePermissions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
-    if (!resourcePermissions.has(`${req.resource.module}-${req.resource.actionName}`)) {
+    if (!resourcePermissions.has(`${req.resource.module}_${req.resource.actionName}`)) {
       return res.status(RESOURCE_FORBIDDEN.status).send(
         Fail({
           code: RESOURCE_FORBIDDEN.code,
@@ -25,18 +25,27 @@ module.exports =
         })
       );
     }
-    const resourcePermissionVal = resourcePermissions.get(`${req.resource.module}-${req.resource.actionName}`);
+    const resourcePermissionVal = resourcePermissions.get(`${req.resource.module}_${req.resource.actionName}`);
     req.resource.allowedFields = resourcePermissionVal.allowedFields;
-    if (req.rules) {
+    if (req.resource.permissionRules) {
       const evalExpressionContextData = {};
-      const contextDataList = req.rulesContext;
-      for (const contextData of contextDataList) {
-        for (const [ruleKey, expression] of Object.entries(contextData)) {
-          evalExpressionContextData[ruleKey] = utils.evalExprAndReturnVal(expression, { user: req.user });
+      const contextDataList = req.resource.permissionRulesContextData;
+      if (contextDataList) {
+        for (const contextData of contextDataList) {
+          for (const [ruleKey, expression] of Object.entries(contextData)) {
+            evalExpressionContextData[ruleKey] = utils.evalExprAndReturnVal(expression, {
+              user: req.user,
+              body: req.body,
+              params: req.params,
+              query: req.query,
+            });
+          }
         }
+      } else {
+        logger.error(`Please define rule context for action Name :: ${req.resource.actionName}`);
       }
-      const isAllowed = utils.evalExprArr(req.rules, evalExpressionContextData);
-      if (!isAllowed) {
+      const isNotAllowed = utils.hasPermission(req.resource.permissionRules, evalExpressionContextData);
+      if (isNotAllowed) {
         return res
           .status(UNAUTHORIZED)
           .send(

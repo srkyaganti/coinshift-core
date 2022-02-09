@@ -65,7 +65,7 @@ module.exports = define(
       const formatResp = new Map();
       const result = await roleResourceActionRepository.findAllResourceByRoleId(roleId);
       for (const role of result) {
-        formatResp.set(`${role.resource_action.resource.resourceName}-${role.resource_action.actionName}`, {
+        formatResp.set(`${role.resource_action.resource.resourceName}_${role.resource_action.actionName}`, {
           actionId: role.resource_action.id,
           resource: role.resource_action.resource.resourceName,
           resourceId: role.resource_action.resourceId,

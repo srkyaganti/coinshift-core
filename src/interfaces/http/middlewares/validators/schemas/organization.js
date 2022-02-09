@@ -11,4 +11,5 @@ module.exports = {
     invitees: Joi.array().items(Joi.string().required()).required(),
   }),
   orgDetail: Joi.object().keys({ organizationId: Joi.string().required() }).required(),
+  changeRole: Joi.object().keys({ userId: Joi.string().required(), newRole: Joi.string().required() }).required(),
 };

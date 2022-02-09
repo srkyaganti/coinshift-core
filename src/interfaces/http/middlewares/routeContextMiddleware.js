@@ -54,7 +54,13 @@ module.exports =
           _schema = path([method, route], Schemas);
           _schema = _schema;
         }
-        let validateBody = Object.assign({}, req.query, req.body, req.params, extraParams);
+        let validateBody;
+        if (Array.isArray(req.body)) {
+          validateBody = req.body;
+        } else {
+          validateBody = Object.assign({}, req.query, req.body, req.params, extraParams);
+        }
+        req.query = extraParams;
         req.resource = omit(['schema'], _schema);
         if (_schema.schema) {
           // Validate req.body using the schema and validation options

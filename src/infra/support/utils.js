@@ -74,22 +74,21 @@ module.exports = ({ logger }) => {
     return request[requestType];
   };
 
-  const evalExprArr = (expressionArr, data) => {
+  const isInstanceOf = (datatype, obj) => is(datatype, obj);
+
+  const hasPermission = (expressionArr, data) => {
     for (const expresssion of expressionArr) {
-      for (const [expr, value] of Object.entries(expresssion)) {
-        if (jexl.evalSync(expr, data)) {
-          return value;
-        }
+      const ruleEval = jexl.evalSync(expresssion, data);
+      if (isInstanceOf(Boolean, ruleEval)) {
+        return !ruleEval;
       }
     }
-    return false;
+    return true;
   };
 
   const evalExprAndReturnVal = (expression, data) => jexl.evalSync(expression, data);
 
   const dotStringToObj = (string) => dot.object(string);
-
-  const isInstanceOf = (datatype, obj) => is(datatype, obj);
 
   return {
     chunk,
@@ -100,7 +99,7 @@ module.exports = ({ logger }) => {
     valueRequired,
     schemaValidate,
     getPermissionNameByRequestType,
-    evalExprArr,
+    hasPermission,
     evalExprAndReturnVal,
     dotStringToObj,
     isInstanceOf,

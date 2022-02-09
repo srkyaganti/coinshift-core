@@ -5,7 +5,7 @@ describe('Seed Data', () => {
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
-    await logger.info('Tables and seed data created');
+    await logger.info('Tables created');
   });
 
   it('Seed Data', async () => {
@@ -30,13 +30,19 @@ describe('Seed Data', () => {
     await organizationRepository.update(mixin, organizationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
     await roleManagementService.addResources([
-      { resourceName: 'ROLE', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },
-      { resourceName: 'ROLE', resourceActions: [{ actionName: 'LIST_ROLES', actionType: 'LIST', allowedFields: ['*'] }] },
+      { resourceName: 'RBAC', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },
+      { resourceName: 'RBAC', resourceActions: [{ actionName: 'LIST_ROLES', actionType: 'LIST', allowedFields: ['*'] }] },
+      { resourceName: 'ORGANIZATION', resourceActions: [{ actionName: 'CHANGE_ROLE', actionType: 'LIST', allowedFields: ['*'] }] },
     ]);
     const addRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'ADD_ROLE' });
     const listRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'LIST_ROLES' });
+    const changeRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'LIST_ROLES' });
     const roleObj = await roleManagementService.getRoleByRoleName('ADMIN');
-    await roleManagementService.assignResourceToRole({ roleId: roleObj.id, resources: [addRoleResourceAction.id, listRoleResourceAction.id] });
+    await roleManagementService.assignResourceToRole({
+      roleId: roleObj.id,
+      resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
+    });
+    logger.info('Seed Data created');
   });
 
   it('Sync Network Token', async () => {

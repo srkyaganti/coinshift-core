@@ -14,7 +14,10 @@ module.exports = () => {
   router.patch('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: { id: loggedInUserId, organizationId },
+        user: {
+          id: loggedInUserId,
+          organization: { id: organizationId },
+        },
         body: { userId, newRole },
       } = req;
       logger.info(`Change role`);
