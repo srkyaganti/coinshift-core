@@ -19,7 +19,7 @@ module.exports = {
       schema: changeRole,
       module: MODULE,
       actionName: 'CHANGE_ROLE',
-      permissionRules: ["loggedInUserId != userId && loggedInUserRole == 'ADMIN'"],
+      permissionRules: ["!(loggedInUserId == userId && loggedInUserRole == 'ADMIN' && role != 'ADMIN')"],
       permissionRulesContextData: [
         { loggedInUserRole: 'user.role.roleName', loggedInUserId: 'user.id', userId: 'body.userId', role: 'body.newRole' },
       ],
