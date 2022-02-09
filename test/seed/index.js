@@ -32,11 +32,11 @@ describe('Seed Data', () => {
     await roleManagementService.addResources([
       { resourceName: 'RBAC', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },
       { resourceName: 'RBAC', resourceActions: [{ actionName: 'LIST_ROLES', actionType: 'LIST', allowedFields: ['*'] }] },
-      { resourceName: 'ORGANIZATION', resourceActions: [{ actionName: 'CHANGE_ROLE', actionType: 'LIST', allowedFields: ['*'] }] },
+      { resourceName: 'ORGANIZATION', resourceActions: [{ actionName: 'CHANGE_ROLE', actionType: 'UPDATE', allowedFields: ['*'] }] },
     ]);
     const addRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'ADD_ROLE' });
     const listRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'LIST_ROLES' });
-    const changeRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'LIST_ROLES' });
+    const changeRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'CHANGE_ROLE' });
     const roleObj = await roleManagementService.getRoleByRoleName('ADMIN');
     await roleManagementService.assignResourceToRole({
       roleId: roleObj.id,
