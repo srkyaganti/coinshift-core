@@ -1,5 +1,5 @@
 module.exports =
-  ({ utils }) =>
+  ({ utils, response }) =>
   (req, res, next) => {
     const oldSend = res.send;
     res.send = function (data) {
@@ -8,7 +8,7 @@ module.exports =
         // for object
         if (utils.isInstanceOf(Object, responseData.data) && !utils.isInstanceOf(Array, responseData.data) && req.resource.allowedFields) {
           if (responseData.data) {
-            const { formattedResponse } = utils.sanitizedResponse({
+            const { formattedResponse } = response.sanitizedResponse({
               allowedFields: req.resource.allowedFields,
               response: responseData.data,
             });
@@ -22,8 +22,8 @@ module.exports =
         if (utils.isInstanceOf(Object, responseData.data) && utils.isInstanceOf(Array, responseData.data) && req.resource.allowedFields) {
           const formattedResponseArr = [];
           if (responseData.data) {
-            for (const response of responseData.data) {
-              const { formattedResponse } = utils.sanitizedResponse({ allowedFields: req.resource.allowedFields, response });
+            for (const payload of responseData.data) {
+              const { formattedResponse } = response.sanitizedResponse({ allowedFields: req.resource.allowedFields, response: payload });
               Object.entries(formattedResponse).length && formattedResponseArr.push(utils.dotStringToObj(formattedResponse));
             }
             formattedResponseArr.length && (responseData.data = formattedResponseArr);

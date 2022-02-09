@@ -1,6 +1,6 @@
 const { expect } = require('chai');
 const { faker } = require('@faker-js/faker');
-const { utils } = require('../factory');
+const { response } = require('../factory');
 
 describe('Response Transformer', () => {
   it('Plain Object', async () => {
@@ -12,7 +12,7 @@ describe('Response Transformer', () => {
       updatedBy: faker.datatype.uuid(),
     };
     const allowedFields = ['id', 'name', 'email'];
-    const { formattedResponse } = utils.sanitizedResponse({ allowedFields, response: payload });
+    const { formattedResponse } = response.sanitizedResponse({ allowedFields, response: payload });
     console.log(formattedResponse);
     expect(formattedResponse).to.not.haveOwnProperty('createdBy');
     expect(formattedResponse).to.not.haveOwnProperty('updatedBy');
@@ -28,7 +28,7 @@ describe('Response Transformer', () => {
       updatedBy: faker.datatype.uuid(),
     };
     const allowedFields = ['*', '!name'];
-    const { formattedResponse } = utils.sanitizedResponse({ allowedFields, response: payload });
+    const { formattedResponse } = response.sanitizedResponse({ allowedFields, response: payload });
     expect(formattedResponse).to.not.haveOwnProperty('name');
     expect(formattedResponse).to.haveOwnProperty('email');
   });
@@ -44,7 +44,7 @@ describe('Response Transformer', () => {
       updatedBy: faker.datatype.uuid(),
     };
     const allowedFields = ['*', '!user*'];
-    const { formattedResponse } = utils.sanitizedResponse({ allowedFields, response: payload });
+    const { formattedResponse } = response.sanitizedResponse({ allowedFields, response: payload });
     expect(formattedResponse).to.haveOwnProperty('id');
     expect(formattedResponse).to.not.haveOwnProperty('user');
   });
@@ -60,7 +60,7 @@ describe('Response Transformer', () => {
       updatedBy: faker.datatype.uuid(),
     };
     const allowedFields = ['*', '!user.name'];
-    const { formattedResponse } = utils.sanitizedResponse({ allowedFields, response: payload });
+    const { formattedResponse } = response.sanitizedResponse({ allowedFields, response: payload });
     expect(formattedResponse).to.haveOwnProperty('id');
     expect(formattedResponse).to.deep.nested.property('user.email');
     expect(formattedResponse).to.not.deep.nested.property('user.name');

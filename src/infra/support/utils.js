@@ -92,37 +92,6 @@ module.exports = ({ logger }) => {
 
   const dotObjToString = (obj) => dot.dot(obj);
 
-  const sanitizedResponse = ({ allowedFields, response }) => {
-    let formattedResponse = {};
-    for (const field of allowedFields) {
-      if (field === '*') {
-        const strObj = dotObjToString(response);
-        for (const [fieldKey, fieldValue] of Object.entries(strObj)) {
-          formattedResponse[fieldKey] = fieldValue;
-        }
-      } else if (field.startsWith('!') && !field.endsWith('*')) {
-        delete formattedResponse[field.replace('!', '')];
-      } else if (field.startsWith('!') && field.endsWith('*')) {
-        const sanitizedField = field.replace('!', '').replace('*', '');
-        for (const fieldKey of Object.keys(formattedResponse)) {
-          if (fieldKey.startsWith(sanitizedField)) {
-            delete formattedResponse[fieldKey];
-          }
-        }
-      } else {
-        const fieldValue = evalExprAndReturnVal(field, response);
-        fieldValue && (formattedResponse[field] = fieldValue);
-      }
-    }
-    for (const [fieldKey, fieldValue] of Object.entries(formattedResponse)) {
-      formattedResponse[fieldKey] = fieldValue;
-    }
-    if (Object.entries(formattedResponse).length) {
-      formattedResponse = dotStringToObj(formattedResponse);
-    }
-    return { formattedResponse };
-  };
-
   return {
     chunk,
     getUUID,
@@ -136,6 +105,6 @@ module.exports = ({ logger }) => {
     evalExprAndReturnVal,
     dotStringToObj,
     isInstanceOf,
-    sanitizedResponse,
+    dotObjToString,
   };
 };
