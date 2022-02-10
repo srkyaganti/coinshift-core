@@ -9,16 +9,14 @@ module.exports = ({ config, logger }) => {
     } else {
       redisClient = new Redis(config.redis.server);
     }
-    logger.info(`Redis connected successfully`);
   } catch (error) {
-    logger.error('Failed to connect', error);
     process.exit(0);
   }
 
   const authenticate = () => {
     return new Promise((resolve, reject) => {
-      redisClient.on('connect', () => resolve('Redis connected successfully'));
-      redisClient.on('error', () => resolve('Error while connecting redis'));
+      redisClient.on('connect', () => resolve('😇 - Redis connected successfully'));
+      redisClient.on('error', () => resolve('😇 - Error while connecting redis'));
     });
   };
 

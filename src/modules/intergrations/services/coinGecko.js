@@ -83,7 +83,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
       }
 
       const response = await Promise.all(requests).catch((err) => {
-        throw err.response.data;
+        throw err?.response?.data;
       });
       return response;
     } catch (error) {

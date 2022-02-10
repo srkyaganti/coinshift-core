@@ -7,6 +7,7 @@ const allCronJobs = {};
 module.exports = define('cronService', ({ config, logger, lock, cronConfigDef }) => {
   const runJobs = async () => {
     for (const cronConfig of cronConfigDef.config) {
+      const jobLock = lock.constructRedisLock();
       try {
         if (!cronConfig.isActive) {
           continue;
@@ -22,11 +23,12 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
         const job = new CronJob(cronConfig.pattern, cronConfig.fn);
         logger.info(`Running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`);
         allCronJobs[cronConfig.jobName] = { cronConfig, job };
-        const jobLock = lock.constructRedisLock();
         await lock.lockResource(jobLock, cronConfig.jobName, 5000);
         allCronJobs[cronConfig.jobName].job.start();
-        await lock.unlockResource(jobLock);
       } catch (error) {
+        if (error.constructor.name === 'ExecutionError') {
+          continue;
+        }
         logger.error(`Error in running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`, error);
       }
     }
@@ -34,17 +36,18 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
 
   const runJobsOnBootUp = async () => {
     for (const cronConfig of cronConfigDef.config) {
-      const jobLock = await lock.constructRedisLock();
-      const jobLocked = await lock.lockResource(jobLock, cronConfig.jobName, 5000);
+      const redisLock = await lock.constructRedisLock();
       try {
+        await lock.lockResource(redisLock, cronConfig.jobName, 1000 * 10);
         if (!cronConfig.isActive) {
           continue;
         }
         cronConfig.fn();
-        await lock.unlockResource(jobLocked);
         logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
       } catch (error) {
-        await lock.unlockResource(jobLocked);
+        if (error.constructor.name === 'ExecutionError') {
+          continue;
+        }
         logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);
       }
     }
