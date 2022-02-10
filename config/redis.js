@@ -1,30 +1,34 @@
 module.exports = {
   development: {
-    socket: {
+    server: {
       host: process.env.REDIS_HOST,
       port: process.env.REDIS_PORT,
     },
     defaultExpiryInMillis: 5 * 60 * 1000, // 5 minutes
+    isRedisClusterEnable: process.env.IS_REDIS_CLUSTER_ENABLE,
   },
   staging: {
-    socket: {
+    server: {
       host: process.env.REDIS_HOST,
       port: process.env.REDIS_PORT,
     },
     defaultExpiryInMillis: 5 * 60 * 1000, // 5 minutes
+    isRedisClusterEnable: process.env.IS_REDIS_CLUSTER_ENABLE,
   },
   production: {
-    socket: {
+    server: {
       host: process.env.REDIS_HOST,
       port: process.env.REDIS_PORT,
     },
     defaultExpiryInMillis: 5 * 60 * 1000, // 5 minutes
+    isRedisClusterEnable: process.env.IS_REDIS_CLUSTER_ENABLE,
   },
   test: {
-    socket: {
+    server: {
       host: process.env.REDIS_HOST,
       port: process.env.REDIS_PORT,
     },
     defaultExpiryInMillis: 5 * 60 * 1000, // 5 minutes
+    isRedisClusterEnable: process.env.IS_REDIS_CLUSTER_ENABLE,
   },
 };

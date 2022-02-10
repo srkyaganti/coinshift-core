@@ -1,18 +1,19 @@
-const { createClient } = require('redis');
+const Redis = require('ioredis');
 
 module.exports = ({ logger, config }) => {
   let redisClient;
   const authenticate = async () => {
-    redisClient = createClient(config.redis);
-    new Promise((resolve, reject) => {
-      redisClient.on('connect', () => resolve('Redis connected successfully'));
-      redisClient.on('error', (err) => reject(err));
-    })
-      .then((res) => logger.info(res))
-      .catch((err) => {
-        logger.error('Error in connecting redis', err);
-      });
-    await redisClient.connect();
+    try {
+      if (config.redis.isRedisClusterEnable && config.redis.isRedisClusterEnable === 'true') {
+        redisClient = new Redis.Cluster(config.redis.servers);
+      } else {
+        redisClient = new Redis(config.redis.server);
+      }
+      logger.info(`Redis connected successfully`);
+    } catch (error) {
+      logger.error('Failed to connect', error);
+      process.exit(0);
+    }
   };
 
   const save = async (items) => {
@@ -25,7 +26,12 @@ module.exports = ({ logger, config }) => {
     await multiOperation.exec();
   };
 
-  const set = (key, value, expiryInMillis = config.redis.defaultExpiryInMillis) => redisClient.set(key, value, { PX: expiryInMillis });
+  const expire = (key, expiryInMilliseconds = config.redis.defaultExpiryInMillis) => redisClient.pexpire(key, expiryInMilliseconds);
+
+  const set = async (key, value, expiryInMillis) => {
+    await redisClient.set(key, value);
+    await expire(key, expiryInMillis);
+  };
 
   const get = (key) => redisClient.get(key);
 

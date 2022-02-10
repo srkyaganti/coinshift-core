@@ -5,15 +5,18 @@ const dotenv = require('dotenv');
 dotenv.config().parsed;
 
 module.exports = {
-  port: process.env.NODE_PORT,
-  isCronEnabled: process.env.IS_CRON_ENABLED,
-  runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
-  secretKey: process.env.SECRET_KEY,
-  verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
-  awsRegion: process.env.AWS_REGION,
-  isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
   version: '1.0',
   env: process.env.NODE_ENV,
+  port: process.env.NODE_PORT,
+
+  isCronEnabled: process.env.IS_CRON_ENABLED,
+  runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
+
+  secretKey: process.env.SECRET_KEY,
+  verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
+  isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
+
+  awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
       appEventSqsName: process.env.APP_EVENT_SQS_NAME,
