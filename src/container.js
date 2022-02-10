@@ -7,6 +7,7 @@ const logger = require('./infra/logger');
 const config = require('../config');
 const modelLoader = require('./infra/database/modelLoader');
 const sequelize = require('./infra/database/sequelize');
+const ioredis = require('./infra/database/ioredis');
 const app = require('./app');
 const fs = require('./interfaces/utils/fs');
 const CustomError = require('./infra/error');
@@ -26,6 +27,7 @@ const utils = require('./infra/support/utils');
 const httpClient = require('./infra/httpClient');
 const cls = require('./infra/cls');
 const awsService = require('./infra/aws');
+const lock = require('./infra/lock');
 const CustomEvent = require('./infra/eventChannel/customEventClass');
 const jwt = require('./infra/jwt');
 const web3 = require('./infra/web3');
@@ -45,6 +47,9 @@ container.register({
     .singleton()
     .disposer((conn) => conn.close()),
   fs: asFunction(fs).singleton(),
+  ioredis: asFunction(ioredis)
+    .singleton()
+    .disposer((conn) => conn.close()),
   config: asValue(config),
   cache: asFunction(cache)
     .singleton()
@@ -52,6 +57,7 @@ container.register({
   modelLoader: asFunction(modelLoader),
   constants: asValue(constants),
   abis: asValue(abis),
+  lock: asFunction(lock).singleton(),
 });
 
 // middlewares

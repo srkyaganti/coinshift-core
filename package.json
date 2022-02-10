@@ -74,6 +74,7 @@
     "mysql2": "^2.3.3",
     "path-to-regexp": "^6.2.0",
     "ramda": "^0.27.1",
+    "redlock": "^5.0.0-beta.1",
     "sequelize": "^6.11.0",
     "uuid": "^8.3.2",
     "web3": "^1.6.1",

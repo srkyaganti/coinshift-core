@@ -29,7 +29,7 @@ module.exports =
           })
         );
       }
-      req.user = { id: payload.id, ...user };
+      req.user = { id: payload.id, ...user, organization: payload?.organization, role: payload?.role };
       next();
     } catch (error) {
       logger.error(`Error while validating JWT token`, error);

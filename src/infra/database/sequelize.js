@@ -11,7 +11,7 @@ module.exports = ({ config, modelLoader, logger }) => {
     logging: (msg) => logger.info(msg),
   });
   const models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
-  const connect = () => {
+  const authenticate = () => {
     sequelize
       .authenticate()
       .then(() => {
@@ -26,6 +26,6 @@ module.exports = ({ config, modelLoader, logger }) => {
     ...models,
     sequelize,
     Sequelize,
-    connect,
+    authenticate,
   };
 };

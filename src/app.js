@@ -4,11 +4,11 @@
  * memcache
  * express server
  */
-module.exports = ({ server, sequelize, logger, cache, cronService, eventService }) => ({
+module.exports = ({ server, sequelize, logger, ioredis, cronService, eventService }) => ({
   start: () =>
     Promise.resolve()
-      .then(sequelize.connect())
-      .then(cache.authenticate())
+      .then(sequelize.authenticate())
+      .then(ioredis.authenticate())
       .then(cronService.init())
       .then(eventService.initAppEvents())
       .then(server.start),

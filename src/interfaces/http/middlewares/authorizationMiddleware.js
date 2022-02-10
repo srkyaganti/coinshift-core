@@ -14,7 +14,7 @@ module.exports =
         })
       );
     }
-    const { roleId } = role;
+    const { id: roleId } = role;
     const resourcePermissions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
     if (!resourcePermissions.has(`${req.resource.module}_${req.resource.actionName}`)) {
       return res.status(RESOURCE_FORBIDDEN.status).send(

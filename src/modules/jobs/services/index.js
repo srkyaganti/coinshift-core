@@ -4,7 +4,7 @@ const CronJob = require('cron').CronJob;
 
 const allCronJobs = {};
 
-module.exports = define('cronService', ({ config, logger, utils, cronConfigDef }) => {
+module.exports = define('cronService', ({ config, logger, lock, cronConfigDef }) => {
   const runJobs = async () => {
     for (const cronConfig of cronConfigDef.config) {
       try {
@@ -42,7 +42,7 @@ module.exports = define('cronService', ({ config, logger, utils, cronConfigDef }
         logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);
       }
     }
-    await Promise.all(100, promises);
+    await Promise.all(promises);
   };
 
   const initJob = async () => {
