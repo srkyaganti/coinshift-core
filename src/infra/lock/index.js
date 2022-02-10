@@ -1,4 +1,4 @@
-const Redlock = require('redlock');
+const { default: Redlock } = require('redlock');
 
 module.exports = ({ ioredis }) => {
   const constructRedisLock = async (config) =>

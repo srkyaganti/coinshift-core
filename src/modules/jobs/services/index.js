@@ -22,7 +22,10 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
         const job = new CronJob(cronConfig.pattern, cronConfig.fn);
         logger.info(`Running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`);
         allCronJobs[cronConfig.jobName] = { cronConfig, job };
+        const jobLock = lock.constructRedisLock();
+        await lock.lockResource(jobLock, cronConfig.jobName, 5000);
         allCronJobs[cronConfig.jobName].job.start();
+        await lock.unlockResource(jobLock);
       } catch (error) {
         logger.error(`Error in running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`, error);
       }
@@ -30,19 +33,21 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
   };
 
   const runJobsOnBootUp = async () => {
-    const promises = [];
     for (const cronConfig of cronConfigDef.config) {
+      const jobLock = await lock.constructRedisLock();
+      const jobLocked = await lock.lockResource(jobLock, cronConfig.jobName, 5000);
       try {
         if (!cronConfig.isActive) {
           continue;
         }
-        promises.push(cronConfig.fn());
+        cronConfig.fn();
+        await lock.unlockResource(jobLocked);
         logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
       } catch (error) {
+        await lock.unlockResource(jobLocked);
         logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);
       }
     }
-    await Promise.all(promises);
   };
 
   const initJob = async () => {

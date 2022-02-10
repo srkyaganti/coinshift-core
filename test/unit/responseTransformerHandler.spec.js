@@ -13,7 +13,6 @@ describe('Response Transformer', () => {
     };
     const allowedFields = ['id', 'name', 'email'];
     const { formattedResponse } = response.sanitizedResponse({ allowedFields, response: payload });
-    console.log(formattedResponse);
     expect(formattedResponse).to.not.haveOwnProperty('createdBy');
     expect(formattedResponse).to.not.haveOwnProperty('updatedBy');
     expect(formattedResponse).to.haveOwnProperty('name');
