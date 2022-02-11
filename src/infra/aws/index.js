@@ -1,11 +1,11 @@
-const cls = require('cls-hooked');
-
-const nsid = 'a6a29a6f-6747-4b5f-b99f-07ee96e32f88';
 const AWS = require('aws-sdk');
+const { omit } = require('ramda');
+
+const httpContext = require('express-http-context');
 
 const S3 = new AWS.S3();
 
-module.exports = ({ config, logger }) => {
+module.exports = ({ cls, config, logger }) => {
   AWS.config.update({
     region: config.AWS_REGION,
   });
@@ -22,11 +22,6 @@ module.exports = ({ config, logger }) => {
     };
 
     return sqs.createQueue(params).promise();
-  };
-
-  const sqsMiddleware = async (message, next) => {
-    const ns = cls.getNamespace(nsid) || cls.createNamespace(nsid);
-    return ns.runAndReturn(() => next(message));
   };
 
   const getQueueUrlFromName = async (queueName) => {
@@ -61,6 +56,7 @@ module.exports = ({ config, logger }) => {
       queueUrl = await getQueueUrlFromName(queueName);
       queueUrlConfig.set(queueName, queueUrl);
     }
+    message.context = cls.getAllContext();
     const params = {
       MessageBody: JSON.stringify(message),
       QueueUrl: queueUrl,
@@ -84,17 +80,13 @@ module.exports = ({ config, logger }) => {
       VisibilityTimeout: opts.visibilityTimeout || 150,
       WaitTimeSeconds: opts.waitTimeSeconds || 10,
     };
-    AWS.config.update({
-      region: config.AWS_REGION,
-    });
-    const sqs = new AWS.SQS({
-      apiVersion: '2012-11-05',
-    });
+    AWS.config.update({ region: config.AWS_REGION });
+    const sqs = new AWS.SQS({ apiVersion: '2012-11-05' });
     const deleteMsgFromSQS = async (deleteParams, eventName) => {
       sqs
         .deleteMessage(deleteParams)
         .promise()
-        .then((res) => {
+        .then(() => {
           logger.info(`Deleting ${eventName} From ${queueName} Successful, Delete Params :: ${JSON.stringify(deleteParams)}`);
         })
         .catch((err) => {
@@ -108,21 +100,17 @@ module.exports = ({ config, logger }) => {
         .promise()
         .then(async (data) => {
           if (data.Messages && data.Messages.length > 0) {
-            for (const dataMessage of data.Messages) {
-              await sqsMiddleware(dataMessage, async (message) => {
-                const messageBody = JSON.parse(message.Body);
+            for (const message of data.Messages) {
+              let messageBody = JSON.parse(message.Body);
+              httpContext.middleware(null, null, async () => {
+                cls.setAllContext(messageBody.context);
+                messageBody = omit(['context'], messageBody);
                 if (messageBody) {
-                  const deleteParams = {
-                    QueueUrl: queueUrl,
-                    ReceiptHandle: message.ReceiptHandle,
-                  };
+                  const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
                   const { eventName } = messageBody;
                   logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
                   if (opts && opts.executeAllSync) {
-                    await eventPublisher({
-                      ...messageBody,
-                      opts,
-                    })
+                    await eventPublisher({ ...messageBody, opts })
                       .then(async () => {
                         logger.info(`Running Listeners in Sync for event :: ${eventName}`);
                         await deleteMsgFromSQS(deleteParams, eventName);
@@ -176,14 +164,7 @@ module.exports = ({ config, logger }) => {
     }
   };
 
-  const getPresignedURL = async (key, opts) => {
-    const signedUrl = S3.getSignedUrl('getObject', {
-      Key: key,
-      Bucket: opts.bucketName,
-      Expires: opts.expires, // S3 default is 900 seconds (15 minutes)
-    });
-    return signedUrl;
-  };
+  const getPresignedURL = (key, opts) => S3.getSignedUrl('getObject', { Key: key, Bucket: opts.bucketName, Expires: opts.expires });
 
   return {
     sendToQueue,

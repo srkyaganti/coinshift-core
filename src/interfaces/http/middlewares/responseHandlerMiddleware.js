@@ -3,7 +3,7 @@ module.exports =
   (req, res, next) => {
     const oldSend = res.send;
     res.send = function (data) {
-      if (typeof data === 'string') {
+      if (typeof data === 'string' && req?.resource?.allowedFields) {
         const responseData = JSON.parse(data);
         // for object
         if (utils.isInstanceOf(Object, responseData.data) && !utils.isInstanceOf(Array, responseData.data) && req.resource.allowedFields) {

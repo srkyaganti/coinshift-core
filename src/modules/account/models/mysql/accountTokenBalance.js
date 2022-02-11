@@ -11,11 +11,12 @@ module.exports = (sequelize, DataTypes) => {
       accountId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: true,
+        unique: 'account_network_token',
       },
       networkTokenId: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.UUID,
         allowNull: false,
+        unique: 'account_network_token',
       },
       balance: {
         type: DataTypes.DECIMAL(12, 4),

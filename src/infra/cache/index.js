@@ -19,7 +19,7 @@ module.exports = ({ ioredis, config }) => {
 
   const get = (key) => redisClient.get(key);
 
-  const exist = (key) => redisClient.exist(key);
+  const exist = (key) => redisClient.exists(key);
 
   // hashes
   const hset = async (family, key, value, expiryInMilliseconds) => {
@@ -31,7 +31,7 @@ module.exports = ({ ioredis, config }) => {
 
   const hgetAll = (family) => redisClient.hgetAll(family);
 
-  const hexists = (family, key) => redisClient.hexists(family, key);
+  const hexist = (family, key) => redisClient.hexists(family, key);
 
   return {
     save,
@@ -41,6 +41,6 @@ module.exports = ({ ioredis, config }) => {
     hset,
     hget,
     hgetAll,
-    hexists,
+    hexist,
   };
 };

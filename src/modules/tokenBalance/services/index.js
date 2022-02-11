@@ -1,13 +1,48 @@
 const { define } = require('src/containerHelper');
+const { omit } = require('ramda');
 
-module.exports = define('tokenBalanceService', ({ getAccountBalancesMultiCall, networkTokenService }) => {
-  const getAccountBalances = async (data) => {
-    const { accounts, networkType } = data;
-    const tokens = await networkTokenService.findAllByFilters({ networkType });
-    return getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
-  };
+module.exports = define(
+  'tokenBalanceService',
+  ({ getAccountBalancesMultiCall, accountTokenBalanceService, networkTokenService, logger, accountService, eventService, constants: { events } }) => {
+    const getAccountBalances = async (data) => {
+      const { accounts, networkType } = data;
+      const tokens = await networkTokenService.findAllByFilters({ networkType });
+      const accountBalances = [];
+      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
+      for (const [accountAddress, accountNetworkTokens] of Object.entries(allTokenInfo)) {
+        const accountInfo = await accountService.findAccountByAccountAddress(accountAddress);
+        const accountBalanceInfo = {
+          accountAddress: accountInfo.accountAddress,
+          accountId: accountInfo?.id,
+          balances: [],
+        };
+        for (const [networkId, networkToken] of Object.entries(accountNetworkTokens)) {
+          const networkBalancesPromises = [];
+          for (const [tokenAddress, balance] of Object.entries(networkToken)) {
+            if (balance > 0) {
+              logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
+              networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
+            }
+          }
+          if (networkBalancesPromises.length) {
+            const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
+            accountBalanceInfo.balances = resolvedPromises.map((networkBalances) => {
+              const sanitizedBalance = omit(['networkType', 'source'], JSON.parse(networkBalances.value));
+              if (sanitizedBalance.networkId === networkId && networkToken[sanitizedBalance.address]) {
+                sanitizedBalance.balance = networkToken[sanitizedBalance.address];
+              }
+              return sanitizedBalance;
+            });
+            await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_BALANCE, accountBalanceInfo);
+          }
+        }
+        accountBalances.push(accountBalanceInfo);
+      }
+      return accountBalances;
+    };
 
-  return {
-    getAccountBalances,
-  };
-});
+    return {
+      getAccountBalances,
+    };
+  }
+);

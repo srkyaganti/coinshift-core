@@ -16,7 +16,7 @@ module.exports = ({ config, logger }) => {
   const authenticate = () => {
     return new Promise((resolve, reject) => {
       redisClient.on('connect', () => resolve('😇 - Redis connected successfully'));
-      redisClient.on('error', () => resolve('😇 - Error while connecting redis'));
+      redisClient.on('error', () => reject('😇 - Error while connecting redis'));
     });
   };
 

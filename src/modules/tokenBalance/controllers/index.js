@@ -6,11 +6,13 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    tokenBalanceService,
-    logger,
+    authenticateMiddleware,
+    userContextMiddleware,
   } = container.cradle;
 
-  router.get('/', async (req, res, next) => {
+  const { tokenBalanceService, logger } = container.cradle;
+
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { query } = req;
       logger.info(`Get account balances for payload :: ${JSON.stringify(query)}`);

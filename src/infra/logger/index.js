@@ -22,7 +22,7 @@ module.exports = ({ config, cls }) => {
       !flgSilent && _logger.log({ level: 'debug', message, ...getMetaData() });
     },
     warn: (message) => {
-      !flgSilent && _logger.log({ level: 'warning', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'warn', message, ...getMetaData() });
     },
     error: (message, error) => {
       if (error && error instanceof Error) {

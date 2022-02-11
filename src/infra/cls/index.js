@@ -13,6 +13,14 @@ module.exports = () => {
 
   const getResourceContext = () => httpContext.get('resource');
 
+  const getAllContext = () => ({ user: getUserContext(), requestId: getRequestId(), resource: getResourceContext() });
+
+  const setAllContext = ({ user, resource, requestId }) => {
+    setUserContext(user);
+    setRequestId(requestId);
+    setResourceContext(resource);
+  };
+
   return {
     setUserContext,
     getUserContext,
@@ -20,5 +28,7 @@ module.exports = () => {
     getRequestId,
     setResourceContext,
     getResourceContext,
+    getAllContext,
+    setAllContext,
   };
 };
