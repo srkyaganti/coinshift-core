@@ -43,5 +43,14 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
+  AccountTokenBalance.associate = function (models) {
+    AccountTokenBalance.belongsTo(models.account, {
+      foreignKey: 'accountId',
+    });
+    AccountTokenBalance.belongsTo(models.network_token, {
+      foreignKey: 'networkTokenId',
+    });
+  };
+
   return AccountTokenBalance;
 };

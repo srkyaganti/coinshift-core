@@ -1,5 +1,5 @@
-module.exports = (sequelize, DataTypes) =>
-  sequelize.define(
+module.exports = (sequelize, DataTypes) => {
+  const NetworkToken = sequelize.define(
     'network_token',
     {
       id: {
@@ -73,3 +73,5 @@ module.exports = (sequelize, DataTypes) =>
       timestamps: true,
     }
   );
+  return NetworkToken;
+};

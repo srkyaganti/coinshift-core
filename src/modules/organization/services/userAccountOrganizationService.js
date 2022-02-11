@@ -13,6 +13,7 @@ module.exports = define(
     constants: { ORGANIZATION_STATUS, USER_ROLES },
     logger,
     roleManagementService,
+    accountTokenBalanceService,
   }) => {
     const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organizationId, moderatorRole }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
@@ -155,9 +156,10 @@ module.exports = define(
       }
     };
 
-    const _transformer = (userAccDetails, walletAddress) => {
+    const _transformer = async (userAccDetails, walletAddress) => {
       const transformedResult = new Map();
-      const formattedResponse = [];
+      const [formattedResponse, accountIds] = [[], []];
+      let accountTokenBalanceMap;
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
         if (userAccDetail.user_organization) {
@@ -171,11 +173,16 @@ module.exports = define(
           } else {
             const userAccountObj = { ...userAccDetail.account, owners: [userAccDetail.user_organization.user], watchedSafe: isAccountPart };
             transformedResult.set(userAccDetail.accountId, userAccountObj);
+            accountIds.push(userAccDetail.accountId);
           }
         }
       });
+      if (accountIds.length) {
+        accountTokenBalanceMap = await accountTokenBalanceService.getAccountsTokenBalances(accountIds);
+      }
       for (const [accountId, userAccount] of transformedResult) {
-        formattedResponse.push({ accountId, ...userAccount });
+        const balances = accountTokenBalanceMap.get(accountId);
+        formattedResponse.push({ accountId, ...userAccount, ...balances });
       }
       return formattedResponse;
     };
