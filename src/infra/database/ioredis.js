@@ -14,10 +14,11 @@ module.exports = ({ config, logger }) => {
   }
 
   const authenticate = () => {
-    return new Promise((resolve, reject) => {
-      redisClient.on('connect', () => resolve('😇 - Redis connected successfully'));
-      redisClient.on('error', () => reject('😇 - Error while connecting redis'));
-    });
+    if (redisClient.status === 'connecting') {
+      logger.info('😇 - Redis connected successfully');
+    } else {
+      logger.error('😇 - Error while connecting redis');
+    }
   };
 
   return {
