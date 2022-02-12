@@ -1,4 +1,4 @@
-const { contains } = require('ramda');
+const { contains, isNil } = require('ramda');
 
 const schemas = require('src/interfaces/http/middlewares/context');
 
@@ -69,7 +69,7 @@ const _getSchemas = (apiFullPath, apiMethod) => {
   for (const [schemApiMethod, schemaObj] of Object.entries(schemas)) {
     for (const [schemaApiPath, singleSchemaObj] of Object.entries(schemaObj)) {
       if (singleSchemaObj && apiFullPath === schemaApiPath && apiMethod === schemApiMethod) {
-        authRequired = singleSchemaObj?.authRequired;
+        authRequired = !!isNil(singleSchemaObj?.authRequired);
         deprecated = singleSchemaObj?.deprecated;
         summary = singleSchemaObj?.summary;
         module = singleSchemaObj?.module;
