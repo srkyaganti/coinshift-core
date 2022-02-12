@@ -1,71 +1,11 @@
 const { contains, isNil } = require('ramda');
 
 const schemas = require('src/interfaces/http/middlewares/context');
-
-const _formInnerObj = (obj) => {
-  const properties = {};
-  for (const innerParam of obj) {
-    properties[innerParam.key] = {
-      type: innerParam.schema.type,
-    };
-    if (innerParam.schema.type === 'array') {
-      properties[innerParam.key].items = {
-        type: innerParam.schema.$_terms.items[0].type,
-      };
-    }
-  }
-  return properties;
-};
-
-const _generatePostPutParamObj = (param) => {
-  const parametersObj = {
-    [param.key]: {
-      type: param.schema.type,
-    },
-  };
-  if (param.schema.type === 'object') {
-    const properties = _formInnerObj(param.schema.$_terms.keys);
-    parametersObj[param.key] = { properties };
-  }
-  if (param.schema.type === 'array') {
-    parametersObj[param.key].items = {
-      type: param.schema.$_terms.items[0].type,
-    };
-    if (param.schema.$_terms.items[0].type === 'object') {
-      const properties = _formInnerObj(param.schema.$_terms.items[0].$_terms.keys);
-      parametersObj[param.key].items.properties = properties;
-    }
-  }
-  return parametersObj;
-};
-
-const _generateGetParamObj = (param, queryParam) => {
-  let schemaType = {};
-  if (param.schema._type === 'array') {
-    schemaType = {
-      type: param.schema._type,
-      items: {
-        type: param.schema._inner.items[0]._type,
-      },
-      style: 'pipeDelimited',
-      explode: false,
-    };
-  } else {
-    schemaType = {
-      type: param.schema._type,
-    };
-  }
-  const parametersObj = {
-    name: param.key,
-    schema: schemaType,
-    in: queryParam,
-  };
-  return parametersObj;
-};
+const j2s = require('joi-to-swagger');
 
 const _getSchemas = (apiFullPath, apiMethod) => {
-  const [parametersArr, postParam] = [[], []];
-  let [authRequired, deprecated, summary, isFound, module] = [null, null, null, null, null];
+  let parametersArr = {};
+  let [authRequired, deprecated, summary, module] = [null, null, null, null];
   for (const [schemApiMethod, schemaObj] of Object.entries(schemas)) {
     for (const [schemaApiPath, singleSchemaObj] of Object.entries(schemaObj)) {
       if (singleSchemaObj && apiFullPath === schemaApiPath && apiMethod === schemApiMethod) {
@@ -73,50 +13,13 @@ const _getSchemas = (apiFullPath, apiMethod) => {
         deprecated = singleSchemaObj?.deprecated;
         summary = singleSchemaObj?.summary;
         module = singleSchemaObj?.module;
-        if (singleSchemaObj.schema) {
-          // for array
-          if (singleSchemaObj.schema.type === 'array') {
-            for (const param of singleSchemaObj.schema.$_terms.items) {
-              if (apiMethod === 'get') {
-                parametersArr.push(_generateGetParamObj(param, 'query'));
-              } else {
-                postParam.push(_generatePostPutParamObj(param, 'body'));
-              }
-              isFound = true;
-            }
-          } else {
-            // for object
-            for (const param of singleSchemaObj.schema.$_terms.keys) {
-              if (apiMethod === 'get') {
-                parametersArr.push(_generateGetParamObj(param, 'query'));
-              } else {
-                postParam.push(_generatePostPutParamObj(param, 'body'));
-              }
-              isFound = true;
-            }
-          }
+        if (singleSchemaObj?.schema) {
+          const { swagger } = j2s(singleSchemaObj?.schema);
+          parametersArr = swagger;
+          return { parametersArr, authRequired, deprecated, summary, module };
         }
       }
-      if (isFound) {
-        break;
-      }
     }
-    if (isFound) {
-      break;
-    }
-  }
-  if (apiMethod !== 'get') {
-    parametersArr.push({
-      required: true,
-      content: {
-        'application/json': {
-          schema: {
-            type: 'object',
-            properties: Object.assign({}, ...postParam),
-          },
-        },
-      },
-    });
   }
   return { parametersArr, authRequired, deprecated, summary, module };
 };
@@ -164,45 +67,36 @@ const _getController = (router) => {
     const sanitizeRoute = _sanitizeRoute(singleRoute.regexp.toString().replace(/\\/g, ''));
     const routeStack = _getDataDogOrExpressRouteStack(singleRoute);
     for (const stack of routeStack) {
-      const parameters = [];
-      const requestBody = [];
+      let parameters = {};
+      let requestBody = {};
       if (stack.route) {
         let [schema, resourceLiteral] = [{}, ''];
         let apiFullPath = stack.route.path.length === 1 ? sanitizeRoute : sanitizeRoute + stack.route.path;
         const apiMethod = Object.keys(stack.route.methods)[0];
-        if (apiFullPath === '/V1/labels' && apiMethod === 'get') {
-          console.log(apiFullPath, apiMethod, resourceLiteral);
-        }
-
         if (contains(apiMethod, ['put', 'post', 'patch', 'delete'])) {
           schema = _getSchemas(apiFullPath, apiMethod);
-          resourceLiteral = schema.module;
-          requestBody.push(...schema.parametersArr);
+          resourceLiteral = schema.module || '';
+          if (schema.parametersArr) {
+            requestBody = schema.parametersArr;
+          }
         }
         if (contains(apiMethod, ['get'])) {
           schema = _getSchemas(apiFullPath, apiMethod);
-          resourceLiteral = schema.module;
-          parameters.push(...schema.parametersArr);
-        }
-        if (apiFullPath.indexOf(':') >= 0) {
-          const reqParams = _getRequestParam(apiFullPath);
-          for (const reqParam of reqParams) {
-            const swaggerQueryParam = {
-              key: reqParam,
-              schema: {
-                _type: 'string',
-              },
-            };
-            parameters.push(_generateGetParamObj(swaggerQueryParam, 'path'));
+          resourceLiteral = schema.module || '';
+          if (schema.parametersArr) {
+            parameters = schema.parametersArr;
           }
-          apiFullPath = _generateSwaggerApiSyntax(apiFullPath);
         }
         if (!paths[apiFullPath]) {
           paths[apiFullPath] = {};
         }
         paths[apiFullPath][apiMethod] = {
           tags: [resourceLiteral],
-          responses: {},
+          responses: {
+            default: {
+              description: 'OK',
+            },
+          },
         };
         if (schema && schema.authRequired) {
           paths[apiFullPath][apiMethod].security = [{ bearerAuth: [] }];
@@ -213,12 +107,18 @@ const _getController = (router) => {
         if (schema && schema.summary) {
           paths[apiFullPath][apiMethod].description = schema.summary;
         }
-        if (parameters && parameters.length > 0) {
-          paths[apiFullPath][apiMethod].parameters = parameters;
+        if (parameters && parameters.length > 0 && Object.keys(parameters[0]).length) {
+          paths[apiFullPath][apiMethod].parameters = { schema: parameters };
         }
-        if (requestBody && requestBody.length > 0) {
+        if (requestBody && Object.keys(requestBody).length) {
           // eslint-disable-next-line prefer-destructuring
-          paths[apiFullPath][apiMethod].requestBody = requestBody[0];
+          paths[apiFullPath][apiMethod].requestBody = {
+            content: {
+              'application/json': {
+                schema: requestBody,
+              },
+            },
+          };
         }
       }
     }
@@ -231,8 +131,8 @@ const generateSwaggerDoc = (router) => {
   const doc = {
     openapi: '3.0.1',
     info: {
-      title: 'TR BACKEND SWAGGER',
-      version: 'v1',
+      title: 'COINSHIFT V2 SWAGGER',
+      version: 'v2',
       contact: {
         name: 'Vikram Mistry',
         email: 'vikram@whitehatjr.com',

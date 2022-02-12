@@ -1,7 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
 const Bottleneck = require('bottleneck');
-const joi = require('@hapi/joi');
+const joi = require('joi');
 const jexl = require('jexl');
 const dot = require('dot-object');
 const { is } = require('ramda');

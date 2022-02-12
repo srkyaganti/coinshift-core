@@ -1,5 +1,5 @@
 /* eslint-disable */
-const joi = require('@hapi/joi');
+const joi = require('joi');
 const { isNil, includes, hasPath, path, map, indexOf, omit } = require('ramda');
 const { pathToRegexp } = require('path-to-regexp');
 const Schemas = require('./context');

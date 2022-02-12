@@ -7,6 +7,7 @@ const { get: userManagementGetContext } = require('./userManagementContext');
 const { post: tokenPostContext, get: tokenGetContext, put: tokenPutContext } = require('./tokenContext');
 const { get: networkFeeGetContext } = require('./networkFeeContext');
 const { get: snapshotGetContext } = require('./snapshotContext');
+const { get: healthCheckGetContext } = require('./healthCheckContext');
 
 module.exports = {
   post: { ...userPostContext, ...labelPostContext, ...tokenPostContext, ...organizationPostContext, ...accountPostContext, ...rbacPostContext },
@@ -20,6 +21,7 @@ module.exports = {
     ...userManagementGetContext,
     ...getLabelContext,
     ...tokenGetContext,
+    ...healthCheckGetContext,
   },
   put: { ...labelPutContext, ...tokenPutContext },
   patch: { ...organizationPatchContext },
