@@ -54,8 +54,7 @@ const _getController = (router) => {
     const sanitizeRoute = _sanitizeRoute(singleRoute.regexp.toString().replace(/\\/g, ''));
     const routeStack = _getDataDogOrExpressRouteStack(singleRoute);
     for (const stack of routeStack) {
-      let parameters = {};
-      let requestBody = {};
+      let [parameters, requestBody] = [{}, {}];
       if (stack.route) {
         let [schema, resourceLiteral] = [{}, ''];
         let apiFullPath = stack.route.path.length === 1 ? sanitizeRoute : sanitizeRoute + stack.route.path;
@@ -79,11 +78,7 @@ const _getController = (router) => {
         }
         paths[apiFullPath][apiMethod] = {
           tags: [resourceLiteral],
-          responses: {
-            default: {
-              description: 'OK',
-            },
-          },
+          responses: { default: { description: 'OK' } },
         };
         if (schema && schema.authRequired) {
           paths[apiFullPath][apiMethod].security = [{ bearerAuth: [] }];
@@ -100,11 +95,7 @@ const _getController = (router) => {
         if (requestBody && Object.keys(requestBody).length) {
           // eslint-disable-next-line prefer-destructuring
           paths[apiFullPath][apiMethod].requestBody = {
-            content: {
-              'application/json': {
-                schema: requestBody,
-              },
-            },
+            content: { 'application/json': { schema: requestBody } },
           };
         }
       }
@@ -120,24 +111,13 @@ const generateSwaggerDoc = (router) => {
     info: {
       title: 'COINSHIFT V2 SWAGGER',
       version: 'v2',
-      contact: {
-        name: 'Vikram Mistry',
-        email: 'vikram@whitehatjr.com',
-      },
+      contact: { name: 'Vikram Mistry', email: 'vikram@multisafe.finance' },
     },
-    servers: [
-      {
-        description: `${process.env.NODE_ENV} server`,
-        url: '/api',
-      },
-    ],
+    servers: [{ description: `${process.env.NODE_ENV} server`, url: '/api' }],
     paths: routes,
     components: {
       securitySchemes: {
-        bearerAuth: {
-          type: 'http',
-          scheme: 'bearer',
-        },
+        bearerAuth: { type: 'http', scheme: 'bearer' },
       },
     },
   };

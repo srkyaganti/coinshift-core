@@ -8,7 +8,14 @@ const swaggerUi = require('swagger-ui-express');
 const controller = require('../utils/createController');
 const { generateSwaggerDoc } = require('./swagger');
 
-module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeContextMiddleware, responseHandlerMiddleware }) => {
+module.exports = ({
+  config,
+  containerMiddleware,
+  errorHandlerMiddleware,
+  validationMiddleware,
+  routeContextMiddleware,
+  responseHandlerMiddleware,
+}) => {
   const router = Router();
 
   const apiRouter = Router();
@@ -32,6 +39,7 @@ module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeCo
     .use(containerMiddleware);
 
   apiRouter.use(routeContextMiddleware());
+  apiRouter.use(validationMiddleware());
   apiRouter.use(responseHandlerMiddleware);
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
   apiRouter.use(`/api/V1/roles`, controller('rolePermission', 'index'));
