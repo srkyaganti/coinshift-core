@@ -12,22 +12,33 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: false,
       },
-      operations: {
-        types: DataTypes.JSON,
-        allowNull: false,
-      },
-      origin: {
-        type: DataTypes.STRING,
-        allowNull: true,
-      },
       transactionHash: {
         type: DataTypes.STRING,
         allowNull: false,
       },
+      origin: {
+        type: DataTypes.ENUM,
+        values: ['GNOSIS', 'MULTISAFE_CORE', 'COINSHIFT_CORE'],
+        allowNull: false,
+      },
+      operations: {
+        types: DataTypes.JSON,
+        allowNull: false,
+      },
+      executionPlatform: {
+        type: DataTypes.ENUM,
+        values: ['GNOSIS'],
+        allowNull: false,
+      },
+      direction: {
+        type: DataTypes.ENUM,
+        values: ['INCOMING', 'OUTGOING'],
+        allowNull: false,
+      },
       executionStatus: {
         type: DataTypes.ENUM,
-        values: ['created', 'submitted', 'successful', 'failed'],
-        allowNull: true,
+        values: ['CREATED', 'SUBMITTED', 'SUCCESSFUL', 'FAILED'],
+        allowNull: false,
       },
       notes: {
         type: DataTypes.STRING,
@@ -39,11 +50,11 @@ module.exports = (sequelize, DataTypes) => {
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: true,
+        allowNull: false,
       },
       updatedBy: {
         type: DataTypes.UUID,
-        allowNull: true,
+        allowNull: false,
       },
     },
     {
@@ -58,8 +69,6 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: 'accountId',
     });
   };
-
-  Transactions.bulkCreate;
 
   return Transactions;
 };

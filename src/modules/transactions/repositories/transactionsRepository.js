@@ -20,15 +20,18 @@ module.exports = define('transactionsRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const update = async (data) => {
+  const bulkUpdate = async (data) => {
     const transactions = Array.isArray(data) ? data : [data];
     transactionsModel.bulkCreate(transactions, { updateOnDuplicate: ['id'] });
   };
+
+  const update = async (data, id) => transactionsModel.update(data, { where: { id } });
 
   return {
     create,
     findAllBy,
     update,
+    bulkUpdate,
     findBy,
   };
 });
