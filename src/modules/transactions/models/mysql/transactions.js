@@ -27,7 +27,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       executionPlatform: {
         type: DataTypes.ENUM,
-        values: ['GNOSIS'],
+        values: ['GNOSIS_V1.3.0', 'GNOSIS'],
         allowNull: false,
       },
       direction: {
