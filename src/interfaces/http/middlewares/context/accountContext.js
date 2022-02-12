@@ -7,6 +7,6 @@ module.exports = {
     '/V1/users/organizations/accounts/bulk': { schema: createAccounts, module: MODULE, actionName: 'BULK_INSERT_ACCOUNTS' },
   },
   get: {
-    '/V1/organizations/:organizationId/accounts': { module: 'ACCOUNTS', actionName: 'LIST_ACCOUNTS' },
+    '/V1/organizations/:organizationId/accounts': { module: MODULE, actionName: 'LIST_ACCOUNTS' },
   },
 };

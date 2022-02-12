@@ -10,6 +10,7 @@ module.exports = {
       actionName: 'ADD_ROLE',
       permissionRules: ["loggedInUserRole == 'ADMIN'"],
       permissionRulesContextData: [{ loggedInUserRole: 'user.role.roleName' }],
+      description: 'Add Role',
     },
     '/V1/roles/resources/bulk': { schema: createResourceWithActions, module: MODULE, actionName: 'BULK_INSERT_RESOURCES' },
     '/V1/roles/:roleId/resources/assign': { module: MODULE, actionName: 'BULK_ASSIGN_RESOURCES_TO_ROLE' },

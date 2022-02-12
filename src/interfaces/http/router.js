@@ -4,7 +4,9 @@ const compression = require('compression');
 const { Router } = require('express');
 const multipart = require('connect-multiparty');
 const httpContext = require('express-http-context');
+const swaggerUi = require('swagger-ui-express');
 const controller = require('../utils/createController');
+const { generateSwaggerDoc } = require('./swagger');
 
 module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeContextMiddleware, responseHandlerMiddleware }) => {
   const router = Router();
@@ -47,5 +49,9 @@ module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeCo
   apiRouter.use(`/api/V1/snapshot`, controller('snapshots', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
+  if (process.env.NODE_ENV && process.env.NODE_ENV !== 'production') {
+    const document = generateSwaggerDoc(router);
+    router.use('/docs', swaggerUi.serve, swaggerUi.setup(document));
+  }
   return router;
 };
