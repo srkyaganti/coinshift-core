@@ -41,22 +41,9 @@ const _sanitizeRoute = (route) => {
   }
   return;
 };
+
 const _getDataDogOrExpressRouteStack = (apiRouter) =>
   apiRouter.handle._datadog_orig ? apiRouter.handle._datadog_orig.stack : apiRouter.handle.stack;
-const _generateSwaggerApiSyntax = (apiUri) => {
-  const apiUrlSplit = apiUri.split('/');
-  return apiUrlSplit.map((item) => (item.indexOf(':') > -1 ? `${item.replace(':', '{')}}` : item)).join('/');
-};
-const _getRequestParam = (reqURI) => {
-  const reqParams = [];
-  const reqParamsArr = reqURI.split('/');
-  for (const reqParam of reqParamsArr) {
-    if (reqParam.indexOf(':') >= 0) {
-      reqParams.push(reqParam.replace(':', ''));
-    }
-  }
-  return reqParams;
-};
 
 const _getController = (router) => {
   const paths = {};
