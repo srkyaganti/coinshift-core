@@ -110,10 +110,10 @@ const generateSwaggerDoc = (router) => {
     openapi: '3.0.1',
     info: {
       title: 'COINSHIFT V2 SWAGGER',
-      version: 'v2',
+      version: 'V2',
       contact: { name: 'Vikram Mistry', email: 'vikram@multisafe.finance' },
     },
-    servers: [{ description: `${process.env.NODE_ENV} server`, url: '/api' }],
+    servers: [{ description: `${process.env.NODE_ENV.substring(0, 3)} server`, url: '/api' }],
     paths: routes,
     components: {
       securitySchemes: {
