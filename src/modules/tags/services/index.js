@@ -9,7 +9,10 @@ module.exports = define('tagService', ({ tagRepository }) => {
     tagRepository.bulkCreate(tags);
   };
 
-  const getAllTags = () => tagRepository.findAllBy(['name']);
+  const getAllTags = async () => {
+    const tagsInstance = await tagRepository.findAllBy(['name']);
+    return tagsInstance.map((tag) => tag.name);
+  };
 
   return {
     createTags,
