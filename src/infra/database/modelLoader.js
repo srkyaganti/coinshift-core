@@ -58,6 +58,17 @@ module.exports = ({ fs, cls }) => {
           }
         }
       });
+      models[modelName].addHook('beforeFind', (schema, options) => {
+        if (!schema.include) {
+          const pageObj = cls.getPagination();
+          if (
+            !(typeof pageObj?.limit === 'undefined' && typeof pageObj?.limit === null && pageObj?.offset === 'undefined' && pageObj?.offset === null)
+          ) {
+            schema.limit = pageObj?.limit;
+            schema.offset = pageObj?.offset;
+          }
+        }
+      });
       if ('associate' in models[modelName]) {
         models[modelName].associate(models);
       }

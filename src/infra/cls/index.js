@@ -21,6 +21,22 @@ module.exports = () => {
     setResourceContext(resource);
   };
 
+  const setPagination = (pageNo, pageSize) => {
+    if (pageNo && pageSize) {
+      pageNo = parseInt(pageNo, 10);
+      pageSize = parseInt(pageSize, 10);
+      const limit = pageSize;
+      const offset = pageNo === 1 ? 0 : limit * --pageNo;
+      httpContext.set('limit', limit);
+      httpContext.set('offset', offset);
+    }
+  };
+
+  const getPagination = () => ({
+    limit: httpContext.get('limit'),
+    offset: httpContext.get('offset'),
+  });
+
   return {
     setUserContext,
     getUserContext,
@@ -30,5 +46,7 @@ module.exports = () => {
     getResourceContext,
     getAllContext,
     setAllContext,
+    setPagination,
+    getPagination,
   };
 };

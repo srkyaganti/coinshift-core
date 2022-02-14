@@ -46,7 +46,7 @@ module.exports = () => () => {
       } else {
         validateBody = Object.assign({}, req.query, req.body, req.params, extraParams);
       }
-      req.query = extraParams;
+      req.params = Object.assign(req.params, extraParams);
       req.resource = _schema;
       req.validateBody = validateBody;
     }
