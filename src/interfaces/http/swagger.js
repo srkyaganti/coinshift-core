@@ -54,7 +54,7 @@ const _getController = (router) => {
     const sanitizeRoute = _sanitizeRoute(singleRoute.regexp.toString().replace(/\\/g, ''));
     const routeStack = _getDataDogOrExpressRouteStack(singleRoute);
     for (const stack of routeStack) {
-      let [parameters, requestBody, pathParameters] = [{}, {}, []];
+      let [parameters, requestBody] = [[], {}];
       if (stack.route) {
         let [schema, resourceLiteral] = [{}, ''];
         let apiFullPath = stack.route.path.length === 1 ? sanitizeRoute : sanitizeRoute + stack.route.path;
@@ -69,8 +69,11 @@ const _getController = (router) => {
         if (contains(apiMethod, ['get'])) {
           schema = _getSchemas(apiFullPath, apiMethod);
           resourceLiteral = schema.module || '';
-          if (schema.parametersArr) {
-            parameters = schema.parametersArr;
+          if (Object.keys(schema.parametersArr).length) {
+            for (let [field, fieldSchema] of Object.entries(schema.parametersArr.properties)) {
+              const required = schema.parametersArr.required.includes(field);
+              parameters.push({ name: field, in: 'query', required, schema: fieldSchema });
+            }
           }
         }
         if (apiFullPath.indexOf(':') >= 0) {
@@ -78,7 +81,7 @@ const _getController = (router) => {
           for (const [index, apiPath] of apiUrlSplit.entries()) {
             if (apiPath.indexOf(':') > -1) {
               const pathParam = apiPath.replace(':', '');
-              pathParameters.push({ name: pathParam, in: 'path', required: true, schema: { type: 'string' } });
+              parameters.push({ name: pathParam, in: 'path', required: true, schema: { type: 'string' } });
               apiPath = `{${pathParam}}`;
               apiUrlSplit[index] = apiPath;
             }
@@ -101,11 +104,8 @@ const _getController = (router) => {
         if (schema && schema.summary) {
           paths[apiFullPath][apiMethod].description = schema.summary;
         }
-        if (pathParameters && pathParameters.length > 0) {
-          paths[apiFullPath][apiMethod].parameters = pathParameters;
-        }
-        if (parameters && parameters.length > 0 && Object.keys(parameters[0]).length) {
-          paths[apiFullPath][apiMethod].parameters = { schema: parameters };
+        if (parameters && parameters.length > 0) {
+          paths[apiFullPath][apiMethod].parameters = parameters;
         }
         if (requestBody && Object.keys(requestBody).length) {
           // eslint-disable-next-line prefer-destructuring
@@ -136,7 +136,6 @@ const generateSwaggerDoc = (router) => {
       },
     },
   };
-  console.log(JSON.stringify(doc));
   return doc;
 };
 module.exports = {
