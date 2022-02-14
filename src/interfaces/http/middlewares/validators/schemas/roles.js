@@ -20,4 +20,7 @@ module.exports = {
           ),
         })
     ),
+  assignResource: Joi.object().keys({
+    resources: Joi.array().items(Joi.string().required()).required,
+  }),
 };

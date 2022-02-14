@@ -54,7 +54,7 @@ const _getController = (router) => {
     const sanitizeRoute = _sanitizeRoute(singleRoute.regexp.toString().replace(/\\/g, ''));
     const routeStack = _getDataDogOrExpressRouteStack(singleRoute);
     for (const stack of routeStack) {
-      let [parameters, requestBody] = [{}, {}];
+      let [parameters, requestBody, pathParameters] = [{}, {}, []];
       if (stack.route) {
         let [schema, resourceLiteral] = [{}, ''];
         let apiFullPath = stack.route.path.length === 1 ? sanitizeRoute : sanitizeRoute + stack.route.path;
@@ -73,6 +73,18 @@ const _getController = (router) => {
             parameters = schema.parametersArr;
           }
         }
+        if (apiFullPath.indexOf(':') >= 0) {
+          const apiUrlSplit = apiFullPath.split('/');
+          for (const [index, apiPath] of apiUrlSplit.entries()) {
+            if (apiPath.indexOf(':') > -1) {
+              const pathParam = apiPath.replace(':', '');
+              pathParameters.push({ name: pathParam, in: 'path', required: true, schema: { type: 'string' } });
+              apiPath = `{${pathParam}}`;
+              apiUrlSplit[index] = apiPath;
+            }
+          }
+          apiFullPath = apiUrlSplit.join('/');
+        }
         if (!paths[apiFullPath]) {
           paths[apiFullPath] = {};
         }
@@ -88,6 +100,9 @@ const _getController = (router) => {
         }
         if (schema && schema.summary) {
           paths[apiFullPath][apiMethod].description = schema.summary;
+        }
+        if (pathParameters && pathParameters.length > 0) {
+          paths[apiFullPath][apiMethod].parameters = pathParameters;
         }
         if (parameters && parameters.length > 0 && Object.keys(parameters[0]).length) {
           paths[apiFullPath][apiMethod].parameters = { schema: parameters };
@@ -121,6 +136,7 @@ const generateSwaggerDoc = (router) => {
       },
     },
   };
+  console.log(JSON.stringify(doc));
   return doc;
 };
 module.exports = {
