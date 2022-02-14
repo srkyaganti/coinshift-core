@@ -9,4 +9,7 @@ module.exports = {
   put: {
     '/V1/contacts/:contactId': { schema: updateContact, module: MODULE, action: 'UPDATE_CONTACT' },
   },
+  get: {
+    '/V1/contacts': { module: MODULE, action: 'LIST_CONTACTS' },
+  },
 };

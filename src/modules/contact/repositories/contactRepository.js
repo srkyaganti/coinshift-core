@@ -7,7 +7,7 @@ module.exports = define('contactRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => contactModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  const findAllBy = (attributesArr, search, options = {}) => contactModel.findAll({ attributes: attributesArr, where: search, ...options });
+  const findAllBy = (attributesArr, search) => contactModel.findAll({ attributes: attributesArr, where: search });
 
   const findBy = (attributesArr, search) => contactModel.findOne({ attributes: attributesArr, where: search });
 

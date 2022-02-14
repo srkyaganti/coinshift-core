@@ -41,7 +41,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/:organizationId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: {
