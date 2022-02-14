@@ -46,7 +46,6 @@ module.exports =
             next();
           })
           .catch((error) => {
-            console.log(error);
             if (error) {
               // Joi Error
               const JoiError = {

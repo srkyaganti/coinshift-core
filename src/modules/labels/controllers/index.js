@@ -14,7 +14,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`Requesting label creation for payload: ${JSON.stringify(body)}`);
       await labelsService.create(body);
-      res.sendStatus(Status.CREATED);
+      res.status(Status.CREATED);
     } catch (e) {
       next(e);
     }
@@ -25,7 +25,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`Requesting label updation for payload: ${JSON.stringify(body)}`);
       await labelsService.update(body);
-      res.sendStatus(Status.NO_CONTENT);
+      res.status(Status.NO_CONTENT);
     } catch (e) {
       next(e);
     }

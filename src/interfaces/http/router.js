@@ -54,7 +54,8 @@ module.exports = ({
   apiRouter.use(`/api/V1/labels`, controller('labels', 'index'));
   apiRouter.use(`/api/V1/tokenBalances`, controller('tokenBalance', 'index'));
   apiRouter.use(`/api/V1/tokenPrices`, controller('tokenPrices', 'index'));
-  apiRouter.use(`/api/V1/snapshot`, controller('snapshots', 'index'));
+  apiRouter.use(`/api/V1/snapshot`, controller('snapshot', 'index'));
+  apiRouter.use(`/api/V1/contacts`, controller('contact', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
   if (process.env.NODE_ENV && process.env.NODE_ENV !== 'production') {

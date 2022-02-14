@@ -8,10 +8,7 @@ module.exports =
         // for object
         if (utils.isInstanceOf(Object, responseData.data) && !utils.isInstanceOf(Array, responseData.data) && req.resource.allowedFields) {
           if (responseData.data) {
-            const { formattedResponse } = response.sanitizedResponse({
-              allowedFields: req.resource.allowedFields,
-              response: responseData.data,
-            });
+            const { formattedResponse } = response.sanitizedResponse({ allowedFields: req.resource.allowedFields, response: responseData.data });
             Object.entries(formattedResponse).length && (responseData.data = formattedResponse);
             data = responseData;
             res.send = oldSend; // set function back to avoid the 'double-send'
