@@ -18,16 +18,21 @@ module.exports = define(
     };
 
     const addResourceTagging = async (data) => {
-      const { entityId, entityType, tag } = data;
-      const isResourceValid = await _validateResourceDef(entityId, entityType);
+      const { entityId, entityType, tags } = data;
+      let isResourceValid = await _validateResourceDef(entityId, entityType);
       if (!isResourceValid) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Resource id is not valid');
       }
-      const validTag = await tagService.getTagIdByName(tag);
-      if (validTag?.id) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tag is not valid');
+      const validTag = await tagService.getTagIdByNames(tags);
+      isResourceValid = validTag.length === tags.length;
+      if (!isResourceValid) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
       }
-      await entityTaggingRepository.create(data);
+      const tagsArr = [];
+      for (const tag of data.tags) {
+        tagsArr.push({ entityId, entityType, tag });
+      }
+      await entityTaggingRepository.bulkCreate(tagsArr);
     };
 
     return {

@@ -41,6 +41,10 @@ module.exports = () => {
 
   const getRequestBody = () => httpContext.get('requestBody');
 
+  const setRequestQuery = (query) => httpContext.set('requestQuery', query);
+
+  const getRequestQuery = () => httpContext.get('requestQuery');
+
   return {
     setUserContext,
     getUserContext,
@@ -54,5 +58,7 @@ module.exports = () => {
     getPagination,
     setRequestBody,
     getRequestBody,
+    setRequestQuery,
+    getRequestQuery,
   };
 };

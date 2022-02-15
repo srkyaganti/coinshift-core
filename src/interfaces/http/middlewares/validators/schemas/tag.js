@@ -12,6 +12,6 @@ module.exports = {
     .keys({
       entityId: Joi.string().required(),
       entityType: Joi.string().valid('contact').required(),
-      tag: Joi.string().uppercase().required(),
+      tags: Joi.array().required().items(Joi.string().uppercase().required()),
     }),
 };

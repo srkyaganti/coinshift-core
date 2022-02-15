@@ -10,18 +10,18 @@ module.exports = define('tagService', ({ tagRepository }) => {
   };
 
   const getAllTags = async () => {
-    const tagsInstance = await tagRepository.findAllBy(['name']);
-    return tagsInstance.map((tag) => tag.name);
+    const tagsInstances = await tagRepository.findAllBy(['name']);
+    return tagsInstances.map((tag) => tag.name);
   };
 
-  const getTagIdByName = async (tagName) => {
-    const tagsInstance = await tagRepository.findBy(['id'], { name: tagName });
-    return tagsInstance?.id;
+  const getTagIdByNames = async (tagNames) => {
+    const tagsInstances = await tagRepository.findAllBy(['id'], { name: tagNames });
+    return tagsInstances.map((tag) => tag.id);
   };
 
   return {
     createTags,
     getAllTags,
-    getTagIdByName,
+    getTagIdByNames,
   };
 });

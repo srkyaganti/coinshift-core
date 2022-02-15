@@ -45,7 +45,7 @@ module.exports =
           stack: err.stack,
         }),
       };
-      logger.error('InternalServerError :: ', err);
+      logger.error('InternalServerError', err);
 
       res.status(INTERNAL_SERVER_ERROR).json(Fail(response));
     }

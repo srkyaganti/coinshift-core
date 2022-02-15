@@ -8,6 +8,7 @@ module.exports = ({ config, cls }) => {
       requestId: cls.getRequestId(),
       resource: cls.getResourceContext(),
       body: cls.getRequestBody(),
+      query: cls.getRequestQuery(),
     };
     return metaData;
   };
