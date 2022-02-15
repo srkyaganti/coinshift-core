@@ -3,23 +3,23 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'entityTaggingService',
   ({ entityTaggingRepository, tagService, contactService, CustomError, constants: { RUNTIME_ERROR } }) => {
-    const _validateResourceDef = async (resourceId, resourceType) => {
-      let existingResourceId = '';
-      switch (resourceType) {
+    const _validateResourceDef = async (entityId, entityType) => {
+      let existingEntityId = '';
+      switch (entityType) {
         case 'contact': {
-          const contact = await contactService.getContactById(resourceId);
-          existingResourceId = contact?.id;
+          const contact = await contactService.getContactById(entityId);
+          existingEntityId = contact?.id;
           break;
         }
         default:
           break;
       }
-      return existingResourceId === resourceId;
+      return existingEntityId === entityId;
     };
 
     const addResourceTagging = async (data) => {
-      const { resourceId, resourceType, tag } = data;
-      const isResourceValid = await _validateResourceDef(resourceId, resourceType);
+      const { entityId, entityType, tag } = data;
+      const isResourceValid = await _validateResourceDef(entityId, entityType);
       if (!isResourceValid) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Resource id is not valid');
       }

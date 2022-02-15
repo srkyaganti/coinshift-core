@@ -37,6 +37,10 @@ module.exports = () => {
     offset: httpContext.get('offset'),
   });
 
+  const setRequestBody = (body) => httpContext.set('requestBody', body);
+
+  const getRequestBody = () => httpContext.get('requestBody');
+
   return {
     setUserContext,
     getUserContext,
@@ -48,5 +52,7 @@ module.exports = () => {
     setAllContext,
     setPagination,
     getPagination,
+    setRequestBody,
+    getRequestBody,
   };
 };

@@ -8,12 +8,12 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      resourceId: {
+      entityId: {
         type: DataTypes.UUID,
         unique: 'resource_id_resource_type_tag',
         allowNull: false,
       },
-      resourceType: {
+      entityType: {
         type: DataTypes.STRING,
         unique: 'resource_id_resource_type_tag',
         allowNull: false,

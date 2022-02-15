@@ -1,20 +1,20 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('resourceTaggingUtilService', ({ entityTaggingRepository }) => {
-  const getResourceTagByResourceIds = async (ids) => {
+  const getResourceTagByEntityIds = async (ids) => {
     const tagsMap = new Map();
-    const tags = await entityTaggingRepository.findAllBy(['resourceId', 'tag'], { resourceId: ids });
+    const tags = await entityTaggingRepository.findAllBy(['entityId', 'tag'], { entityId: ids });
     for (const tag of tags) {
-      if (tagsMap.has(tag.resourceId)) {
-        tagsMap.get(tag.resourceId).push(tag.tag);
+      if (tagsMap.has(tag.entityId)) {
+        tagsMap.get(tag.entityId).push(tag.tag);
       } else {
-        tagsMap.set(tag.resourceId, [tag.tag]);
+        tagsMap.set(tag.entityId, [tag.tag]);
       }
     }
     return tagsMap;
   };
 
   return {
-    getResourceTagByResourceIds,
+    getResourceTagByEntityIds,
   };
 });

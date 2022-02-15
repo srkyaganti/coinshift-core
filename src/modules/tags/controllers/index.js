@@ -38,8 +38,8 @@ module.exports = () => {
     try {
       const { body } = req;
       logger.info(`Assign tags to resources`);
-      const tags = await entityTaggingService.addResourceTagging(body);
-      res.status(Status.OK).json(Success(tags));
+      await entityTaggingService.addResourceTagging(body);
+      res.status(Status.OK).json(Success('Tags assigned successfully'));
     } catch (e) {
       next(e);
     }

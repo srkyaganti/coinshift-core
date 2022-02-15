@@ -4,6 +4,14 @@ module.exports = {
   createTags: Joi.object()
     .required()
     .keys({
-      tags: Joi.array().required().items(Joi.string().required()),
+      tags: Joi.array().required().items(Joi.string().uppercase().required()),
+    }),
+
+  assignTag: Joi.object()
+    .required()
+    .keys({
+      entityId: Joi.string().required(),
+      entityType: Joi.string().valid('contact').required(),
+      tag: Joi.string().uppercase().required(),
     }),
 };

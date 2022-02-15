@@ -6,10 +6,10 @@ module.exports = define('contactService', ({ contactRepository, resourceTaggingU
     contactRepository.bulkCreate(contactsBody);
   };
 
-  const getAllContactsByOrgId = async (organizationId) => {
+  const getAllContactsByOrgId = async ({ organizationId }) => {
     const contacts = await contactRepository.findAllBy(['id', 'organizationId', 'name', 'email', 'address', 'isActive'], { organizationId });
     const contactIds = contacts.map((contact) => contact.id);
-    const tagMap = await resourceTaggingUtilService.getResourceTagByResourceIds(contactIds);
+    const tagMap = await resourceTaggingUtilService.getResourceTagByEntityIds(contactIds);
     if (tagMap.size === 0) {
       return contacts;
     }

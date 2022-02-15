@@ -1,6 +1,6 @@
 const { create: createToken } = require('../validators/schemas/token');
 
-const MODULE = 'TOKEN';
+const MODULE = 'NETWORK_TOKEN';
 
 module.exports = {
   post: {
