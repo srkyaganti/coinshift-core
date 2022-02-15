@@ -14,8 +14,14 @@ module.exports = define('tagService', ({ tagRepository }) => {
     return tagsInstance.map((tag) => tag.name);
   };
 
+  const getTagIdByName = async (tagName) => {
+    const tagsInstance = await tagRepository.findBy(['id'], { name: tagName });
+    return tagsInstance?.id;
+  };
+
   return {
     createTags,
     getAllTags,
+    getTagIdByName,
   };
 });

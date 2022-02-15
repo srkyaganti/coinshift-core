@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { tagService, logger } = container.cradle;
+  const { tagService, resourceTaggingService, logger } = container.cradle;
 
   router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -28,6 +28,17 @@ module.exports = () => {
     try {
       logger.info(`Get all tags`);
       const tags = await tagService.getAllTags();
+      res.status(Status.OK).json(Success(tags));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/assign', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { body } = req;
+      logger.info(`Assign tags to resources`);
+      const tags = await resourceTaggingService.addResourceTagging(body);
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);
