@@ -1,6 +1,6 @@
 const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
-const Bottleneck = require('bottleneck');
+const pLimit = require('p-limit');
 const joi = require('joi');
 const jexl = require('jexl');
 const dot = require('dot-object');
@@ -30,8 +30,8 @@ module.exports = ({ logger }) => {
   };
 
   const handlePromiseConcurrency = async (plimit, promisesArr) => {
-    const limiter = new Bottleneck({ maxConcurrent: plimit });
-    const tasks = promisesArr.map((promise) => limiter.schedule(() => promise));
+    const limit = pLimit(plimit);
+    const tasks = promisesArr.map((promise) => limit(() => promise));
     return Promise.all(tasks).then((res) => res);
   };
 

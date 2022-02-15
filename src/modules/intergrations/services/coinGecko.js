@@ -55,7 +55,10 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
         logger.info(message);
         return response.data;
       })
-      .catch((err) => logger.error(`Failed to fetch ${page} logos with error`, err));
+      .catch((err) => {
+        const message = page ? `Failed to fetch ${page} logos with error` : `Failed to fetch logos`;
+        logger.error(message, err);
+      });
   };
 
   const getAllCoinPrices = async () => {
