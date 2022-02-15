@@ -61,14 +61,14 @@ const _getController = (router) => {
         const apiMethod = Object.keys(stack.route.methods)[0];
         if (contains(apiMethod, ['put', 'post', 'patch', 'delete'])) {
           schema = _getSchemas(apiFullPath, apiMethod);
-          resourceLiteral = schema.module || '';
+          resourceLiteral = schema.module || 'MISCELLANEOUS';
           if (schema.parametersArr) {
             requestBody = schema.parametersArr;
           }
         }
         if (contains(apiMethod, ['get'])) {
           schema = _getSchemas(apiFullPath, apiMethod);
-          resourceLiteral = schema.module || '';
+          resourceLiteral = schema.module || 'MISCELLANEOUS';
           if (Object.keys(schema.parametersArr).length) {
             for (let [field, fieldSchema] of Object.entries(schema.parametersArr.properties)) {
               const required = schema.parametersArr.required.includes(field);
