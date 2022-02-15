@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const ResourceTag = sequelize.define(
-    'resource_tag',
+  const EntityTag = sequelize.define(
+    'entity_tag',
     {
       id: {
         type: DataTypes.UUID,
@@ -39,5 +39,5 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  return ResourceTag;
+  return EntityTag;
 };

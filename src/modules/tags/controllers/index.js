@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { tagService, resourceTaggingService, logger } = container.cradle;
+  const { tagService, entityTaggingService, logger } = container.cradle;
 
   router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -34,11 +34,11 @@ module.exports = () => {
     }
   });
 
-  router.post('/assign', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/entity/assign', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`Assign tags to resources`);
-      const tags = await resourceTaggingService.addResourceTagging(body);
+      const tags = await entityTaggingService.addResourceTagging(body);
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);

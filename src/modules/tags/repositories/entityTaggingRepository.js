@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('resourceTaggingRepository', ({ sequelize }) => {
+module.exports = define('entityTaggingRepository', ({ sequelize }) => {
   const resourceTagModel = sequelize.resource_tag;
 
   const create = (data) => resourceTagModel.create(data);

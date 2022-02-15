@@ -1,8 +1,8 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define(
-  'resourceTaggingService',
-  ({ resourceTaggingRepository, tagService, contactService, CustomError, constants: { RUNTIME_ERROR } }) => {
+  'entityTaggingService',
+  ({ entityTaggingRepository, tagService, contactService, CustomError, constants: { RUNTIME_ERROR } }) => {
     const _validateResourceDef = async (resourceId, resourceType) => {
       let existingResourceId = '';
       switch (resourceType) {
@@ -27,7 +27,7 @@ module.exports = define(
       if (validTag?.id) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tag is not valid');
       }
-      await resourceTaggingRepository.create(data);
+      await entityTaggingRepository.create(data);
     };
 
     return {
