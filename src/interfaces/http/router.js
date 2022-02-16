@@ -15,6 +15,7 @@ module.exports = ({
   validationMiddleware,
   routeContextMiddleware,
   responseHandlerMiddleware,
+  logResponseHandlerMiddleware,
 }) => {
   const router = Router();
 
@@ -39,6 +40,7 @@ module.exports = ({
     .use(containerMiddleware);
 
   apiRouter.use(routeContextMiddleware());
+  apiRouter.use(logResponseHandlerMiddleware);
   apiRouter.use(validationMiddleware());
   apiRouter.use(responseHandlerMiddleware);
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));

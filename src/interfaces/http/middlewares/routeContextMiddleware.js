@@ -50,6 +50,7 @@ module.exports = () => () => {
       req.resource = _schema;
       req.validateBody = validateBody;
     }
+    req.performance = { start: performance.now() };
     next();
   };
 };
