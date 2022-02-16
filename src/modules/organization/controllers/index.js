@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { organizationService, userAccountOrganizationService, logger } = container.cradle;
+  const { organizationService, userManagementService, userAccountOrganizationService, logger } = container.cradle;
 
   router.get('/existence', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -32,6 +32,21 @@ module.exports = () => {
       } = req;
       const accountDetails = await userAccountOrganizationService.getAccountDetails(user, organizationId);
       res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/users', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organization: { id: organizationId },
+        },
+      } = req;
+      logger.info(`Get all users ${organizationId}`);
+      const userDetails = await userManagementService.getAllUsersByOrgId({ organizationId });
+      res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);
     }
