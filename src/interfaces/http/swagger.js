@@ -128,7 +128,7 @@ const generateSwaggerDoc = (router) => {
       version: 'V2',
       contact: { name: 'Vikram Mistry', email: 'vikram@multisafe.finance' },
     },
-    servers: [{ description: `${process.env.NODE_ENV.substring(0, 3)} server`, url: '/api' }],
+    servers: [{ description: `${process.env.NODE_ENV.substring(0, 3)} server (beta)`, url: '/api' }],
     paths: routes,
     components: {
       securitySchemes: {
