@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       origin: {
         type: DataTypes.ENUM,
-        values: ['GNOSIS', 'MULTISAFE_CORE', 'COINSHIFT_CORE'],
+        values: ['GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE'],
         allowNull: false,
       },
       operations: {
@@ -46,6 +46,10 @@ module.exports = (sequelize, DataTypes) => {
       },
       labels: {
         type: DataTypes.STRING,
+        allowNull: true,
+      },
+      executionDate: {
+        type: DataTypes.DATE,
         allowNull: true,
       },
       createdBy: {

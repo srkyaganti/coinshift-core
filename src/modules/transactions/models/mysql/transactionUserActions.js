@@ -16,7 +16,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: false,
       },
-      ownerAddress: {
+      signingAddress: {
         type: DataTypes.STRING,
         allowNull: false,
       },

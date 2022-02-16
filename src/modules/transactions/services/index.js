@@ -22,6 +22,21 @@ module.exports = define(
     // get transactions
     // get transaction
     // delete transaction
+    // update transaction
+    // get transactionHash - required to sign the msg by a user
+
+    // creation transactionUserAction - prevent creation if txn data sent from request is outdated
+    // update transactionUserAction - prevent updation if txn data sent from request is outdated
+
+    // what is we allow the users to keep updating the transaction and if there is an edit, we can remove all the confimations
+    // this way users can keep editing the transactions until they are comfortable
+
+    // const createTransaction = async = (data, user) => {
+    //   //if user is also the owner, get signature and save it in user actions
+    //   //else just save the transaction. Can be helpful to accountants/managers
+    //
+    //   //How to find the owners of an account, querying from blockchain is best I think
+    // }
 
     const _signatureVerificationStep = ({ walletAddress, signature, signinKey }) => {
       const isVerified = userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey });
