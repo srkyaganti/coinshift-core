@@ -1,5 +1,11 @@
 /* eslint-disable no-useless-catch */
 const axios = require('axios');
+const http = require('http');
+const https = require('https');
+
+axios.defaults.timeout = 5000;
+axios.defaults.httpAgent = new http.Agent({ timeout: 500 });
+axios.defaults.httpsAgent = new https.Agent({ timeout: 500 });
 
 module.exports = ({ logger }) => {
   const get = async (url, data, headers) => {
