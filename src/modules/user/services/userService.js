@@ -6,7 +6,7 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, RUNTIME_ERROR, USER_NOT_EXIST, CACHE_EXPIRY },
+    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, SIGNUP_PROCESS_INCOMPLETE, USER_NOT_EXIST, CACHE_EXPIRY },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
     logger,
@@ -63,7 +63,7 @@ module.exports = define(
       let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId });
       if (!user) {
         logger.info(`User not exist for given ${userId}`);
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User doesnt exists');
+        throw new CustomError(USER_NOT_EXIST.code, USER_NOT_EXIST.status, 'User doesnt exists');
       }
       user = user.get({ plain: true });
       const mergeObj = { ...user, ...data };
@@ -107,7 +107,7 @@ module.exports = define(
       _signatureVerificationStep({ walletAddress, signature, signinKey });
       userInfo = userInfo.get({ plain: true });
       if (!userInfo.user_additional_info.isAuthenticated) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Please complete sign up process');
+        throw new CustomError(SIGNUP_PROCESS_INCOMPLETE.code, SIGNUP_PROCESS_INCOMPLETE.status, 'Please complete sign up process');
       }
       return userUtilService.generateUserToken(userInfo);
     };
