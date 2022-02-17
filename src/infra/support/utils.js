@@ -93,7 +93,7 @@ module.exports = ({ logger }) => {
 
   const dotObjToString = (obj) => dot.dot(obj);
 
-  const shortId = (len) => new ShortUniqueId({ length: len });
+  const shortId = () => (len) => new ShortUniqueId({ length: len });
 
   return {
     chunk,
