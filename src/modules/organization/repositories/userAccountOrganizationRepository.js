@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userAccountOrganizationRepository', ({ sequelize, constants: { USER_ROLES } }) => {
+module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => {
   const userAccountOrganizationModel = sequelize.user_account_organization;
   const userModel = sequelize.user;
   const userOrganizationModel = sequelize.user_organization;

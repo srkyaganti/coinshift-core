@@ -3,7 +3,7 @@ const { omit } = require('ramda');
 
 module.exports = define(
   'tokenBalanceService',
-  ({ getAccountBalancesMultiCall, accountTokenBalanceService, networkTokenService, logger, accountService, eventService, constants: { events } }) => {
+  ({ getAccountBalancesMultiCall, networkTokenService, logger, accountService, eventService, constants: { events } }) => {
     const getAccountBalances = async (data) => {
       const { accounts, networkType } = data;
       const tokens = await networkTokenService.findAllByFilters({ networkType });

@@ -35,12 +35,7 @@ module.exports = define(
         name,
         email,
         isActive: true,
-        user_additional_info: {
-          isVerified: 0,
-          isAuthenticated: true,
-          title,
-          funnel: data.funnel,
-        },
+        user_additional_info: { isVerified: 0, isAuthenticated: true, title, funnel: data.funnel },
       };
       if (user && !user?.user_additional_info?.isAuthenticated) {
         await transaction(async () => {

@@ -16,23 +16,23 @@ module.exports = define(
     const getNetworkFee = async ({ networkId }) => {
       switch (networkId) {
         case '1':
-          return await ethereumEvmNetworkFeeService.getNetworkFee();
+          return ethereumEvmNetworkFeeService.getNetworkFee();
         case '4':
-          return await rinkebyEvmNetworkFeeService.getNetworkFee();
+          return rinkebyEvmNetworkFeeService.getNetworkFee();
         case '137':
-          return await polygonEvmNetworkFeeService.getNetworkFee();
+          return polygonEvmNetworkFeeService.getNetworkFee();
         case '56':
-          return await bscEvmNetworkFeeService.getNetworkFee();
+          return bscEvmNetworkFeeService.getNetworkFee();
         case '43114':
-          return await avalancheEvmNetworkFeeService.getNetworkFee();
+          return avalancheEvmNetworkFeeService.getNetworkFee();
         case '42161':
-          return await arbitrumEvmNetworkFeeService.getNetworkFee();
+          return arbitrumEvmNetworkFeeService.getNetworkFee();
         case '100':
-          return await xDaiEvmNetworkFeeService.getNetworkFee();
+          return xDaiEvmNetworkFeeService.getNetworkFee();
         case '10':
-          return await optimismEvmNetworkFeeService.getNetworkFee();
+          return optimismEvmNetworkFeeService.getNetworkFee();
         default:
-          return await defaultEvmNetworkFeeService.getNetworkFee(networkId);
+          return defaultEvmNetworkFeeService.getNetworkFee(networkId);
       }
     };
 
