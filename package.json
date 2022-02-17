@@ -14,7 +14,7 @@
     "lint:fix": "eslint --fix ."
   },
   "engines": {
-    "node": ">=13.3.0"
+    "node": ">=17.0.1"
   },
   "husky": {
     "hooks": {
