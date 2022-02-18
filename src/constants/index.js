@@ -30,8 +30,7 @@ const CACHE_EXPIRY = {
 };
 
 const USER_TOKEN_EXPIRY = 60 * 60 * 24; // 24 hours for token expiry
-
-const VERIFICATION_TOKEN_EXPIRY = 60 * 60 * 24; // 30 minutes for now, later change it to 5 minutes
+const VERIFICATION_TOKEN_EXPIRY = 60 * 1; // 30 minutes for now, later change it to 5 minutes
 
 module.exports = {
   ORGANIZATION_STATUS,

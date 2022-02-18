@@ -5,7 +5,7 @@ const joi = require('joi');
 const jexl = require('jexl');
 const dot = require('dot-object');
 const { is } = require('ramda');
-const ShortUniqueId = require('short-unique-id');
+const { nanoid } = require('nanoid');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -93,7 +93,7 @@ module.exports = ({ logger }) => {
 
   const dotObjToString = (obj) => dot.dot(obj);
 
-  const shortId = () => (len) => new ShortUniqueId({ length: len });
+  const nanoId = () => nanoid();
 
   return {
     chunk,
@@ -109,6 +109,6 @@ module.exports = ({ logger }) => {
     dotStringToObj,
     isInstanceOf,
     dotObjToString,
-    shortId,
+    nanoId,
   };
 };

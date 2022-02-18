@@ -13,8 +13,8 @@ module.exports = define(
     userUtilService,
     cache,
   }) => {
-    const _signatureVerificationStep = ({ walletAddress, signature, signinKey }) => {
-      const isVerified = userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey });
+    const _signatureVerificationStep = async ({ walletAddress, signature, signinKey }) => {
+      const isVerified = await userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey });
       if (!isVerified) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Signature Verification failed');
       }
@@ -29,7 +29,7 @@ module.exports = define(
         logger.info(`User created for given ${walletAddress} :: ${JSON.stringify(user)}`);
         throw new CustomError(USER_ALREADY_CREATED.code, USER_ALREADY_CREATED.status, `User already created for ${walletAddress}. Please login`);
       }
-      _signatureVerificationStep({ walletAddress, signature, signinKey });
+      await _signatureVerificationStep({ walletAddress, signature, signinKey });
       const userObj = {
         walletAddress: data.walletAddress,
         name,
@@ -99,7 +99,7 @@ module.exports = define(
       if (!userInfo) {
         throw new CustomError(USER_NOT_EXIST.code, USER_NOT_EXIST.status, "User doesn't exists");
       }
-      _signatureVerificationStep({ walletAddress, signature, signinKey });
+      await _signatureVerificationStep({ walletAddress, signature, signinKey });
       userInfo = userInfo.get({ plain: true });
       if (!userInfo.user_additional_info.isAuthenticated) {
         throw new CustomError(SIGNUP_PROCESS_INCOMPLETE.code, SIGNUP_PROCESS_INCOMPLETE.status, 'Please complete sign up process');

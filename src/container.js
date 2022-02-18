@@ -12,6 +12,7 @@ const app = require('./app');
 const fs = require('./interfaces/utils/fs');
 const CustomError = require('./infra/error');
 const cache = require('./infra/cache');
+const date = require('./infra/support/date');
 const constants = require('./constants');
 const abis = require('../resources/abis');
 
@@ -88,6 +89,7 @@ container.register({
   httpClient: asFunction(httpClient).singleton(),
   bigNumber: asFunction(bigNumber).singleton(),
   cls: asFunction(cls).singleton(),
+  date: asFunction(date).singleton(),
 });
 
 // EVENT CHANNEL INFRA
