@@ -52,6 +52,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE,
         allowNull: true,
       },
+      web3Data: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: false,

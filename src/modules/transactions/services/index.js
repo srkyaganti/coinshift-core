@@ -6,6 +6,7 @@ module.exports = define(
     // transactionsRepository,
     // transactionUserActionsRepository,
     // transactionLogsRepository,
+    // transactionOperationsRepository
     CustomError,
     constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, RUNTIME_ERROR, USER_NOT_EXIST, CACHE_EXPIRY },
     transactionDecorator: { transaction },
@@ -19,7 +20,7 @@ module.exports = define(
     // TODO: implement methods below
     // create transaction
     // execute transaction
-    // get transactions
+    // get transactions - should return the execution data
     // get transaction
     // delete transaction
     // update transaction

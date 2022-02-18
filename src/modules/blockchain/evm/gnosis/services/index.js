@@ -33,7 +33,10 @@ module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
     };
   };
 
+  const constructTransactionCallData = async ({ operations = [] }) => {};
+
   return {
     createSafe,
+    constructTransactionCallData,
   };
 });
