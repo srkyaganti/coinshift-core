@@ -1,0 +1,57 @@
+module.exports = (sequelize, DataTypes) => {
+  const operationTypes = [
+    'TRANSFER',
+    // owner management
+    'ADD_OWNER',
+    'REMOVE_OWNER',
+    'ADD_OWNER_WITH_THRESHOLD',
+    'CHANGE_THRESHOLD',
+    // superfluid
+    'SUPERFLUID_START_STREAM',
+    'SUPERFLUID_STOP_STREAM',
+    'SUPERFLUID_UPGRADE_TOKEN',
+    'SUPERFLUID_DOWNGRADE_TOKEN',
+  ];
+
+  const TransactionOperations = sequelize.define(
+    'transaction_operations',
+    {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      transactionId: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
+      type: {
+        type: DataTypes.ENUM,
+        values: operationTypes,
+        allowNull: false,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+      },
+      details: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
+    },
+    {
+      underscored: true,
+      underscoredAll: true,
+      timestamps: true,
+    }
+  );
+
+  TransactionOperations.associate = function (models) {
+    TransactionOperations.belongsTo(models.transactions, {
+      foreignKey: 'transactionId',
+    });
+  };
+
+  return TransactionOperations;
+};
