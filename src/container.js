@@ -15,7 +15,7 @@ const cache = require('./infra/cache');
 const date = require('./infra/support/date');
 const constants = require('./constants');
 const abis = require('../resources/abis');
-const gnosisAssets = require('./modules/blockchain/evm/gnosis/assets');
+const gnosisAssets = require('./modules/blockchain/services/evm/gnosis/assets');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
@@ -105,6 +105,15 @@ container.loadModules(['infra/eventChannel/*.js'], {
 
 // SERVICES
 container.loadModules(['modules/**/services/*.js'], {
+  resolverOptions: {
+    register: asFunction,
+    lifetime: Lifetime.SINGLETON,
+  },
+  cwd: __dirname,
+});
+
+// Should be deprecated later
+container.loadModules(['modules/**/services/**/**/*.js'], {
   resolverOptions: {
     register: asFunction,
     lifetime: Lifetime.SINGLETON,

@@ -22,7 +22,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
       operations: {
-        types: DataTypes.JSON,
+        type: DataTypes.JSON,
         allowNull: false,
       },
       executionPlatform: {
