@@ -1,0 +1,15 @@
+{
+  "codewindProfiling.showProfiling": true,
+  "editor.formatOnSave": true,
+  "files.autoSave": "onFocusChange",
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": true
+  },
+  "mochaExplorer.env": {
+    "NODE_PATH": ".",
+    "NODE_ENV": "test"
+  }
+}
+
+
