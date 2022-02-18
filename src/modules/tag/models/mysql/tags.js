@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) =>
   sequelize.define(
-    'departments',
+    'tag',
     {
       id: {
         type: DataTypes.UUID,
@@ -8,29 +8,18 @@ module.exports = (sequelize, DataTypes) =>
         primaryKey: true,
         allowNull: false,
       },
-      entityId: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
       name: {
         type: DataTypes.STRING,
+        unique: true,
         allowNull: false,
-      },
-      description: {
-        type: DataTypes.STRING,
-        allowNull: true,
-      },
-      isActive: {
-        type: DataTypes.BOOLEAN,
-        defaultValue: true,
       },
       createdBy: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: DataTypes.UUID,
+        allowNull: true,
       },
       updatedBy: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: DataTypes.UUID,
+        allowNull: true,
       },
     },
     {

@@ -4,9 +4,19 @@ const compression = require('compression');
 const { Router } = require('express');
 const multipart = require('connect-multiparty');
 const httpContext = require('express-http-context');
+const swaggerUi = require('swagger-ui-express');
 const controller = require('../utils/createController');
+const { generateSwaggerDoc } = require('./swagger');
 
-module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeContextMiddleware, responseHandlerMiddleware }) => {
+module.exports = ({
+  config,
+  containerMiddleware,
+  errorHandlerMiddleware,
+  validationMiddleware,
+  routeContextMiddleware,
+  responseHandlerMiddleware,
+  logResponseHandlerMiddleware,
+}) => {
   const router = Router();
 
   const apiRouter = Router();
@@ -30,6 +40,8 @@ module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeCo
     .use(containerMiddleware);
 
   apiRouter.use(routeContextMiddleware());
+  apiRouter.use(logResponseHandlerMiddleware);
+  apiRouter.use(validationMiddleware());
   apiRouter.use(responseHandlerMiddleware);
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
   apiRouter.use(`/api/V1/roles`, controller('rolePermission', 'index'));
@@ -44,8 +56,14 @@ module.exports = ({ config, containerMiddleware, errorHandlerMiddleware, routeCo
   apiRouter.use(`/api/V1/labels`, controller('labels', 'index'));
   apiRouter.use(`/api/V1/tokenBalances`, controller('tokenBalance', 'index'));
   apiRouter.use(`/api/V1/tokenPrices`, controller('tokenPrices', 'index'));
-  apiRouter.use(`/api/V1/snapshot`, controller('snapshots', 'index'));
+  apiRouter.use(`/api/V1/snapshot`, controller('snapshot', 'index'));
+  apiRouter.use(`/api/V1/contacts`, controller('contact', 'index'));
+  apiRouter.use(`/api/V1/tags`, controller('tag', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
+  if (process.env.NODE_ENV && process.env.NODE_ENV !== 'production') {
+    const document = generateSwaggerDoc(router);
+    router.use('/docs', swaggerUi.serve, swaggerUi.setup(document));
+  }
   return router;
 };

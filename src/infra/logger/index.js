@@ -4,9 +4,11 @@ const logger = require('./logger');
 module.exports = ({ config, cls }) => {
   const getMetaData = () => {
     const metaData = {
-      user: cls.getUserContext(),
+      meta: { user: cls.getUserContext() },
       requestId: cls.getRequestId(),
       resource: cls.getResourceContext(),
+      body: cls.getRequestBody(),
+      query: cls.getRequestQuery(),
     };
     return metaData;
   };
@@ -27,13 +29,8 @@ module.exports = ({ config, cls }) => {
     error: (message, error) => {
       if (error && error instanceof Error) {
         const { stack } = error;
-        if (error.name === 'SequelizeUniqueConstraintError') {
-          message = JSON.stringify({
-            message: error.message,
-            code: error.errors[0].type.split(' ').join('_'),
-          });
-        }
-        !flgSilent && _logger.log({ level: 'error', message, ...getMetaData(), stack });
+        error.message = message;
+        !flgSilent && _logger.log({ level: 'error', message: error.message, ...getMetaData(), stack });
       } else {
         if (error) {
           message += JSON.stringify(error);

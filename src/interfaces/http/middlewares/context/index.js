@@ -1,15 +1,27 @@
 const { post: userPostContext, get: userGetContext } = require('./userContext');
 const { post: organizationPostContext, get: organizationGetContext, patch: organizationPatchContext } = require('./organizationContext');
 const { post: rbacPostContext, get: rbacGetContext } = require('./rbacContext');
-const { post: labelPostContext, put: labelPutContext } = require('./labelContext');
+const { post: labelPostContext, put: labelPutContext, get: getLabelContext } = require('./labelContext');
 const { post: accountPostContext, get: accountGetContext } = require('./accountContext');
 const { get: userManagementGetContext } = require('./userManagementContext');
-const { post: tokenPostContext } = require('./tokenContext');
+const { post: tokenPostContext, get: tokenGetContext, put: tokenPutContext } = require('./tokenContext');
 const { get: networkFeeGetContext } = require('./networkFeeContext');
 const { get: snapshotGetContext } = require('./snapshotContext');
+const { get: healthCheckGetContext } = require('./healthCheckContext');
+const { post: contactPostContext, put: contactPutContext, get: contactGetContext } = require('./contactContext');
+const { get: tagGetContext, post: tagPostContext } = require('./tagContext');
 
 module.exports = {
-  post: { ...userPostContext, ...labelPostContext, ...tokenPostContext, ...organizationPostContext, ...accountPostContext, ...rbacPostContext },
+  post: {
+    ...userPostContext,
+    ...labelPostContext,
+    ...tokenPostContext,
+    ...organizationPostContext,
+    ...accountPostContext,
+    ...rbacPostContext,
+    ...contactPostContext,
+    ...tagPostContext,
+  },
   get: {
     ...userGetContext,
     ...networkFeeGetContext,
@@ -18,7 +30,12 @@ module.exports = {
     ...accountGetContext,
     ...rbacGetContext,
     ...userManagementGetContext,
+    ...getLabelContext,
+    ...tokenGetContext,
+    ...healthCheckGetContext,
+    ...contactGetContext,
+    ...tagGetContext,
   },
-  put: { ...labelPutContext },
+  put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
   patch: { ...organizationPatchContext },
 };

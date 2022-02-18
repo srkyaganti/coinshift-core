@@ -6,4 +6,7 @@ module.exports = {
   SLACK: {
     URL: 'https://hooks.slack.com/services',
   },
+  NETWORK_FEE: {
+    POLYGON_URL: 'https://gasstation-mainnet.matic.network/',
+  },
 };

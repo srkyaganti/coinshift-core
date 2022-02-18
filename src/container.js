@@ -21,6 +21,8 @@ const routeContextMiddleware = require('./interfaces/http/middlewares/routeConte
 const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
 const responseHandlerMiddleware = require('./interfaces/http/middlewares/responseHandlerMiddleware');
 const authorizationMiddleware = require('./interfaces/http/middlewares/authorizationMiddleware');
+const validationMiddleware = require('./interfaces/http/middlewares/validationMiddleware');
+const logResponseHandlerMiddleware = require('./interfaces/http/middlewares/logResponseHandlerMiddleware');
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
 const utils = require('./infra/support/utils');
@@ -69,6 +71,8 @@ container.register({
   userContextMiddleware: asFunction(userContextMiddleware).singleton(),
   authorizationMiddleware: asFunction(authorizationMiddleware).singleton(),
   responseHandlerMiddleware: asFunction(responseHandlerMiddleware).singleton(),
+  validationMiddleware: asFunction(validationMiddleware).singleton(),
+  logResponseHandlerMiddleware: asFunction(logResponseHandlerMiddleware).singleton(),
 });
 
 // INFRA

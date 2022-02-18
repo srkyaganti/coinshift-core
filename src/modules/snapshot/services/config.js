@@ -1,5 +1,5 @@
 const { define } = require('src/containerHelper');
-const Joi = require('@hapi/joi');
+const Joi = require('joi');
 
 module.exports = define('snapshotConfig', ({ evmSnapShotService }) => ({
   config: {

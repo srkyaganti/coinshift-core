@@ -10,7 +10,7 @@ module.exports = () => {
 
   router.get('/status', async (req, res, next) => {
     try {
-      return res.status(Status.OK).json(Success('OK'));
+      res.status(Status.OK).json(Success('OK'));
     } catch (e) {
       next(e);
     }

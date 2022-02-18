@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const UserTag = sequelize.define(
-    'user_tag',
+  const EntityTag = sequelize.define(
+    'entity_tag',
     {
       id: {
         type: DataTypes.UUID,
@@ -8,18 +8,20 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      userId: {
+      entityId: {
         type: DataTypes.UUID,
+        unique: 'resource_id_resource_type_tag',
+        allowNull: false,
+      },
+      entityType: {
+        type: DataTypes.STRING,
+        unique: 'resource_id_resource_type_tag',
         allowNull: false,
       },
       tag: {
         type: DataTypes.STRING,
+        unique: 'resource_id_resource_type_tag',
         allowNull: false,
-      },
-      isActive: {
-        type: DataTypes.BOOLEAN,
-        allowNull: false,
-        defaultValue: true,
       },
       createdBy: {
         type: DataTypes.UUID,
@@ -37,10 +39,5 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  UserTag.associate = function (models) {
-    UserTag.hasMany(models.user, {
-      foreignKey: 'userId',
-    });
-  };
-  return UserTag;
+  return EntityTag;
 };

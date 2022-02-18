@@ -4,7 +4,7 @@ const CronJob = require('cron').CronJob;
 
 const allCronJobs = {};
 
-module.exports = define('cronService', ({ config, logger, lock, cronConfigDef }) => {
+module.exports = define('cronService', ({ config, logger, lock, utils, cronConfigDef }) => {
   const runJobs = async () => {
     for (const cronConfig of cronConfigDef.config) {
       const jobLock = lock.constructRedisLock();
@@ -35,6 +35,7 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
   };
 
   const runJobsOnBootUp = async () => {
+    const promises = [];
     for (const cronConfig of cronConfigDef.config) {
       const redisLock = await lock.constructRedisLock();
       try {
@@ -42,7 +43,7 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
         if (!cronConfig.isActive) {
           continue;
         }
-        cronConfig.fn();
+        promises.push(cronConfig.fn());
         logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
       } catch (error) {
         if (error.constructor.name === 'ExecutionError') {
@@ -51,6 +52,7 @@ module.exports = define('cronService', ({ config, logger, lock, cronConfigDef })
         logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);
       }
     }
+    await utils.handlePromiseConcurrency(10, promises);
   };
 
   const initJob = async () => {

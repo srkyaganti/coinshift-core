@@ -4,7 +4,7 @@ const MODULE = 'ORGANIZATION';
 
 module.exports = {
   post: {
-    '/V1/users/organizations/': { schema: createOrg, module: MODULE, actionName: 'ADD_MODULE' },
+    '/V1/users/organizations': { schema: createOrg, module: MODULE, actionName: 'ADD_MODULE' },
     '/V1/users/organizations/bulk': { schema: createBulkOrg, module: MODULE, actionName: 'BULK_INSERT_ORGANIZATIONS' },
   },
   get: {

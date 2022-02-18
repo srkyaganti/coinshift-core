@@ -51,7 +51,7 @@ module.exports = define(
     const publishEvent = async function (eventName, data, opts) {
       const eventInstance = this.getEventInstance();
       const eventType = this.getEventType();
-      logger.info(`Publishing Event :: ${eventName}, Type:: ${this.getEventType}, Data: ${JSON.stringify(data)}, opts: ${opts}`);
+      logger.info(`Publishing Event :: ${eventName}, Type:: ${eventType}, Data: ${JSON.stringify(data)}, opts: ${opts}`);
       if (opts?.isInternalEvent) {
         return eventInstance.publishEvent(eventName, data);
       }

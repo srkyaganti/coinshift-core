@@ -1,4 +1,4 @@
-const { services, repositories, sequelize, logger } = require('../factory');
+const { services, repositories, sequelize, logger, constants } = require('../factory');
 
 describe('Seed Data', () => {
   it('Database Migration', async () => {
@@ -23,7 +23,8 @@ describe('Seed Data', () => {
     const adminUserId = usersCreated[0]?.id;
     const mixin = { createdBy: adminUserId, updatedBy: adminUserId };
     await userService.updateUser(mixin, adminUserId);
-    await roleManagementService.addRole({ role: 'ADMIN', mixin });
+    await roleManagementService.addRole({ role: constants.USER_ROLES.SUPER_ADMIN, mixin });
+    await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
     const userOrganization = await userOrganizationService.createUserOrganization({ organizationName: 'COINSHIFT', userId: adminUserId });
     const { organizationId } = userOrganization;
     await userOrganizationRepository.update(mixin, organizationId, adminUserId);
@@ -37,7 +38,7 @@ describe('Seed Data', () => {
     const addRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'ADD_ROLE' });
     const listRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'LIST_ROLES' });
     const changeRoleResourceAction = await resourceActionRepository.findBy(['id'], { actionName: 'CHANGE_ROLE' });
-    const roleObj = await roleManagementService.getRoleByRoleName('ADMIN');
+    const roleObj = await roleManagementService.getRoleByRoleName(constants.USER_ROLES.SUPER_ADMIN);
     await roleManagementService.assignResourceToRole({
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],

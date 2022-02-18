@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('labelsService', ({ labelsRepository, logger }) => {
+module.exports = define('labelsService', ({ labelsRepository }) => {
   const _fields = ['id', 'entityId', 'name', 'description', 'colorCode', 'isActive', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'];
 
   const _generateEntityId = ({ organizationId, accountId }) => {
@@ -52,18 +52,17 @@ module.exports = define('labelsService', ({ labelsRepository, logger }) => {
 
   const update = async (items) => {
     // TODO: Add updatedBy
-    const data = items.map((item) => {
-      const { id, organizationId, accountId, name, description, colorCode, isActive } = item;
-      return {
-        entityId: _generateEntityId({ organizationId, accountId }),
-        name,
-        description,
-        colorCode,
-        isActive,
-      };
-    });
-
-    await labelsRepository.update(data, id);
+    // const data = items.map((item) => {
+    //   const { id, organizationId, accountId, name, description, colorCode, isActive } = item;
+    //   return {
+    //     entityId: _generateEntityId({ organizationId, accountId }),
+    //     name,
+    //     description,
+    //     colorCode,
+    //     isActive,
+    //   };
+    // });
+    // await labelsRepository.update(data, id);
   };
 
   const get = async ({ organizationId, accountId, limit, offset }) => {

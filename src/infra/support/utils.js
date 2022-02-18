@@ -1,10 +1,11 @@
 const { v4: uuidv4 } = require('uuid');
 const { backOff } = require('exponential-backoff');
-const Bottleneck = require('bottleneck');
-const joi = require('@hapi/joi');
+const pLimit = require('p-limit');
+const joi = require('joi');
 const jexl = require('jexl');
 const dot = require('dot-object');
 const { is } = require('ramda');
+const ShortUniqueId = require('short-unique-id');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -30,8 +31,8 @@ module.exports = ({ logger }) => {
   };
 
   const handlePromiseConcurrency = async (plimit, promisesArr) => {
-    const limiter = new Bottleneck({ maxConcurrent: plimit });
-    const tasks = promisesArr.map((promise) => limiter.schedule(() => promise));
+    const limit = pLimit(plimit);
+    const tasks = promisesArr.map((promise) => limit(() => promise));
     return Promise.all(tasks).then((res) => res);
   };
 
@@ -92,6 +93,8 @@ module.exports = ({ logger }) => {
 
   const dotObjToString = (obj) => dot.dot(obj);
 
+  const shortId = () => (len) => new ShortUniqueId({ length: len });
+
   return {
     chunk,
     getUUID,
@@ -106,5 +109,6 @@ module.exports = ({ logger }) => {
     dotStringToObj,
     isInstanceOf,
     dotObjToString,
+    shortId,
   };
 };

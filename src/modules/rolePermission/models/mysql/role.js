@@ -34,7 +34,5 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  RoleMaster.associate = function (models) {};
-
   return RoleMaster;
 };

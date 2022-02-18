@@ -14,6 +14,10 @@ module.exports = {
       code: 'USER_ALREADY_CREATED',
       status: BAD_REQUEST,
     },
+    SIGNUP_PROCESS_INCOMPLETE: {
+      code: 'SIGNUP_PROCESS_INCOMPLETE',
+      status: BAD_REQUEST,
+    },
     USER_NOT_EXIST: {
       code: 'USER_NOT_EXIST',
       status: BAD_REQUEST,

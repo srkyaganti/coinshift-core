@@ -10,10 +10,11 @@ module.exports = define(
     userAccountOrganizationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANIZATION_STATUS, USER_ROLES },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, events },
     logger,
     roleManagementService,
     accountTokenBalanceService,
+    eventService,
   }) => {
     const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organizationId, moderatorRole }) => {
       const [userOrganizationArr, alreadyUserOrganizationArr] = [[], []];
@@ -80,7 +81,8 @@ module.exports = define(
       return userAccountOrganizationArr;
     };
 
-    const _formUserArr = ({ owners, userMap }) => {
+    const _formUserArr = ({ owners, userMap, organizationId }) => {
+      const contactArr = [];
       const [userArr, alreadyCreatedUserArr] = [[], []];
       owners.forEach((owner) => {
         // New users
@@ -92,12 +94,16 @@ module.exports = define(
               isVerified: 0,
             },
           });
+          contactArr.push({
+            address: owner.walletAddress,
+            organizationId,
+          });
         }
       });
       for (const [_, user] of userMap) {
         alreadyCreatedUserArr.push({ userId: user.id });
       }
-      return { userArr, alreadyCreatedUserArr };
+      return { userArr, alreadyCreatedUserArr, contactArr };
     };
 
     const findOrCreateAccount = async ({ networkId, accountAddress, threshold, isImported }) =>
@@ -111,21 +117,27 @@ module.exports = define(
       } = data;
       try {
         const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
+        const contactArr = [];
         // create accounts
         for (const orgAccount of orgAccounts) {
           const { organizationId, accounts } = orgAccount;
           let creatorUserOrg = await userOrganizationService.findUserOrgByUserIdOrgId(userId, organizationId);
+          contactArr.push({ organizationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
           for (const account of accounts) {
             const { accountAddress, owners, threshold, networkId, isImported } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             walletAddresses.push(creatorWalletAddress);
             const createdAccount = await findOrCreateAccount({ networkId, accountAddress, threshold, isImported });
-            const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({
-              walletAddresses,
-            });
+            const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
             // Get all fresh rows to insert
-            const { userArr, alreadyCreatedUserArr } = _formUserArr({ owners, userMap });
+            const userObj = _formUserArr({ owners, userMap, organizationId });
+            const { userArr, alreadyCreatedUserArr } = userObj;
+            contactArr.push(...userObj.contactArr);
+            contactArr.push({
+              address: accountAddress,
+              organizationId,
+            });
             await transaction(async () => {
               const createdUsers = await userService.bulkCreateUsers(userArr);
               // Get all fresh rows to insert
@@ -135,7 +147,6 @@ module.exports = define(
                 userOrgMap,
                 organizationId,
                 moderatorRole,
-                creatorWalletAddress,
               });
               const createdUserOrganizations = await userOrganizationService.bulkCreateUserOrganization(userOrganizationArr);
               // Get all fresh rows to insert
@@ -150,6 +161,7 @@ module.exports = define(
             })();
           }
         }
+        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
         throw error;

@@ -1,4 +1,4 @@
-const Joi = require('@hapi/joi');
+const Joi = require('joi');
 
 module.exports = {
   createRole: Joi.object().keys({ role: Joi.string().required() }).required(),
@@ -20,4 +20,7 @@ module.exports = {
           ),
         })
     ),
+  assignResource: Joi.object().keys({
+    resources: Joi.array().items(Joi.string().required()).required,
+  }),
 };

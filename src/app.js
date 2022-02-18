@@ -1,8 +1,11 @@
 /**
  * We want to start here so we can manage other infrastructure
  * database
- * memcache
+ * redis
+ * cron service
+ * event service
  * express server
+ * logger
  */
 module.exports = ({ server, sequelize, logger, ioredis, cronService, eventService }) => ({
   start: () =>

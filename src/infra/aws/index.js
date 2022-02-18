@@ -6,31 +6,20 @@ const httpContext = require('express-http-context');
 const S3 = new AWS.S3();
 
 module.exports = ({ cls, config, logger }) => {
-  AWS.config.update({
-    region: config.AWS_REGION,
-  });
+  AWS.config.update({ region: config.AWS_REGION });
 
   const queueUrlConfig = new Map();
 
   const createQueue = (queueName, attributes) => {
-    const sqs = new AWS.SQS({
-      apiVersion: '2012-11-05',
-    });
-    const params = {
-      QueueName: queueName,
-      Attributes: attributes,
-    };
+    const sqs = new AWS.SQS({ apiVersion: '2012-11-05' });
+    const params = { QueueName: queueName, Attributes: attributes };
 
     return sqs.createQueue(params).promise();
   };
 
   const getQueueUrlFromName = async (queueName) => {
-    const sqs = new AWS.SQS({
-      apiVersion: '2012-11-05',
-    });
-    const params = {
-      QueueName: queueName,
-    };
+    const sqs = new AWS.SQS({ apiVersion: '2012-11-05' });
+    const params = { QueueName: queueName };
     let queueUrl = null;
     let queueResult = null;
     try {
@@ -57,10 +46,7 @@ module.exports = ({ cls, config, logger }) => {
       queueUrlConfig.set(queueName, queueUrl);
     }
     message.context = cls.getAllContext();
-    const params = {
-      MessageBody: JSON.stringify(message),
-      QueueUrl: queueUrl,
-    };
+    const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     return sqs.sendMessage(params).promise();
   };
 
@@ -147,13 +133,7 @@ module.exports = ({ cls, config, logger }) => {
 
   const uploadLargeFileToS3 = async (largeObj, id, opts) => {
     const data = Buffer.from(JSON.stringify(largeObj));
-    const params = {
-      Bucket: opts.bucketName,
-      Key: id,
-      Body: data,
-      ContentType: opts.contentType,
-      ContentDisposition: 'inline',
-    };
+    const params = { Bucket: opts.bucketName, Key: id, Body: data, ContentType: opts.contentType, ContentDisposition: 'inline' };
     try {
       const stored = await S3.upload(params).promise();
       logger.info('file uploaded Sucessfully ', stored);

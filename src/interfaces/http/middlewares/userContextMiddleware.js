@@ -9,5 +9,8 @@ module.exports =
     cls.setRequestId(req.request_id);
     cls.setUserContext(req.user);
     cls.setResourceContext(req.resource);
+    cls.setPagination(req.query.pageNo, req.query.pageSize);
+    cls.setRequestBody(req.body);
+    cls.setRequestQuery(req.query);
     next();
   };

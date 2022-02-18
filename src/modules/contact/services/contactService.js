@@ -1,0 +1,46 @@
+const { define } = require('src/containerHelper');
+
+module.exports = define('contactService', ({ contactRepository, resourceTaggingUtilService, logger, eventService, constants: { events } }) => {
+  const addContacts = ({ body: contactsBody, organizationId }) => {
+    contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organizationId }));
+    contactRepository.bulkCreate(contactsBody);
+  };
+
+  const getAllContactsByOrgId = async ({ organizationId }) => {
+    const contacts = await contactRepository.findAllBy(['id', 'organizationId', 'name', 'email', 'address', 'isActive'], { organizationId });
+    const contactIds = contacts.map((contact) => contact.id);
+    const tagMap = await resourceTaggingUtilService.getResourceTagByEntityIds(contactIds);
+    if (tagMap.size === 0) {
+      return contacts;
+    }
+    for (const [index, contact] of contacts.entries()) {
+      const contactPlainObj = contact.get({ plain: true });
+      if (tagMap.has(contact.id)) {
+        contactPlainObj.tag = tagMap.get(contact.id);
+      }
+      contacts[index] = contactPlainObj;
+    }
+    return contacts;
+  };
+
+  const getContactById = (id) => contactRepository.findBy(['id', 'organizationId', 'name', 'email', 'address', 'isActive'], { id });
+
+  const updateContact = ({ body: data, contactId }) => contactRepository.update(data, contactId);
+
+  const addContactEventHandler = async ({ data }) => {
+    logger.info(`Add Contact Handler`);
+    if (!Array.isArray(data)) {
+      contactRepository.create(data);
+    } else {
+      contactRepository.bulkCreate(data);
+    }
+  };
+
+  return {
+    addContacts,
+    getAllContactsByOrgId,
+    updateContact,
+    getContactById,
+    addContactEventHandler: eventService.subscribeToAppEvent([events.ADD_CONTACT], addContactEventHandler),
+  };
+});

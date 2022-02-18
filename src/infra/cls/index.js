@@ -21,6 +21,30 @@ module.exports = () => {
     setResourceContext(resource);
   };
 
+  const setPagination = (pageNo, pageSize) => {
+    if (pageNo && pageSize) {
+      pageNo = parseInt(pageNo, 10);
+      pageSize = parseInt(pageSize, 10);
+      const limit = pageSize;
+      const offset = pageNo === 1 ? 0 : limit * --pageNo;
+      httpContext.set('limit', limit);
+      httpContext.set('offset', offset);
+    }
+  };
+
+  const getPagination = () => ({
+    limit: httpContext.get('limit'),
+    offset: httpContext.get('offset'),
+  });
+
+  const setRequestBody = (body) => httpContext.set('requestBody', body);
+
+  const getRequestBody = () => httpContext.get('requestBody');
+
+  const setRequestQuery = (query) => httpContext.set('requestQuery', query);
+
+  const getRequestQuery = () => httpContext.get('requestQuery');
+
   return {
     setUserContext,
     getUserContext,
@@ -30,5 +54,11 @@ module.exports = () => {
     getResourceContext,
     getAllContext,
     setAllContext,
+    setPagination,
+    getPagination,
+    setRequestBody,
+    getRequestBody,
+    setRequestQuery,
+    getRequestQuery,
   };
 };
