@@ -5,10 +5,9 @@ module.exports = define('userCodeRepository', ({ sequelize }) => {
 
   const create = (data) => userCodeModel.create(data);
 
+  const update = (code) => userCodeModel.update({ isActive: 0 }, { where: { code } });
+
   const findBy = (attributesArr, search) => userCodeModel.findOne({ attributes: attributesArr, where: search });
 
-  return {
-    create,
-    findBy,
-  };
+  return { create, update, findBy };
 });

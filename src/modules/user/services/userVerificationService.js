@@ -19,11 +19,13 @@ module.exports = define(
       }
       codeInstance = codeInstance.get({ plain: true });
       if (!codeInstance.isActive) {
+        await userCodeRepository.update(message);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Code expired');
       }
       const codeGenerationDateTime = date.addSecondsToCurrentTime(TOKEN_EXPIRY.VERIFICATION, codeInstance.createdAt);
       const currentDateTime = date.currentMomentDateTime();
       if (date.isAfter(currentDateTime, codeGenerationDateTime)) {
+        await userCodeRepository.update(message);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Code expired');
       }
       try {
