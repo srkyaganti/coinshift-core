@@ -6,6 +6,8 @@ const jexl = require('jexl');
 const dot = require('dot-object');
 const { is } = require('ramda');
 const { nanoid } = require('nanoid');
+const { htmlToText: htT } = require('html-to-text');
+const h2p = require('html2plaintext');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -95,6 +97,10 @@ module.exports = ({ logger }) => {
 
   const nanoId = () => nanoid();
 
+  const htmlToText = (text) => htT(text);
+
+  const textToHtml = (html) => h2p(html);
+
   return {
     chunk,
     getUUID,
@@ -110,5 +116,7 @@ module.exports = ({ logger }) => {
     isInstanceOf,
     dotObjToString,
     nanoId,
+    htmlToText,
+    textToHtml,
   };
 };

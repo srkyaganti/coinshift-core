@@ -7,29 +7,31 @@ module.exports = define(
       const nanoId = utils.nanoId();
       const shortString = { code: nanoId };
       await userCodeRepository.create(shortString);
-      return shortString.code;
+      return `Please sign this message to verify your wallet address. <br/>[${shortString.code}]`;
     };
 
     const verifySignature = async (data) => {
       const { signature, publicKey, message } = data;
-
-      let codeInstance = await userCodeRepository.findBy(['isActive', 'createdAt'], { code: message });
+      let plainMessage = utils.htmlToText(message.trim());
+      plainMessage = plainMessage.match(/\[(.*?)\]/);
+      const code = plainMessage && plainMessage[1];
+      let codeInstance = await userCodeRepository.findBy(['isActive', 'createdAt'], { code });
       if (!codeInstance) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Please generate code first');
       }
       codeInstance = codeInstance.get({ plain: true });
       if (!codeInstance.isActive) {
-        await userCodeRepository.update(message);
+        await userCodeRepository.update(code);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Code expired');
       }
       const codeGenerationDateTime = date.addSecondsToCurrentTime(TOKEN_EXPIRY.VERIFICATION, codeInstance.createdAt);
       const currentDateTime = date.currentMomentDateTime();
       if (date.isAfter(currentDateTime, codeGenerationDateTime)) {
-        await userCodeRepository.update(message);
+        await userCodeRepository.update(code);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Code expired');
       }
       try {
-        const address = web3.verify(message, signature);
+        const address = web3.verify(code, signature);
         return publicKey === address;
       } catch (error) {
         logger.error('Error in verifying signature', error);
