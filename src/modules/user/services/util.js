@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userUtilService', ({ jwt, config, constants: { USER_TOKEN_EXPIRY } }) => {
+module.exports = define('userUtilService', ({ jwt, config, constants: { TOKEN_EXPIRY } }) => {
   const generateUserToken = (userInfo) => {
     // Add other attributes as and when required
     const payload = {
@@ -10,7 +10,7 @@ module.exports = define('userUtilService', ({ jwt, config, constants: { USER_TOK
       role: { id: userInfo?.role?.roleId, name: userInfo?.role?.roleName },
     };
     return jwt.signin(payload, config.secretKey, {
-      expiresIn: USER_TOKEN_EXPIRY,
+      expiresIn: TOKEN_EXPIRY.USER,
     });
   };
 

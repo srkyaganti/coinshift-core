@@ -16,8 +16,8 @@ describe('Verification Step', () => {
     const signature = web3.sign(uniqueString, privateKey);
     logger.info(`signature :: ${JSON.stringify(signature)}`);
     // Verify new signing key with wallet address
-    // const verify = await userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString });
-    // expect(verify).to.eq(true);
+    const verify = await userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString });
+    expect(verify).to.eq(true);
   });
 
   it('Owner Two Should also return true', async () => {

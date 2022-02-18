@@ -70,7 +70,7 @@ module.exports = define(
       if (!info) {
         let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
         user = user && user.get({ plain: true });
-        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user), CACHE_EXPIRY.USER_TOKEN_EXPIRY);
+        await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user), CACHE_EXPIRY.USER);
         return user;
       }
       return JSON.parse(info);

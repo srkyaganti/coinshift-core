@@ -25,18 +25,19 @@ const USER_ROLES = {
 };
 
 const CACHE_EXPIRY = {
-  USER_TOKEN_EXPIRY: 1000 * 60 * 60 * 23,
-  TOKEN_INFO_EXPIRY: 1000 * 60 * 60 * 2,
+  USER: 1000 * 60 * 60 * 23,
+  TOKEN: 1000 * 60 * 60 * 2,
 };
 
-const USER_TOKEN_EXPIRY = 60 * 60 * 24; // 24 hours for token expiry
-const VERIFICATION_TOKEN_EXPIRY = 60 * 1; // 30 minutes for now, later change it to 5 minutes
+const TOKEN_EXPIRY = {
+  VERIFICATION: 60 * 1, // 30 minutes for now, later change it to 5 minutes
+  USER: 60 * 60 * 24, // 24 hours for token expiry
+};
 
 module.exports = {
   ORGANIZATION_STATUS,
   USER_ROLES,
-  USER_TOKEN_EXPIRY,
-  VERIFICATION_TOKEN_EXPIRY,
+  TOKEN_EXPIRY,
   CACHE_EXPIRY,
   ...errorCodes,
   networkTypes,

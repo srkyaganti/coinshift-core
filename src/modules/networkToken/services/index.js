@@ -100,7 +100,7 @@ module.exports = define(
         const tokens = await findAllByNetworkId(networkId);
         const promises = [];
         for (const token of tokens) {
-          promises.push(cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN_INFO_EXPIRY));
+          promises.push(cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN));
           token.address === tokenAddress && (tokenInfo = token);
         }
         await Promise.all(promises);
@@ -109,7 +109,7 @@ module.exports = define(
       const cacheTokenInfoExist = await cache.hexist(cacheKeys.tokensInfo(networkId), tokenAddress);
       if (!cacheTokenInfoExist) {
         const token = await findAllByFilters({ networkId, address: tokenAddress });
-        await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN_INFO_EXPIRY);
+        await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
         token.address === tokenAddress && (tokenInfo = token);
         return token;
       }

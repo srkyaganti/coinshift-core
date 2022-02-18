@@ -142,7 +142,7 @@ module.exports = define(
       await cache.set(
         cacheKeys.userInfo(user.id),
         JSON.stringify({ ...user, organization: organizationDetail, role: roleDetail }),
-        CACHE_EXPIRY.USER_TOKEN_EXPIRY
+        CACHE_EXPIRY.USER
       );
       return userUtilService.generateUserToken({ ...user, organization: organizationDetail, role: roleDetail });
     };
