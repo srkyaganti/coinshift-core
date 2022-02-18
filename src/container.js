@@ -15,6 +15,7 @@ const cache = require('./infra/cache');
 const date = require('./infra/support/date');
 const constants = require('./constants');
 const abis = require('../resources/abis');
+const gnosisAssets = require('./modules/blockchain/evm/gnosis/assets');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
@@ -60,6 +61,7 @@ container.register({
   modelLoader: asFunction(modelLoader),
   constants: asValue(constants),
   abis: asValue(abis),
+  gnosisAssets: asValue(gnosisAssets),
   lock: asFunction(lock).singleton(),
 });
 
