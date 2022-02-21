@@ -1,5 +1,4 @@
 const { expect } = require('chai');
-const Web3 = require('web3');
 const { services, logger, infra } = require('../factory');
 
 describe('Verification Step', () => {
@@ -23,7 +22,7 @@ describe('Verification Step', () => {
 
   it('Owner Two Should also return true', async () => {
     const userVerificationService = services('userVerificationService');
-    const web3 = new Web3();
+    const web3 = infra('web3');
     // Use your own wallet public private keys
     const privateKey = '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c';
     const walletAddress = '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9';
@@ -41,7 +40,7 @@ describe('Verification Step', () => {
 
   it('Owner Three Should also return true', async () => {
     const userVerificationService = services('userVerificationService');
-    const web3 = new Web3();
+    const web3 = infra('web3');
     // Use your own wallet public private keys
     const privateKey = 'REDACTED';
     const walletAddress = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';

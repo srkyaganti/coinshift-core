@@ -16,7 +16,6 @@ module.exports =
             description: err.message,
             data: err.data,
             ...((config.env === 'development' || config.env === 'staging' || config.env === 'test') && {
-              message: err.message,
               stack: err.stack,
             }),
           })

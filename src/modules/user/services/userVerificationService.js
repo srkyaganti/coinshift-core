@@ -13,9 +13,6 @@ module.exports = define(
     const verifySignature = async (data) => {
       const { signature, walletAddress, message } = data;
       const code = message;
-      // let plainMessage = utils.htmlToText(message.trim());
-      // plainMessage = plainMessage.match(/\[(.*?)\]/);
-      // const code = plainMessage && plainMessage[1];
       let codeInstance = await userCodeRepository.findBy(['isActive', 'createdAt'], { code });
       if (!codeInstance) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Please generate code first');
@@ -33,17 +30,13 @@ module.exports = define(
       }
       try {
         const address = web3.verify(code, signature);
-        console.log('vikram *** ', walletAddress, address);
-        return walletAddress.toLowerCase() === address.toLowerCase();
+        return walletAddress === address;
       } catch (error) {
         logger.error('Error in verifying signature', error);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, error.message);
       }
     };
 
-    return {
-      generateRandomStringForVerification,
-      verifySignature,
-    };
+    return { generateRandomStringForVerification, verifySignature };
   }
 );
