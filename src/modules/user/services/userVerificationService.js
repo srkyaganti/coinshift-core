@@ -11,7 +11,7 @@ module.exports = define(
     };
 
     const verifySignature = async (data) => {
-      const { signature, publicKey, message } = data;
+      const { signature, walletAddress, message } = data;
       const code = message;
       // let plainMessage = utils.htmlToText(message.trim());
       // plainMessage = plainMessage.match(/\[(.*?)\]/);
@@ -33,7 +33,7 @@ module.exports = define(
       }
       try {
         const address = web3.verify(code, signature);
-        return publicKey === address;
+        return walletAddress === address;
       } catch (error) {
         logger.error('Error in verifying signature', error);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, error.message);

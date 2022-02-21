@@ -25,12 +25,7 @@ module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
 
     const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
 
-    return {
-      networkId,
-      calldata,
-      gasLimit,
-      to: proxyFactoryContractAddress,
-    };
+    return { networkId, calldata, gasLimit, to: proxyFactoryContractAddress };
   };
 
   const constructTransactionCallData = async ({ operations = [] }) => {};

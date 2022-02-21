@@ -14,7 +14,7 @@ module.exports = define(
     cache,
   }) => {
     const _signatureVerificationStep = async ({ walletAddress, signature, signinKey }) => {
-      const isVerified = await userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey });
+      const isVerified = await userVerificationService.verifySignature({ walletAddress, signature, message: signinKey });
       if (!isVerified) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Signature Verification failed');
       }

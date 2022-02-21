@@ -40,7 +40,7 @@ module.exports = define(
     // }
 
     const _signatureVerificationStep = ({ walletAddress, signature, signinKey }) => {
-      const isVerified = userVerificationService.verifySignature({ publicKey: walletAddress, signature, message: signinKey });
+      const isVerified = userVerificationService.verifySignature({ walletAddress, signature, message: signinKey });
       if (!isVerified) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Signature Verification failed');
       }
