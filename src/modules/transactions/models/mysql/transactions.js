@@ -45,11 +45,15 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
       },
       labels: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING, // need to be removed, define in tag module
         allowNull: true,
       },
       executionDate: {
         type: DataTypes.DATE,
+        allowNull: true,
+      },
+      submissionDate: {
+        type: DataTypes.DATE, // date for submission the transaction
         allowNull: true,
       },
       web3Data: {

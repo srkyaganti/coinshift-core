@@ -13,7 +13,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
       userId: {
-        type: DataTypes.STRING,
+        type: DataTypes.UUID,
         allowNull: false,
       },
       signingAddress: {
@@ -25,7 +25,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
       signatureType: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING, // removed if not required
         allowNull: false,
       },
       action: {

@@ -5,16 +5,17 @@ module.exports = define(
   ({ userCodeRepository, date, utils, logger, CustomError, constants: { SIGNATURE_VERIFICATION_FAILED, TOKEN_EXPIRY }, web3 }) => {
     const generateRandomStringForVerification = async () => {
       const nanoId = utils.nanoId();
-      const shortString = { code: nanoId };
-      await userCodeRepository.create(shortString);
-      return `Please sign this message to verify your wallet address. [${shortString.code}]`;
+      const signinKey = { code: `Please sign this message to verify your wallet address. [${nanoId}]` };
+      await userCodeRepository.create(signinKey);
+      return signinKey.code;
     };
 
     const verifySignature = async (data) => {
       const { signature, publicKey, message } = data;
-      let plainMessage = utils.htmlToText(message.trim());
-      plainMessage = plainMessage.match(/\[(.*?)\]/);
-      const code = plainMessage && plainMessage[1];
+      const code = message;
+      // let plainMessage = utils.htmlToText(message.trim());
+      // plainMessage = plainMessage.match(/\[(.*?)\]/);
+      // const code = plainMessage && plainMessage[1];
       let codeInstance = await userCodeRepository.findBy(['isActive', 'createdAt'], { code });
       if (!codeInstance) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Please generate code first');

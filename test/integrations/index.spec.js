@@ -12,11 +12,8 @@ describe('Verification Step', () => {
     // Generate signing key
     const uniqueString = await userVerificationService.generateRandomStringForVerification();
 
-    const plainMessage = uniqueString.match(/\[(.*?)\]/);
-    const code = plainMessage && plainMessage[1];
-
     // Generate new signing key from FE using wallet address
-    const signature = web3.sign(code, privateKey);
+    const signature = web3.sign(uniqueString, privateKey);
     logger.info(`signature :: ${JSON.stringify(signature)}`);
     // Verify new signing key with wallet address
     const verify = await userVerificationService.verifySignature({ signature: signature.signature, publicKey, message: uniqueString });
