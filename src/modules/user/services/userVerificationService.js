@@ -33,7 +33,8 @@ module.exports = define(
       }
       try {
         const address = web3.verify(code, signature);
-        return walletAddress === address;
+        console.log('vikram *** ', walletAddress, address);
+        return walletAddress.toLowerCase() === address.toLowerCase();
       } catch (error) {
         logger.error('Error in verifying signature', error);
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, error.message);

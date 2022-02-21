@@ -1,11 +1,11 @@
 const { expect } = require('chai');
 const Web3 = require('web3');
-const { services, logger } = require('../factory');
+const { services, logger, infra } = require('../factory');
 
 describe('Verification Step', () => {
   it('Owner One Should return true', async () => {
     const userVerificationService = services('userVerificationService');
-    const web3 = new Web3();
+    const web3 = infra('web3');
     // Use your own wallet public private keys
     const privateKey = 'e921cfa688557c1efc23bfbbffad98cda3a5c80588b582575a8b57f0c543f926';
     const walletAddress = '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447';
@@ -14,7 +14,7 @@ describe('Verification Step', () => {
     const uniqueString = await userVerificationService.generateRandomStringForVerification();
 
     // Generate new signing key from FE using wallet address
-    const signature = web3.eth.accounts.sign(uniqueString, privateKey);
+    const signature = web3.sign(uniqueString, privateKey);
     logger.info(`signature :: ${JSON.stringify(signature)}`);
     // Verify new signing key with wallet address
     const verify = await userVerificationService.verifySignature({ signature: signature.signature, walletAddress, message: uniqueString });
