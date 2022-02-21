@@ -7,7 +7,7 @@ module.exports = define(
       const nanoId = utils.nanoId();
       const shortString = { code: nanoId };
       await userCodeRepository.create(shortString);
-      return `Please sign this message to verify your wallet address. <br/>[${shortString.code}]`;
+      return `Please sign this message to verify your wallet address. [${shortString.code}]`;
     };
 
     const verifySignature = async (data) => {
