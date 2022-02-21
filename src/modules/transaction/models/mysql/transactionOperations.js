@@ -33,11 +33,12 @@ module.exports = (sequelize, DataTypes) => {
       },
       isActive: {
         type: DataTypes.BOOLEAN,
+        defaultValue: true,
         allowNull: false,
       },
       details: {
         type: DataTypes.JSON,
-        allowNull: false,
+        allowNull: true,
       },
     },
     {

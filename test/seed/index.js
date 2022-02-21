@@ -16,8 +16,9 @@ describe('Seed Data', () => {
     const resourceActionRepository = repositories('resourceActionRepository');
     const organizationRepository = repositories('organizationRepository');
     const userOrganizationService = services('userOrganizationService');
+    const userAccountOrganizationService = services('userAccountOrganizationService');
     const users = [
-      { walletAddress: '0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
+      { walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
     ];
     const usersCreated = await userService.bulkCreateUsers(users);
     const adminUserId = usersCreated[0]?.id;
@@ -27,6 +28,31 @@ describe('Seed Data', () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
     const userOrganization = await userOrganizationService.createUserOrganization({ organizationName: 'COINSHIFT', userId: adminUserId });
     const { organizationId } = userOrganization;
+    await userAccountOrganizationService.bulkCreateAccount({
+      body: {
+        orgAccounts: [
+          {
+            organizationId,
+            accounts: [
+              {
+                threshold: 2,
+                networkId: 1,
+                accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+                isImported: true,
+                owners: [
+                  {
+                    walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
+                    name: 'owner1',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      userId: adminUserId,
+      walletAddress: users[0].walletAddress,
+    });
     await userOrganizationRepository.update(mixin, organizationId, adminUserId);
     await organizationRepository.update(mixin, organizationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);

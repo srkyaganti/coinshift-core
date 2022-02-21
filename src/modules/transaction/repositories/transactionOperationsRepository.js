@@ -1,12 +1,9 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('transactionOperationsRepository', ({ sequelize }) => {
+module.exports = define('transactionOperationRepository', ({ sequelize }) => {
   const operationsModel = sequelize.transaction_operations;
 
-  const create = async (data) => {
-    const operations = Array.isArray(data) ? data : [data];
-    return operationsModel.bulkCreate(operations, { validate: true, returning: true });
-  };
+  const create = async (data) => operationsModel.create(data);
 
   const findAllBy = async (attributesArr, search) =>
     operationsModel.findAll({

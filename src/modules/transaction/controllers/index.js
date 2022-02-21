@@ -6,8 +6,10 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    authenticateMiddleware,
+    userContextMiddleware,
   } = container.cradle;
-  const { transactionsService, tokenPricesService, logger } = container.cradle;
+  const { transactionsService, logger } = container.cradle;
 
   // TODO: implement methods below
   // create transaction
@@ -16,11 +18,11 @@ module.exports = () => {
   // get transaction
   // delete transaction
 
-  router.get('/', async (req, res, next) => {
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       transactionsService.prototype;
-      logger.info(`Requesting token prices`);
-      const result = await tokenPricesService.get();
+      logger.info(`Initiate transaction`);
+      const result = await transactionsService.createTransaction({ user: req.user, body: req.body });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

@@ -212,9 +212,13 @@ module.exports = define(
       return _transformer(userAccDetails, walletAddress);
     };
 
+    const findOrgAccountByUserOrgIdAccountId = async (userOrganizationId, accountId) =>
+      userAccountOrganizationRepository.findBy(['id', 'isSigner'], { userOrganizationId, accountId });
+
     return {
       bulkCreateAccount,
       getAccountDetails,
+      findOrgAccountByUserOrgIdAccountId,
     };
   }
 );

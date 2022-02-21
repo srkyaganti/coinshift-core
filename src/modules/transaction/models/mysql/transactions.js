@@ -14,7 +14,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       transactionHash: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       origin: {
         type: DataTypes.ENUM,
@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       operations: {
         type: DataTypes.JSON,
-        allowNull: false,
+        allowNull: true,
       },
       executionPlatform: {
         type: DataTypes.ENUM,
@@ -44,16 +44,12 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      labels: {
-        type: DataTypes.STRING, // need to be removed, define in tag module
-        allowNull: true,
-      },
       executionDate: {
         type: DataTypes.DATE,
         allowNull: true,
       },
       submissionDate: {
-        type: DataTypes.DATE, // date for submission the transaction
+        type: DataTypes.DATE, // date for submitting the transaction
         allowNull: true,
       },
       web3Data: {
@@ -62,11 +58,11 @@ module.exports = (sequelize, DataTypes) => {
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
       updatedBy: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
     },
     {

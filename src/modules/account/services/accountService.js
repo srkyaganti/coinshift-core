@@ -17,8 +17,13 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   };
 
   const findAccountByAccountAddress = async (accountAddress) => {
-    const accounts = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], { accountAddress, isActive: true });
-    return accounts;
+    const account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], { accountAddress, isActive: true });
+    return account;
+  };
+
+  const findAccountByAccountId = async (accountId) => {
+    const account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], { id: accountId, isActive: true });
+    return account;
   };
 
   const findAccountByAccountAddresses = async (accountAddresses) => {
@@ -54,5 +59,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     findAccountByAccountAddress,
     findAccountByAccountAddresses,
     findOrCreateAccount,
+    findAccountByAccountId,
   };
 });

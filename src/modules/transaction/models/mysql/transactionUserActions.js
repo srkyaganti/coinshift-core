@@ -18,15 +18,15 @@ module.exports = (sequelize, DataTypes) => {
       },
       signingAddress: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       signature: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
-      signatureType: {
-        type: DataTypes.STRING, // removed if not required
-        allowNull: false,
+      callData: {
+        type: DataTypes.TEXT,
+        allowNull: true,
       },
       action: {
         type: DataTypes.ENUM,

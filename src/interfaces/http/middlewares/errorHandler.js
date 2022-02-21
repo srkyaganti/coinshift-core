@@ -2,9 +2,10 @@
 const { INTERNAL_SERVER_ERROR, BAD_REQUEST } = require('http-status');
 /* istanbul ignore next */
 module.exports =
-  ({ config, CustomError, response: { Fail } }) =>
+  ({ config, CustomError, response: { Fail }, logger }) =>
   (err, req, res, next) => {
     if (err) {
+      logger.error(`Global ErrorHandler`, err);
       if (err instanceof CustomError) {
         /*
         In case the error has already been handled, we just transform the error
