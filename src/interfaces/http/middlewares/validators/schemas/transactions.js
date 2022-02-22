@@ -1,0 +1,25 @@
+const Joi = require('joi');
+
+const _transferSchema = Joi.object().required().keys({
+  to: Joi.string().required(),
+  tokenAddress: Joi.string().required(),
+  balance: Joi.string().required(),
+});
+
+const _changeOwner = Joi.object().required().keys({
+  ownerAddress: Joi.string().required(),
+  threshold: Joi.string().required(),
+});
+
+module.exports = {
+  create: Joi.object().keys({
+    accountId: Joi.string().uuid().required(),
+    transactionType: Joi.string().valid('TRANSFER', 'ADD_OWNER', 'REMOVE_OWNER').required(),
+    origin: Joi.string().required(),
+    transactionBody: Joi.when('transactionType', [
+      { is: 'TRANSFER', then: _transferSchema },
+      { is: 'ADD_OWNER', then: _changeOwner },
+      { is: 'REMOVE_OWNER', then: _changeOwner },
+    ]),
+  }),
+};

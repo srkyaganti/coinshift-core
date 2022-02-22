@@ -53,12 +53,7 @@ module.exports = define(
     const captureTransactionHash = async (data) => {
       const accountDetails = await accountService.findAccountByAccountId(data.accountId);
       if (accountDetails) {
-        await transactionRepository.update(
-          {
-            transactionHash: data.transactionHash,
-          },
-          { id: data.transactionId }
-        );
+        await transactionRepository.update({ transactionHash: data.transactionHash }, { id: data.transactionId });
       }
     };
 

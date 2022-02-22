@@ -42,7 +42,6 @@ module.exports =
               }
               req.query = value;
             }
-            delete req.resource.schema;
             next();
           })
           .catch((error) => {

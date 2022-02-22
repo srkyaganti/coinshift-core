@@ -1,12 +1,13 @@
 /* eslint-disable */
 const logger = require('./logger');
+const { omit } = require('ramda');
 
 module.exports = ({ config, cls }) => {
   const getMetaData = () => {
     const metaData = {
       meta: { user: cls.getUserContext() },
       requestId: cls.getRequestId(),
-      resource: cls.getResourceContext(),
+      resource: omit(['schema'], cls.getResourceContext()),
       body: cls.getRequestBody(),
       query: cls.getRequestQuery(),
     };

@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
-  const createSafe = async ({ threshold: stringThreshold = '1', networkId: stringNetworkId, ownerAddresses }) => {
+  const createSafeCallData = async ({ threshold: stringThreshold = '1', networkId: stringNetworkId, ownerAddresses }) => {
     const networkId = parseInt(stringNetworkId, 10);
     const threshold = parseInt(stringThreshold, 10);
 
@@ -30,8 +30,5 @@ module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
 
   const constructTransactionCallData = async ({ operations = [] }) => {};
 
-  return {
-    createSafe,
-    constructTransactionCallData,
-  };
+  return { createSafeCallData, constructTransactionCallData };
 });

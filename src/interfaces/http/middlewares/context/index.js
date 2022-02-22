@@ -10,6 +10,7 @@ const { get: snapshotGetContext } = require('./snapshotContext');
 const { get: healthCheckGetContext } = require('./healthCheckContext');
 const { post: contactPostContext, put: contactPutContext, get: contactGetContext } = require('./contactContext');
 const { get: tagGetContext, post: tagPostContext } = require('./tagContext');
+const { post: transactionPostContext } = require('./transactionContext');
 
 module.exports = {
   post: {
@@ -21,6 +22,7 @@ module.exports = {
     ...rbacPostContext,
     ...contactPostContext,
     ...tagPostContext,
+    ...transactionPostContext,
   },
   get: {
     ...userGetContext,
