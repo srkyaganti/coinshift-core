@@ -7,7 +7,7 @@ module.exports = define(
     transactionUserService,
     userOrganizationService,
     userAccountOrganizationService,
-    transactionOperationService,
+    TransactionOperationervice,
     transactionRepository,
     transactionDecorator: { transaction },
     gnosisService,
@@ -76,7 +76,7 @@ module.exports = define(
         if (isSigner) {
           await transactionUserService.createTransactionUser({ transactionId, userId, signingAddress: walletAddress, action: 'APPROVE' });
         }
-        await transactionOperationService.createTransactionOperation({ transactionId, type: transactionType });
+        await TransactionOperationervice.createTransactionOperation({ transactionId, type: transactionType });
       })();
     };
 
@@ -87,6 +87,11 @@ module.exports = define(
       }
     };
 
-    return { createTransaction, captureTransactionHash };
+    const getTransactionDetails = async ({ transactionId }) => {
+      const results = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      return results;
+    };
+
+    return { createTransaction, captureTransactionHash, getTransactionDetails };
   }
 );

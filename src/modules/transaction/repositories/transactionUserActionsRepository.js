@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
-  const transactionUserActionsModel = sequelize.transaction_user_actions;
+  const transactionUserActionsModel = sequelize.transaction_user_action;
 
   const create = async (action) => transactionUserActionsModel.create(action);
 

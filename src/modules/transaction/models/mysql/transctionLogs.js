@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
   const TransactionLogs = sequelize.define(
-    'transactions_logs',
+    'transaction_log',
     {
       id: {
         type: DataTypes.UUID,
@@ -25,7 +25,7 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   TransactionLogs.associate = function (models) {
-    TransactionLogs.belongsTo(models.transactions, {
+    TransactionLogs.belongsTo(models.transaction, {
       foreignKey: 'transactionId',
     });
   };

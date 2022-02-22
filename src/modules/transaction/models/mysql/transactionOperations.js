@@ -13,8 +13,8 @@ module.exports = (sequelize, DataTypes) => {
     'SUPERFLUID_DOWNGRADE_TOKEN',
   ];
 
-  const TransactionOperations = sequelize.define(
-    'transaction_operations',
+  const TransactionOperation = sequelize.define(
+    'transaction_operation',
     {
       id: {
         type: DataTypes.UUID,
@@ -48,11 +48,11 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  TransactionOperations.associate = function (models) {
-    TransactionOperations.belongsTo(models.transactions, {
+  TransactionOperation.associate = function (models) {
+    TransactionOperation.belongsTo(models.transaction, {
       foreignKey: 'transactionId',
     });
   };
 
-  return TransactionOperations;
+  return TransactionOperation;
 };

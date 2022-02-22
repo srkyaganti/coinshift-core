@@ -12,5 +12,6 @@ module.exports =
     cls.setPagination(req.query.pageNo, req.query.pageSize);
     cls.setRequestBody(req.body);
     cls.setRequestQuery(req.query);
+    cls.setRequestParams(req.params);
     next();
   };

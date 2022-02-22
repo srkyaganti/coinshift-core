@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const TransactionUserActions = sequelize.define(
-    'transaction_user_actions',
+  const TransactionUserAction = sequelize.define(
+    'transaction_user_action',
     {
       id: {
         type: DataTypes.UUID,
@@ -37,15 +37,15 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  TransactionUserActions.associate = function (models) {
-    TransactionUserActions.belongsTo(models.transactions, {
+  TransactionUserAction.associate = function (models) {
+    TransactionUserAction.belongsTo(models.transaction, {
       foreignKey: 'transactionId',
     });
 
-    TransactionUserActions.belongsTo(models.user, {
+    TransactionUserAction.belongsTo(models.user, {
       foreignKey: 'userId',
     });
   };
 
-  return TransactionUserActions;
+  return TransactionUserAction;
 };

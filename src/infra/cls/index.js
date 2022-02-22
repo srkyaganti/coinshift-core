@@ -45,6 +45,10 @@ module.exports = () => {
 
   const getRequestQuery = () => httpContext.get('requestQuery');
 
+  const setRequestParams = (query) => httpContext.set('requestParams', query);
+
+  const getRequestParams = () => httpContext.get('requestParams');
+
   return {
     setUserContext,
     getUserContext,
@@ -60,5 +64,7 @@ module.exports = () => {
     getRequestBody,
     setRequestQuery,
     getRequestQuery,
+    setRequestParams,
+    getRequestParams,
   };
 };

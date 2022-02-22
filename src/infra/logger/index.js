@@ -10,6 +10,7 @@ module.exports = ({ config, cls }) => {
       resource: omit(['schema'], cls.getResourceContext()),
       body: cls.getRequestBody(),
       query: cls.getRequestQuery(),
+      params: cls.getRequestParams(),
     };
     return metaData;
   };

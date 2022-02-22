@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('transactionLogRepository', ({ sequelize }) => {
-  const transactionLogsModel = sequelize.transaction_logs;
+  const transactionLogsModel = sequelize.transaction_log;
 
   const create = async (data) => {
     const logs = Array.isArray(data) ? data : [data];

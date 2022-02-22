@@ -20,10 +20,23 @@ module.exports = () => {
 
   router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      transactionsService.prototype;
+      const { user, body } = req;
       logger.info(`Initiate transaction`);
-      await transactionsService.createTransaction({ user: req.user, body: req.body });
+      await transactionsService.createTransaction({ user, body });
       res.status(Status.OK).json(Success('Transaction initiated'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/:transactionId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+      } = req;
+      logger.info(`Get transaction details`);
+      const transactionInfo = await transactionsService.getTransactionDetails({ transactionId });
+      res.status(Status.OK).json(Success(transactionInfo));
     } catch (e) {
       next(e);
     }
