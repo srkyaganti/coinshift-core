@@ -35,8 +35,8 @@ describe('Seed Data', () => {
             organizationId,
             accounts: [
               {
-                threshold: 2,
-                networkId: 1,
+                threshold: 1,
+                networkId: 4,
                 accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
                 isImported: true,
                 owners: [

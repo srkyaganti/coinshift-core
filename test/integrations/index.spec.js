@@ -53,4 +53,20 @@ describe('Verification Step', () => {
     const verify = await userVerificationService.verifySignature({ signature: signature.signature, walletAddress, message: uniqueString });
     expect(verify).to.eq(true);
   });
+
+  it('Generate Owner Three auth token', async () => {
+    const userService = services('userService');
+    const organizationService = services('organizationService');
+    const userOrganizationService = services('userOrganizationService');
+    const walletAddress = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';
+    let user = await userService.findUserByWalletAddress(walletAddress);
+    user = user.get({ plain: true });
+    const userId = user?.id;
+    const userInfo = await userService.findUserByUserId(userId);
+    const org = await organizationService.findAllOrgByName(['COINSHIFT']);
+    const organizationId = org[0]?.id;
+    console.log({ user: { ...userInfo, id: user.id }, organizationId });
+    const orgToken = await userOrganizationService.generateToken({ user: { ...userInfo, id: user.id }, organizationId });
+    logger.info(`Organization Token :: ${orgToken}`);
+  });
 });

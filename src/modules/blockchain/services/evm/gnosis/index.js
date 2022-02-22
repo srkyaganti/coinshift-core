@@ -6,7 +6,6 @@ module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
     const threshold = parseInt(stringThreshold, 10);
 
     const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
-
     const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
     const gnosisSafeL2ContractAddress = gnosisAssets.latest.gnosisSafeL2.networkAddresses[stringNetworkId];

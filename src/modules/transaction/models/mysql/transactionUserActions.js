@@ -24,10 +24,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      callData: {
-        type: DataTypes.TEXT,
-        allowNull: true,
-      },
       action: {
         type: DataTypes.ENUM,
         values: ['APPROVE', 'REJECT', 'APPROVE_EXECUTE', 'REJECT_EXECUTE'],

@@ -22,8 +22,8 @@ module.exports = () => {
     try {
       transactionsService.prototype;
       logger.info(`Initiate transaction`);
-      // const result = await transactionsService.createTransaction({ user: req.user, body: req.body });
-      res.status(Status.OK).json(Success('Initiate transaction'));
+      await transactionsService.createTransaction({ user: req.user, body: req.body });
+      res.status(Status.OK).json(Success('Transaction initiated'));
     } catch (e) {
       next(e);
     }

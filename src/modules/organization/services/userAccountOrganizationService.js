@@ -213,7 +213,7 @@ module.exports = define(
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganizationId, accountId) =>
-      userAccountOrganizationRepository.findBy(['id', 'isSigner'], { userOrganizationId, accountId });
+      userAccountOrganizationRepository.findAccountByUserIdOrgId(userOrganizationId, accountId);
 
     return {
       bulkCreateAccount,

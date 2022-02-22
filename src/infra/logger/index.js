@@ -19,24 +19,24 @@ module.exports = ({ config, cls }) => {
 
   return {
     info: (message) => {
-      !flgSilent && _logger.log({ level: 'info', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'info', message, meta: getMetaData() });
     },
     debug: (message) => {
-      !flgSilent && _logger.log({ level: 'debug', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'debug', message, meta: getMetaData() });
     },
     warn: (message) => {
-      !flgSilent && _logger.log({ level: 'warn', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'warn', message, meta: getMetaData() });
     },
     error: (message, error) => {
       if (error && error instanceof Error) {
         const { stack } = error;
         error.message = message;
-        !flgSilent && _logger.log({ level: 'error', message: error.message, ...getMetaData(), stack });
+        !flgSilent && _logger.log({ level: 'error', message: error.message, meta: { ...getMetaData(), stack } });
       } else {
         if (error) {
           message += JSON.stringify(error);
         }
-        !flgSilent && _logger.log({ level: 'error', message, ...getMetaData() });
+        !flgSilent && _logger.log({ level: 'error', message, meta: getMetaData() });
       }
     },
     silent: (flg) => {

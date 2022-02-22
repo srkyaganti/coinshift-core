@@ -59,6 +59,21 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => 
       ],
     });
 
+  const findAccountByUserIdOrgId = (userOrganizationId, accountId) =>
+    userAccountOrganizationModel.findOne({
+      attributes: ['id', 'isSigner'],
+      where: {
+        userOrganizationId,
+        accountId,
+      },
+      include: [
+        {
+          model: accountModel,
+          attributes: ['threshold', 'networkId'],
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
@@ -66,5 +81,6 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => 
     findUserAccountOrgByUserIdOrgId,
     update,
     findBy,
+    findAccountByUserIdOrgId,
   };
 });
