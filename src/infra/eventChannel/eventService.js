@@ -20,6 +20,7 @@ module.exports = define(
 
     const forwardEventToSQS = async (queueName, eventName, data, opts) => sendEventToSQS(queueName, eventName, data, opts);
 
+    // eslint-disable-next-line no-unused-vars
     const subscribeEvent = async function (eventNameOrEventArray, fn, opts) {
       const eventInstance = this.getEventInstance();
       const eventNameArray = Array.isArray(eventNameOrEventArray) ? eventNameOrEventArray : [eventNameOrEventArray];

@@ -9,7 +9,7 @@ module.exports = define('evmSyncTokenPrices', ({ CustomError, constants, coinGec
     try {
       switch (source) {
         case 'COIN_GECKO':
-          return await coinGeckoEvmSyncTokenPrices.getTokenPrices(tokens);
+          return coinGeckoEvmSyncTokenPrices.getTokenPrices(tokens);
         default:
           throw new CustomError(
             constants.INVALID_REQUEST.code,
@@ -19,6 +19,7 @@ module.exports = define('evmSyncTokenPrices', ({ CustomError, constants, coinGec
       }
     } catch (error) {
       logger.error(`Error while calling evmSyncTokenPrices`, error);
+      return [];
     }
   };
 
