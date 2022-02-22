@@ -12,25 +12,17 @@ module.exports = define(
     transactionDecorator: { transaction },
     gnosisService,
     CustomError,
+    resourceTaggingUtilService,
     constants: { RUNTIME_ERROR },
     logger,
   }) => {
     const _formWeb3Data = ({ accountDetails, transactionBody, transactionType }) => {
-      let web3Data = {};
-      switch (transactionType) {
-        case 'REMOVE_OWNER':
-          web3Data = { ...transactionBody };
-          break;
-        case 'ADD_OWNER':
-          web3Data = { ...transactionBody };
-          break;
-        case 'TRANSFER':
-          web3Data = { from: accountDetails.accountAddress, ...transactionBody };
-          break;
-        default:
-          break;
-      }
-      return web3Data;
+      const web3DataObj = {
+        REMOVE_OWNER: { ...transactionBody },
+        ADD_OWNER: { ...transactionBody },
+        TRANSFER: { from: accountDetails.accountAddress, ...transactionBody },
+      };
+      return web3DataObj[transactionType] || { ...transactionBody };
     };
 
     const createTransaction = async (data) => {
@@ -40,10 +32,13 @@ module.exports = define(
           walletAddress,
           organization: { id: organizationId },
         },
-        body: { accountId, origin, transactionType, transactionBody },
+        body: { accountId, origin, transactionType, transactionBody, signature },
       } = data;
       let transactionId = '';
       const accountDetails = await accountService.findAccountByAccountId(accountId);
+      if (!accountDetails) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist for given user');
+      }
       const web3Data = _formWeb3Data({ accountDetails, transactionBody, transactionType });
       const transactionPayload = { accountId, origin, executionPlatform: 'GNOSIS', direction: 'OUTGOING', executionStatus: 'CREATED', web3Data };
 
@@ -62,8 +57,8 @@ module.exports = define(
       } = userOrgAccount;
 
       const callDataThreshold = transactionBody?.threshold || threshold;
-      const ownerAddress = transactionBody?.to || transactionBody?.ownerAddresses;
-      logger.info(`Getting calldata for threshold ${threshold} having networkId ${networkId} with owners ${JSON.stringify(ownerAddress)}`);
+      const ownerAddress = transactionBody?.to || transactionBody?.ownerAddress;
+      logger.info(`Getting calldata for threshold ${callDataThreshold} having networkId ${networkId} with owners ${JSON.stringify(ownerAddress)}`);
       const callData = await gnosisService.createSafeCallData({
         threshold: `${callDataThreshold}`,
         networkId: `${networkId}`,
@@ -74,7 +69,7 @@ module.exports = define(
         const transactionInstance = await transactionRepository.create({ ...transactionPayload, web3Data: callData });
         transactionId = transactionInstance?.id;
         if (isSigner) {
-          await transactionUserService.createTransactionUser({ transactionId, userId, signingAddress: walletAddress, action: 'APPROVE' });
+          await transactionUserService.createTransactionUser({ transactionId, userId, signingAddress: walletAddress, action: 'APPROVE', signature });
         }
         await TransactionOperationervice.createTransactionOperation({ transactionId, type: transactionType });
       })();
@@ -87,11 +82,45 @@ module.exports = define(
       }
     };
 
-    const getTransactionDetails = async ({ transactionId }) => {
-      const results = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
-      return results;
+    const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
+      const { action, signature } = body;
+      const transactionDetails = await transactionRepository.findBy(['id', 'accountId'], { id: transactionId });
+      if (!transactionDetails) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      // get all users of that account details
+      // check whether user who is taking action is eligible to perform action
+      const users = await userAccountOrganizationService.findAllUsersByAccountId(transactionDetails.accountId);
+      let isSigner = false;
+      for (const user of users) {
+        if (user.user.id === loggedInUser.id && user.isSigner) {
+          isSigner = true;
+        }
+      }
+      if (isSigner) {
+        logger.info(`You are not signer or not part of the account`);
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
+      }
+      await transactionUserService.createTransactionUser({
+        transactionId,
+        userId: loggedInUser.id,
+        signingAddress: loggedInUser.walletAddress,
+        action,
+        signature,
+      });
     };
 
-    return { createTransaction, captureTransactionHash, getTransactionDetails };
+    const getTransactionDetails = async ({ transactionId }) => {
+      let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      if (!transactionInfo) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      transactionInfo = transactionInfo.get({ plain: true });
+      const tags = await resourceTaggingUtilService.getResourceTagByEntityIds([transactionId]);
+      tags && tags.length && (transactionInfo.tags = tags);
+      return transactionInfo;
+    };
+
+    return { createTransaction, captureTransactionHash, getTransactionDetails, captureUserAction };
   }
 );

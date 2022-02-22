@@ -15,6 +15,7 @@ module.exports = (sequelize, DataTypes) => {
       transactionHash: {
         type: DataTypes.STRING,
         allowNull: true,
+        unique: true,
       },
       origin: {
         type: DataTypes.ENUM,
@@ -76,7 +77,7 @@ module.exports = (sequelize, DataTypes) => {
     Transaction.belongsTo(models.account, {
       foreignKey: 'accountId',
     });
-    Transaction.hasOne(models.transaction_user_action, {
+    Transaction.hasMany(models.transaction_user_action, {
       sourceKey: 'id',
     });
     Transaction.hasOne(models.transaction_operation, {

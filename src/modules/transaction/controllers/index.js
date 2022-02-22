@@ -42,5 +42,20 @@ module.exports = () => {
     }
   });
 
+  router.post('/:transactionId/user/actions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+        body,
+        user: loggedInUser,
+      } = req;
+      logger.info(`Capture User actions`);
+      await transactionsService.captureUserAction({ transactionId, body, loggedInUser });
+      res.status(Status.OK).json(Success('Action captured successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

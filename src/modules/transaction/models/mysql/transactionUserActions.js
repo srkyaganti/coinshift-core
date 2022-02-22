@@ -11,10 +11,12 @@ module.exports = (sequelize, DataTypes) => {
       transactionId: {
         type: DataTypes.UUID,
         allowNull: false,
+        unique: 'transaction_user',
       },
       userId: {
         type: DataTypes.UUID,
         allowNull: false,
+        unique: 'transaction_user',
       },
       signingAddress: {
         type: DataTypes.STRING,

@@ -4,37 +4,29 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
+  const userModel = sequelize.user;
 
   const create = async (data) => transactionModel.create(data);
 
-  const findAllBy = async (attributesArr, search) =>
-    transactionModel.findAll({
-      attributes: attributesArr,
-      where: search,
-    });
+  const findAllBy = async (attributesArr, search) => transactionModel.findAll({ attributes: attributesArr, where: search });
 
-  const findBy = async (attributesArr, search) =>
-    transactionModel.findOne({
-      attributes: attributesArr,
-      where: search,
-    });
-
-  const bulkUpdate = async (data) => {
-    const transactions = Array.isArray(data) ? data : [data];
-    transactionModel.bulkCreate(transactions, { updateOnDuplicate: ['id'] });
-  };
+  const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
-      attributes: ['origin', 'direction', 'executionStatus'],
+      attributes: ['origin', 'direction', 'executionStatus', 'web3Data'],
       where: { id: transactionId },
       include: [
-        { model: transactionUserActionModel, attributes: ['signature', 'action'] },
+        {
+          model: transactionUserActionModel,
+          attributes: ['signature', 'action'],
+          include: { model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+        },
         { model: transactionOperationModel, attributes: ['type'] },
       ],
     });
 
-  return { create, findAllBy, update, bulkUpdate, findBy, findTransactionInfoByTransactionId };
+  return { create, findAllBy, update, findBy, findTransactionInfoByTransactionId };
 });

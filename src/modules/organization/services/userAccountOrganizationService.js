@@ -215,10 +215,19 @@ module.exports = define(
     const findOrgAccountByUserOrgIdAccountId = async (userOrganizationId, accountId) =>
       userAccountOrganizationRepository.findAccountByUserIdOrgId(userOrganizationId, accountId);
 
+    const findAllUsersByAccountId = async (accountId) => {
+      const userOrgAccountInstances = await userAccountOrganizationRepository.findUsersByAccountId(accountId);
+      return userOrgAccountInstances.map((userOrgAccountInstance) => ({
+        user: userOrgAccountInstance.user_organization.user.get({ plain: true }),
+        isSigner: userOrgAccountInstance.isSigner,
+      }));
+    };
+
     return {
       bulkCreateAccount,
       getAccountDetails,
       findOrgAccountByUserOrgIdAccountId,
+      findAllUsersByAccountId,
     };
   }
 );

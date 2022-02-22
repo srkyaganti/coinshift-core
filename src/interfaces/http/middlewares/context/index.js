@@ -23,7 +23,6 @@ module.exports = {
     ...contactPostContext,
     ...tagPostContext,
     ...transactionPostContext,
-    ...transactionGetContext,
   },
   get: {
     ...userGetContext,
@@ -38,6 +37,7 @@ module.exports = {
     ...healthCheckGetContext,
     ...contactGetContext,
     ...tagGetContext,
+    ...transactionGetContext,
   },
   put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
   patch: { ...organizationPatchContext },
