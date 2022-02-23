@@ -10,7 +10,12 @@ module.exports = (sequelize, DataTypes) =>
       },
       name: {
         type: DataTypes.STRING,
-        unique: true,
+        unique: 'tag_organization',
+        allowNull: false,
+      },
+      organizationId: {
+        type: DataTypes.STRING,
+        unique: 'tag_organization',
         allowNull: false,
       },
       createdBy: {

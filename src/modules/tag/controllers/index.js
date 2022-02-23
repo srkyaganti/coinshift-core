@@ -15,9 +15,12 @@ module.exports = () => {
     try {
       const {
         body: { tags },
+        user: {
+          organization: { id: organizationId },
+        },
       } = req;
       logger.info(`Create tags in bulk ${JSON.stringify(tags)}`);
-      await tagService.createTags(tags);
+      await tagService.createTags(tags, organizationId);
       res.status(Status.CREATED).json(Success('Tags created successfully'));
     } catch (e) {
       next(e);
@@ -26,8 +29,13 @@ module.exports = () => {
 
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      logger.info(`Get all tags`);
-      const tags = await tagService.getAllTags();
+      const {
+        user: {
+          organization: { id: organizationId },
+        },
+      } = req;
+      logger.info(`Get all tags by organization id`);
+      const tags = await tagService.getAllTags({ organizationId });
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);

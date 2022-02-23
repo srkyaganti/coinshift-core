@@ -56,19 +56,17 @@ const _getController = (router) => {
     for (const stack of routeStack) {
       let [parameters, requestBody] = [[], {}];
       if (stack.route) {
-        let [schema, resourceLiteral] = [{}, ''];
         let apiFullPath = stack.route.path.length === 1 ? sanitizeRoute : sanitizeRoute + stack.route.path;
         const apiMethod = Object.keys(stack.route.methods)[0];
+        const schema = _getSchemas(apiFullPath, apiMethod);
+        const resourceLiteral = schema.module || 'MISCELLANEOUS';
+        const description = schema.description || '';
         if (contains(apiMethod, ['put', 'post', 'patch', 'delete'])) {
-          schema = _getSchemas(apiFullPath, apiMethod);
-          resourceLiteral = schema.module || 'MISCELLANEOUS';
           if (schema.parametersArr) {
             requestBody = schema.parametersArr;
           }
         }
         if (contains(apiMethod, ['get'])) {
-          schema = _getSchemas(apiFullPath, apiMethod);
-          resourceLiteral = schema.module || 'MISCELLANEOUS';
           if (Object.keys(schema.parametersArr).length) {
             for (let [field, fieldSchema] of Object.entries(schema.parametersArr.properties)) {
               const required = schema.parametersArr.required.includes(field);
@@ -91,10 +89,7 @@ const _getController = (router) => {
         if (!paths[apiFullPath]) {
           paths[apiFullPath] = {};
         }
-        paths[apiFullPath][apiMethod] = {
-          tags: [resourceLiteral],
-          responses: { default: { description: 'OK' } },
-        };
+        paths[apiFullPath][apiMethod] = { tags: [resourceLiteral], description, responses: { default: { description: 'OK' } } };
         if (schema && schema.authRequired) {
           paths[apiFullPath][apiMethod].security = [{ bearerAuth: [] }];
         }
@@ -108,10 +103,7 @@ const _getController = (router) => {
           paths[apiFullPath][apiMethod].parameters = parameters;
         }
         if (requestBody && Object.keys(requestBody).length) {
-          // eslint-disable-next-line prefer-destructuring
-          paths[apiFullPath][apiMethod].requestBody = {
-            content: { 'application/json': { schema: requestBody } },
-          };
+          paths[apiFullPath][apiMethod].requestBody = { content: { 'application/json': { schema: requestBody } } };
         }
       }
     }
