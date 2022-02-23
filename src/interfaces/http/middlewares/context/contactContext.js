@@ -1,6 +1,6 @@
 const { bulkCreate, updateContact } = require('../validators/schemas/contact');
 
-const MODULE = 'CONTACTS';
+const MODULE = 'CONTACT';
 
 module.exports = {
   post: {

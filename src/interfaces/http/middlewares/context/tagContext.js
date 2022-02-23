@@ -1,6 +1,6 @@
 const { createTags, assignTag } = require('../validators/schemas/tag');
 
-const MODULE = 'TAGS';
+const MODULE = 'TAG';
 
 module.exports = {
   post: {

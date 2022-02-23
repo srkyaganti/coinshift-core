@@ -1,6 +1,6 @@
 const { create: createLabel, update: updateLabel } = require('../validators/schemas/labels');
 
-const MODULE = 'LABELS';
+const MODULE = 'LABEL';
 
 module.exports = {
   post: {
