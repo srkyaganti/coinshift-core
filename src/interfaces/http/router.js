@@ -53,9 +53,9 @@ module.exports = ({
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'));
   apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
   apiRouter.use(`/api/V1/tokens`, controller('networkToken', 'index'));
-  apiRouter.use(`/api/V1/labels`, controller('labels', 'index'));
+  apiRouter.use(`/api/V1/labels`, controller('label', 'index'));
   apiRouter.use(`/api/V1/tokenBalances`, controller('tokenBalance', 'index'));
-  apiRouter.use(`/api/V1/tokenPrices`, controller('tokenPrices', 'index'));
+  apiRouter.use(`/api/V1/tokenPrices`, controller('tokenPrice', 'index'));
   apiRouter.use(`/api/V1/snapshot`, controller('snapshot', 'index'));
   apiRouter.use(`/api/V1/contacts`, controller('contact', 'index'));
   apiRouter.use(`/api/V1/tags`, controller('tag', 'index'));
