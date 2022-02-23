@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { TRANSACTION } = require('src/constants');
 
 const _transferSchema = Joi.object().required().keys({
   to: Joi.string().required(),
@@ -16,13 +17,17 @@ module.exports = {
     .required()
     .keys({
       accountId: Joi.string().uuid().required(),
-      transactionType: Joi.string().valid('TRANSFER', 'ADD_OWNER', 'REMOVE_OWNER').required(),
-      origin: Joi.string().valid('GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE').required(),
+      transactionType: Joi.string()
+        .valid(...Object.values(TRANSACTION.OPERATIONS))
+        .required(),
+      origin: Joi.string()
+        .valid(...Object.values(TRANSACTION.ORIGIN))
+        .required(),
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
       transactionBody: Joi.when('transactionType', [
-        { is: 'TRANSFER', then: _transferSchema },
-        { is: 'ADD_OWNER', then: _changeOwner },
-        { is: 'REMOVE_OWNER', then: _changeOwner },
+        { is: TRANSACTION.OPERATIONS.TRANSFER, then: _transferSchema },
+        { is: TRANSACTION.OPERATIONS.ADD_OWNER, then: _changeOwner },
+        { is: TRANSACTION.OPERATIONS.REMOVE_OWNER, then: _changeOwner },
       ]),
     }),
 

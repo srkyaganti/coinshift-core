@@ -4,7 +4,6 @@ const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
 const events = require('./events');
-const rules = require('./rules');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -34,6 +33,39 @@ const TOKEN_EXPIRY = {
   USER: 60 * 60 * 24, // 24 hours for token expiry
 };
 
+const TRANSACTION = {
+  DIRECTION: {
+    INCOMING: 'INCOMING',
+    OUTGOING: 'OUTGOING',
+  },
+  ORIGIN: {
+    GNOSIS_API: 'GNOSIS_API',
+    MULTISAFE_CORE: 'MULTISAFE_CORE',
+    COINSHIFT_CORE: 'COINSHIFT_CORE',
+  },
+  EXECUTION_PLATFORM: {
+    GNOSIS: 'GNOSIS',
+    'GNOSIS_V1.3.0': 'GNOSIS_V1.3.0',
+  },
+  EXECUTION_STATUS: {
+    CREATED: 'CREATED',
+    SUBMITTED: 'SUBMITTED',
+    SUCCESSFUL: 'SUCCESSFUL',
+    FAILED: 'FAILED',
+  },
+  USER_ACTION_STATUS: {
+    APPROVE: 'APPROVE',
+    REJECT: 'REJECT',
+    APPROVE_EXECUTE: 'APPROVE_EXECUTE',
+    REJECT_EXECUTE: 'REJECT_EXECUTE',
+  },
+  OPERATIONS: {
+    TRANSFER: 'TRANSFER',
+    ADD_OWNER: 'ADD_OWNER',
+    REMOVE_OWNER: 'REMOVE_OWNER',
+  },
+};
+
 module.exports = {
   ORGANIZATION_STATUS,
   USER_ROLES,
@@ -47,5 +79,5 @@ module.exports = {
   cacheKeys,
   events,
   BUCKET_LIST,
-  rules,
+  TRANSACTION,
 };

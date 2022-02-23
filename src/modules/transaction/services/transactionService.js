@@ -13,14 +13,14 @@ module.exports = define(
     gnosisService,
     CustomError,
     resourceTaggingUtilService,
-    constants: { RUNTIME_ERROR },
+    constants: { RUNTIME_ERROR, TRANSACTION },
     logger,
   }) => {
     const _formWeb3Data = ({ accountDetails, transactionBody, transactionType }) => {
       const web3DataObj = {
-        REMOVE_OWNER: { ...transactionBody },
-        ADD_OWNER: { ...transactionBody },
-        TRANSFER: { from: accountDetails.accountAddress, ...transactionBody },
+        [TRANSACTION.OPERATIONS.REMOVE_OWNER]: { ...transactionBody },
+        [TRANSACTION.OPERATIONS.ADD_OWNER]: { ...transactionBody },
+        [TRANSACTION.OPERATIONS.TRANSFER]: { from: accountDetails.accountAddress, ...transactionBody },
       };
       return web3DataObj[transactionType] || { ...transactionBody };
     };
@@ -39,7 +39,14 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist for given user');
       }
       const web3Data = _formWeb3Data({ accountDetails, transactionBody, transactionType });
-      const transactionPayload = { accountId, origin, executionPlatform: 'GNOSIS', direction: 'OUTGOING', executionStatus: 'CREATED', web3Data };
+      const transactionPayload = {
+        accountId,
+        origin,
+        executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
+        direction: TRANSACTION.DIRECTION.OUTGOING,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED,
+        web3Data,
+      };
 
       const userOrg = await userOrganizationService.findUserOrgByUserIdOrgId(userId, organizationId);
       if (!userOrg) {
@@ -104,7 +111,6 @@ module.exports = define(
         signature,
       });
       // TODO mark the transaction as failed in blockchain also
-      action === 'REJECT' && (await transactionRepository.update({ executionStatus: 'FAILED' }, transactionId));
     };
 
     const getTransactionDetails = async ({ transactionId }) => {
