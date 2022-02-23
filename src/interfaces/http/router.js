@@ -21,18 +21,8 @@ module.exports = ({
 
   const apiRouter = Router();
   apiRouter
-    .use(
-      cors({
-        origin: [config.clientEndPoint],
-        methods: ['GET', 'POST', 'PUT', 'DELETE'],
-        allowedHeaders: ['Content-Type', 'Authorization'],
-      })
-    )
-    .use(
-      urlencoded({
-        extended: false,
-      })
-    )
+    .use(cors({ origin: [config.clientEndPoint], methods: ['GET', 'POST', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }))
+    .use(urlencoded({ extended: false }))
     .use(multipart())
     .use(json())
     .use(compression())
@@ -62,9 +52,6 @@ module.exports = ({
   apiRouter.use(`/api/V1/transactions`, controller('transaction', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
-  if (process.env.NODE_ENV && process.env.NODE_ENV !== 'production') {
-    const document = generateSwaggerDoc(router);
-    router.use('/docs', swaggerUi.serve, swaggerUi.setup(document));
-  }
+  process.env.NODE_ENV && process.env.NODE_ENV !== 'production' && router.use('/docs', swaggerUi.serve, swaggerUi.setup(generateSwaggerDoc(router)));
   return router;
 };
