@@ -33,12 +33,19 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
       where: {
         userId,
         isActive: 1,
-        status: Object.values(omit([ORGANIZATION_STATUS.PENDING], ORGANIZATION_STATUS)),
+        status: Object.values(omit([ORGANIZATION_STATUS.PENDING, ORGANIZATION_STATUS.REJECTED], ORGANIZATION_STATUS)),
       },
       include: [
         {
           model: organizationModel,
           attributes: ['name', 'logo', 'type'],
+          where: {
+            isActive: 1,
+          },
+        },
+        {
+          model: roleMasterModel,
+          attributes: ['role'],
           where: {
             isActive: 1,
           },

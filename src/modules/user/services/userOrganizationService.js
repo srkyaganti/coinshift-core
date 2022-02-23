@@ -20,10 +20,10 @@ module.exports = define(
         orgDetail = orgDetail.get({ plain: true });
         transformedOrgDetails.push({
           name: orgDetail.organization.name,
-          role: orgDetail.role,
+          role: orgDetail.role_master.role,
           id: orgDetail.id,
           logo: orgDetail.organization.logo,
-          status: orgDetail.status === 'CREATED' ? 'ADMIN' : orgDetail.status,
+          status: orgDetail.status,
           organizationId: orgDetail.organizationId,
           userId: orgDetail.userId,
         });
