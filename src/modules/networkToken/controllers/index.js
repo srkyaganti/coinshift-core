@@ -16,7 +16,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`NETWORK TOKEN POST payload :: ${JSON.stringify(body)}`);
       await networkTokenService.createNetworkToken(body);
-      res.status(Status.OK).json(Success('Network Token created successfully'));
+      res.status(Status.CREATED).json(Success('Network Token created successfully'));
     } catch (e) {
       next(e);
     }

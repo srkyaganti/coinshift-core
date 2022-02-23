@@ -15,7 +15,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
       const token = await userService.createUser(body);
-      res.status(Status.OK).json(Success(token));
+      res.status(Status.CREATED).json(Success(token));
     } catch (e) {
       next(e);
     }
@@ -26,7 +26,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`USER POST payload :: ${JSON.stringify(body)}`);
       const token = await userService.login(body);
-      res.status(Status.OK).json(Success(token));
+      res.status(Status.CREATED).json(Success(token));
     } catch (e) {
       next(e);
     }

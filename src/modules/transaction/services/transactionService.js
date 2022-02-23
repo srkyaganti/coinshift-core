@@ -76,29 +76,14 @@ module.exports = define(
       })();
     };
 
-    const captureTransactionHash = async (data) => {
-      const accountDetails = await accountService.findAccountByAccountId(data.accountId);
-      if (accountDetails) {
-        await transactionRepository.update({ transactionHash: data.transactionHash }, { id: data.transactionId });
-      }
-      // listen to blockchain completion capture transactionReceipt and explore. 0x0 is rejection
-    };
-
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, signature } = body;
+      const { action, signature, transactionHash } = body;
       const transactionDetails = await transactionRepository.findBy(['id', 'accountId'], { id: transactionId });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
-      // get all users of that account details
-      // check whether user who is taking action is eligible to perform action
       const users = await userAccountOrganizationService.findAllUsersByAccountId(transactionDetails.accountId);
-      let isSigner = false;
-      for (const user of users) {
-        if (user.user.id === loggedInUser.id && user.isSigner) {
-          isSigner = true;
-        }
-      }
+      const isSigner = users.some((user) => user.user.id === loggedInUser.id && user.isSigner);
       if (isSigner) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
@@ -110,7 +95,11 @@ module.exports = define(
         action,
         signature,
       });
-      // TODO mark the transaction as failed in blockchain also
+      // if confirmation step is execute, then capture transaction hash
+      if ([TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(action)) {
+        await transactionRepository.update({ transactionHash }, transactionId);
+        // listen for blockchain events for confirmation
+      }
     };
 
     const getTransactionDetails = async ({ transactionId }) => {
@@ -132,6 +121,6 @@ module.exports = define(
       return transactionInfoList;
     };
 
-    return { createTransaction, captureTransactionHash, getTransactionDetails, captureUserAction, getTransactions };
+    return { createTransaction, getTransactionDetails, captureUserAction, getTransactions };
   }
 );

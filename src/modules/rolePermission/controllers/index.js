@@ -17,7 +17,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`Add role :: ${JSON.stringify(body)}`);
       const roles = await roleManagementService.addRole(body);
-      res.status(Status.OK).json(Success(roles));
+      res.status(Status.CREATED).json(Success(roles));
     } catch (e) {
       next(e);
     }
@@ -38,7 +38,7 @@ module.exports = () => {
       const { body } = req;
       logger.info(`Add Resources with actions :: ${JSON.stringify(body)}`);
       const resources = await roleManagementService.addResources(body);
-      res.status(Status.OK).json(Success(resources));
+      res.status(Status.CREATED).json(Success(resources));
     } catch (e) {
       next(e);
     }
@@ -62,7 +62,7 @@ module.exports = () => {
       } = req;
       logger.info(`Assign resources to role`);
       await roleManagementService.assignResourceToRole({ roleId, resources });
-      res.status(Status.OK).json(Success('Resources assign successfully'));
+      res.status(Status.CREATED).json(Success('Resources assign successfully'));
     } catch (e) {
       next(e);
     }

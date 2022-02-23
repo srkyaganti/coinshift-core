@@ -23,7 +23,7 @@ module.exports = () => {
         userId,
         walletAddress,
       });
-      res.status(Status.OK).json(Success('Bulk Account Created successfully'));
+      res.status(Status.CREATED).json(Success('Bulk Account Created successfully'));
     } catch (e) {
       next(e);
     }

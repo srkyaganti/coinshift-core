@@ -34,7 +34,7 @@ module.exports = () => {
         userId,
         ...body,
       });
-      res.status(Status.OK).json(Success(organizationDetails));
+      res.status(Status.CREATED).json(Success(organizationDetails));
     } catch (e) {
       next(e);
     }
@@ -51,7 +51,7 @@ module.exports = () => {
         userId,
         ...body,
       });
-      res.status(Status.OK).json(Success(organizationDetails));
+      res.status(Status.CREATED).json(Success(organizationDetails));
     } catch (e) {
       next(e);
     }

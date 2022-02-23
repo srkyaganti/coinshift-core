@@ -23,7 +23,7 @@ module.exports = () => {
       const { user, body } = req;
       logger.info(`Initiate transaction`);
       await transactionsService.createTransaction({ user, body });
-      res.status(Status.OK).json(Success('Transaction initiated'));
+      res.status(Status.CREATED).json(Success('Transaction initiated'));
     } catch (e) {
       next(e);
     }
@@ -38,7 +38,7 @@ module.exports = () => {
       } = req;
       logger.info(`Capture User actions`);
       await transactionsService.captureUserAction({ transactionId, body, loggedInUser });
-      res.status(Status.OK).json(Success('Action captured successfully'));
+      res.status(Status.CREATED).json(Success('Action captured successfully'));
     } catch (e) {
       next(e);
     }
