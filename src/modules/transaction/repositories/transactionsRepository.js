@@ -28,5 +28,20 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
       ],
     });
 
-  return { create, findAllBy, update, findBy, findTransactionInfoByTransactionId };
+  const findTransactionsByAccountId = (accountId) =>
+    transactionModel.findAll({
+      attributes: ['origin', 'direction', 'executionStatus', 'web3Data', 'created_at'],
+      order: [['created_at', 'DESC']],
+      where: { accountId },
+      include: [
+        {
+          model: transactionUserActionModel,
+          attributes: ['signature', 'action'],
+          include: { model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+        },
+        { model: transactionOperationModel, attributes: ['type'] },
+      ],
+    });
+
+  return { create, findAllBy, update, findBy, findTransactionInfoByTransactionId, findTransactionsByAccountId };
 });

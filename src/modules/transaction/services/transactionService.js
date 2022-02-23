@@ -29,10 +29,9 @@ module.exports = define(
       const {
         user: {
           id: userId,
-          walletAddress,
           organization: { id: organizationId },
         },
-        body: { accountId, origin, transactionType, transactionBody, signature },
+        body: { accountId, origin, transactionType, transactionBody },
       } = data;
       let transactionId = '';
       const accountDetails = await accountService.findAccountByAccountId(accountId);
@@ -42,7 +41,6 @@ module.exports = define(
       const web3Data = _formWeb3Data({ accountDetails, transactionBody, transactionType });
       const transactionPayload = { accountId, origin, executionPlatform: 'GNOSIS', direction: 'OUTGOING', executionStatus: 'CREATED', web3Data };
 
-      // signer pre-approved
       const userOrg = await userOrganizationService.findUserOrgByUserIdOrgId(userId, organizationId);
       if (!userOrg) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization not exist for given user');
@@ -52,7 +50,6 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist for given user');
       }
       const {
-        isSigner,
         account: { threshold, networkId },
       } = userOrgAccount;
 
@@ -68,9 +65,6 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload, web3Data: callData });
         transactionId = transactionInstance?.id;
-        if (isSigner) {
-          await transactionUserService.createTransactionUser({ transactionId, userId, signingAddress: walletAddress, action: 'APPROVE', signature });
-        }
         await TransactionOperationervice.createTransactionOperation({ transactionId, type: transactionType });
       })();
     };
@@ -80,6 +74,7 @@ module.exports = define(
       if (accountDetails) {
         await transactionRepository.update({ transactionHash: data.transactionHash }, { id: data.transactionId });
       }
+      // listen to blockchain completion capture transactionReceipt and explore. 0x0 is rejection
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
@@ -108,6 +103,8 @@ module.exports = define(
         action,
         signature,
       });
+      // TODO mark the transaction as failed in blockchain also
+      action === 'REJECT' && (await transactionRepository.update({ executionStatus: 'FAILED' }, transactionId));
     };
 
     const getTransactionDetails = async ({ transactionId }) => {
@@ -121,6 +118,14 @@ module.exports = define(
       return transactionInfo;
     };
 
-    return { createTransaction, captureTransactionHash, getTransactionDetails, captureUserAction };
+    const getTransactions = async ({ accountId }) => {
+      const transactionInfoList = await transactionRepository.findTransactionsByAccountId(accountId);
+      if (!transactionInfoList) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${accountId}`);
+      }
+      return transactionInfoList;
+    };
+
+    return { createTransaction, captureTransactionHash, getTransactionDetails, captureUserAction, getTransactions };
   }
 );

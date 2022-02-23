@@ -9,5 +9,6 @@ module.exports = {
   },
   get: {
     '/V1/transactions/:transactionId': { module: MODULE, actionName: 'READ_TRANSACTION' },
+    '/V1/transactions/accounts/:accountId': { module: MODULE, actionName: 'LIST_TRANSACTION' },
   },
 };

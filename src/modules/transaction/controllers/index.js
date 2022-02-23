@@ -29,6 +29,21 @@ module.exports = () => {
     }
   });
 
+  router.post('/:transactionId/user/actions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+        body,
+        user: loggedInUser,
+      } = req;
+      logger.info(`Capture User actions`);
+      await transactionsService.captureUserAction({ transactionId, body, loggedInUser });
+      res.status(Status.OK).json(Success('Action captured successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/:transactionId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
@@ -42,16 +57,14 @@ module.exports = () => {
     }
   });
 
-  router.post('/:transactionId/user/actions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/accounts/:accountId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        params: { transactionId },
-        body,
-        user: loggedInUser,
+        params: { accountId },
       } = req;
-      logger.info(`Capture User actions`);
-      await transactionsService.captureUserAction({ transactionId, body, loggedInUser });
-      res.status(Status.OK).json(Success('Action captured successfully'));
+      logger.info(`Get transaction details`);
+      const transactionInfo = await transactionsService.getTransactions({ accountId });
+      res.status(Status.OK).json(Success(transactionInfo));
     } catch (e) {
       next(e);
     }
