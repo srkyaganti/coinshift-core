@@ -5,7 +5,7 @@ const j2s = require('joi-to-swagger');
 
 const _getSchemas = (apiFullPath, apiMethod) => {
   let parametersArr = {};
-  let [authRequired, deprecated, summary, module] = [null, null, null, null];
+  let [authRequired, deprecated, summary, module, description] = [null, null, null, null, null];
   for (const [schemApiMethod, schemaObj] of Object.entries(schemas)) {
     for (const [schemaApiPath, singleSchemaObj] of Object.entries(schemaObj)) {
       if (singleSchemaObj && apiFullPath === schemaApiPath && apiMethod === schemApiMethod) {
@@ -13,15 +13,16 @@ const _getSchemas = (apiFullPath, apiMethod) => {
         deprecated = singleSchemaObj?.deprecated;
         summary = singleSchemaObj?.summary;
         module = singleSchemaObj?.module;
+        description = singleSchemaObj?.description;
         if (singleSchemaObj?.schema) {
           const { swagger } = j2s(singleSchemaObj?.schema);
           parametersArr = swagger;
-          return { parametersArr, authRequired, deprecated, summary, module };
+          return { parametersArr, authRequired, deprecated, summary, module, description };
         }
       }
     }
   }
-  return { parametersArr, authRequired, deprecated, summary, module };
+  return { parametersArr, authRequired, deprecated, summary, module, description };
 };
 
 const _sanitizeRoute = (route) => {
@@ -90,21 +91,12 @@ const _getController = (router) => {
           paths[apiFullPath] = {};
         }
         paths[apiFullPath][apiMethod] = { tags: [resourceLiteral], description, responses: { default: { description: 'OK' } } };
-        if (schema && schema.authRequired) {
-          paths[apiFullPath][apiMethod].security = [{ bearerAuth: [] }];
-        }
-        if (schema && schema.deprecated) {
-          paths[apiFullPath][apiMethod].deprecated = schema.deprecated;
-        }
-        if (schema && schema.summary) {
-          paths[apiFullPath][apiMethod].description = schema.summary;
-        }
-        if (parameters && parameters.length > 0) {
-          paths[apiFullPath][apiMethod].parameters = parameters;
-        }
-        if (requestBody && Object.keys(requestBody).length) {
-          paths[apiFullPath][apiMethod].requestBody = { content: { 'application/json': { schema: requestBody } } };
-        }
+        schema && schema.authRequired && (paths[apiFullPath][apiMethod].security = [{ bearerAuth: [] }]);
+        schema && schema.deprecated && (paths[apiFullPath][apiMethod].deprecated = schema.deprecated);
+        parameters && parameters.length > 0 && (paths[apiFullPath][apiMethod].parameters = parameters);
+        requestBody &&
+          Object.keys(requestBody).length &&
+          (paths[apiFullPath][apiMethod].requestBody = { content: { 'application/json': { schema: requestBody } } });
       }
     }
   }
