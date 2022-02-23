@@ -4,13 +4,9 @@ const Web3 = require('web3');
 module.exports = () => {
   const web3 = new Web3();
 
-  const getRpcWeb3Instance = (url) => {
-    return new Web3(new Web3.providers.HttpProvider(url));
-  };
+  const getRpcWeb3Instance = (url) => new Web3(new Web3.providers.HttpProvider(url));
 
-  const getWsWeb3Instance = (url) => {
-    new Web3(new Web3.providers.WebsocketProvider(url));
-  };
+  const getWsWeb3Instance = (url) => new Web3(new Web3.providers.WebsocketProvider(url));
 
   const sign = (message, privateKey) => web3.eth.accounts.sign(message, privateKey);
 
