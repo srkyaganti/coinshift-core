@@ -21,7 +21,9 @@ module.exports = ({
 
   const apiRouter = Router();
   apiRouter
-    .use(cors({ origin: [config.clientEndPoint], methods: ['GET', 'POST', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }))
+    .use(
+      cors({ origin: [config.clientEndPoint], methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] })
+    )
     .use(urlencoded({ extended: false }))
     .use(multipart())
     .use(json())
