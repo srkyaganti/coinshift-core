@@ -4,6 +4,7 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
+  const accountModel = sequelize.account;
   const userModel = sequelize.user;
 
   const create = async (data) => transactionModel.create(data);
@@ -16,7 +17,7 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
-      attributes: ['origin', 'direction', 'executionStatus', 'web3Data'],
+      attributes: ['id', 'origin', 'direction', 'executionStatus', 'web3Data'],
       where: { id: transactionId },
       include: [
         {
@@ -25,12 +26,13 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email'] },
         },
         { model: transactionOperationModel, attributes: ['type'] },
+        { model: accountModel, attributes: ['threshold'] },
       ],
     });
 
   const findTransactionsByAccountId = (accountId) =>
     transactionModel.findAll({
-      attributes: ['origin', 'direction', 'executionStatus', 'web3Data', 'created_at'],
+      attributes: ['id', 'origin', 'direction', 'executionStatus', 'web3Data', 'created_at'],
       order: [['created_at', 'DESC']],
       where: { accountId },
       include: [

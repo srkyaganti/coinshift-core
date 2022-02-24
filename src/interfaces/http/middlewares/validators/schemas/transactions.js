@@ -4,7 +4,7 @@ const { TRANSACTION } = require('src/constants');
 const _transferSchema = Joi.object().required().keys({
   to: Joi.string().required(),
   tokenAddress: Joi.string().required(),
-  balance: Joi.string().required(),
+  amount: Joi.string().required(),
 });
 
 const _changeOwner = Joi.object().required().keys({

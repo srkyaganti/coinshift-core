@@ -78,10 +78,11 @@ module.exports = define(
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, signature, transactionHash } = body;
-      const transactionDetails = await transactionRepository.findBy(['id', 'accountId'], { id: transactionId });
+      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus'], { id: transactionId });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
+      transactionDetails = transactionDetails.get({ plain: true });
       const users = await userAccountOrganisationService.findAllUsersByAccountId(transactionDetails.accountId);
       const isSigner = users.some((user) => user.user.id === loggedInUser.id && user.isSigner);
       if (isSigner) {
@@ -95,10 +96,17 @@ module.exports = define(
         action,
         signature,
       });
+      const updateTransactionData = {};
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+        updateTransactionData.executionStatus = TRANSACTION.EXECUTION_STATUS.SUBMITTED;
+      }
       // if confirmation step is execute, then capture transaction hash
       if ([TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(action)) {
-        await transactionRepository.update({ transactionHash }, transactionId);
+        updateTransactionData.transactionHash = transactionHash;
         // listen for blockchain events for confirmation
+      }
+      if (Object.keys(updateTransactionData).length) {
+        await transactionRepository.update(updateTransactionData, transactionId);
       }
     };
 
