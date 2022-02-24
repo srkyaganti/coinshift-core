@@ -29,7 +29,7 @@ const CACHE_EXPIRY = {
 };
 
 const TOKEN_EXPIRY = {
-  VERIFICATION: 60 * 1, // 30 minutes for now, later change it to 5 minutes
+  VERIFICATION: 60 * 10, // 10 minutes for now, later change it to 5 minutes
   USER: 60 * 60 * 24, // 24 hours for token expiry
 };
 
