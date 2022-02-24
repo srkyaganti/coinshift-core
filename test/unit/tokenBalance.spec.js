@@ -1,14 +1,17 @@
 const { expect } = require('chai');
-const { services } = require('../factory');
+const { services, repositories } = require('../factory');
 
 describe('Account Balance', () => {
   it('Get Account balance', async () => {
-    const testAccount = '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9';
+    const accountRepository = repositories('accountRepository');
+    const account = await accountRepository.findBy(['accountAddress'], { networkId: 4 });
+    console.log(account);
+    const testAccount = account?.accountAddress;
     const tokenBalanceService = services('tokenBalanceService');
     const result = await tokenBalanceService.getAccountBalances({
       accounts: [testAccount],
       networkType: 'evm',
     });
-    expect(Object.keys(result)[0]).to.eq(testAccount);
+    expect(result[0].accountAddress).to.eq(testAccount);
   });
 });
