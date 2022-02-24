@@ -6,7 +6,7 @@ module.exports = define('userUtilService', ({ jwt, config, constants: { TOKEN_EX
     const payload = {
       id: userInfo.id,
       walletAddress: userInfo.walletAddress,
-      organization: { id: userInfo?.organization?.id, name: userInfo?.organization?.name },
+      organisation: { id: userInfo?.organisation?.id, name: userInfo?.organisation?.name },
       role: { id: userInfo?.role?.roleId, name: userInfo?.role?.roleName },
     };
     return jwt.signin(payload, config.secretKey, {

@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
   const UserAccountOrganization = sequelize.define(
-    'user_account_organization',
+    'user_account_organisation',
     {
       id: {
         type: DataTypes.UUID,
@@ -8,15 +8,15 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      userOrganizationId: {
+      userOrganisationId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: 'unique_user_account_organization',
+        unique: 'unique_user_account_organisation',
       },
       accountId: {
         type: DataTypes.UUID,
         allowNull: true,
-        unique: 'unique_user_account_organization',
+        unique: 'unique_user_account_organisation',
       },
       isSigner: {
         type: DataTypes.BOOLEAN,
@@ -44,8 +44,8 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   UserAccountOrganization.associate = function (models) {
-    UserAccountOrganization.belongsTo(models.user_organization, {
-      foreignKey: 'userOrganizationId',
+    UserAccountOrganization.belongsTo(models.user_organisation, {
+      foreignKey: 'userOrganisationId',
     });
     UserAccountOrganization.belongsTo(models.account, {
       foreignKey: 'accountId',

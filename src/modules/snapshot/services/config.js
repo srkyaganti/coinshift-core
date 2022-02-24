@@ -30,5 +30,5 @@ module.exports = define('snapshotConfig', ({ evmSnapShotService }) => ({
 // Pending Model :
 
 // account
-// or organization level
+// or organisation level
 // entity_id, type, config_values,

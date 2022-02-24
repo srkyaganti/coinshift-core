@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userManagementService', ({ userOrganizationRepository, logger, roleManagementService, userOrganizationService }) => {
+module.exports = define('userManagementService', ({ userOrganisationRepository, logger, roleManagementService, userOrganisationService }) => {
   const _transformer = (userDetails) =>
     userDetails.map((userDetail) => ({
       id: userDetail.user.id,
@@ -12,18 +12,18 @@ module.exports = define('userManagementService', ({ userOrganizationRepository, 
     }));
 
   const getAllUsersByOrgId = async (data) => {
-    const { organizationId } = data;
-    const userDetails = await userOrganizationRepository.findAllUsersByOrgId(organizationId);
+    const { organisationId } = data;
+    const userDetails = await userOrganisationRepository.findAllUsersByOrgId(organisationId);
     return _transformer(userDetails);
   };
 
   const updateRole = async (data) => {
-    const { loggedInUserId, userId, newRole, organizationId } = data;
-    const { roleName: currentRole } = await userOrganizationService.findRoleByUserIdOrgId(userId, organizationId);
-    logger.info(`${loggedInUserId} is changing the role of ${userId} from ${currentRole} to ${newRole} of organizationId ${organizationId}`);
+    const { loggedInUserId, userId, newRole, organisationId } = data;
+    const { roleName: currentRole } = await userOrganisationService.findRoleByUserIdOrgId(userId, organisationId);
+    logger.info(`${loggedInUserId} is changing the role of ${userId} from ${currentRole} to ${newRole} of organisationId ${organisationId}`);
     const role = await roleManagementService.getRoleByRoleName(newRole);
     const roleId = role?.id;
-    await userOrganizationRepository.update({ roleId }, organizationId, userId);
+    await userOrganisationRepository.update({ roleId }, organisationId, userId);
   };
 
   return {

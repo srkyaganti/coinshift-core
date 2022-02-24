@@ -16,11 +16,11 @@ module.exports = () => {
       const {
         body: { tags },
         user: {
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
       } = req;
       logger.info(`Create tags in bulk ${JSON.stringify(tags)}`);
-      await tagService.createTags(tags, organizationId);
+      await tagService.createTags(tags, organisationId);
       res.status(Status.CREATED).json(Success('Tags created successfully'));
     } catch (e) {
       next(e);
@@ -31,11 +31,11 @@ module.exports = () => {
     try {
       const {
         user: {
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
       } = req;
-      logger.info(`Get all tags by organization id`);
-      const tags = await tagService.getAllTags({ organizationId });
+      logger.info(`Get all tags by organisation id`);
+      const tags = await tagService.getAllTags({ organisationId });
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);

@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { userAccountOrganizationService, logger } = container.cradle;
+  const { userAccountOrganisationService, logger } = container.cradle;
 
   router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -17,8 +17,8 @@ module.exports = () => {
         body,
         user: { id: userId, walletAddress },
       } = req;
-      logger.info(`Post organization account payload :: ${JSON.stringify(body)}`);
-      await userAccountOrganizationService.bulkCreateAccount({
+      logger.info(`Post organisation account payload :: ${JSON.stringify(body)}`);
+      await userAccountOrganisationService.bulkCreateAccount({
         body,
         userId,
         walletAddress,

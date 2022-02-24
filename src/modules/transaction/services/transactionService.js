@@ -5,8 +5,8 @@ module.exports = define(
   ({
     accountService,
     transactionUserService,
-    userOrganizationService,
-    userAccountOrganizationService,
+    userOrganisationService,
+    userAccountOrganisationService,
     TransactionOperationervice,
     transactionRepository,
     transactionDecorator: { transaction },
@@ -29,7 +29,7 @@ module.exports = define(
       const {
         user: {
           id: userId,
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
         body: { accountId, origin, transactionType, transactionBody },
       } = data;
@@ -48,11 +48,11 @@ module.exports = define(
         web3Data,
       };
 
-      const userOrg = await userOrganizationService.findUserOrgByUserIdOrgId(userId, organizationId);
+      const userOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
       if (!userOrg) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization not exist for given user');
       }
-      const userOrgAccount = await userAccountOrganizationService.findOrgAccountByUserOrgIdAccountId(userOrg?.id, accountId);
+      const userOrgAccount = await userAccountOrganisationService.findOrgAccountByUserOrgIdAccountId(userOrg?.id, accountId);
       if (!userOrgAccount) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist for given user');
       }
@@ -82,7 +82,7 @@ module.exports = define(
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
-      const users = await userAccountOrganizationService.findAllUsersByAccountId(transactionDetails.accountId);
+      const users = await userAccountOrganisationService.findAllUsersByAccountId(transactionDetails.accountId);
       const isSigner = users.some((user) => user.user.id === loggedInUser.id && user.isSigner);
       if (isSigner) {
         logger.info(`You are not signer or not part of the account`);

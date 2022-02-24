@@ -1,10 +1,10 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define(
-  'userOrganizationService',
+  'userOrganisationService',
   ({
-    userOrganizationRepository,
-    organizationService,
+    userOrganisationRepository,
+    organisationService,
     logger,
     transactionDecorator: { transaction },
     constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR, cacheKeys, CACHE_EXPIRY },
@@ -15,16 +15,16 @@ module.exports = define(
   }) => {
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
-      const orgDetails = await userOrganizationRepository.findNonPendingOrgInvitationByUserId(userId);
+      const orgDetails = await userOrganisationRepository.findNonPendingOrgInvitationByUserId(userId);
       for (let orgDetail of orgDetails) {
         orgDetail = orgDetail.get({ plain: true });
         transformedOrgDetails.push({
-          name: orgDetail.organization.name,
+          name: orgDetail.organisation.name,
           role: orgDetail.role_master.role,
           id: orgDetail.id,
-          logo: orgDetail.organization.logo,
+          logo: orgDetail.organisation.logo,
           status: orgDetail.status,
-          organizationId: orgDetail.organizationId,
+          organisationId: orgDetail.organisationId,
           userId: orgDetail.userId,
         });
       }
@@ -34,65 +34,65 @@ module.exports = define(
     const bulkCreate = async (data) => {
       try {
         const adminRole = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
-        const organizationResp = [];
-        const { organizations, userId } = data;
-        const [organizationArr, orgNames, userOrganizationArr] = [[], [], []];
-        const [organizationMap, userOrgMap] = [new Map(), new Map()];
+        const organisationResp = [];
+        const { organisations, userId } = data;
+        const [organisationArr, orgNames, userOrganisationArr] = [[], [], []];
+        const [organisationMap, userOrgMap] = [new Map(), new Map()];
         const alreadyCreatedUserOrg = await findAllOrganizationsByUserId(userId);
-        for (const organization of organizations) {
-          orgNames.push(organization.name);
-          organizationMap.set(organization.name, { name: organization.name });
+        for (const organisation of organisations) {
+          orgNames.push(organisation.name);
+          organisationMap.set(organisation.name, { name: organisation.name });
         }
-        const alreadyCreatedOrg = await organizationService.findAllOrgByName(orgNames);
+        const alreadyCreatedOrg = await organisationService.findAllOrgByName(orgNames);
         for (let org of alreadyCreatedOrg) {
           org = org.get({ plain: true });
-          organizationMap.has(org.name) && organizationMap.delete(org.name);
+          organisationMap.has(org.name) && organisationMap.delete(org.name);
         }
-        for (const organization of organizationMap.values()) {
-          organizationArr.push(organization);
+        for (const organisation of organisationMap.values()) {
+          organisationArr.push(organisation);
         }
         for (const userOrg of alreadyCreatedUserOrg) {
-          userOrgMap.set(`${userOrg.userId}#${userOrg.orgId}`, { userId, organizationId: userOrg.id, name: userOrg.name });
+          userOrgMap.set(`${userOrg.userId}#${userOrg.orgId}`, { userId, organisationId: userOrg.id, name: userOrg.name });
         }
-        const userOrganizations = await transaction(async () => {
-          const organizationInstances = await organizationService.bulkCreateOrganization(organizationArr);
-          for (const organizationInstance of organizationInstances) {
-            userOrgMap.set(`${userId}#${organizationInstance.id}`, {
+        const userOrganisations = await transaction(async () => {
+          const organisationInstances = await organisationService.bulkCreateOrganization(organisationArr);
+          for (const organisationInstance of organisationInstances) {
+            userOrgMap.set(`${userId}#${organisationInstance.id}`, {
               userId,
-              organizationId: organizationInstance.id,
-              name: organizationInstance.name,
+              organisationId: organisationInstance.id,
+              name: organisationInstance.name,
             });
           }
           for (const userOrg of alreadyCreatedUserOrg) {
-            if (userOrgMap.has(`${userOrg.userId}#${userOrg.organizationId}`)) {
-              userOrgMap.delete(`${userOrg.userId}#${userOrg.organizationId}`);
-              organizationResp.push({ organizationId: userOrg.organizationId, name: userOrg.name });
+            if (userOrgMap.has(`${userOrg.userId}#${userOrg.organisationId}`)) {
+              userOrgMap.delete(`${userOrg.userId}#${userOrg.organisationId}`);
+              organisationResp.push({ organisationId: userOrg.organisationId, name: userOrg.name });
             }
           }
           for (const userOrg of userOrgMap.values()) {
-            userOrganizationArr.push({
+            userOrganisationArr.push({
               userId: userOrg.userId,
-              organizationId: userOrg.organizationId,
+              organisationId: userOrg.organisationId,
               name: userOrg.name,
               roleId: adminRole?.id,
               status: ORGANIZATION_STATUS.CREATED,
             });
-            organizationResp.push({ organizationId: userOrg.organizationId, name: userOrg.name });
+            organisationResp.push({ organisationId: userOrg.organisationId, name: userOrg.name });
           }
-          await userOrganizationRepository.bulkCreate(userOrganizationArr);
-          return organizationResp;
+          await userOrganisationRepository.bulkCreate(userOrganisationArr);
+          return organisationResp;
         })();
-        return userOrganizations;
+        return userOrganisations;
       } catch (error) {
-        logger.error(`Error while creating bulk organizations`, error);
+        logger.error(`Error while creating bulk organisations`, error);
         throw error;
       }
     };
 
-    const bulkCreateUserOrganization = (userOrganization) => userOrganizationRepository.bulkCreate(userOrganization);
+    const bulkCreateUserOrganization = (userOrganisation) => userOrganisationRepository.bulkCreate(userOrganisation);
 
-    const findRoleByUserIdOrgId = async (userId, organizationId) => {
-      let userOrg = await userOrganizationRepository.findRoleByUserIdOrgId(userId, organizationId);
+    const findRoleByUserIdOrgId = async (userId, organisationId) => {
+      let userOrg = await userOrganisationRepository.findRoleByUserIdOrgId(userId, organisationId);
       if (!userOrg) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
@@ -100,51 +100,51 @@ module.exports = define(
       return { roleId: userOrg.role_id, roleName: userOrg.role_master.role };
     };
 
-    const findUserOrganizationByOrgId = (organizationId) => userOrganizationRepository.findAllBy(['id', 'status'], { organizationId });
+    const findUserOrganizationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
 
-    const acceptInvitation = async (userId, organizationId) => {
-      let userOrg = await userOrganizationRepository.findBy(['id', 'status'], { userId, organizationId });
+    const acceptInvitation = async (userId, organisationId) => {
+      let userOrg = await userOrganisationRepository.findBy(['id', 'status'], { userId, organisationId });
       if (!userOrg) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
       if (userOrg.status === ORGANIZATION_STATUS.ACCEPTED) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Invitation is already accepted for the organization');
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Invitation is already accepted for the organisation');
       }
-      await userOrganizationRepository.update({ status: ORGANIZATION_STATUS.ACCEPTED }, organizationId, userId);
+      await userOrganisationRepository.update({ status: ORGANIZATION_STATUS.ACCEPTED }, organisationId, userId);
     };
 
     const createUserOrganization = async (data) => {
       const adminRole = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
-      const { organizationName, userId } = data;
-      const organizationCreated = await organizationService.createOrganization({ name: organizationName });
-      await userOrganizationRepository.create({
-        organizationId: organizationCreated.id,
+      const { organisationName, userId } = data;
+      const organisationCreated = await organisationService.createOrganization({ name: organisationName });
+      await userOrganisationRepository.create({
+        organisationId: organisationCreated.id,
         userId,
         roleId: adminRole?.id,
         status: ORGANIZATION_STATUS.CREATED,
       });
-      return { organizationId: organizationCreated.id, name: organizationName };
+      return { organisationId: organisationCreated.id, name: organisationName };
     };
 
     const sendInvitation = async (data) => {
-      const { organizationId, userIds } = data;
-      const bulkSendInviteArr = userIds.map((userId) => ({ organizationId, userId, status: ORGANIZATION_STATUS.INVITED }));
-      await userOrganizationRepository.bulkUpdate(bulkSendInviteArr);
+      const { organisationId, userIds } = data;
+      const bulkSendInviteArr = userIds.map((userId) => ({ organisationId, userId, status: ORGANIZATION_STATUS.INVITED }));
+      await userOrganisationRepository.bulkUpdate(bulkSendInviteArr);
     };
 
-    const findUserOrgByUserIdOrgId = (userId, organizationId) => userOrganizationRepository.findBy(['id'], { userId, organizationId });
+    const findUserOrgByUserIdOrgId = (userId, organisationId) => userOrganisationRepository.findBy(['id'], { userId, organisationId });
 
     const generateToken = async (data) => {
-      const { organizationId, user } = data;
-      const roleDetail = await findRoleByUserIdOrgId(user.id, organizationId);
-      const organizationDetail = await organizationService.findOrganizationByOrganizationId(organizationId);
+      const { organisationId, user } = data;
+      const roleDetail = await findRoleByUserIdOrgId(user.id, organisationId);
+      const organisationDetail = await organisationService.findOrganizationByOrganizationId(organisationId);
       await cache.set(
         cacheKeys.userInfo(user.id),
-        JSON.stringify({ ...user, organization: organizationDetail, role: roleDetail }),
+        JSON.stringify({ ...user, organisation: organisationDetail, role: roleDetail }),
         CACHE_EXPIRY.USER
       );
-      return userUtilService.generateUserToken({ ...user, organization: organizationDetail, role: roleDetail });
+      return userUtilService.generateUserToken({ ...user, organisation: organisationDetail, role: roleDetail });
     };
 
     return {

@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { organizationService, userManagementService, userAccountOrganizationService, logger } = container.cradle;
+  const { organisationService, userManagementService, userAccountOrganisationService, logger } = container.cradle;
 
   router.get('/existence', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -17,20 +17,20 @@ module.exports = () => {
         query: { orgName },
       } = req;
       logger.info(`Check Organization exitence :: ${orgName}`);
-      const organizationDetails = await organizationService.checkOrgExistence(orgName);
-      res.status(Status.OK).json(Success(organizationDetails));
+      const organisationDetails = await organisationService.checkOrgExistence(orgName);
+      res.status(Status.OK).json(Success(organisationDetails));
     } catch (e) {
       next(e);
     }
   });
 
-  router.get('/:organizationId/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/:organisationId/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        params: { organizationId },
+        params: { organisationId },
         user,
       } = req;
-      const accountDetails = await userAccountOrganizationService.getAccountDetails(user, organizationId);
+      const accountDetails = await userAccountOrganisationService.getAccountDetails(user, organisationId);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);
@@ -41,11 +41,11 @@ module.exports = () => {
     try {
       const {
         user: {
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
       } = req;
-      logger.info(`Get all users ${organizationId}`);
-      const userDetails = await userManagementService.getAllUsersByOrgId({ organizationId });
+      logger.info(`Get all users ${organisationId}`);
+      const userDetails = await userManagementService.getAllUsersByOrgId({ organisationId });
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);

@@ -36,10 +36,10 @@ module.exports = ({
   apiRouter.use(`/api/V1/health`, controller('healthCheck', 'index'));
   apiRouter.use(`/api/V1/roles`, controller('rolePermission', 'index'));
   apiRouter.use(`/api/V1/users`, controller('user', 'index'));
-  apiRouter.use(`/api/V1/users/organizations/roles`, controller('user', 'userRole'));
-  apiRouter.use(`/api/V1/users/organizations`, controller('user', 'userOrganization'));
-  apiRouter.use(`/api/V1/organizations`, controller('organization', 'index'));
-  apiRouter.use(`/api/V1/users/organizations/accounts`, controller('organization', 'userAccountOrganization'));
+  apiRouter.use(`/api/V1/users/organisations/roles`, controller('user', 'userRole'));
+  apiRouter.use(`/api/V1/users/organisations`, controller('user', 'userOrganisation'));
+  apiRouter.use(`/api/V1/organisations`, controller('organisation', 'index'));
+  apiRouter.use(`/api/V1/users/organisations/accounts`, controller('organisation', 'userAccountOrganisation'));
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'));
   apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
   apiRouter.use(`/api/V1/tokens`, controller('networkToken', 'index'));

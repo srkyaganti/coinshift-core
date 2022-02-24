@@ -10,13 +10,13 @@ module.exports =
     logger,
   }) =>
   async (req, res, next) => {
-    const { organization, role } = req.user;
-    if (!organization) {
+    const { organisation, role } = req.user;
+    if (!organisation) {
       return res.status(UNAUTHORIZED).send(
         Fail({
           code: ENTITY_NOT_FOUND.code,
           status: ENTITY_NOT_FOUND.status,
-          description: 'Please pass organization id. Please Generate token after selecting organization',
+          description: 'Please pass organisation id. Please Generate token after selecting organisation',
         })
       );
     }

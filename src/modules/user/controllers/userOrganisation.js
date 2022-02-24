@@ -8,7 +8,7 @@ module.exports = () => {
     response: { Success },
     userContextMiddleware,
   } = container.cradle;
-  const { userOrganizationService, logger, authenticateMiddleware } = container.cradle;
+  const { userOrganisationService, logger, authenticateMiddleware } = container.cradle;
 
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -16,7 +16,7 @@ module.exports = () => {
         user: { id: userId },
       } = req;
       logger.info(`Organization Details by ${userId}`);
-      const orgDetails = await userOrganizationService.findAllOrganizationsByUserId(userId);
+      const orgDetails = await userOrganisationService.findAllOrganizationsByUserId(userId);
       res.status(Status.OK).json(Success(orgDetails));
     } catch (e) {
       next(e);
@@ -30,11 +30,11 @@ module.exports = () => {
         body,
       } = req;
       logger.info(`Bulk Organization creation :: ${userId} ${JSON.stringify(body)}`);
-      const organizationDetails = await userOrganizationService.bulkCreate({
+      const organisationDetails = await userOrganisationService.bulkCreate({
         userId,
         ...body,
       });
-      res.status(Status.CREATED).json(Success(organizationDetails));
+      res.status(Status.CREATED).json(Success(organisationDetails));
     } catch (e) {
       next(e);
     }
@@ -47,52 +47,52 @@ module.exports = () => {
         body,
       } = req;
       logger.info(`Create User Organization creation :: ${userId} ${JSON.stringify(body)}`);
-      const organizationDetails = await userOrganizationService.createUserOrganization({
+      const organisationDetails = await userOrganisationService.createUserOrganization({
         userId,
         ...body,
       });
-      res.status(Status.CREATED).json(Success(organizationDetails));
+      res.status(Status.CREATED).json(Success(organisationDetails));
     } catch (e) {
       next(e);
     }
   });
 
-  router.patch('/:organizationId/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organisationId/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: { id: userId },
-        params: { organizationId },
+        params: { organisationId },
       } = req;
-      logger.info(`Organization Accept invitation by ${userId} for organization ${organizationId}`);
-      await userOrganizationService.acceptInvitation(userId, organizationId);
+      logger.info(`Organization Accept invitation by ${userId} for organisation ${organisationId}`);
+      await userOrganisationService.acceptInvitation(userId, organisationId);
       res.status(Status.OK).json(Success('Invitation is accepted'));
     } catch (e) {
       next(e);
     }
   });
 
-  router.patch('/:organizationId/invitation/send', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organisationId/invitation/send', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        params: { organizationId },
+        params: { organisationId },
         body: { invitees },
       } = req;
-      logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organization ${organizationId}`);
-      await userOrganizationService.sendInvitation({ userIds: invitees, organizationId });
+      logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organisation ${organisationId}`);
+      await userOrganisationService.sendInvitation({ userIds: invitees, organisationId });
       res.status(Status.OK).json(Success('Invitation is accepted'));
     } catch (e) {
       next(e);
     }
   });
 
-  router.patch('/:organizationId/token', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organisationId/token', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user,
-        params: { organizationId },
+        params: { organisationId },
       } = req;
-      logger.info(`Get Token after selecting organization ${organizationId}`);
-      const token = await userOrganizationService.generateToken({ user, organizationId });
+      logger.info(`Get Token after selecting organisation ${organisationId}`);
+      const token = await userOrganisationService.generateToken({ user, organisationId });
       res.status(Status.OK).json(Success(token));
     } catch (e) {
       next(e);

@@ -3,33 +3,33 @@ const { define } = require('src/containerHelper');
 module.exports = define('labelsService', ({ labelsRepository }) => {
   const _fields = ['id', 'entityId', 'name', 'description', 'colorCode', 'isActive', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'];
 
-  const _generateEntityId = ({ organizationId, accountId }) => {
+  const _generateEntityId = ({ organisationId, accountId }) => {
     if (!accountId) {
-      return `ORGANIZATION#${organizationId}`;
+      return `ORGANIZATION#${organisationId}`;
     }
-    return `ORGANIZATION#${organizationId}#ACCOUNT#${accountId}`;
+    return `ORGANIZATION#${organisationId}#ACCOUNT#${accountId}`;
   };
 
   const _generateOrganizationAccountFromEntityId = (entityId) => {
     const splits = entityId.split('#');
     if (splits.length === 2) {
       return {
-        organizationId: splits[1],
+        organisationId: splits[1],
         accountId: undefined,
       };
     }
     return {
-      organizationId: splits[1],
+      organisationId: splits[1],
       accountId: splits[3],
     };
   };
 
   const _transformLabelToExternalPayload = (label) => {
-    const { organizationId, accountId } = _generateOrganizationAccountFromEntityId(label.entityId);
+    const { organisationId, accountId } = _generateOrganizationAccountFromEntityId(label.entityId);
     delete label.entityId;
     return {
       ...label,
-      organizationId,
+      organisationId,
       accountId,
     };
   };
@@ -37,9 +37,9 @@ module.exports = define('labelsService', ({ labelsRepository }) => {
   const create = async (items) => {
     // TODO: Add createdBy, updatedBy
     const data = items.map((item) => {
-      const { organizationId, accountId, name, description, colorCode } = item;
+      const { organisationId, accountId, name, description, colorCode } = item;
       return {
-        entityId: _generateEntityId({ organizationId, accountId }),
+        entityId: _generateEntityId({ organisationId, accountId }),
         name,
         description,
         colorCode,
@@ -53,9 +53,9 @@ module.exports = define('labelsService', ({ labelsRepository }) => {
   const update = async (items) => {
     // TODO: Add updatedBy
     // const data = items.map((item) => {
-    //   const { id, organizationId, accountId, name, description, colorCode, isActive } = item;
+    //   const { id, organisationId, accountId, name, description, colorCode, isActive } = item;
     //   return {
-    //     entityId: _generateEntityId({ organizationId, accountId }),
+    //     entityId: _generateEntityId({ organisationId, accountId }),
     //     name,
     //     description,
     //     colorCode,
@@ -65,8 +65,8 @@ module.exports = define('labelsService', ({ labelsRepository }) => {
     // await labelsRepository.update(data, id);
   };
 
-  const get = async ({ organizationId, accountId, limit, offset }) => {
-    const entityId = _generateEntityId({ organizationId, accountId });
+  const get = async ({ organisationId, accountId, limit, offset }) => {
+    const entityId = _generateEntityId({ organisationId, accountId });
     const labels = labelsRepository.findAllBy(_fields, { entityId, isActive: true }, limit, offset);
     return labels.map((label) => _transformLabelToExternalPayload(label));
   };

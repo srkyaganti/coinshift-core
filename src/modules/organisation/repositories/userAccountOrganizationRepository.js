@@ -1,38 +1,38 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => {
-  const userAccountOrganizationModel = sequelize.user_account_organization;
+module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => {
+  const userAccountOrganisationModel = sequelize.user_account_organisation;
   const userModel = sequelize.user;
-  const userOrganizationModel = sequelize.user_organization;
+  const userOrganisationModel = sequelize.user_organisation;
   const accountModel = sequelize.account;
 
-  const create = (data) => userAccountOrganizationModel.create(data);
+  const create = (data) => userAccountOrganisationModel.create(data);
 
-  const bulkCreate = (data) => userAccountOrganizationModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) => userAccountOrganisationModel.bulkCreate(data, { ignoreDuplicates: true });
 
   const findAllBy = (attributesArr, search) =>
-    userAccountOrganizationModel.findAll({
+    userAccountOrganisationModel.findAll({
       attributes: attributesArr,
       where: search,
     });
 
   const findBy = (attributesArr, search) =>
-    userAccountOrganizationModel.findOne({
+    userAccountOrganisationModel.findOne({
       attributes: attributesArr,
       where: search,
     });
 
-  const update = (data, userId, accountId, organizationId) =>
-    userAccountOrganizationModel.update(data, {
-      where: { userId, accountId, organizationId },
+  const update = (data, userId, accountId, organisationId) =>
+    userAccountOrganisationModel.update(data, {
+      where: { userId, accountId, organisationId },
     });
 
   const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
-    userAccountOrganizationModel.findAll({
+    userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId', 'isSigner'],
       subQuery: false,
       where: {
-        userOrganizationId: userOrgId,
+        userOrganisationId: userOrgId,
         isActive: 1,
         isSigner: 1,
       },
@@ -44,9 +44,9 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => 
           model: accountModel,
         },
         {
-          attributes: ['id', 'organizationId', 'role_id'],
+          attributes: ['id', 'organisationId', 'role_id'],
           where: { isActive: 1 },
-          model: userOrganizationModel,
+          model: userOrganisationModel,
           required: false,
           include: [
             {
@@ -59,11 +59,11 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => 
       ],
     });
 
-  const findAccountByUserIdOrgId = (userOrganizationId, accountId) =>
-    userAccountOrganizationModel.findOne({
+  const findAccountByUserIdOrgId = (userOrganisationId, accountId) =>
+    userAccountOrganisationModel.findOne({
       attributes: ['id', 'isSigner'],
       where: {
-        userOrganizationId,
+        userOrganisationId,
         accountId,
       },
       include: [
@@ -75,13 +75,13 @@ module.exports = define('userAccountOrganizationRepository', ({ sequelize }) => 
     });
 
   const findUsersByAccountId = (accountId) =>
-    userAccountOrganizationModel.findAll({
+    userAccountOrganisationModel.findAll({
       where: { accountId },
       attributes: ['id', 'isSigner'],
       include: {
         attributes: ['id'],
         where: { isActive: 1 },
-        model: userOrganizationModel,
+        model: userOrganisationModel,
         required: false,
         include: [
           {

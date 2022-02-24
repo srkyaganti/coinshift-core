@@ -10,6 +10,6 @@ module.exports = {
     '/V1/contacts/:contactId': { schema: updateContact, module: MODULE, action: 'UPDATE_CONTACT', description: 'Update contact by contact ID' },
   },
   get: {
-    '/V1/contacts': { module: MODULE, action: 'LIST_CONTACTS', description: 'List all contacts of given organization' },
+    '/V1/contacts': { module: MODULE, action: 'LIST_CONTACTS', description: 'List all contacts of given organisation' },
   },
 };

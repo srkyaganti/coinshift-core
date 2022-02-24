@@ -44,10 +44,10 @@ module.exports = () => {
 
   router.get('/', async (req, res, next) => {
     try {
-      const { organizationId, accountId, limit = 100, offset = 0 } = req.query;
-      logger.info(`Requesting labels for organizationId: ${organizationId}, accountId: ${accountId}, limit: ${limit}, offset: ${offset}`);
+      const { organisationId, accountId, limit = 100, offset = 0 } = req.query;
+      logger.info(`Requesting labels for organisationId: ${organisationId}, accountId: ${accountId}, limit: ${limit}, offset: ${offset}`);
       const labels = await labelsService.get({
-        organizationId,
+        organisationId,
         accountId,
         limit,
         offset,

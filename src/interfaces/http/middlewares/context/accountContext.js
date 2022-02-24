@@ -4,7 +4,7 @@ const MODULE = 'ACCOUNT';
 
 module.exports = {
   post: {
-    '/V1/users/organizations/accounts/bulk': {
+    '/V1/users/organisations/accounts/bulk': {
       schema: createAccounts,
       module: MODULE,
       actionName: 'BULK_INSERT_ACCOUNTS',
@@ -12,6 +12,6 @@ module.exports = {
     },
   },
   get: {
-    '/V1/organizations/:organizationId/accounts': { module: MODULE, actionName: 'LIST_ACCOUNTS', description: 'List accounts by organization id' },
+    '/V1/organisations/:organisationId/accounts': { module: MODULE, actionName: 'LIST_ACCOUNTS', description: 'List accounts by organisation id' },
   },
 };

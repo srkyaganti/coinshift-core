@@ -5,7 +5,7 @@ module.exports = {
     .keys({
       orgAccounts: Joi.array()
         .items({
-          organizationId: Joi.string().required(),
+          organisationId: Joi.string().required(),
           accounts: Joi.array()
             .items({
               networkId: Joi.number().required(),

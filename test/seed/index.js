@@ -11,12 +11,12 @@ describe('Seed Data', () => {
   it('Seed Data', async () => {
     const roleManagementService = services('roleManagementService');
     const userService = services('userService');
-    const userOrganizationRepository = repositories('userOrganizationRepository');
+    const userOrganisationRepository = repositories('userOrganisationRepository');
     const userAdditionalInfoRepository = repositories('userAdditionalInfoRepository');
     const resourceActionRepository = repositories('resourceActionRepository');
-    const organizationRepository = repositories('organizationRepository');
-    const userOrganizationService = services('userOrganizationService');
-    const userAccountOrganizationService = services('userAccountOrganizationService');
+    const organisationRepository = repositories('organisationRepository');
+    const userOrganisationService = services('userOrganisationService');
+    const userAccountOrganisationService = services('userAccountOrganisationService');
     const users = [
       { walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
     ];
@@ -26,13 +26,13 @@ describe('Seed Data', () => {
     await userService.updateUser(mixin, adminUserId);
     await roleManagementService.addRole({ role: constants.USER_ROLES.SUPER_ADMIN, mixin });
     await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
-    const userOrganization = await userOrganizationService.createUserOrganization({ organizationName: 'COINSHIFT', userId: adminUserId });
-    const { organizationId } = userOrganization;
-    await userAccountOrganizationService.bulkCreateAccount({
+    const userOrganisation = await userOrganisationService.createUserOrganization({ organisationName: 'COINSHIFT', userId: adminUserId });
+    const { organisationId } = userOrganisation;
+    await userAccountOrganisationService.bulkCreateAccount({
       body: {
         orgAccounts: [
           {
-            organizationId,
+            organisationId,
             accounts: [
               {
                 threshold: 1,
@@ -53,8 +53,8 @@ describe('Seed Data', () => {
       userId: adminUserId,
       walletAddress: users[0].walletAddress,
     });
-    await userOrganizationRepository.update(mixin, organizationId, adminUserId);
-    await organizationRepository.update(mixin, organizationId);
+    await userOrganisationRepository.update(mixin, organisationId, adminUserId);
+    await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
     await roleManagementService.addResources([
       { resourceName: 'RBAC', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },

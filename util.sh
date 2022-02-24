@@ -5,7 +5,7 @@ MODEL_CAPTALIZE=$(echo ${moduleName} | perl -pe 's/^(.)/uc($1)/e')
 CURRENT_FOLDER=$(echo ${PWD} | grep -oE "[^/]+$")
 if [[ ${CURRENT_FOLDER} != 'coinshift-core-v2' ]]
 then 
-    echo "Please go to coinshift-core-v1 folder"
+    echo "Please go to coinshift-core-v2 folder"
     exit
 fi
 

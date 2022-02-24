@@ -1,5 +1,5 @@
 const { post: userPostContext, get: userGetContext } = require('./userContext');
-const { post: organizationPostContext, get: organizationGetContext, patch: organizationPatchContext } = require('./organizationContext');
+const { post: organisationPostContext, get: organisationGetContext, patch: organisationPatchContext } = require('./organisationContext');
 const { post: rbacPostContext, get: rbacGetContext } = require('./rbacContext');
 const { post: labelPostContext, put: labelPutContext, get: getLabelContext } = require('./labelContext');
 const { post: accountPostContext, get: accountGetContext } = require('./accountContext');
@@ -17,7 +17,7 @@ module.exports = {
     ...userPostContext,
     ...labelPostContext,
     ...tokenPostContext,
-    ...organizationPostContext,
+    ...organisationPostContext,
     ...accountPostContext,
     ...rbacPostContext,
     ...contactPostContext,
@@ -28,7 +28,7 @@ module.exports = {
     ...userGetContext,
     ...networkFeeGetContext,
     ...snapshotGetContext,
-    ...organizationGetContext,
+    ...organisationGetContext,
     ...accountGetContext,
     ...rbacGetContext,
     ...userManagementGetContext,
@@ -40,5 +40,5 @@ module.exports = {
     ...transactionGetContext,
   },
   put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
-  patch: { ...organizationPatchContext },
+  patch: { ...organisationPatchContext },
 };

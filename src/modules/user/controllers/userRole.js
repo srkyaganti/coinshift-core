@@ -16,12 +16,12 @@ module.exports = () => {
       const {
         user: {
           id: loggedInUserId,
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
         body: { userId, newRole },
       } = req;
       logger.info(`Change role`);
-      await userManagementService.updateRole({ loggedInUserId, userId, newRole, organizationId });
+      await userManagementService.updateRole({ loggedInUserId, userId, newRole, organisationId });
       res.status(Status.OK).json(Success('Role changed successfully'));
     } catch (e) {
       next(e);

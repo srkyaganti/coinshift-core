@@ -16,11 +16,11 @@ module.exports = () => {
       const {
         body,
         user: {
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
       } = req;
       logger.info(`Requesting contact creation for payload: ${JSON.stringify(body)}`);
-      await contactService.addContacts({ body, organizationId });
+      await contactService.addContacts({ body, organisationId });
       res.status(Status.CREATED).json(Success('Bulk contacts created successfully'));
     } catch (e) {
       next(e);
@@ -45,11 +45,11 @@ module.exports = () => {
     try {
       const {
         user: {
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
       } = req;
-      logger.info(`Requesting contact with organizationId: ${organizationId}`);
-      const contacts = await contactService.getAllContactsByOrgId({ organizationId });
+      logger.info(`Requesting contact with organisationId: ${organisationId}`);
+      const contacts = await contactService.getAllContactsByOrgId({ organisationId });
       res.status(Status.OK).json(Success(contacts));
     } catch (e) {
       next(e);

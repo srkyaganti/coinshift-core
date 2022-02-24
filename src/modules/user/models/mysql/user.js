@@ -46,7 +46,7 @@ module.exports = (sequelize, DataTypes) => {
     User.hasOne(models.user_additional_info, {
       foreignKey: 'userId',
     });
-    User.hasMany(models.user_organization, {
+    User.hasMany(models.user_organisation, {
       sourceKey: 'id',
     });
   };

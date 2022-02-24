@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
   const Organization = sequelize.define(
-    'organization',
+    'organisation',
     {
       id: {
         type: DataTypes.UUID,

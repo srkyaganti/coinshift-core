@@ -1,35 +1,35 @@
 const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
 
-module.exports = define('userOrganizationRepository', ({ sequelize, constants: { ORGANIZATION_STATUS } }) => {
-  const userOrganizationModel = sequelize.user_organization;
-  const organizationModel = sequelize.organization;
+module.exports = define('userOrganisationRepository', ({ sequelize, constants: { ORGANIZATION_STATUS } }) => {
+  const userOrganisationModel = sequelize.user_organisation;
+  const organisationModel = sequelize.organisation;
   const userModel = sequelize.user;
   const roleMasterModel = sequelize.role_master;
 
-  const create = (data) => userOrganizationModel.create(data);
+  const create = (data) => userOrganisationModel.create(data);
 
-  const bulkCreate = (data) => userOrganizationModel.bulkCreate(data, { ignoreDuplicates: true });
+  const bulkCreate = (data) => userOrganisationModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  const bulkUpdate = (data) => userOrganizationModel.bulkCreate(data, { updateOnDuplicate: ['status'] });
+  const bulkUpdate = (data) => userOrganisationModel.bulkCreate(data, { updateOnDuplicate: ['status'] });
 
   const findAllBy = (attributesArr, search) =>
-    userOrganizationModel.findAll({
+    userOrganisationModel.findAll({
       attributes: attributesArr,
       where: search,
     });
 
   const findBy = (attributesArr, search) =>
-    userOrganizationModel.findOne({
+    userOrganisationModel.findOne({
       attributes: attributesArr,
       where: search,
     });
 
-  const update = (data, organizationId, userId) => userOrganizationModel.update(data, { where: { userId, organizationId } });
+  const update = (data, organisationId, userId) => userOrganisationModel.update(data, { where: { userId, organisationId } });
 
   const findNonPendingOrgInvitationByUserId = (userId) =>
-    userOrganizationModel.findAll({
-      attributes: ['id', 'userId', 'organizationId', 'role_id', 'status'],
+    userOrganisationModel.findAll({
+      attributes: ['id', 'userId', 'organisationId', 'role_id', 'status'],
       where: {
         userId,
         isActive: 1,
@@ -37,7 +37,7 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
       },
       include: [
         {
-          model: organizationModel,
+          model: organisationModel,
           attributes: ['name', 'logo', 'type'],
           where: {
             isActive: 1,
@@ -53,10 +53,10 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
       ],
     });
 
-  const findAllUsersByOrgId = async (organizationId) =>
-    userOrganizationModel.findAll({
+  const findAllUsersByOrgId = async (organisationId) =>
+    userOrganisationModel.findAll({
       where: {
-        organizationId,
+        organisationId,
         isActive: 1,
       },
       attributes: ['role_id', 'status'],
@@ -78,12 +78,12 @@ module.exports = define('userOrganizationRepository', ({ sequelize, constants: {
       ],
     });
 
-  const findRoleByUserIdOrgId = (userId, organizationId) =>
-    userOrganizationModel.findOne({
+  const findRoleByUserIdOrgId = (userId, organisationId) =>
+    userOrganisationModel.findOne({
       subQuery: false,
       where: {
         userId,
-        organizationId,
+        organisationId,
         isActive: 1,
       },
       attributes: ['role_id'],
