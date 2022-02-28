@@ -6128,6 +6128,11 @@ redlock@^5.0.0-beta.1:
   dependencies:
     node-abort-controller "^3.0.1"
 
+referral-code-generator@^1.0.8:
+  version "1.0.8"
+  resolved "https://registry.yarnpkg.com/referral-code-generator/-/referral-code-generator-1.0.8.tgz#c3aa91e7c6365f2682a632fa479210b1b272d0ae"
+  integrity sha512-6ue9E7aJmKPyxMx4r5A15aG8K2DkP6uQXtvyKl1/m3XINU7w3dZSkGJlpVhIfPi+X/QbkLYOMqCli3GJZxSkNA==
+
 regenerate-unicode-properties@^10.0.1:
   version "10.0.1"
   resolved "https://registry.yarnpkg.com/regenerate-unicode-properties/-/regenerate-unicode-properties-10.0.1.tgz#7f442732aa7934a3740c779bb9b3340dccc1fb56"
@@ -6680,6 +6685,11 @@ slice-ansi@^5.0.0:
   dependencies:
     ansi-styles "^6.0.0"
     is-fullwidth-code-point "^4.0.0"
+
+slugify@^1.6.5:
+  version "1.6.5"
+  resolved "https://registry.yarnpkg.com/slugify/-/slugify-1.6.5.tgz#c8f5c072bf2135b80703589b39a3d41451fbe8c8"
+  integrity sha512-8mo9bslnBO3tr5PEVFzMPIWwWnipGS0xVbYf65zxDqfNwmzYn1LpiKNrR6DlClusuvo+hDHd1zKpmfAe83NQSQ==
 
 source-map-support@^0.5.16:
   version "0.5.21"

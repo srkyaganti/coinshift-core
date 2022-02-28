@@ -1,37 +1,38 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('organisationService', ({ organisationRepository, CustomError, constants, logger }) => {
+module.exports = define('organisationService', ({ organisationRepository, CustomError, constants, logger, utils }) => {
   const createOrganization = async (data) => {
-    const { name } = data;
-    const organisationName = name.toUpperCase();
-    let organisation = await organisationRepository.findBy(['id'], { sanitizedName: organisationName });
-    if (organisation) {
-      logger.info(`Organization exist for given ${name} :: ${JSON.stringify(organisation)}`);
-      throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'Organization already created');
+    const { name: organisationName } = data;
+    const [organizationSlug, retry] = [`${utils.createSlug(organisationName)}-${utils.randomNumber()}`, 5];
+    let organisation = await organisationRepository.findBy(['id'], { slug: organizationSlug });
+    if (!organisation) {
+      const organisationObj = { isActive: true, ...data, slug: organizationSlug };
+      organisation = await organisationRepository.create(organisationObj);
+      return organisation;
     }
-    const organisationObj = { isActive: true, ...data, sanitizedName: organisationName };
-    organisation = await organisationRepository.create(organisationObj);
-    return organisation;
+    while (retry > 0) {
+      organisation = await organisationRepository.findBy(['id'], { slug: organizationSlug });
+      if (!organisation) {
+        const organisationObj = { isActive: true, ...data, slug: organizationSlug };
+        organisation = await organisationRepository.create(organisationObj);
+        return organisation;
+      }
+    }
+    logger.info(`Organization exist for given slug ${organizationSlug} :: ${JSON.stringify(organisation)}`);
+    throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'Organization already created');
   };
 
   const findOrganizationByOrganizationId = async (organisationId) =>
-    organisationRepository.findBy(['id', 'name', 'logo', 'type'], { id: organisationId, isActive: true });
+    organisationRepository.findBy(['id', 'name', 'logo', 'type', 'slug'], { id: organisationId, isActive: true });
 
   const bulkCreateOrganization = async (organisations) => organisationRepository.bulkCreate(organisations);
 
-  const checkOrgExistence = async (companyName) => {
-    const organisationName = companyName.toUpperCase();
-    const org = await organisationRepository.findBy(['id'], { sanitizedName: organisationName });
-    return !!org;
-  };
-
-  const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name'], { sanitizedName: companyNames });
+  const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { companyNames });
 
   return {
     bulkCreateOrganization,
     createOrganization,
     findOrganizationByOrganizationId,
-    checkOrgExistence,
     findAllOrgByName,
   };
 });

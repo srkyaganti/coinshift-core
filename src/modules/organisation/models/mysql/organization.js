@@ -21,7 +21,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      sanitizedName: {
+      slug: {
         type: DataTypes.STRING,
         allowNull: true,
       },

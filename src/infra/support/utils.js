@@ -7,7 +7,8 @@ const dot = require('dot-object');
 const { is } = require('ramda');
 const { nanoid } = require('nanoid');
 const { htmlToText: htT } = require('html-to-text');
-const h2p = require('html2plaintext');
+const slugify = require('slugify');
+const referralCodeGenerator = require('referral-code-generator');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -99,7 +100,11 @@ module.exports = ({ logger }) => {
 
   const htmlToText = (text) => htT(text);
 
-  const textToHtml = (html) => h2p(html);
+  const createSlug = (name) => slugify(name, { lower: true, trim: true });
+
+  const generateReferralCode = (name) => referralCodeGenerator.custom('lowercase', name.length, 6, `${name}-`);
+
+  const randomNumber = () => Math.floor(Math.random() * 90000) + 10000;
 
   return {
     chunk,
@@ -117,6 +122,8 @@ module.exports = ({ logger }) => {
     dotObjToString,
     nanoId,
     htmlToText,
-    textToHtml,
+    createSlug,
+    generateReferralCode,
+    randomNumber,
   };
 };

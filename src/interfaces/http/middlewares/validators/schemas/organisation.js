@@ -5,7 +5,6 @@ module.exports = {
     .keys({ organisations: Joi.array().items({ name: Joi.string().trim().uppercase().required() }).required() })
     .required(),
   createOrg: Joi.object().keys({ organisationName: Joi.string().trim().required() }).required(),
-  existence: Joi.object().keys({ orgName: Joi.string().trim().uppercase().required() }),
   sendInvitation: Joi.object().keys({
     organisationId: Joi.string().trim().required(),
     invitees: Joi.array().items(Joi.string().required()).required(),

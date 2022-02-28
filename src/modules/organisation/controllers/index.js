@@ -9,20 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { organisationService, userManagementService, userAccountOrganisationService, logger } = container.cradle;
-
-  router.get('/existence', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
-    try {
-      const {
-        query: { orgName },
-      } = req;
-      logger.info(`Check Organization exitence :: ${orgName}`);
-      const organisationDetails = await organisationService.checkOrgExistence(orgName);
-      res.status(Status.OK).json(Success(organisationDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
+  const { userManagementService, userAccountOrganisationService, logger } = container.cradle;
 
   router.get('/:organisationId/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {

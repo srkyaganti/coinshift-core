@@ -1,4 +1,4 @@
-const { createOrg, createBulkOrg, existence, sendInvitation, orgDetail, changeRole } = require('../validators/schemas/organisation');
+const { createOrg, createBulkOrg, sendInvitation, orgDetail, changeRole } = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANIZATION';
 
@@ -11,15 +11,6 @@ module.exports = {
       actionName: 'BULK_INSERT_ORGANIZATIONS',
       description: 'Bulk upload organisation',
     },
-  },
-  get: {
-    '/V1/organisations/existence': {
-      schema: existence,
-      module: MODULE,
-      actionName: 'ORGANIZATION_EXISTENCE',
-      description: 'Check organizatioj existence by organisation name',
-    },
-    '/V1/users/organisations': { module: MODULE, actionName: 'LIST_ORGANIZATIONS', description: 'List organisation by user id' },
   },
   patch: {
     '/V1/users/organisations/:organisationId/invitation/accept': {
