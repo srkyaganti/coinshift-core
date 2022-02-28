@@ -3,7 +3,7 @@ const Joi = require('joi');
 module.exports = {
   create: Joi.object().keys({
     walletAddress: Joi.string().required(),
-    name: Joi.string().optional(),
+    name: Joi.string().required(),
     email: Joi.string().allow('').email().required(), // add email validations
     title: Joi.string().allow('').required(),
     funnel: Joi.string().allow('', null).empty(['', null]).default('ORGANIC'),
