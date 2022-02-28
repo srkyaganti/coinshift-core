@@ -11,7 +11,6 @@ module.exports = (sequelize, DataTypes) => {
       name: {
         type: DataTypes.STRING,
         allowNull: true,
-        unique: true,
       },
       logo: {
         type: DataTypes.STRING,
@@ -24,6 +23,7 @@ module.exports = (sequelize, DataTypes) => {
       slug: {
         type: DataTypes.STRING,
         allowNull: true,
+        unique: true,
       },
       isActive: {
         type: DataTypes.BOOLEAN,
