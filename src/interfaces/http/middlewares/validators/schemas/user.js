@@ -4,7 +4,7 @@ module.exports = {
   create: Joi.object().keys({
     walletAddress: Joi.string().required(),
     name: Joi.string().optional(),
-    email: Joi.string().allow('').required(), // add email validations
+    email: Joi.string().allow('').email().required(), // add email validations
     title: Joi.string().allow('').required(),
     funnel: Joi.string().allow('', null).empty(['', null]).default('ORGANIC'),
     signature: Joi.string().required(),
