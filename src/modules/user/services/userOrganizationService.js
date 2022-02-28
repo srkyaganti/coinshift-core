@@ -7,11 +7,9 @@ module.exports = define(
     organisationService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR, cacheKeys, CACHE_EXPIRY },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR },
     CustomError,
     roleManagementService,
-    userUtilService,
-    cache,
   }) => {
     const findAllOrganizationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
@@ -116,15 +114,11 @@ module.exports = define(
     };
 
     const createUserOrganization = async (data) => {
-      const adminRole = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
+      const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const { organisationName, userId } = data;
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
-      await userOrganisationRepository.create({
-        organisationId: organisationCreated.id,
-        userId,
-        roleId: adminRole?.id,
-        status: ORGANIZATION_STATUS.CREATED,
-      });
+      console.log({ organisationId: organisationCreated.id, userId, roleId, status: ORGANIZATION_STATUS.CREATED });
+      await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANIZATION_STATUS.CREATED });
       return { organisationId: organisationCreated.id, name: organisationName };
     };
 
@@ -136,16 +130,11 @@ module.exports = define(
 
     const findUserOrgByUserIdOrgId = (userId, organisationId) => userOrganisationRepository.findBy(['id'], { userId, organisationId });
 
-    const generateToken = async (data) => {
+    const getUserOrgDetails = async (data) => {
       const { organisationId, user } = data;
       const roleDetail = await findRoleByUserIdOrgId(user.id, organisationId);
       const organisationDetail = await organisationService.findOrganizationByOrganizationId(organisationId);
-      await cache.set(
-        cacheKeys.userInfo(user.id),
-        JSON.stringify({ ...user, organisation: organisationDetail, role: roleDetail }),
-        CACHE_EXPIRY.USER
-      );
-      return userUtilService.generateUserToken({ ...user, organisation: organisationDetail, role: roleDetail });
+      return { organisationDetail, roleDetail };
     };
 
     return {
@@ -158,7 +147,7 @@ module.exports = define(
       findUserOrganizationByOrgId,
       sendInvitation,
       findUserOrgByUserIdOrgId,
-      generateToken,
+      getUserOrgDetails,
     };
   }
 );

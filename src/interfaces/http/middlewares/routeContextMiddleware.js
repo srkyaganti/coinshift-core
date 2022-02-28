@@ -49,6 +49,7 @@ module.exports = () => () => {
       req.params = Object.assign(req.params, extraParams);
       req.resource = _schema;
       req.validateBody = validateBody;
+      req.organisationId = req.headers['organisation-id'];
     }
     req.performance = { start: performance.now() };
     next();

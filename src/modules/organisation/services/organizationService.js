@@ -27,7 +27,7 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
 
   const bulkCreateOrganization = async (organisations) => organisationRepository.bulkCreate(organisations);
 
-  const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { companyNames });
+  const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { name: companyNames });
 
   return {
     bulkCreateOrganization,

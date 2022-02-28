@@ -47,10 +47,7 @@ module.exports = () => {
         body,
       } = req;
       logger.info(`Create User Organization creation :: ${userId} ${JSON.stringify(body)}`);
-      const organisationDetails = await userOrganisationService.createUserOrganization({
-        userId,
-        ...body,
-      });
+      const organisationDetails = await userOrganisationService.createUserOrganization({ userId, ...body });
       res.status(Status.CREATED).json(Success(organisationDetails));
     } catch (e) {
       next(e);

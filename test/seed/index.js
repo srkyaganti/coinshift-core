@@ -6,6 +6,8 @@ describe('Seed Data', () => {
     await sequelize.sync({ force: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
     await logger.info('Tables created');
+    const roleManagementService = services('roleManagementService');
+    await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN });
   });
 
   it('Seed Data', async () => {
