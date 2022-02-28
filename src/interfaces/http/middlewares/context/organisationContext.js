@@ -25,12 +25,6 @@ module.exports = {
       actionName: 'SEND_ORGANIZATION_INVITATION',
       description: 'Send invitation to user',
     },
-    '/V1/users/organisations/:organisationId/token': {
-      schema: orgDetail,
-      module: MODULE,
-      actionName: 'GENERATE_TOKEN_AFTER_ORG_SELECTION',
-      description: 'Generate new token after organisation selection',
-    },
     '/V1/users/organisations/roles': {
       schema: changeRole,
       module: MODULE,

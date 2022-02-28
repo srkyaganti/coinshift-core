@@ -82,19 +82,5 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organisationId/token', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
-    try {
-      const {
-        user,
-        params: { organisationId },
-      } = req;
-      logger.info(`Get Token after selecting organisation ${organisationId}`);
-      const token = await userOrganisationService.generateToken({ user, organisationId });
-      res.status(Status.OK).json(Success(token));
-    } catch (e) {
-      next(e);
-    }
-  });
-
   return router;
 };
