@@ -35,6 +35,7 @@ module.exports =
           })
         );
       }
+      logger.error(err.message, err);
       const response = {
         type: 'InternalServerError',
         ...((config.env === 'development' || config.env === 'staging' || config.env === 'test') && {

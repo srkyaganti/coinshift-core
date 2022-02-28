@@ -36,18 +36,8 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
         status: Object.values(omit([ORGANIZATION_STATUS.PENDING, ORGANIZATION_STATUS.REJECTED], ORGANIZATION_STATUS)),
       },
       include: [
-        {
-          model: userModel,
-          as: 'created_by_user',
-          attributes: ['name'],
-        },
-        {
-          model: organisationModel,
-          attributes: ['name', 'logo', 'type', 'slug'],
-          where: {
-            isActive: 1,
-          },
-        },
+        { model: userModel, as: 'created_by_user', attributes: ['name'] },
+        { model: organisationModel, attributes: ['name', 'logo', 'type', 'slug'], where: { isActive: 1 } },
         {
           model: roleMasterModel,
           attributes: ['role'],
@@ -60,10 +50,7 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
 
   const findAllUsersByOrgId = async (organisationId) =>
     userOrganisationModel.findAll({
-      where: {
-        organisationId,
-        isActive: 1,
-      },
+      where: { organisationId, isActive: 1 },
       attributes: ['role_id', 'status'],
       include: [
         {
@@ -86,11 +73,7 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
   const findRoleByUserIdOrgId = (userId, organisationId) =>
     userOrganisationModel.findOne({
       subQuery: false,
-      where: {
-        userId,
-        organisationId,
-        isActive: 1,
-      },
+      where: { userId, organisationId, isActive: 1 },
       attributes: ['role_id'],
       include: [
         {
