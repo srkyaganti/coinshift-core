@@ -7,6 +7,7 @@ module.exports = () => {
   const {
     response: { Success },
     userContextMiddleware,
+    authenticateMiddleware,
   } = container.cradle;
   const { userService, userVerificationService, logger } = container.cradle;
 
@@ -40,6 +41,10 @@ module.exports = () => {
     } catch (e) {
       next(e);
     }
+  });
+
+  router.get('/verify', authenticateMiddleware, userContextMiddleware, async (req, res) => {
+    res.status(Status.OK).json(Success('User verified successfully'));
   });
 
   return router;

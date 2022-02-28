@@ -1,4 +1,4 @@
-const { errorCodes } = require('./errorCodes');
+const errorCodes = require('./errorCodes');
 const { networkTypes, networkIds } = require('./supportedNetworks');
 const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
