@@ -37,6 +37,11 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
       },
       include: [
         {
+          model: userModel,
+          as: 'created_by_user',
+          attributes: ['name'],
+        },
+        {
           model: organisationModel,
           attributes: ['name', 'logo', 'type', 'slug'],
           where: {

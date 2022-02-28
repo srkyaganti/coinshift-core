@@ -24,6 +24,7 @@ module.exports = define(
           status: orgDetail.status,
           organisationId: orgDetail.organisationId,
           slug: orgDetail.organisation.slug,
+          createdBy: orgDetail.created_by_user.name,
           userId: orgDetail.userId,
         });
       }

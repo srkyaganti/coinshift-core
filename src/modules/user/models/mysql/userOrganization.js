@@ -57,6 +57,10 @@ module.exports = (sequelize, DataTypes) => {
     UserOrganization.belongsTo(models.role_master, {
       foreignKey: 'roleId',
     });
+    UserOrganization.belongsTo(models.user, {
+      as: 'created_by_user',
+      foreignKey: 'createdBy',
+    });
     UserOrganization.hasMany(models.user_account_organisation, {
       sourceKey: 'id',
     });
