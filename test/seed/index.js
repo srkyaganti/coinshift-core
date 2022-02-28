@@ -27,7 +27,10 @@ describe('Seed Data', () => {
     const mixin = { createdBy: adminUserId, updatedBy: adminUserId };
     await userService.updateUser(mixin, adminUserId);
     await roleManagementService.addRole({ role: constants.USER_ROLES.SUPER_ADMIN, mixin });
-    await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
+    const roleAdminInserted = await roleManagementService.getRoleByRoleName(constants.USER_ROLES.ADMIN);
+    if (!roleAdminInserted) {
+      await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
+    }
     const userOrganisation = await userOrganisationService.createUserOrganization({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
     await userAccountOrganisationService.bulkCreateAccount({
@@ -41,12 +44,7 @@ describe('Seed Data', () => {
                 networkId: 4,
                 accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
                 isImported: true,
-                owners: [
-                  {
-                    walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
-                    name: 'owner1',
-                  },
-                ],
+                owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
               },
             ],
           },

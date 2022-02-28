@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -22,27 +21,17 @@ module.exports = define(
       createdUsers.forEach((user) => {
         user = user.get({ plain: true });
         if (!userOrgMap.has(`${user.id}#${organisationId}`)) {
-          userOrganisationArr.push({
-            userId: user.id,
-            organisationId,
-            roleId: moderatorRole?.id,
-            status: ORGANIZATION_STATUS.PENDING,
-          });
+          userOrganisationArr.push({ userId: user.id, organisationId, roleId: moderatorRole?.id, status: ORGANIZATION_STATUS.PENDING });
         }
       });
       // create user organisation with those users who are not associated with any org
       alreadyCreatedUsers.forEach((user) => {
         if (!userOrgMap.has(`${user.userId}#${organisationId}`)) {
-          userOrganisationArr.push({
-            userId: user.userId,
-            organisationId,
-            roleId: moderatorRole?.id,
-            status: ORGANIZATION_STATUS.PENDING,
-          });
+          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: moderatorRole?.id, status: ORGANIZATION_STATUS.PENDING });
         }
       });
       // create new fresh list of user organisations which are not created
-      for (const [identifier, _] of userOrgMap) {
+      for (const identifier of Object.keys(userOrgMap)) {
         const userId = identifier.split('#')[0];
         alreadyUserOrganizationArr.push({ id: userOrgMap.get(`${userId}#${organisationId}`).id });
       }
@@ -90,17 +79,12 @@ module.exports = define(
           userArr.push({
             walletAddress: owner.walletAddress,
             name: owner.name,
-            user_additional_info: {
-              isVerified: 0,
-            },
+            user_additional_info: { isVerified: 0 },
           });
-          contactArr.push({
-            address: owner.walletAddress,
-            organisationId,
-          });
+          contactArr.push({ address: owner.walletAddress, organisationId });
         }
       });
-      for (const [_, user] of userMap) {
+      for (const user of Object.values(userMap)) {
         alreadyCreatedUserArr.push({ userId: user.id });
       }
       return { userArr, alreadyCreatedUserArr, contactArr };
@@ -134,10 +118,7 @@ module.exports = define(
             const userObj = _formUserArr({ owners, userMap, organisationId });
             const { userArr, alreadyCreatedUserArr } = userObj;
             contactArr.push(...userObj.contactArr);
-            contactArr.push({
-              address: accountAddress,
-              organisationId,
-            });
+            contactArr.push({ address: accountAddress, organisationId });
             await transaction(async () => {
               const createdUsers = await userService.bulkCreateUsers(userArr);
               // Get all fresh rows to insert
@@ -223,11 +204,6 @@ module.exports = define(
       }));
     };
 
-    return {
-      bulkCreateAccount,
-      getAccountDetails,
-      findOrgAccountByUserOrgIdAccountId,
-      findAllUsersByAccountId,
-    };
+    return { bulkCreateAccount, getAccountDetails, findOrgAccountByUserOrgIdAccountId, findAllUsersByAccountId };
   }
 );
