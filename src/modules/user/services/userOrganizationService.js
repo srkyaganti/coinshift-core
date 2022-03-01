@@ -132,7 +132,13 @@ module.exports = define(
     const findUserOrgByUserIdOrgId = (userId, organisationId) => userOrganisationRepository.findBy(['id'], { userId, organisationId });
 
     const getUserOrgDetails = async (data) => {
-      const { organisationId, user } = data;
+      const { organisationSlug, user } = data;
+      let organization = await organisationService.findOrgBySlug(organisationSlug);
+      if (!organization) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization Slug not found');
+      }
+      organization = organization.get({ plain: true });
+      const organisationId = organization?.id;
       const roleDetail = await findRoleByUserIdOrgId(user.id, organisationId);
       const organisationDetail = await organisationService.findOrganizationByOrganizationId(organisationId);
       return { organisationDetail, roleDetail };

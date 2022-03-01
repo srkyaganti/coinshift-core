@@ -29,10 +29,13 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
 
   const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { name: companyNames });
 
+  const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug'], { slug });
+
   return {
     bulkCreateOrganization,
     createOrganization,
     findOrganizationByOrganizationId,
     findAllOrgByName,
+    findOrgBySlug,
   };
 });

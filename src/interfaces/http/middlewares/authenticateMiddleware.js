@@ -14,16 +14,16 @@ module.exports =
     const bearerToken = bearer[1];
     let payload;
     try {
-      const organisationId = req.organisationId;
+      const organisationSlug = req.organisationSlug;
       payload = jwt.verify(bearerToken, config.secretKey);
       let id = payload?.id;
       let user = await userService.findUserByUserId(id);
       if (!user) {
         return res.status(ENTITY_NOT_FOUND.status).send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status }));
       }
-      if (organisationId) {
+      if (organisationSlug) {
         user = { ...user, id };
-        const { organisationDetail, roleDetail } = await userOrganisationService.getUserOrgDetails({ organisationId: req.organisationId, user });
+        const { organisationDetail, roleDetail } = await userOrganisationService.getUserOrgDetails({ organisationSlug: req.organisationSlug, user });
         req.user = { id: payload.id, ...user, organisation: organisationDetail, role: roleDetail };
       } else {
         req.user = { id: payload.id, ...user };
