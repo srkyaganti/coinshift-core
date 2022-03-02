@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'userManagementService',
-  ({ userOrganisationRepository, constants: { sequelizeSearch }, logger, userRepository, roleManagementService, userOrganisationService }) => {
+  ({ userOrganisationRepository, constants: { sequelizeSearch }, utils, logger, userRepository, roleManagementService, userOrganisationService }) => {
     const _transformer = (userDetails) =>
       userDetails.map((userDetail) => ({
         id: userDetail.id,
@@ -15,12 +15,8 @@ module.exports = define(
 
     const searchUsers = async ({ organisationId, searchParams }) => {
       const { userSearch } = sequelizeSearch;
-      const sequelizeSearchParams = {};
       searchParams.organisationId = organisationId;
-      for (const [param, value] of Object.entries(searchParams)) {
-        const sequelizeField = userSearch[param];
-        sequelizeField && (sequelizeSearchParams[sequelizeField.where] = value);
-      }
+      const sequelizeSearchParams = utils.generateSequelizeWhereObj(searchParams, userSearch);
       const userList = await userRepository.genericFindAllBy(sequelizeSearchParams);
       return _transformer(userList);
     };

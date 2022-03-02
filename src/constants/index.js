@@ -25,8 +25,8 @@ const USER_ROLES = {
 };
 
 const CACHE_EXPIRY = {
-  USER: 1000 * 60 * 60 * 23,
-  TOKEN: 1000 * 60 * 60 * 2,
+  USER: 1000 * 60 * 60 * 23, // 23 hours
+  TOKEN: 1000 * 60 * 60 * 2, // 2 hours
 };
 
 const TOKEN_EXPIRY = {

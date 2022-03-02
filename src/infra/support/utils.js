@@ -27,10 +27,7 @@ module.exports = ({ logger }) => {
   const pagination = (page, pageSize) => {
     const offset = (page - 1) * pageSize;
     const limit = offset + pageSize;
-    return {
-      offset,
-      limit,
-    };
+    return { offset, limit };
   };
 
   const handlePromiseConcurrency = async (plimit, promisesArr) => {
@@ -106,6 +103,14 @@ module.exports = ({ logger }) => {
 
   const randomNumber = () => Math.floor(Math.random() * 90000) + 10000;
 
+  const generateSequelizeWhereObj = (searchParams, sequelizeSearch) => {
+    const sequelizeSearchParams = {};
+    for (const [param, value] of Object.entries(searchParams)) {
+      const sequelizeField = sequelizeSearch[param];
+      sequelizeField && (sequelizeSearchParams[sequelizeField.where] = value);
+    }
+  };
+
   return {
     chunk,
     getUUID,
@@ -125,5 +130,6 @@ module.exports = ({ logger }) => {
     createSlug,
     generateReferralCode,
     randomNumber,
+    generateSequelizeWhereObj,
   };
 };
