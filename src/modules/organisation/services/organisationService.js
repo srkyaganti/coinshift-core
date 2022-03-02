@@ -1,3 +1,4 @@
+const { mergeLeft } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define('organisationService', ({ organisationRepository, CustomError, constants, logger, utils }) => {
@@ -31,11 +32,14 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
 
   const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug'], { slug });
 
+  const updateOrganisation = ({ organisationId, body }) => organisationRepository.update(body, organisationId);
+
   return {
     bulkCreateOrganization,
     createOrganization,
     findOrganizationByOrganizationId,
     findAllOrgByName,
     findOrgBySlug,
+    updateOrganisation,
   };
 });

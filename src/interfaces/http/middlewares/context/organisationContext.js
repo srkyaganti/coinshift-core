@@ -1,4 +1,4 @@
-const { createOrg, createBulkOrg, sendInvitation, orgDetail, changeRole } = require('../validators/schemas/organisation');
+const { createOrg, createBulkOrg, changeOrgName, sendInvitation, orgDetail, changeRole } = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANIZATION';
 
@@ -34,6 +34,12 @@ module.exports = {
       permissionRulesContextData: [
         { loggedInUserRole: 'user.role.roleName', loggedInUserId: 'user.id', userId: 'body.userId', role: 'body.newRole' },
       ],
+    },
+    '/V1/organisations': {
+      schema: changeOrgName,
+      module: MODULE,
+      actionName: 'UPDATE_ORGANIZATION',
+      description: 'Update organization, currently only change name',
     },
   },
 };

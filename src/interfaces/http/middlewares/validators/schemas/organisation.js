@@ -11,4 +11,5 @@ module.exports = {
   }),
   orgDetail: Joi.object().keys({ organisationId: Joi.string().required() }).required(),
   changeRole: Joi.object().keys({ userId: Joi.string().required(), newRole: Joi.string().required() }).required(),
+  changeOrgName: Joi.object().keys({ name: Joi.string().required() }).required(),
 };

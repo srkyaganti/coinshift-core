@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { userManagementService, userAccountOrganisationService, logger } = container.cradle;
+  const { organisationService, userManagementService, userAccountOrganisationService, logger } = container.cradle;
 
   router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -32,6 +32,22 @@ module.exports = () => {
       logger.info(`Get all users ${organisationId}`);
       const userDetails = await userManagementService.searchUsers({ organisationId, searchParams });
       res.status(Status.OK).json(Success(userDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.patch('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+        body,
+      } = req;
+      logger.info(`Update organization`);
+      await organisationService.updateOrganisation({ organisationId, body });
+      res.status(Status.OK).json(Success('Organisation updated successfully'));
     } catch (e) {
       next(e);
     }
