@@ -10,7 +10,6 @@ const contactSearch = {
   name: { where: 'name' },
   email: { where: 'email' },
   address: { where: 'address' },
-  tags: { where: 'tags' },
 };
 
 module.exports = {
