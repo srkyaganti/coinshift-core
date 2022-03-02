@@ -22,9 +22,11 @@ module.exports = () => {
   };
 
   const setPagination = (pageNo, pageSize) => {
+    const PAGE_SIZE_LIMIT = 50;
     if (pageNo && pageSize) {
       pageNo = parseInt(pageNo, 10);
       pageSize = parseInt(pageSize, 10);
+      pageSize = pageSize > PAGE_SIZE_LIMIT ? PAGE_SIZE_LIMIT : pageSize;
       const limit = pageSize;
       const offset = pageNo === 1 ? 0 : limit * --pageNo;
       httpContext.set('limit', limit);

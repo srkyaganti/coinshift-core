@@ -1,0 +1,20 @@
+const userSearch = {
+  name: { where: 'name' },
+  email: { where: 'email' },
+  address: { where: 'walletAddress' },
+  role: { where: '$user_organisations->role_master.role$' },
+  organisationId: { where: '$user_organisations.organisation_id$' },
+};
+
+const contactSearch = {
+  name: { where: 'name' },
+  email: { where: 'email' },
+  address: { where: 'address' },
+  tags: { where: 'tags' },
+};
+
+module.exports = {
+  // warning : make sure you check indexing before implementing search.
+  userSearch,
+  contactSearch,
+};

@@ -70,7 +70,11 @@ const _getController = (router) => {
         if (contains(apiMethod, ['get'])) {
           if (Object.keys(schema.parametersArr).length) {
             for (let [field, fieldSchema] of Object.entries(schema.parametersArr.properties)) {
-              const required = schema.parametersArr.required.includes(field);
+              const required = false;
+              const isRequired = schema.parametersArr?.properties?.required?.includes(field);
+              if (isRequired !== undefined) {
+                required = isRequired;
+              }
               parameters.push({ name: field, in: 'query', required, schema: fieldSchema });
             }
           }

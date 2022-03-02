@@ -1,5 +1,4 @@
 /* eslint-disable */
-const joi = require('joi');
 const { includes, hasPath, path } = require('ramda');
 const { pathToRegexp } = require('path-to-regexp');
 const Schemas = require('./context');
@@ -50,7 +49,6 @@ module.exports = () => () => {
       req.resource = _schema;
       req.validateBody = validateBody;
     }
-    req.organisationSlug = req.headers['organisation-slug'];
     req.performance = { start: performance.now() };
     next();
   };

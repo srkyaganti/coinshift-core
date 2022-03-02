@@ -7,6 +7,7 @@ module.exports = define('userRepository', ({ sequelize }) => {
   const userAccountOrganisationModel = sequelize.user_account_organisation;
   const accountModel = sequelize.account;
   const userAdditionalInfoModel = sequelize.user_additional_info;
+  const organisationModel = sequelize.organisation;
 
   const create = (data) =>
     userModel.create(data, {
@@ -96,6 +97,23 @@ module.exports = define('userRepository', ({ sequelize }) => {
       ],
     });
 
+  const genericFindAllBy = (params) =>
+    userModel.findAll({
+      attributes: ['id', 'email', 'name', 'walletAddress'],
+      where: params,
+      include: [
+        {
+          model: userAdditionalInfoModel,
+          attributes: ['title'],
+        },
+        {
+          model: userOrganisationModel,
+          attributes: ['id', 'status', 'roleId'],
+          include: [{ model: roleMasterModel, attributes: ['role'] }],
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
@@ -104,5 +122,6 @@ module.exports = define('userRepository', ({ sequelize }) => {
     findBy,
     findUserAccountOrgByWalletAddress,
     getUserInfoById,
+    genericFindAllBy,
   };
 });

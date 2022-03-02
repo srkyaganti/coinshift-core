@@ -4,6 +4,7 @@ const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
 const events = require('./events');
+const sequelizeSearch = require('./sequelizeSearch');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -73,6 +74,7 @@ module.exports = {
   CACHE_EXPIRY,
   ...errorCodes,
   networkTypes,
+  sequelizeSearch,
   networkIds,
   environments,
   URLS: httpUrls,

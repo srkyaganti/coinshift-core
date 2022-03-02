@@ -27,9 +27,10 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
+        query: searchParams,
       } = req;
       logger.info(`Get all users ${organisationId}`);
-      const userDetails = await userManagementService.getAllUsersByOrgId({ organisationId });
+      const userDetails = await userManagementService.searchUsers({ organisationId, searchParams });
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {
       next(e);

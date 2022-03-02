@@ -15,18 +15,18 @@ module.exports = define(
       const code = message;
       let codeInstance = await userCodeRepository.findBy(['isActive', 'createdAt'], { code });
       if (!codeInstance) {
-        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Please generate code first');
+        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Please generate SigninKey first');
       }
       codeInstance = codeInstance.get({ plain: true });
       if (!codeInstance.isActive) {
         await userCodeRepository.update(code);
-        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Code expired');
+        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'SigninKey expired');
       }
       const codeGenerationDateTime = date.addSecondsToCurrentTime(TOKEN_EXPIRY.VERIFICATION, codeInstance.createdAt);
       const currentDateTime = date.currentMomentDateTime();
       if (date.isAfter(currentDateTime, codeGenerationDateTime)) {
         await userCodeRepository.update(code);
-        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Code expired');
+        throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'SigninKey expired');
       }
       try {
         const address = web3.verify(code, signature);

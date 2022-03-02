@@ -8,6 +8,7 @@ describe('Seed Data', () => {
     await logger.info('Tables created');
     const roleManagementService = services('roleManagementService');
     await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN });
+    await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
   });
 
   it('Seed Data', async () => {

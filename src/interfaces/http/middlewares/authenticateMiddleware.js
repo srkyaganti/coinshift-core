@@ -1,8 +1,18 @@
 /* eslint-disable */
 const { UNAUTHORIZED } = require('http-status');
+const { isNil } = require('ramda');
 
 module.exports =
-  ({ config, constants: { AUTHENTICATION_FAILED, ENTITY_NOT_FOUND }, jwt, userOrganisationService, userService, response: { Fail }, logger, cls }) =>
+  ({
+    config,
+    constants: { AUTHENTICATION_FAILED, ENTITY_NOT_FOUND, HEADER_NOT_FOUND },
+    jwt,
+    userOrganisationService,
+    userService,
+    response: { Fail },
+    logger,
+    cls,
+  }) =>
   async (req, res, next) => {
     let bearerTokenHeader = req.headers.authorization;
     if (!bearerTokenHeader) {
@@ -14,6 +24,18 @@ module.exports =
     const bearerToken = bearer[1];
     let payload;
     try {
+      req.organisationSlug = req.headers['organisation-slug'];
+      if (!isNil(req.resource.applicationHeaders)) {
+        if (req.resource.applicationHeaders) {
+          return res.status(HEADER_NOT_FOUND.status).send(
+            Fail({
+              code: HEADER_NOT_FOUND.code,
+              status: HEADER_NOT_FOUND.status,
+              description: 'Please pass organisation slug in header',
+            })
+          );
+        }
+      }
       const organisationSlug = req.organisationSlug;
       payload = jwt.verify(bearerToken, config.secretKey);
       let id = payload?.id;

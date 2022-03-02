@@ -12,13 +12,9 @@ module.exports =
   async (req, res, next) => {
     const { organisation, role } = req.user;
     if (!organisation) {
-      return res.status(UNAUTHORIZED).send(
-        Fail({
-          code: ENTITY_NOT_FOUND.code,
-          status: ENTITY_NOT_FOUND.status,
-          description: 'Please pass organisation id. Please Generate token after selecting organisation',
-        })
-      );
+      return res
+        .status(UNAUTHORIZED)
+        .send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status, description: 'Please pass organisation slug' }));
     }
     const { id: roleId, name: roleName } = role;
     if (roleName !== USER_ROLES.SUPER_ADMIN) {
