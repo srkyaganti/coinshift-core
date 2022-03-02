@@ -18,6 +18,10 @@ module.exports = (sequelize, DataTypes) =>
         unique: 'tag_organisation',
         allowNull: false,
       },
+      type: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,

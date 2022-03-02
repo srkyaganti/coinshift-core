@@ -14,13 +14,13 @@ module.exports = () => {
   router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        body: { tags },
+        body,
         user: {
           organisation: { id: organisationId },
         },
       } = req;
-      logger.info(`Create tags in bulk ${JSON.stringify(tags)}`);
-      await tagService.createTags(tags, organisationId);
+      logger.info(`Create tags in bulk ${JSON.stringify(body)}`);
+      await tagService.createTags(body, organisationId);
       res.status(Status.CREATED).json(Success('Tags created successfully'));
     } catch (e) {
       next(e);
@@ -33,9 +33,10 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
+        query: { type },
       } = req;
       logger.info(`Get all tags by organisation id`);
-      const tags = await tagService.getAllTags({ organisationId });
+      const tags = await tagService.getAllTags({ organisationId, type });
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);

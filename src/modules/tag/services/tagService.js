@@ -2,15 +2,16 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('tagService', ({ tagRepository }) => {
   const createTags = (data, organisationId) => {
-    const tags = [];
-    data.forEach((tag) => {
-      tags.push({ name: tag, organisationId });
+    const { tags, type } = data;
+    const tagArr = [];
+    tags.forEach((tag) => {
+      tagArr.push({ name: tag, organisationId, type });
     });
-    tagRepository.bulkCreate(tags);
+    tagRepository.bulkCreate(tagArr);
   };
 
-  const getAllTags = async ({ organisationId }) => {
-    const tagsInstances = await tagRepository.findAllBy(['name'], { organisationId });
+  const getAllTags = async ({ organisationId, type }) => {
+    const tagsInstances = await tagRepository.findAllBy(['name'], { organisationId, type });
     return tagsInstances.map((tag) => tag.name);
   };
 

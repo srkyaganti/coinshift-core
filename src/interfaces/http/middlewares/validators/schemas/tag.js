@@ -1,17 +1,29 @@
 const Joi = require('joi');
+const { TAG_TYPES } = require('src/constants');
 
 module.exports = {
   createTags: Joi.object()
     .required()
     .keys({
       tags: Joi.array().required().items(Joi.string().uppercase().required()),
+      type: Joi.string()
+        .valid(...Object.values(TAG_TYPES))
+        .required(),
     }),
+
+  getTags: Joi.object().keys({
+    type: Joi.string()
+      .valid(...Object.values(TAG_TYPES))
+      .required(),
+  }),
 
   assignTag: Joi.object()
     .required()
     .keys({
       entityId: Joi.string().required(),
-      entityType: Joi.string().valid('contact').required(),
+      entityType: Joi.string()
+        .valid(...Object.values(TAG_TYPES))
+        .required(),
       tags: Joi.array().required().items(Joi.string().uppercase().required()),
     }),
 };

@@ -18,6 +18,11 @@ const ORGANIZATION_STATUS = {
   PENDING: 'PENDING',
 };
 
+const TAG_TYPES = {
+  CONTACT: 'CONTACT',
+  LABEL: 'LABEL',
+};
+
 const USER_ROLES = {
   SUPER_ADMIN: 'SUPER_ADMIN',
   ADMIN: 'ADMIN',
@@ -82,4 +87,5 @@ module.exports = {
   events,
   BUCKET_LIST,
   TRANSACTION,
+  TAG_TYPES,
 };

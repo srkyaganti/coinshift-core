@@ -2,11 +2,11 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'entityTaggingService',
-  ({ entityTaggingRepository, tagService, contactService, CustomError, constants: { RUNTIME_ERROR } }) => {
+  ({ entityTaggingRepository, tagService, contactService, CustomError, constants: { RUNTIME_ERROR, TAG_TYPES } }) => {
     const _validateResourceDef = async (entityId, entityType) => {
       let existingEntityId = '';
       switch (entityType) {
-        case 'contact': {
+        case 'CONTACT': {
           const contact = await contactService.getContactById(entityId);
           existingEntityId = contact?.id;
           break;
