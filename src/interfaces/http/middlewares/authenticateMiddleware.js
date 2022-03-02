@@ -25,16 +25,14 @@ module.exports =
     let payload;
     try {
       req.organisationSlug = req.headers['organisation-slug'];
-      if (!isNil(req.resource.applicationHeaders)) {
-        if (req.resource.applicationHeaders) {
-          return res.status(HEADER_NOT_FOUND.status).send(
-            Fail({
-              code: HEADER_NOT_FOUND.code,
-              status: HEADER_NOT_FOUND.status,
-              description: 'Please pass organisation slug in header',
-            })
-          );
-        }
+      if (isNil(req.resource.applicationHeaders) && isNil(req.organisationSlug)) {
+        return res.status(HEADER_NOT_FOUND.status).send(
+          Fail({
+            code: HEADER_NOT_FOUND.code,
+            status: HEADER_NOT_FOUND.status,
+            description: 'Please pass organisation slug in header',
+          })
+        );
       }
       const organisationSlug = req.organisationSlug;
       payload = jwt.verify(bearerToken, config.secretKey);

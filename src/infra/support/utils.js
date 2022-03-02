@@ -109,6 +109,7 @@ module.exports = ({ logger }) => {
       const sequelizeField = sequelizeSearch[param];
       sequelizeField && (sequelizeSearchParams[sequelizeField.where] = value);
     }
+    return sequelizeSearchParams;
   };
 
   return {

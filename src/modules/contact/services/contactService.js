@@ -1,46 +1,52 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('contactService', ({ contactRepository, resourceTaggingUtilService, logger, eventService, constants: { events } }) => {
-  const addContacts = ({ body: contactsBody, organisationId }) => {
-    contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
-    contactRepository.bulkCreate(contactsBody);
-  };
+module.exports = define(
+  'contactService',
+  ({ contactRepository, resourceTaggingUtilService, utils, logger, eventService, constants: { events, sequelizeSearch } }) => {
+    const addContacts = ({ body: contactsBody, organisationId }) => {
+      contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
+      contactRepository.bulkCreate(contactsBody);
+    };
 
-  const getAllContactsByOrgId = async ({ organisationId }) => {
-    const contacts = await contactRepository.findAllBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { organisationId });
-    const contactIds = contacts.map((contact) => contact.id);
-    const tagMap = await resourceTaggingUtilService.getResourceTagByEntityIds(contactIds);
-    if (tagMap.size === 0) {
-      return contacts;
-    }
-    for (const [index, contact] of contacts.entries()) {
-      const contactPlainObj = contact.get({ plain: true });
-      if (tagMap.has(contact.id)) {
-        contactPlainObj.tag = tagMap.get(contact.id);
+    const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
+      const { contactSearch } = sequelizeSearch;
+      searchParams.organisationId = organisationId;
+      const sequelizeSearchParams = utils.generateSequelizeWhereObj(searchParams, contactSearch);
+      const contacts = await contactRepository.findAllBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], sequelizeSearchParams);
+      const contactIds = contacts.map((contact) => contact.id);
+      const tagMap = await resourceTaggingUtilService.getResourceTagByEntityIds(contactIds);
+      if (tagMap.size === 0) {
+        return contacts;
       }
-      contacts[index] = contactPlainObj;
-    }
-    return contacts;
-  };
+      for (const [index, contact] of contacts.entries()) {
+        const contactPlainObj = contact.get({ plain: true });
+        if (tagMap.has(contact.id)) {
+          contactPlainObj.tag = tagMap.get(contact.id);
+        }
+        contacts[index] = contactPlainObj;
+      }
+      return contacts;
+    };
 
-  const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
+    const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
-  const updateContact = ({ body: data, contactId }) => contactRepository.update(data, contactId);
+    const updateContact = ({ body: data, contactId }) => contactRepository.update(data, contactId);
 
-  const addContactEventHandler = async ({ data }) => {
-    logger.info(`Add Contact Handler`);
-    if (!Array.isArray(data)) {
-      contactRepository.create(data);
-    } else {
-      contactRepository.bulkCreate(data);
-    }
-  };
+    const addContactEventHandler = async ({ data }) => {
+      logger.info(`Add Contact Handler`);
+      if (!Array.isArray(data)) {
+        contactRepository.create(data);
+      } else {
+        contactRepository.bulkCreate(data);
+      }
+    };
 
-  return {
-    addContacts,
-    getAllContactsByOrgId,
-    updateContact,
-    getContactById,
-    addContactEventHandler: eventService.subscribeToAppEvent([events.ADD_CONTACT], addContactEventHandler),
-  };
-});
+    return {
+      addContacts,
+      getAllContactsByOrgId,
+      updateContact,
+      getContactById,
+      addContactEventHandler: eventService.subscribeToAppEvent([events.ADD_CONTACT], addContactEventHandler),
+    };
+  }
+);

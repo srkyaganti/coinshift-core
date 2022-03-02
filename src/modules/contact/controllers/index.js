@@ -19,7 +19,7 @@ module.exports = () => {
           organisation: { id: organisationId },
         },
       } = req;
-      logger.info(`Requesting contact creation for payload: ${JSON.stringify(body)}`);
+      logger.info(`Bulk contact creation for payload: ${JSON.stringify(body)}`);
       await contactService.addContacts({ body, organisationId });
       res.status(Status.CREATED).json(Success('Bulk contacts created successfully'));
     } catch (e) {
@@ -33,7 +33,7 @@ module.exports = () => {
         params: { contactId },
         body,
       } = req;
-      logger.info(`Requesting contact updation for payload: ${JSON.stringify(body)}`);
+      logger.info(`Contact updation for payload: ${JSON.stringify(body)}`);
       await contactService.updateContact({ body, contactId });
       res.status(Status.OK).json(Success('Contact is updated successfully'));
     } catch (e) {
@@ -47,9 +47,10 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
+        query: searchParams,
       } = req;
       logger.info(`Requesting contact with organisationId: ${organisationId}`);
-      const contacts = await contactService.getAllContactsByOrgId({ organisationId });
+      const contacts = await contactService.getAllContactsByOrgId({ organisationId, searchParams });
       res.status(Status.OK).json(Success(contacts));
     } catch (e) {
       next(e);
