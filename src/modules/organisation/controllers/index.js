@@ -11,13 +11,10 @@ module.exports = () => {
   } = container.cradle;
   const { userManagementService, userAccountOrganisationService, logger } = container.cradle;
 
-  router.get('/:organisationId/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const {
-        params: { organisationId },
-        user,
-      } = req;
-      const accountDetails = await userAccountOrganisationService.getAccountDetails(user, organisationId);
+      const { user } = req;
+      const accountDetails = await userAccountOrganisationService.getAccountDetails(user);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

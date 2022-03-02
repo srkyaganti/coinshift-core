@@ -180,8 +180,11 @@ module.exports = define(
       return formattedResponse;
     };
 
-    const getAccountDetails = async (user, orgId) => {
-      const { walletAddress } = user;
+    const getAccountDetails = async (user) => {
+      const {
+        walletAddress,
+        organisation: { id: orgId },
+      } = user;
       // Get userOrgId from user_org table through orgId
       const userOrgDetails = await userOrganisationService.findUserOrganizationByOrgId(orgId);
       const userOrgIdArr = [];

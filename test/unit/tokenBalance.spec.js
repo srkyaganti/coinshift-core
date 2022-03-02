@@ -5,7 +5,6 @@ describe('Account Balance', () => {
   it('Get Account balance', async () => {
     const accountRepository = repositories('accountRepository');
     const account = await accountRepository.findBy(['accountAddress'], { networkId: 4 });
-    console.log(account);
     const testAccount = account?.accountAddress;
     const tokenBalanceService = services('tokenBalanceService');
     const result = await tokenBalanceService.getAccountBalances({

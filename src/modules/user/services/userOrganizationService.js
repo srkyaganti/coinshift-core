@@ -118,7 +118,6 @@ module.exports = define(
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const { organisationName, userId } = data;
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
-      console.log({ organisationId: organisationCreated.id, userId, roleId, status: ORGANIZATION_STATUS.CREATED });
       await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANIZATION_STATUS.CREATED });
       return { organisationId: organisationCreated.id, name: organisationName };
     };
