@@ -4,7 +4,7 @@ const { pathToRegexp } = require('path-to-regexp');
 const Schemas = require('./context');
 
 module.exports = () => () => {
-  const _supportedMethods = ['post', 'put', 'get', 'patch'];
+  const _supportedMethods = ['post', 'put', 'get', 'patch', 'delete'];
 
   return (req, res, next) => {
     const sanitizedRoute = req.path.lastIndexOf('/') === req.path.length - 1 ? req.path.substring(0, req.path.lastIndexOf('/')) : req.path;

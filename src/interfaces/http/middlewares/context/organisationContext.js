@@ -42,4 +42,11 @@ module.exports = {
       description: 'Update organization, currently only change name',
     },
   },
+  delete: {
+    '/V1/organisations': {
+      module: MODULE,
+      actionName: 'DELETE_ORGANIZATION',
+      description: 'Delete organisation',
+    },
+  },
 };

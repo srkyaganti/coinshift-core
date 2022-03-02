@@ -53,5 +53,20 @@ module.exports = () => {
     }
   });
 
+  router.delete('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Delete organization`);
+      await organisationService.updateOrganisation({ organisationId, body: { isActive: 0 } });
+      res.status(Status.OK).json(Success('Organisation deleted successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

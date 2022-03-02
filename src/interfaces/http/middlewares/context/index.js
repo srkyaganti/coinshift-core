@@ -1,5 +1,10 @@
 const { post: userPostContext, get: userGetContext } = require('./userContext');
-const { post: organisationPostContext, get: organisationGetContext, patch: organisationPatchContext } = require('./organisationContext');
+const {
+  post: organisationPostContext,
+  get: organisationGetContext,
+  patch: organisationPatchContext,
+  delete: organisationDeleteContext,
+} = require('./organisationContext');
 const { post: rbacPostContext, get: rbacGetContext } = require('./rbacContext');
 const { post: labelPostContext, put: labelPutContext, get: getLabelContext } = require('./labelContext');
 const { post: accountPostContext, get: accountGetContext } = require('./accountContext');
@@ -41,4 +46,5 @@ module.exports = {
   },
   put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
   patch: { ...organisationPatchContext },
+  delete: { ...organisationDeleteContext },
 };
