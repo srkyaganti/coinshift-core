@@ -54,11 +54,13 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organisationId/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: { id: userId },
-        params: { organisationId },
+        user: {
+          id: userId,
+          organisation: { id: organisationId },
+        },
       } = req;
       logger.info(`Organization Accept invitation by ${userId} for organisation ${organisationId}`);
       await userOrganisationService.acceptInvitation(userId, organisationId);
@@ -68,10 +70,12 @@ module.exports = () => {
     }
   });
 
-  router.patch('/:organisationId/invitation/send', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/invitation/send', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        params: { organisationId },
+        user: {
+          organisation: { id: organisationId },
+        },
         body: { invitees },
       } = req;
       logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organisation ${organisationId}`);

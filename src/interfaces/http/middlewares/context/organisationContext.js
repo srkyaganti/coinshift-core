@@ -13,13 +13,13 @@ module.exports = {
     },
   },
   patch: {
-    '/V1/users/organisations/:organisationId/invitation/accept': {
+    '/V1/users/organisations/invitation/accept': {
       schema: orgDetail,
       module: MODULE,
       actionName: 'ACCEPT_ORGANIZATION_INVITATION',
       description: 'Accept organisation invitation',
     },
-    '/V1/users/organisations/:organisationId/invitation/send': {
+    '/V1/users/organisations/invitation/send': {
       schema: sendInvitation,
       module: MODULE,
       actionName: 'SEND_ORGANIZATION_INVITATION',
