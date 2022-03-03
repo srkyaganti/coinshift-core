@@ -25,7 +25,7 @@ module.exports =
     let payload;
     try {
       req.organisationSlug = req.headers['organisation-slug'];
-      if (isNil(req.resource.applicationHeaders) && isNil(req.organisationSlug)) {
+      if (isNil(req?.resource?.isApplicationHeadersRequired) && isNil(req.organisationSlug)) {
         return res.status(HEADER_NOT_FOUND.status).send(
           Fail({
             code: HEADER_NOT_FOUND.code,

@@ -10,7 +10,7 @@ module.exports = {
       actionName: 'ADD_USER',
       authRequired: false,
       description: 'User registration',
-      applicationHeaders: false,
+      isApplicationHeadersRequired: false,
     },
     '/V1/users/login': {
       schema: login,
@@ -18,7 +18,7 @@ module.exports = {
       actionName: 'LOGIN',
       authRequired: false,
       description: 'User login',
-      applicationHeaders: false,
+      isApplicationHeadersRequired: false,
     },
   },
   get: {
@@ -27,7 +27,14 @@ module.exports = {
       actionName: 'GENERATE_SIGNIN_KEY',
       authRequired: false,
       description: 'Generate signing key',
-      applicationHeaders: false,
+      isApplicationHeadersRequired: false,
+    },
+    '/V1/users/verify': {
+      module: MODULE,
+      actionName: 'VERIFY_TOKEN',
+      authRequired: false,
+      description: 'Verify token',
+      isApplicationHeadersRequired: false,
     },
   },
 };
