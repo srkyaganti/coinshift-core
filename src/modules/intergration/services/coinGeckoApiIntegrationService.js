@@ -25,7 +25,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
       })
       .catch((err) => {
         logger.error(`Failed to fetch coins with status`, err);
-        return [];
+        throw err;
       });
   };
 
@@ -63,7 +63,9 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
 
   const getAllCoinPrices = async () => {
     try {
-      const allCoins = await getAllCoins();
+      const allCoins = await getAllCoins().catch((err) => {
+        throw err;
+      });
       const totalCoins = allCoins.length;
       const totalPages = Math.ceil(totalCoins / PAGE_SIZE);
       const requests = [];
@@ -88,7 +90,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
       }
 
       return await Promise.all(requests).catch((err) => {
-        throw err?.response?.data;
+        throw err?.message;
       });
     } catch (error) {
       logger.error(`Error while getting all coingecko prices`, error);
