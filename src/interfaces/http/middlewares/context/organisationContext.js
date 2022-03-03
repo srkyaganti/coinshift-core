@@ -43,7 +43,12 @@ module.exports = {
     },
   },
   get: {
-    '/V1/users/organisations': { module: MODULE, actionName: 'LIST_ORGANISATION', description: 'Show all organisation of users' },
+    '/V1/users/organisations': {
+      module: MODULE,
+      actionName: 'LIST_ORGANISATION',
+      description: 'Show all organisation of users',
+      isApplicationHeadersRequired: false,
+    },
   },
   delete: {
     '/V1/organisations': {
