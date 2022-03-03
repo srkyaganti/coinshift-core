@@ -1,6 +1,75 @@
 const { define } = require('src/containerHelper');
+const { MultiCall } = require('eth-multicall');
 
-module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
+module.exports = define('gnosisService', ({ logger, config, gnosisAssets, web3 }) => {
+  const getOwnersAbi = [
+    {
+      constant: true,
+      inputs: [],
+      name: 'getOwners',
+      outputs: [
+        {
+          internalType: 'address[]',
+          name: '',
+          type: 'address[]',
+        },
+      ],
+      payable: false,
+      stateMutability: 'view',
+      type: 'function',
+    },
+  ];
+
+  const getSafeOwners = async ({ requests }) => {
+    try {
+      requests = Array.isArray(requests) ? requests : [requests];
+
+      const networkWeb3Mapping = {};
+      const networkMultiCallMapping = {};
+      const networkMultiCallRequestMapping = {};
+
+      requests.forEach(({ address, networkId }) => {
+        const numberNetworkId = parseInt(networkId, 10);
+        let rpcWeb3Instance;
+        if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, numberNetworkId)) {
+          rpcWeb3Instance = networkWeb3Mapping[numberNetworkId];
+        } else {
+          rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
+
+          networkWeb3Mapping[numberNetworkId] = rpcWeb3Instance;
+          const multiCallContractAddress = config.networks[numberNetworkId].multiCallContract;
+          networkMultiCallMapping[numberNetworkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
+        }
+
+        const gnosisContract = new rpcWeb3Instance.eth.Contract(getOwnersAbi, address);
+
+        const request = {
+          safeAddress: address,
+          networkId: `${numberNetworkId}`,
+          owners: gnosisContract.methods.getOwners(),
+        };
+
+        if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, numberNetworkId)) {
+          networkMultiCallRequestMapping[numberNetworkId].push(request);
+        } else {
+          networkMultiCallRequestMapping[numberNetworkId] = [request];
+        }
+      });
+
+      const multiCallPromises = [];
+      for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
+        multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+      }
+      const multiCallResponse = await Promise.all(multiCallPromises);
+      return multiCallResponse
+        .flat(2)
+        .map(({ safeAddress: address, networkId, owners }) => ({ address, networkId: parseInt(networkId, 10), owners }));
+    } catch (error) {
+      logger.error(`Error while getting safe owners for request ${JSON.stringify(requests)}`, error);
+      throw error;
+    }
+  };
+
   const createSafeCallData = async ({ threshold: stringThreshold = '1', networkId: stringNetworkId, ownerAddresses }) => {
     const networkId = parseInt(stringNetworkId, 10);
     const threshold = parseInt(stringThreshold, 10);
@@ -27,7 +96,9 @@ module.exports = define('gnosisService', ({ config, gnosisAssets, web3 }) => {
     return { networkId, calldata, gasLimit, to: proxyFactoryContractAddress };
   };
 
-  const constructTransactionCallData = async ({ operations = [] }) => {};
+  const constructTransactionCallData = async ({ operations = [] }) => {
+    logger.info(operations);
+  };
 
-  return { createSafeCallData, constructTransactionCallData };
+  return { createSafeCallData, constructTransactionCallData, getSafeOwners };
 });
