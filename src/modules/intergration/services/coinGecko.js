@@ -13,14 +13,12 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
       return coinResourceFile;
     }
     return httpClient
-      .get(
-        URLS.COINGECKO.COIN_LIST_URL,
-        { include_platform: true, x_cg_pro_api_key: config.apiKeys.coinGecko },
-        {
-          headers: APPLICATION_JSON_HEADERS,
-          timeout: TIMEOUT,
-        }
-      )
+      .get({
+        url: URLS.COINGECKO.COIN_LIST_URL,
+        data: { include_platform: true, x_cg_pro_api_key: config.apiKeys.coinGecko },
+        headers: APPLICATION_JSON_HEADERS,
+        options: { timeout: TIMEOUT },
+      })
       .then((response) => {
         logger.info(`All Coins fetched successfully`);
         return response.data;
@@ -46,9 +44,11 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
     };
     !ids && delete params.ids;
     return httpClient
-      .get(URLS.COINGECKO.MARKET_LIST_URL, params, {
+      .get({
+        url: URLS.COINGECKO.MARKET_LIST_URL,
+        data: params,
         headers: APPLICATION_JSON_HEADERS,
-        timeout: TIMEOUT,
+        options: { timeout: TIMEOUT },
       })
       .then((response) => {
         const message = page ? `Page ${page} Logos are fetched successfully` : `Logos by ids are fetched successfully`;
@@ -87,10 +87,9 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
         requests.push(request);
       }
 
-      const response = await Promise.all(requests).catch((err) => {
+      return await Promise.all(requests).catch((err) => {
         throw err?.response?.data;
       });
-      return response;
     } catch (error) {
       logger.error(`Error while getting all coingecko prices`, error);
       throw error;
