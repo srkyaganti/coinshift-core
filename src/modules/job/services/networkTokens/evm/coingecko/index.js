@@ -6,18 +6,12 @@ module.exports = define(
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {
-      const [bulkWriteRequests, networkTokenMappingForDecimalInfo] = [[], {}];
+      const [bulkWriteRequests, networkTokenMappingForDecimalInfo, ids] = [[], {}, []];
       try {
         const { SOURCE, NETWORK_TYPE, SYMBOL_RETRY_API_BATCH_SIZE, TOKEN_DECIMAL_ABI_BATCH_SIZE } = constants;
-        let decimalInfoMap = {};
         const allTokensPromises = await Promise.all([coingeckoJobAuxUtil.getAllNetworkTokens(), coinGeckoApiIntegrationService.getAllCoins()]);
         const [networkList, allCoins] = allTokensPromises;
         logger.info(`${allCoins.length} coins fetched succesfully of length`);
-        let symbolMap = {};
-        // if (!Object.keys(networkList).length) {
-        //   symbolMap = await coingeckoJobAuxUtil.getLogosMap(allCoins.length);
-        //   logger.info(`${Object.keys(symbolMap).length} logos are fetched successfully`);
-        // }
         allCoins
           .filter((e) => Object.keys(e.platforms).length)
           .forEach(({ id, symbol, name, platforms }) => {
@@ -40,11 +34,9 @@ module.exports = define(
                   priceSourceId: id,
                   isActive: true,
                   logoUrl: '',
-                  // logoUrl: !Object.keys(networkList).length ? symbolMap.get(id) || '' : '',
                 });
-                bulkWriteRequests.push({
-                  ...payload,
-                });
+                ids.push(payload.sourceId);
+                bulkWriteRequests.push({ ...payload });
                 if (!networkTokenMappingForDecimalInfo[networkId]) {
                   networkTokenMappingForDecimalInfo[networkId] = [address];
                 } else {
@@ -54,27 +46,18 @@ module.exports = define(
             }
           });
 
-        // Add leftout symbols through ids
-        const ids = bulkWriteRequests
-          .filter((bulkWriteRequest) => bulkWriteRequest.logoUrl === '')
-          .map((bulkWriteRequest) => bulkWriteRequest.sourceId);
         const chunks = utils.chunk(ids, SYMBOL_RETRY_API_BATCH_SIZE);
         logger.info('Remaining Symbols and decimals all are fetched parallelly');
         const multiplePromises = await Promise.all([
           coingeckoJobAuxUtil.getLogosMapByIds(chunks),
-          coingeckoJobAuxUtil.getDecimalInfoMap({
-            networkTokenMappingForDecimalInfo,
-            TOKEN_DECIMAL_ABI_BATCH_SIZE,
-          }),
+          coingeckoJobAuxUtil.getDecimalInfoMap({ networkTokenMappingForDecimalInfo, TOKEN_DECIMAL_ABI_BATCH_SIZE }),
         ]).catch((err) => {
           throw err;
         });
-        [symbolMap, decimalInfoMap] = multiplePromises;
+        const [symbolMap, decimalInfoMap] = multiplePromises;
         return bulkWriteRequests.filter((bulkWriteRequest) => {
-          bulkWriteRequest.logoUrl === '' &&
-            symbolMap.get(bulkWriteRequest.sourceId) &&
-            (bulkWriteRequest.logoUrl = symbolMap.get(bulkWriteRequest.sourceId));
-          !bulkWriteRequest.decimal && (bulkWriteRequest.decimal = decimalInfoMap[`${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`] || 18);
+          symbolMap.get(bulkWriteRequest.sourceId) && (bulkWriteRequest.logoUrl = symbolMap.get(bulkWriteRequest.sourceId));
+          bulkWriteRequest.decimal = decimalInfoMap[`${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`] || 18;
           return bulkWriteRequest.logoUrl !== '';
         });
       } catch (error) {
@@ -83,8 +66,6 @@ module.exports = define(
       return [];
     };
 
-    return {
-      syncCoins,
-    };
+    return { syncCoins };
   }
 );

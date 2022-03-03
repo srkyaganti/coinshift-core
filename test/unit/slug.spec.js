@@ -1,4 +1,3 @@
-const { expect } = require('chai');
 const { services, logger } = require('../factory');
 
 describe('Organisation Slug', () => {
