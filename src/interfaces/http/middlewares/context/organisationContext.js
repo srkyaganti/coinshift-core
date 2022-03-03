@@ -4,12 +4,19 @@ const MODULE = 'ORGANIZATION';
 
 module.exports = {
   post: {
-    '/V1/users/organisations': { schema: createOrg, module: MODULE, actionName: 'ADD_MODULE', description: 'Add organisation' },
+    '/V1/users/organisations': {
+      schema: createOrg,
+      module: MODULE,
+      actionName: 'ADD_MODULE',
+      description: 'Add organisation',
+      isApplicationHeadersRequired: false,
+    },
     '/V1/users/organisations/bulk': {
       schema: createBulkOrg,
       module: MODULE,
       actionName: 'BULK_INSERT_ORGANIZATIONS',
       description: 'Bulk upload organisation',
+      isApplicationHeadersRequired: false,
     },
   },
   patch: {
