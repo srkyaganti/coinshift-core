@@ -7,7 +7,7 @@ module.exports = ({ config, cls }) => {
     const metaData = {
       meta: { user: cls.getUserContext() },
       requestId: cls.getRequestId(),
-      resource: omit(['schema'], cls.getResourceContext()),
+      resource: omit(['schema', 'isApplicationHeadersRequired'], cls.getResourceContext()),
       body: cls.getRequestBody(),
       query: cls.getRequestQuery(),
       params: cls.getRequestParams(),
@@ -20,24 +20,24 @@ module.exports = ({ config, cls }) => {
 
   return {
     info: (message) => {
-      !flgSilent && _logger.log({ level: 'info', message, meta: getMetaData() });
+      !flgSilent && _logger.log({ level: 'info', message, ...getMetaData() });
     },
     debug: (message) => {
-      !flgSilent && _logger.log({ level: 'debug', message, meta: getMetaData() });
+      !flgSilent && _logger.log({ level: 'debug', message, ...getMetaData() });
     },
     warn: (message) => {
-      !flgSilent && _logger.log({ level: 'warn', message, meta: getMetaData() });
+      !flgSilent && _logger.log({ level: 'warn', message, ...getMetaData() });
     },
     error: (message, error) => {
       if (error && error instanceof Error) {
         const { stack } = error;
         error.message = message;
-        !flgSilent && _logger.log({ level: 'error', message: error.message, meta: { ...getMetaData(), stack } });
+        !flgSilent && _logger.log({ level: 'error', message: error.message, ...getMetaData(), stack });
       } else {
         if (error) {
           message += JSON.stringify(error);
         }
-        !flgSilent && _logger.log({ level: 'error', message, meta: getMetaData() });
+        !flgSilent && _logger.log({ level: 'error', message, ...getMetaData() });
       }
     },
     silent: (flg) => {

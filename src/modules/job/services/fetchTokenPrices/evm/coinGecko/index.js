@@ -25,7 +25,7 @@ module.exports = define('coinGeckoEvmSyncTokenPrices', ({ CustomError, constants
       return tokenIdPriceMapping;
     } catch (error) {
       logger.error(`Error while getting all prices`, error);
-      throw error;
+      return [];
     }
   };
 
