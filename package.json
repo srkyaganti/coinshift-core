@@ -82,6 +82,7 @@
     "ramda": "^0.27.1",
     "redlock": "^5.0.0-beta.1",
     "referral-code-generator": "^1.0.8",
+    "semver": "^7.3.5",
     "sequelize": "^6.11.0",
     "short-unique-id": "^4.4.4",
     "slugify": "^1.6.5",

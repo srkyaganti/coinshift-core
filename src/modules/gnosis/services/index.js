@@ -12,6 +12,27 @@ module.exports = define(
     },
     httpClient,
   }) => {
+    const estimateGas = async ({ safeAddress, to, value, data, operation, networkId }) => {
+      const baseGas = 100000;
+      const lastUsedNonce = null;
+
+      const estimateResponse = await httpClient.post({
+        url: `${gnosisApis[parseInt(networkId, 10)]}/${safeAddress}/multisig-transactions/estimations/`,
+        data: {
+          safe: safeAddress,
+          to,
+          value,
+          data,
+          operation,
+        },
+        headers: { 'content-type': 'application/json' },
+      });
+
+      const { safeTxGas } = await estimateResponse.data;
+
+      return { safeTxGas, baseGas, lastUsedNonce };
+    };
+
     const getOwnerSafes = async ({ owners, networkIds }) => {
       logger.info('running gnosisApiService - getOwnerSafes');
       if (!owners) throw new Error('owner is required');
@@ -52,6 +73,7 @@ module.exports = define(
 
     return {
       getOwnerSafes,
+      estimateGas,
     };
   }
 );
