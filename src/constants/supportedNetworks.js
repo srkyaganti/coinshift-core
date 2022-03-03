@@ -8,7 +8,15 @@ const networkIds = {
   [networkTypes.EVM]: [1, 4, 137],
 };
 
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
+
+const nativeTokens = {
+  [networkTypes.EVM]: ZERO_ADDRESS,
+};
+
 module.exports = {
   networkTypes,
   networkIds,
+  nativeTokens,
+  ZERO_ADDRESS,
 };

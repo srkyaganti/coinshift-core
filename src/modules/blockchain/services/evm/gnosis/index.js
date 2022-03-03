@@ -1,7 +1,8 @@
 const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
+const { Web3Adapter } = require('contract-proxy-kit');
 
-module.exports = define('gnosisService', ({ logger, config, gnosisAssets, web3 }) => {
+module.exports = define('gnosisService', ({ logger, config, gnosisAssets, web3, evmOperationEncodingService, constants: { ZERO_ADDRESS } }) => {
   const getOwnersAbi = [
     {
       constant: true,
@@ -74,7 +75,6 @@ module.exports = define('gnosisService', ({ logger, config, gnosisAssets, web3 }
     const networkId = parseInt(stringNetworkId, 10);
     const threshold = parseInt(stringThreshold, 10);
 
-    const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
     const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
     const gnosisSafeL2ContractAddress = gnosisAssets.latest.gnosisSafeL2.networkAddresses[stringNetworkId];
@@ -93,12 +93,178 @@ module.exports = define('gnosisService', ({ logger, config, gnosisAssets, web3 }
 
     const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
 
-    return { networkId, calldata, gasLimit, to: proxyFactoryContractAddress };
+    return {
+      default: {
+        networkId,
+        calldata,
+        gasLimit,
+        to: proxyFactoryContractAddress,
+      },
+    };
+  };
+
+  const encodeExecTransactionCallData = async ({ operations, networkId, owner, address }) => {
+    const dataHash = evmOperationEncodingService.encode({ operations });
+
+    const numberNetworkId = parseInt(networkId, 10);
+
+    // TODO: temp, remove this
+    console.log(dataHash, numberNetworkId);
+
+    const ethLibAdapter = new Web3Adapter({ web3: web3.web3 });
+
+    // Set parameters of execTransaction()
+    // const to = gnosisAssets.latest.multiSend.networkAddresses[numberNetworkId];
+    // const valueWei = 0;
+    // const data = dataHash;
+    // const operation = 1; // DELEGATECALL
+    // const gasPrice = 0; // If 0, then no refund to relayer
+    // const gasToken = ZERO_ADDRESS; // ETH
+    // const txGasEstimate = 0;
+    // const baseGasEstimate = 0;
+    // const executor = ZERO_ADDRESS;
+    // const refundReceiver = ZERO_ADDRESS;
+
+    const { owners } = getSafeOwners({ requests: { address, networkId } });
+
+    if (owners.length === 1 && owners[0] === owner) {
+      const autoApprovedSignature = ethLibAdapter.abiEncodePacked(
+        { type: 'uint256', value: owner }, // r
+        { type: 'uint256', value: 0 }, // s
+        { type: 'uint8', value: 1 } // v
+      );
+
+      // TODO: temp, remove this
+      logger.info(autoApprovedSignature);
+
+      // TODO: store meta txn status in org/account level
+    }
+
+    // try {
+    //   const { safeTxGas, baseGas, lastUsedNonce } = await estimateTransaction(
+    //     {
+    //       to,
+    //       value: valueWei,
+    //       data,
+    //       operation,
+    //       gasToken,
+    //     }
+    //   );
+    //
+    //   const gasLimit = Number(safeTxGas) + Number(baseGas) + 21000; // giving a little higher gas limit just in case
+    //   const nonce = lastUsedNonce === null ? 0 : lastUsedNonce + 1;
+    //   if (!isMultiOwner) {
+    //     if (isMetaEnabled) {
+    //       let approvedSign;
+    //
+    //       const contractTransactionHash =
+    //         await proxyContract.getTransactionHash(
+    //           to,
+    //           valueWei,
+    //           data,
+    //           operation,
+    //           0,
+    //           baseGasEstimate,
+    //           gasPrice,
+    //           gasToken,
+    //           executor,
+    //           nonce
+    //         );
+    //
+    //       approvedSign = await getAppropriateSignature({
+    //         to,
+    //         value: valueWei,
+    //         data,
+    //         operation,
+    //         safeTxGas: 0,
+    //         baseGas: baseGasEstimate,
+    //         gasPrice,
+    //         gasToken,
+    //         refundReceiver,
+    //         nonce,
+    //         contractTransactionHash,
+    //       });
+    //
+    //       setTxData({
+    //         to: safeAddress,
+    //         from: safeAddress,
+    //         params: [
+    //           to,
+    //           valueWei,
+    //           data,
+    //           operation,
+    //           txGasEstimate,
+    //           baseGasEstimate,
+    //           gasPrice,
+    //           gasToken,
+    //           executor,
+    //           approvedSign,
+    //         ],
+    //         gasLimit,
+    //       });
+    //     } else {
+    //       const tx = await proxyContract.execTransaction(
+    //         to,
+    //         valueWei,
+    //         data,
+    //         operation,
+    //         txGasEstimate,
+    //         baseGasEstimate,
+    //         gasPrice,
+    //         gasToken,
+    //         executor,
+    //         autoApprovedSignature,
+    //         {
+    //           gasLimit,
+    //           gasPrice: selectedGasPrice || DEFAULT_GAS_PRICE,
+    //         }
+    //       );
+    //       setTxHash(tx.hash);
+    //
+    //       await tx.wait();
+    //     }
+    //   } else {
+    //     // Multiowner
+    //     let approvedSign;
+    //
+    //     const contractTransactionHash =
+    //       await proxyContract.getTransactionHash(
+    //         to,
+    //         valueWei,
+    //         data,
+    //         operation,
+    //         0,
+    //         baseGasEstimate,
+    //         gasPrice,
+    //         gasToken,
+    //         executor,
+    //         multisigNonce
+    //       );
+    //
+    //     approvedSign = await getAppropriateSignature({
+    //       to,
+    //       value: valueWei,
+    //       data,
+    //       operation,
+    //       safeTxGas: 0,
+    //       baseGas: baseGasEstimate,
+    //       gasPrice,
+    //       gasToken,
+    //       refundReceiver,
+    //       nonce: multisigNonce,
+    //       contractTransactionHash,
+    //     });
+    //   }
+    // } catch (error) {
+    //   logger.error('', error);
+    // }
   };
 
   const constructTransactionCallData = async ({ operations = [] }) => {
-    logger.info(operations);
+    if (operations.length === 0) {
+      throw new Error('operations cannot be empty');
+    }
   };
 
-  return { createSafeCallData, constructTransactionCallData, getSafeOwners };
+  return { createSafeCallData, constructTransactionCallData, getSafeOwners, encodeExecTransactionCallData };
 });

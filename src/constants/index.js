@@ -1,5 +1,5 @@
 const errorCodes = require('./errorCodes');
-const { networkTypes, networkIds } = require('./supportedNetworks');
+const { networkTypes, networkIds, nativeTokens, ZERO_ADDRESS } = require('./supportedNetworks');
 const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
@@ -79,9 +79,10 @@ module.exports = {
   TOKEN_EXPIRY,
   CACHE_EXPIRY,
   ...errorCodes,
-  networkTypes,
   sequelizeSearch,
+  networkTypes,
   networkIds,
+  nativeTokens,
   environments,
   URLS: httpUrls,
   cacheKeys,
@@ -90,4 +91,5 @@ module.exports = {
   TRANSACTION,
   TAG_TYPES,
   gnosisApis,
+  ZERO_ADDRESS,
 };
