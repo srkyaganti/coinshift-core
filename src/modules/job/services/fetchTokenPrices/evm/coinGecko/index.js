@@ -4,7 +4,6 @@ module.exports = define('coinGeckoEvmSyncTokenPrices', ({ CustomError, constants
   const getTokenPrices = async (tokens) => {
     try {
       const responses = await coinGeckoApiIntegrationService.getAllCoinPrices();
-
       if (responses.some((response) => response.status !== 200)) {
         throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'failed to get network prices');
       }
@@ -25,7 +24,7 @@ module.exports = define('coinGeckoEvmSyncTokenPrices', ({ CustomError, constants
       return tokenIdPriceMapping;
     } catch (error) {
       logger.error(`Error while getting all prices`, error);
-      return [];
+      throw error;
     }
   };
 

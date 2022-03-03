@@ -89,9 +89,10 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
         requests.push(request);
       }
 
-      return await Promise.all(requests).catch((err) => {
+      const coins = await Promise.all(requests).catch((err) => {
         throw err?.message;
       });
+      return coins;
     } catch (error) {
       logger.error(`Error while getting all coingecko prices`, error);
       throw error;
