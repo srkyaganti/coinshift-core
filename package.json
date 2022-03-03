@@ -47,6 +47,7 @@
     "cluster": "^0.7.7",
     "compression": "^1.7.4",
     "connect-multiparty": "^2.2.0",
+    "contract-proxy-kit": "^3.0.0",
     "cookie-parser": "~1.4.4",
     "cors": "^2.8.5",
     "cron": "^1.8.2",
