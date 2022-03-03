@@ -1,26 +1,35 @@
-const { mergeLeft } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define('organisationService', ({ organisationRepository, CustomError, constants, logger, utils }) => {
+  const createOrganisationSlug = (organisationName) => {
+    organisationName = organisationName.replace(/[^a-zA-Z0-9 ]/g, '');
+    return `${utils.createSlug(organisationName)}-${utils.randomNumber()}`;
+  };
+
+  const _isOrganisationSlugExist = async ({ organisationName }) => {
+    let retry = 5;
+    while (retry > 0) {
+      const organisationSlug = createOrganisationSlug(organisationName);
+      const organisation = await organisationRepository.findBy(['id'], { slug: organisationSlug });
+      if (!organisation) {
+        return { exist: false, slug: organisationSlug };
+      }
+      retry--;
+    }
+    // define handler for this
+    return { exist: true, slug: '' };
+  };
+
   const createOrganization = async (data) => {
     const { name: organisationName } = data;
-    const [organizationSlug, retry] = [`${utils.createSlug(organisationName)}-${utils.randomNumber()}`, 5];
-    let organisation = await organisationRepository.findBy(['id'], { slug: organizationSlug });
-    if (!organisation) {
-      const organisationObj = { isActive: true, ...data, slug: organizationSlug };
-      organisation = await organisationRepository.create(organisationObj);
+    const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({ organisationName });
+    if (!isOrganizationSlugExist) {
+      const organisationObj = { isActive: true, ...data, slug: organisationSlug };
+      const organisation = await organisationRepository.create(organisationObj);
       return organisation;
     }
-    while (retry > 0) {
-      organisation = await organisationRepository.findBy(['id'], { slug: organizationSlug });
-      if (!organisation) {
-        const organisationObj = { isActive: true, ...data, slug: organizationSlug };
-        organisation = await organisationRepository.create(organisationObj);
-        return organisation;
-      }
-    }
-    logger.info(`Organization exist for given slug ${organizationSlug} :: ${JSON.stringify(organisation)}`);
-    throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'Organization already created');
+    logger.info(`Organization exist for given slug ${organisationSlug}`);
+    throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'Organization slug already created');
   };
 
   const findOrganizationByOrganizationId = async (organisationId) =>
@@ -32,7 +41,22 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
 
   const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug'], { slug });
 
-  const updateOrganisation = ({ organisationId, body }) => organisationRepository.update(body, organisationId);
+  const updateOrganisation = async ({ organisationId, body }) => {
+    const { actionBody, actionName } = body;
+    switch (actionName) {
+      case 'CHANGE_ORG_NAME':
+        {
+          const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({ organisationName: actionBody.name });
+          if (!isOrganizationSlugExist) {
+            actionBody.slug = organisationSlug;
+            organisationRepository.update(actionBody, organisationId);
+          }
+        }
+        break;
+      default:
+        break;
+    }
+  };
 
   return {
     bulkCreateOrganization,
@@ -41,5 +65,6 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
     findAllOrgByName,
     findOrgBySlug,
     updateOrganisation,
+    createOrganisationSlug,
   };
 });

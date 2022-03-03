@@ -11,5 +11,14 @@ module.exports = {
   }),
   orgDetail: Joi.object().keys({ organisationId: Joi.string().required() }).required(),
   changeRole: Joi.object().keys({ userId: Joi.string().required(), newRole: Joi.string().required() }).required(),
-  changeOrgName: Joi.object().keys({ name: Joi.string().required() }).required(),
+  changeOrgName: Joi.object()
+    .keys({
+      actionName: Joi.string().required().valid('CHANGE_ORG_NAME'),
+      actionBody: Joi.object()
+        .required()
+        .keys({
+          name: Joi.when('actionName', { is: 'CHANGE_ORG_NAME', then: Joi.required(), otherwise: Joi.optional() }),
+        }),
+    })
+    .required(),
 };

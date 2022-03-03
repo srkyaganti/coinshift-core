@@ -64,17 +64,6 @@ module.exports = ({ logger }) => {
     });
   };
 
-  const getPermissionNameByRequestType = (requestType) => {
-    const request = {
-      POST: 'WRITE',
-      PUT: 'UPDATE',
-      PATCH: 'UPDATE',
-      GET: 'READ',
-      DELETE: 'DELETE',
-    };
-    return request[requestType];
-  };
-
   const isInstanceOf = (datatype, obj) => is(datatype, obj);
 
   const hasPermission = (expressionArr, data) => {
@@ -97,7 +86,7 @@ module.exports = ({ logger }) => {
 
   const htmlToText = (text) => htT(text);
 
-  const createSlug = (name) => slugify(name, { lower: true, trim: true });
+  const createSlug = (name) => slugify(name, { lower: true, trim: true, replacement: '-', strict: true, remove: /[*+~.()||'"!:@]/g });
 
   const generateReferralCode = (name) => referralCodeGenerator.custom('lowercase', name.length, 6, `${name}-`);
 
@@ -120,7 +109,6 @@ module.exports = ({ logger }) => {
     handlePromiseConcurrency,
     valueRequired,
     schemaValidate,
-    getPermissionNameByRequestType,
     hasPermission,
     evalExprAndReturnVal,
     dotStringToObj,

@@ -38,14 +38,17 @@ module.exports = {
     '/V1/organisations': {
       schema: changeOrgName,
       module: MODULE,
-      actionName: 'UPDATE_ORGANIZATION',
-      description: 'Update organization, currently only change name',
+      actionName: 'UPDATE_ORGANISATION',
+      description: 'Update organisation, currently only change name',
     },
+  },
+  get: {
+    '/V1/users/organisations': { module: MODULE, actionName: 'LIST_ORGANISATION', description: 'Show all organisation of users' },
   },
   delete: {
     '/V1/organisations': {
       module: MODULE,
-      actionName: 'DELETE_ORGANIZATION',
+      actionName: 'DELETE_ORGANISATION',
       description: 'Delete organisation',
     },
   },
