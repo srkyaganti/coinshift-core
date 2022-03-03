@@ -7,7 +7,7 @@ module.exports = define('slackService', ({ config, logger, constants: { URLS }, 
       text: `Environment is ${config.env} ${msg}`,
     };
     try {
-      await httpClient.post(rpcUrl, data);
+      await httpClient.post({ url: rpcUrl, data });
       logger.info(`Slack Notification sended successfully`);
     } catch (error) {
       logger.error(`Error while sending notification`, error);

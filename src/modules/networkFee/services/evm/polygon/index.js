@@ -10,7 +10,7 @@ module.exports = define(
   }) => {
     const getNetworkFee = async () => {
       try {
-        const response = await httpClient.get(POLYGON_URL, { headers: 'application/json', timeout: 5000 });
+        const response = await httpClient.get({ url: POLYGON_URL, headers: { accept: 'application/json' }, options: { timeout: 5000 } });
         if (response.status === 200) {
           return { standard: response.data.standard * 10e7, fast: response.data.fast * 10e7, rapid: response.data.fastest * 10e7 };
         }
