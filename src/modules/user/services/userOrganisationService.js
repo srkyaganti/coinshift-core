@@ -11,7 +11,7 @@ module.exports = define(
     CustomError,
     roleManagementService,
   }) => {
-    const findAllOrganizationsByUserId = async (userId) => {
+    const findAllOrganisationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
       const orgDetails = await userOrganisationRepository.findNonPendingOrgInvitationByUserId(userId);
       for (let orgDetail of orgDetails) {
@@ -38,7 +38,7 @@ module.exports = define(
         const { organisations, userId } = data;
         const [organisationArr, orgNames, userOrganisationArr] = [[], [], []];
         const [organisationMap, userOrgMap] = [new Map(), new Map()];
-        const alreadyCreatedUserOrg = await findAllOrganizationsByUserId(userId);
+        const alreadyCreatedUserOrg = await findAllOrganisationsByUserId(userId);
         for (const organisation of organisations) {
           orgNames.push(organisation.name);
           organisationMap.set(organisation.name, { name: organisation.name });
@@ -114,7 +114,7 @@ module.exports = define(
       await userOrganisationRepository.update({ status: ORGANIZATION_STATUS.ACCEPTED }, organisationId, userId);
     };
 
-    const createUserOrganization = async (data) => {
+    const createUserOrganisation = async (data) => {
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const { organisationName, userId } = data;
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
@@ -147,9 +147,9 @@ module.exports = define(
       bulkCreate,
       bulkCreateUserOrganization,
       findRoleByUserIdOrgId,
-      findAllOrganizationsByUserId,
+      findAllOrganisationsByUserId,
       acceptInvitation,
-      createUserOrganization,
+      createUserOrganisation,
       findUserOrganizationByOrgId,
       sendInvitation,
       findUserOrgByUserIdOrgId,

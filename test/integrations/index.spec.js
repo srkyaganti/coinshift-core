@@ -37,6 +37,6 @@ describe('Verification Step', () => {
     const org = await organisationService.findAllOrgByName(['COINSHIFT']);
     const organisationSlug = org[0]?.slug;
     const orgToken = await userOrganisationService.getUserOrgDetails({ user: { id: userId, userId, ...userInfo }, organisationSlug });
-    logger.info(`Organization Token :: ${JSON.stringify(orgToken)}`);
+    logger.info(`Organisation Token :: ${JSON.stringify(orgToken)}`);
   });
 });

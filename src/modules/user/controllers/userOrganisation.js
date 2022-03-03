@@ -16,7 +16,7 @@ module.exports = () => {
         user: { id: userId },
       } = req;
       logger.info(`Organization Details by ${userId}`);
-      const orgDetails = await userOrganisationService.findAllOrganizationsByUserId(userId);
+      const orgDetails = await userOrganisationService.findAllOrganisationsByUserId(userId);
       res.status(Status.OK).json(Success(orgDetails));
     } catch (e) {
       next(e);
@@ -47,7 +47,7 @@ module.exports = () => {
         body,
       } = req;
       logger.info(`Create User Organization creation :: ${userId} ${JSON.stringify(body)}`);
-      const organisationDetails = await userOrganisationService.createUserOrganization({ userId, ...body });
+      const organisationDetails = await userOrganisationService.createUserOrganisation({ userId, ...body });
       res.status(Status.CREATED).json(Success(organisationDetails));
     } catch (e) {
       next(e);

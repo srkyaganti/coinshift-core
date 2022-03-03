@@ -32,7 +32,7 @@ describe('Seed Data', () => {
     if (!roleAdminInserted) {
       await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
     }
-    const userOrganisation = await userOrganisationService.createUserOrganization({ organisationName: 'COINSHIFT', userId: adminUserId });
+    const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
     await userAccountOrganisationService.bulkCreateAccount({
       body: {
