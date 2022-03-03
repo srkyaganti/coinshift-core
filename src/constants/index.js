@@ -5,6 +5,7 @@ const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
 const events = require('./events');
 const sequelizeSearch = require('./sequelizeSearch');
+const gnosisApis = require('./gnosisApis');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -88,4 +89,5 @@ module.exports = {
   BUCKET_LIST,
   TRANSACTION,
   TAG_TYPES,
+  gnosisApis,
 };

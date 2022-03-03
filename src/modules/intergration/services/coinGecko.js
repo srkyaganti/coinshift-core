@@ -77,9 +77,11 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
           x_cg_pro_api_key: config.apiKeys.coinGecko,
         };
 
-        const request = httpClient.get(URLS.COINGECKO.MARKET_LIST_URL, params, {
+        const request = httpClient.get({
+          url: URLS.COINGECKO.MARKET_LIST_URL,
+          data: params,
           headers: APPLICATION_JSON_HEADERS,
-          timeout: TIMEOUT,
+          options: { timeout: TIMEOUT },
         });
 
         requests.push(request);

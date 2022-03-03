@@ -8,55 +8,33 @@ axios.defaults.httpAgent = new http.Agent({ timeout: 500 });
 axios.defaults.httpsAgent = new https.Agent({ timeout: 500 });
 
 module.exports = ({ logger }) => {
-  const get = async (url, data, headers) => {
+  const base = async ({ url, method, params = {}, data = {}, headers = {}, options = {} }) => {
     try {
-      let result;
-      if (!!data) {
-        result = await axios.get(url, { params: data, headers });
-      } else {
-        result = await axios.get(url, { headers });
-      }
-      return result;
+      return axios({ url, method, params, data, headers, ...options });
     } catch (error) {
-      logger.error(`Error while calling ${url}`, error);
+      logger.error(
+        `Error while calling url: ${url}, method: ${method}, params: ${params}, data: ${data}, headers: ${headers}, options: ${options}`,
+        error
+      );
       throw error;
     }
   };
 
-  const post = async (url, data, headers) => {
-    try {
-      const result = await axios.post(url, data, { headers });
-      return result;
-    } catch (error) {
-      logger.error(`Error while calling ${url}`, error);
-      throw error;
-    }
-  };
+  const get = async ({ url, data, headers, options = {} }) => base({ url, method: 'GET', params: data, headers, options });
 
-  const put = async (url, data, headers) => {
-    try {
-      const result = await axios.put(url, data, { headers });
-      return result;
-    } catch (error) {
-      logger.error(`Error while calling ${url}`, error);
-      throw error;
-    }
-  };
+  const post = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'POST', data, headers, options });
 
-  const patch = async (url, data, headers) => {
-    try {
-      const result = await axios.patch(url, data, { headers });
-      return result;
-    } catch (error) {
-      logger.error(`Error while calling ${url}`, error);
-      throw error;
-    }
-  };
+  const put = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'PUT', data, headers, options });
+
+  const patch = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'PATCH', data, headers, options });
+
+  const _delete = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'DELETE', data, headers, options });
 
   return {
     get,
     post,
     put,
     patch,
+    delete: _delete,
   };
 };
