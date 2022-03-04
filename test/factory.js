@@ -3,6 +3,8 @@ const { resolve } = require('src/container');
 const { sequelize } = resolve('sequelize');
 const redis = resolve('cache');
 const utils = resolve('utils');
+const web3 = resolve('web3');
+const config = resolve('config');
 const response = resolve('response');
 const models = (name) => resolve('sequelize')[name];
 const services = (name) => resolve(name);
@@ -22,4 +24,6 @@ module.exports = {
   repositories,
   utils,
   response,
+  web3,
+  config,
 };

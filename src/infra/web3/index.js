@@ -1,11 +1,8 @@
 /* eslint-disable */
 const Web3 = require('web3');
-const container = require('../../container');
 
-module.exports = () => {
+module.exports = ({ logger }) => {
   const web3 = new Web3();
-
-  const { logger } = container.cradle;
 
   const getRpcWeb3Instance = (url) => new Web3(new Web3.providers.HttpProvider(url));
 
@@ -15,7 +12,7 @@ module.exports = () => {
 
   const verify = (message, signature) => web3.eth.accounts.recover(message, signature);
 
-  const getTransactionReceiptMined = ({ transactionHash, web3RpcInstance, blockConfirmations, timeout }) => {
+  const getTransactionReceiptMined = ({ transactionHash, web3RpcInstance, timeout }) => {
     const transactionReceiptAsync = (resolve, reject) => {
       web3RpcInstance.eth.getTransactionReceipt(transactionHash, (error, receipt) => {
         if (error) {

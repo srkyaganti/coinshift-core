@@ -102,22 +102,17 @@ module.exports = define(
       } = data;
       try {
         const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
-        const contactArr = [];
+        const [contactArr, callDataPromisesArr] = [[], []];
         // create accounts
         for (const orgAccount of orgAccounts) {
           const { organisationId, accounts } = orgAccount;
-          const callDataWalletAddress = [];
-          let [callDataNetworkId, callDataThreshold] = ['', ''];
           let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
           contactArr.push({ organisationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
           for (const account of accounts) {
             const { accountAddress, owners, threshold, networkId, isImported } = account;
-            callDataNetworkId = networkId;
-            callDataThreshold = threshold;
-            console.log(callDataThreshold, callDataNetworkId);
             const walletAddresses = owners.map((owner) => owner.walletAddress);
-            callDataWalletAddress.push(...walletAddresses);
+            const callDataWalletAddress = Object.assign([], walletAddresses);
             walletAddresses.push(creatorWalletAddress);
             const createdAccount = await findOrCreateAccount({ networkId, accountAddress, threshold, isImported });
             const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
@@ -147,14 +142,19 @@ module.exports = define(
               });
               await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
             })();
+            console.log({ threshold: `${threshold}`, networkId: `${networkId}`, ownerAddresses: callDataWalletAddress });
+            const callDataPromise = gnosisService.createSafeCallData({
+              threshold: `${threshold}`,
+              networkId: `${networkId}`,
+              ownerAddresses: callDataWalletAddress,
+            });
+            callDataPromisesArr.push(callDataPromise);
           }
-          // const callData = await gnosisService.createSafeCallData({
-          //   threshold: `${callDataThreshold}`,
-          //   networkId: `${networkId}`,
-          //   ownerAddresses: [callDataWalletAddress],
-          // });
         }
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
+        const callDataArr = await Promise.allSettled(callDataPromisesArr);
+        console.log(callDataArr);
+        return callDataArr;
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
         throw error;

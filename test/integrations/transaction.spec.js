@@ -1,14 +1,24 @@
 const { expect } = require('chai');
-const { services, logger } = require('../factory');
+const { services, logger, web3, config } = require('../factory');
 
 describe('Transaction', () => {
   it('Create Safe Call data', async () => {
     const gnosisService = services('gnosisService');
     // the length of ownerAddresses should be greater than threshold
-    const [threshold, networkId, ownerAddresses] = ['1', '4', ['0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324']];
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+    const [threshold, networkId, ownerAddresses] = ['1', '4', ['0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f']];
     const callData = await gnosisService.createSafeCallData({ threshold, networkId, ownerAddresses });
     logger.info(`CallData is ${JSON.stringify(callData)}`);
-    expect(callData.networkId).to.eq(parseInt(networkId, 10));
+    const tx = {
+      to: callData.default.to,
+      data: callData.default.calldata,
+      value: 0,
+      gas: callData.default.gasLimit,
+      gasPrice: 2,
+    };
+    const transaction = await web3RpcInstance.eth.accounts.signTransaction(tx, 'REDACTED');
+    console.log(transaction);
+    expect(callData.default.networkId).to.eq(parseInt(networkId, 10));
   });
 
   it('Create Safe Call data with threshold more than owneraddresses', async () => {
