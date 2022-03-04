@@ -14,7 +14,7 @@ module.exports =
     if (!organisation) {
       return res
         .status(UNAUTHORIZED)
-        .send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status, description: 'Please pass organisation slug' }));
+        .send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status, data: 'Please pass organisation slug' }));
     }
     const { id: roleId, name: roleName } = role;
     if (roleName !== USER_ROLES.SUPER_ADMIN) {
@@ -24,7 +24,7 @@ module.exports =
           Fail({
             code: RESOURCE_FORBIDDEN.code,
             status: RESOURCE_FORBIDDEN.status,
-            description: 'You are not allowed to access the resource',
+            data: 'You are not allowed to access the resource',
           })
         );
       }
@@ -53,7 +53,7 @@ module.exports =
             Fail({
               code: AUTHORIZATION_FAILED.code,
               status: AUTHORIZATION_FAILED.status,
-              description: 'You are not eligible to access the resource',
+              data: 'You are not eligible to access the resource',
             })
           );
         }

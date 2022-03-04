@@ -18,7 +18,7 @@ module.exports =
     if (!bearerTokenHeader) {
       return res
         .status(UNAUTHORIZED)
-        .send(Fail({ code: AUTHENTICATION_FAILED.code, status: AUTHENTICATION_FAILED.status, description: 'Please pass authorization header' }));
+        .send(Fail({ code: AUTHENTICATION_FAILED.code, status: AUTHENTICATION_FAILED.status, data: 'Please pass authorization header' }));
     }
     const bearer = bearerTokenHeader.split(' ');
     const bearerToken = bearer[1];
@@ -30,7 +30,7 @@ module.exports =
           Fail({
             code: HEADER_NOT_FOUND.code,
             status: HEADER_NOT_FOUND.status,
-            description: 'Please pass organisation slug in header',
+            data: 'Please pass organisation slug in header',
           })
         );
       }
@@ -39,7 +39,9 @@ module.exports =
       let id = payload?.id;
       let user = await userService.findUserByUserId(id);
       if (!user) {
-        return res.status(ENTITY_NOT_FOUND.status).send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status }));
+        return res
+          .status(ENTITY_NOT_FOUND.status)
+          .send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status, data: 'User not found' }));
       }
       if (organisationSlug) {
         user = { ...user, id };
@@ -50,8 +52,6 @@ module.exports =
       }
       next();
     } catch (error) {
-      return res
-        .status(UNAUTHORIZED)
-        .send(Fail({ code: AUTHENTICATION_FAILED.code, status: AUTHENTICATION_FAILED.status, description: error.message }));
+      return res.status(UNAUTHORIZED).send(Fail({ code: AUTHENTICATION_FAILED.code, status: AUTHENTICATION_FAILED.status, data: error.message }));
     }
   };

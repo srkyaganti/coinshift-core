@@ -9,16 +9,15 @@ describe('Transaction', () => {
     const [threshold, networkId, ownerAddresses] = ['1', '4', ['0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f']];
     const callData = await gnosisService.createSafeCallData({ threshold, networkId, ownerAddresses });
     logger.info(`CallData is ${JSON.stringify(callData)}`);
-    const tx = {
-      to: callData.default.to,
-      data: callData.default.calldata,
-      value: 0,
-      gas: callData.default.gasLimit,
-      gasPrice: 2,
-    };
-    const transaction = await web3RpcInstance.eth.accounts.signTransaction(tx, 'REDACTED');
-    console.log(transaction);
-    expect(callData.default.networkId).to.eq(parseInt(networkId, 10));
+    const tx = { to: callData.default.to, data: callData.default.calldata, value: 0, gas: callData.default.gasLimit, gasPrice: 2 * 10 ** 9 };
+    logger.info(tx);
+    const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
+      tx,
+      'REDACTED'
+    );
+    logger.info(signedTransaction);
+    const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    logger.info(transaction);
   });
 
   it('Create Safe Call data with threshold more than owneraddresses', async () => {
