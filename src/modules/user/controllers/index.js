@@ -44,7 +44,11 @@ module.exports = () => {
   });
 
   router.get('/verify', authenticateMiddleware, userContextMiddleware, async (req, res) => {
-    res.status(Status.OK).json(Success('User verified successfully'));
+    const {
+      user: { walletAddress: loggedInUserWalletAddress },
+      query: { walletAddress },
+    } = req;
+    res.status(Status.OK).json(Success(loggedInUserWalletAddress === walletAddress));
   });
 
   return router;

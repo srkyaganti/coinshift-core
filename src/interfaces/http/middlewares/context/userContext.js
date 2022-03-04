@@ -1,4 +1,4 @@
-const { create: createUser, login } = require('../validators/schemas/user');
+const { create: createUser, login, verify } = require('../validators/schemas/user');
 
 const MODULE = 'USER';
 
@@ -31,6 +31,7 @@ module.exports = {
     },
     '/V1/users/verify': {
       module: MODULE,
+      schema: verify,
       actionName: 'VERIFY_TOKEN',
       authRequired: false,
       description: 'Verify token',

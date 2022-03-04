@@ -152,7 +152,9 @@ module.exports = define(
           }
         }
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        const callDataArr = await Promise.allSettled(callDataPromisesArr);
+        const callDataArr = await Promise.allSettled(callDataPromisesArr)
+          .filter((callDataPromise) => callDataPromise.status === 'fulfilled')
+          .map((callDataPromise) => callDataPromise.value);
         console.log(callDataArr);
         return callDataArr;
       } catch (error) {

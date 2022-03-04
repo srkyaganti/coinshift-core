@@ -13,4 +13,5 @@ module.exports = {
   login: Joi.object()
     .keys({ walletAddress: Joi.string().required(), signature: Joi.string().required(), signinKey: Joi.string().required() })
     .required(),
+  verify: Joi.object().keys({ walletAddress: Joi.string().required() }),
 };
