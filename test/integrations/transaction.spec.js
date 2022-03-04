@@ -2,7 +2,7 @@ const { expect } = require('chai');
 const { services, logger, web3, config, gnosisAssets } = require('../factory');
 
 describe('Transaction', () => {
-  it.only('Create Safe Call data', async () => {
+  it('Create Safe Call data', async () => {
     const gnosisService = services('gnosisService');
     // the length of ownerAddresses should be greater than threshold
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
@@ -11,7 +11,7 @@ describe('Transaction', () => {
     const callData = await gnosisService.createSafeCallData({ threshold, networkId, ownerAddresses });
     logger.info(`CallData is ${JSON.stringify(callData)}`);
 
-    // fe
+    // frontend
     const tx = { to: callData.default.to, data: callData.default.calldata, value: 0, gas: callData.default.gasLimit, gasPrice: 2 * 10 ** 9 };
     logger.info(tx);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(

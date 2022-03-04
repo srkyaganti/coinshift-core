@@ -102,7 +102,7 @@ module.exports = define(
       } = data;
       try {
         const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
-        const [contactArr, callDataPromisesArr] = [[], []];
+        const [contactArr, callDataPromisesArr] = [[], {}];
         // create accounts
         for (const orgAccount of orgAccounts) {
           const { organisationId, accounts } = orgAccount;
@@ -115,6 +115,7 @@ module.exports = define(
             const callDataWalletAddress = Object.assign([], walletAddresses);
             walletAddresses.push(creatorWalletAddress);
             const createdAccount = await findOrCreateAccount({ networkId, accountAddress, threshold, isImported });
+            const accountId = createdAccount.id;
             const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
             // Get all fresh rows to insert
             const userObj = _formUserArr({ owners, userMap, organisationId });
@@ -142,20 +143,19 @@ module.exports = define(
               });
               await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
             })();
-            console.log({ threshold: `${threshold}`, networkId: `${networkId}`, ownerAddresses: callDataWalletAddress });
             const callDataPromise = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
               ownerAddresses: callDataWalletAddress,
             });
-            callDataPromisesArr.push(callDataPromise);
+            callDataPromisesArr[accountId] = callDataPromise;
           }
         }
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        const callDataArr = await Promise.allSettled(callDataPromisesArr)
-          .filter((callDataPromise) => callDataPromise.status === 'fulfilled')
-          .map((callDataPromise) => callDataPromise.value);
-        return callDataArr;
+        const callDataArr = await Promise.allSettled(
+          Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
+        );
+        return Object.fromEntries(callDataArr.filter((callData) => callData.status === 'fulfilled').map((callData) => callData.value));
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
         throw error;

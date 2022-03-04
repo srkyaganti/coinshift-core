@@ -34,7 +34,7 @@ describe('Seed Data', () => {
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
-    await userAccountOrganisationService.bulkCreateAccount({
+    const callData = await userAccountOrganisationService.bulkCreateAccount({
       body: {
         orgAccounts: [
           {
@@ -70,6 +70,7 @@ describe('Seed Data', () => {
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
     });
+    logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
   });
 
