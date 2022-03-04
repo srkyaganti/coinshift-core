@@ -16,6 +16,11 @@ module.exports = {
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
 
+  testAccount: {
+    address: process.env.ACCOUNT_ADDRESS,
+    privateKey: process.env.ACCOUNT_PRIVATE_KEY,
+  },
+
   awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {

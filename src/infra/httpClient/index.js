@@ -20,7 +20,7 @@ module.exports = ({ logger }) => {
     }
   };
 
-  const get = async ({ url, data, headers, options = {} }) => base({ url, method: 'GET', params: data, headers, options });
+  const get = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'GET', params: data, headers, options });
 
   const post = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'POST', data, headers, options });
 

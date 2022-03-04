@@ -14,6 +14,7 @@ module.exports = define(
     roleManagementService,
     accountTokenBalanceService,
     eventService,
+    gnosisService,
   }) => {
     const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganizationArr] = [[], []];
@@ -105,12 +106,18 @@ module.exports = define(
         // create accounts
         for (const orgAccount of orgAccounts) {
           const { organisationId, accounts } = orgAccount;
+          const callDataWalletAddress = [];
+          let [callDataNetworkId, callDataThreshold] = ['', ''];
           let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
           contactArr.push({ organisationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
           for (const account of accounts) {
             const { accountAddress, owners, threshold, networkId, isImported } = account;
+            callDataNetworkId = networkId;
+            callDataThreshold = threshold;
+            console.log(callDataThreshold, callDataNetworkId);
             const walletAddresses = owners.map((owner) => owner.walletAddress);
+            callDataWalletAddress.push(...walletAddresses);
             walletAddresses.push(creatorWalletAddress);
             const createdAccount = await findOrCreateAccount({ networkId, accountAddress, threshold, isImported });
             const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
@@ -141,6 +148,11 @@ module.exports = define(
               await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
             })();
           }
+          // const callData = await gnosisService.createSafeCallData({
+          //   threshold: `${callDataThreshold}`,
+          //   networkId: `${networkId}`,
+          //   ownerAddresses: [callDataWalletAddress],
+          // });
         }
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
       } catch (error) {
