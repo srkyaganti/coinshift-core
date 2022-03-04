@@ -12,6 +12,7 @@ const repositories = (name) => resolve(name);
 const infra = (name) => resolve(name);
 const constants = resolve('constants');
 const logger = resolve('logger');
+const gnosisAssets = resolve('gnosisAssets');
 
 module.exports = {
   sequelize,
@@ -26,4 +27,5 @@ module.exports = {
   response,
   web3,
   config,
+  gnosisAssets,
 };
