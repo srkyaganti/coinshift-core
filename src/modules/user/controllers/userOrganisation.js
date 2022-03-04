@@ -86,5 +86,18 @@ module.exports = () => {
     }
   });
 
+  router.get('/exist', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: { id: loggedInUser },
+        query: { slug },
+      } = req;
+      const exist = await userOrganisationService.findUserOrgByUserIdOrgSlug(loggedInUser, slug);
+      res.status(Status.OK).json(Success(!!exist));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

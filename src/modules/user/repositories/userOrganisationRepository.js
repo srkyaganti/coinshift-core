@@ -86,6 +86,14 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
       ],
     });
 
+  const findOrgByUserIdOrgSlug = (userId, slug) =>
+    userOrganisationModel.findOne({
+      subQuery: false,
+      where: { userId, '$organisation.slug$': slug },
+      attributes: ['id'],
+      include: [{ model: organisationModel, attributes: ['id'], where: { isActive: 1 } }],
+    });
+
   return {
     create,
     bulkCreate,
@@ -96,5 +104,6 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
     findNonPendingOrgInvitationByUserId,
     findAllUsersByOrgId,
     findRoleByUserIdOrgId,
+    findOrgByUserIdOrgSlug,
   };
 });

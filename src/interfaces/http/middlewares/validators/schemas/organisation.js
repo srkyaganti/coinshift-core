@@ -21,4 +21,5 @@ module.exports = {
         }),
     })
     .required(),
+  userExistForOganisation: Joi.object().keys({ slug: Joi.string().required() }),
 };

@@ -130,6 +130,8 @@ module.exports = define(
 
     const findUserOrgByUserIdOrgId = (userId, organisationId) => userOrganisationRepository.findBy(['id'], { userId, organisationId });
 
+    const findUserOrgByUserIdOrgSlug = (userId, slug) => userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
+
     const getUserOrgDetails = async (data) => {
       const { organisationSlug, user } = data;
       let organisation = await organisationService.findOrgBySlug(organisationSlug);
@@ -154,6 +156,7 @@ module.exports = define(
       sendInvitation,
       findUserOrgByUserIdOrgId,
       getUserOrgDetails,
+      findUserOrgByUserIdOrgSlug,
     };
   }
 );

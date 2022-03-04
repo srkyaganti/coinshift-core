@@ -155,7 +155,6 @@ module.exports = define(
         const callDataArr = await Promise.allSettled(callDataPromisesArr)
           .filter((callDataPromise) => callDataPromise.status === 'fulfilled')
           .map((callDataPromise) => callDataPromise.value);
-        console.log(callDataArr);
         return callDataArr;
       } catch (error) {
         logger.error(`Error while creating accounts`, error);

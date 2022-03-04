@@ -1,4 +1,12 @@
-const { createOrg, createBulkOrg, changeOrgName, sendInvitation, orgDetail, changeRole } = require('../validators/schemas/organisation');
+const {
+  createOrg,
+  createBulkOrg,
+  changeOrgName,
+  sendInvitation,
+  orgDetail,
+  changeRole,
+  userExistForOganisation,
+} = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANIZATION';
 
@@ -54,6 +62,13 @@ module.exports = {
       module: MODULE,
       actionName: 'LIST_ORGANISATION',
       description: 'Show all organisation of users',
+      isApplicationHeadersRequired: false,
+    },
+    '/V1/users/organisations/exist': {
+      schema: userExistForOganisation,
+      module: MODULE,
+      actionName: 'USER_ORGANISATION_NETWORK',
+      description: 'Is user part of organisation',
       isApplicationHeadersRequired: false,
     },
   },
