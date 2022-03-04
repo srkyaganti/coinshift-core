@@ -21,7 +21,7 @@ module.exports = () => {
         if (error) {
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
-        } else if (receipt == null || receipt.blockNumber < blockConfirmations) {
+        } else if (receipt == null) {
           logger.info(
             `transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash} with receipt`,
             receipt
