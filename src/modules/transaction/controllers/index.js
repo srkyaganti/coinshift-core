@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { transactionService, logger } = container.cradle;
+  const { transactionService, transactionHashService, logger } = container.cradle;
 
   // TODO: implement methods below
   // create transaction
@@ -44,15 +44,11 @@ module.exports = () => {
     }
   });
 
-  router.post('/:actionId/hash', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/hash', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const {
-        params: { actionId },
-        body,
-        user: loggedInUser,
-      } = req;
+      const { body } = req;
       logger.info(`Capture Transaction Hash`);
-      await transactionService.captureTransactionAction({ actionId, body, loggedInUser });
+      await transactionHashService.captureTransactionAction(body);
       res.status(Status.CREATED).json(Success('Transaction Action captured successfully'));
     } catch (e) {
       next(e);

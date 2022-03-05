@@ -43,4 +43,13 @@ module.exports = {
         then: Joi.required(),
       }),
     }),
+
+  captureTransactionHash: Joi.object()
+    .required()
+    .keys({
+      entityId: Joi.string().required(),
+      data: Joi.object().keys({
+        transactionHash: Joi.string().required(),
+      }),
+    }),
 };

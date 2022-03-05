@@ -1,4 +1,4 @@
-const { create: createTransaction, captureUserAction } = require('../validators/schemas/transactions');
+const { create: createTransaction, captureUserAction, captureTransactionHash } = require('../validators/schemas/transactions');
 
 const MODULE = 'TRANSACTION';
 
@@ -15,6 +15,12 @@ module.exports = {
       module: MODULE,
       actionName: 'CAPTURE_USER_ACTION',
       description: 'Approve or reject or execute transaction',
+    },
+    '/V1/transactions/hash': {
+      schema: captureTransactionHash,
+      module: MODULE,
+      actionName: 'CAPTURE_TRANSACTION_HASH',
+      description: 'Capture transaction hash of given entity. Entity id can be accountId or transactionId',
     },
   },
   get: {

@@ -35,7 +35,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   };
 
   const captureTransactionHash = async ({ data }) => {
-    console.log(data);
     const { id: accountId, transactionHash } = data;
     await accountRepository.update({ transactionHash }, accountId);
   };
