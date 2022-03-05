@@ -43,8 +43,7 @@ describe('Seed Data', () => {
               {
                 threshold: 1,
                 networkId: 4,
-                accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-                isImported: true,
+                source: 'GNOSIS',
                 owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
               },
             ],

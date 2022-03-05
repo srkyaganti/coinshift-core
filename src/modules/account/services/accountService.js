@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger }) => {
+module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, eventService }) => {
   const createAccount = async (data) => {
     const { accountAddress } = data;
     let account = await accountRepository.findBy(['id'], { accountAddress });
@@ -34,21 +34,19 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return accounts;
   };
 
+  const captureTransactionHashEventHandler = async ({ data }) => {
+    const { id: accountId, transactionHash } = data;
+    await accountRepository.update({ transactionHash }, accountId);
+  };
+
   const bulkCreateAccounts = async (accounts) => {
     const accountsInstance = await accountRepository.bulkCreate(accounts);
     return accountsInstance;
   };
 
-  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, isImported }) => {
-    let account = await findAccountByAccountAddress(accountAddress);
-    if (!account) {
-      account = await createAccount({
-        networkId,
-        accountAddress,
-        threshold,
-        isImported,
-      });
-    }
+  const createAccountWithoutAddress = async ({ networkId, threshold, source }) => {
+    const accountObj = { isActive: true, networkId, threshold, source };
+    let account = await accountRepository.create(accountObj);
     account = account.get({ plain: true });
     return account;
   };
@@ -58,7 +56,11 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     bulkCreateAccounts,
     findAccountByAccountAddress,
     findAccountByAccountAddresses,
-    findOrCreateAccount,
+    createAccountWithoutAddress,
     findAccountByAccountId,
+    captureTransactionHashEventHandler: eventService.subscribeToAppEvent(
+      [constants.events.CAPTURE_ACCOUNT_TRANSACTION_HASH],
+      captureTransactionHashEventHandler
+    ),
   };
 });

@@ -15,6 +15,7 @@ module.exports = define(
     accountTokenBalanceService,
     eventService,
     gnosisService,
+    transactionActionService,
   }) => {
     const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganizationArr] = [[], []];
@@ -91,9 +92,6 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr, contactArr };
     };
 
-    const findOrCreateAccount = async ({ networkId, accountAddress, threshold, isImported }) =>
-      accountService.findOrCreateAccount({ networkId, accountAddress, threshold, isImported });
-
     const bulkCreateAccount = async (data) => {
       const {
         body: { orgAccounts },
@@ -110,18 +108,17 @@ module.exports = define(
           contactArr.push({ organisationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
           for (const account of accounts) {
-            const { accountAddress, owners, threshold, networkId, isImported } = account;
+            const { owners, threshold, networkId, source } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             const callDataWalletAddress = Object.assign([], walletAddresses);
             walletAddresses.push(creatorWalletAddress);
-            const createdAccount = await findOrCreateAccount({ networkId, accountAddress, threshold, isImported });
+            const createdAccount = await accountService.createAccountWithoutAddress({ networkId, threshold, source });
             const accountId = createdAccount.id;
             const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
             // Get all fresh rows to insert
             const userObj = _formUserArr({ owners, userMap, organisationId });
             const { userArr, alreadyCreatedUserArr } = userObj;
             contactArr.push(...userObj.contactArr);
-            contactArr.push({ address: accountAddress, organisationId });
             await transaction(async () => {
               const createdUsers = await userService.bulkCreateUsers(userArr);
               // Get all fresh rows to insert
@@ -155,7 +152,13 @@ module.exports = define(
         const callDataArr = await Promise.allSettled(
           Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
         );
-        return Object.fromEntries(callDataArr.filter((callData) => callData.status === 'fulfilled').map((callData) => callData.value));
+        const callDataMap = Object.fromEntries(callDataArr.filter((callData) => callData.status === 'fulfilled').map((callData) => callData.value));
+        const transactionActionArr = [];
+        for (const [accountId, callData] of Object.entries(callDataMap)) {
+          transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, status: 'CREATE' });
+        }
+        await transactionActionService.createBulkTransactionAction(transactionActionArr);
+        return callDataMap;
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
         throw error;

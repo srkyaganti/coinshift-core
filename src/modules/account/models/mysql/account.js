@@ -30,8 +30,8 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
-      isImported: {
-        type: DataTypes.BOOLEAN,
+      source: {
+        type: DataTypes.STRING,
         allowNull: false,
       },
       isActive: {

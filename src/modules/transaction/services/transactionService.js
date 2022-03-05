@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define(
-  'transactionsService',
+  'transactionService',
   ({
     accountService,
     transactionUserService,
@@ -13,8 +13,10 @@ module.exports = define(
     gnosisService,
     CustomError,
     resourceTaggingUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION },
+    constants: { RUNTIME_ERROR, TRANSACTION, events },
     logger,
+    transactionActionService,
+    eventService,
   }) => {
     const _formWeb3Data = ({ accountDetails, transactionBody, transactionType }) => {
       const web3DataObj = {
@@ -105,9 +107,7 @@ module.exports = define(
         updateTransactionData.transactionHash = transactionHash;
         // listen for blockchain events for confirmation
       }
-      if (Object.keys(updateTransactionData).length) {
-        await transactionRepository.update(updateTransactionData, transactionId);
-      }
+      Object.keys(updateTransactionData).length && (await transactionRepository.update(updateTransactionData, transactionId));
     };
 
     const getTransactionDetails = async ({ transactionId }) => {
@@ -129,6 +129,18 @@ module.exports = define(
       return transactionInfoList;
     };
 
-    return { createTransaction, getTransactionDetails, captureUserAction, getTransactions };
+    const captureTransactionAction = async ({ entityId, data }) => {
+      const { transactionHash } = data;
+      const transactionAction = await transactionActionService.findTransactionActionById(entityId);
+      // TODO: validate callData with our callData
+      if (!transactionAction) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
+      }
+      if (transactionAction.entityType === 'ACCOUNT') {
+        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TRANSACTION_HASH, { id: entityId, transactionHash });
+      }
+    };
+
+    return { createTransaction, getTransactionDetails, captureUserAction, getTransactions, captureTransactionAction };
   }
 );

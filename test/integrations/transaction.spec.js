@@ -18,9 +18,9 @@ describe('Transaction', () => {
       tx,
       'REDACTED'
     );
-    logger.info(signedTransaction);
+    // logger.info(signedTransaction);
     const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
-    logger.info(JSON.stringify(transaction));
+    // logger.info(JSON.stringify(transaction));
 
     setTimeout(async () => {
       // backend
@@ -32,7 +32,7 @@ describe('Transaction', () => {
       });
       logger.info(JSON.stringify(events));
 
-      // const event = events.find(event => event.transactionHash === transaction.transactionHash);
+      // const event = events.find((singleEvent) => singleEvent.transactionHash === transaction.transactionHash);
       // //newlycreate safe address is
       // logger.info(event.returnValues.proxy);
     }, 10000);
