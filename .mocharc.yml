@@ -1,4 +1,4 @@
 require: ['@babel/register']
 recursive: true
-timeout: 30000000
+timeout: 300000
 reporter: 'spec'

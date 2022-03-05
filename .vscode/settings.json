@@ -8,6 +8,7 @@
   },
   "mochaExplorer.env": {
     "NODE_PATH": ".",
-    "NODE_ENV": "test"
+    "NODE_ENV": "test",
+    "timeout": "3000000"
   }
 }

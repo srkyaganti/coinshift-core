@@ -34,9 +34,14 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return accounts;
   };
 
-  const captureTransactionHashEventHandler = async ({ data }) => {
+  const captureTransactionHash = async ({ data }) => {
+    console.log(data);
     const { id: accountId, transactionHash } = data;
     await accountRepository.update({ transactionHash }, accountId);
+  };
+
+  const addAccountAddress = async ({ accountAddress, transactionHash }) => {
+    await accountRepository.updateBy({ accountAddress }, { transactionHash });
   };
 
   const bulkCreateAccounts = async (accounts) => {
@@ -58,9 +63,8 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     findAccountByAccountAddresses,
     createAccountWithoutAddress,
     findAccountByAccountId,
-    captureTransactionHashEventHandler: eventService.subscribeToAppEvent(
-      [constants.events.CAPTURE_ACCOUNT_TRANSACTION_HASH],
-      captureTransactionHashEventHandler
-    ),
+    addAccountAddress,
+    captureTransactionHash,
+    captureTransactionHashEventHandler: eventService.subscribeToAppEvent([constants.events.CAPTURE_ACCOUNT_TRANSACTION_HASH], captureTransactionHash),
   };
 });

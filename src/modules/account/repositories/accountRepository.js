@@ -21,11 +21,14 @@ module.exports = define('accountRepository', ({ sequelize }) => {
 
   const update = (data, accountId) => accountModel.update(data, { where: { id: accountId } });
 
+  const updateBy = (data, fieldObj) => accountModel.update(data, { where: fieldObj });
+
   return {
     create,
     bulkCreate,
     findAllBy,
     update,
     findBy,
+    updateBy,
   };
 });
