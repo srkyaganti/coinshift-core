@@ -52,19 +52,13 @@ module.exports = define(
       createdUserOrganizations.forEach((createdUserOrganization) => {
         createdUserOrganization = createdUserOrganization.get({ plain: true });
         if (!userAccountOrgMap.has(`${createdUserOrganization.id}#${createdAccount.id}`)) {
-          let isSigner = true;
-          if (creatorUserOrg.id === createdUserOrganization.id) {
-            isSigner = false;
-          }
+          const isSigner = creatorUserOrg.id === createdUserOrganization.id;
           userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganization.id, accountId: createdAccount.id, isSigner });
         }
       });
       // create new user account organisation who are not associated with any org or accounts
       alreadyCreatedUserOrganizations.forEach((alreadyCreatedUserOrganization) => {
-        let isSigner = true;
-        if (creatorUserOrg.id === alreadyCreatedUserOrganization.id) {
-          isSigner = false;
-        }
+        const isSigner = creatorUserOrg.id === alreadyCreatedUserOrganization.id;
         if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganization.id}#${createdAccount.id}`)) {
           userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganization.id, accountId: createdAccount.id, isSigner });
         }
@@ -86,7 +80,7 @@ module.exports = define(
           contactArr.push({ address: owner.walletAddress, organisationId });
         }
       });
-      for (const user of Object.values(userMap)) {
+      for (const user of userMap.values()) {
         alreadyCreatedUserArr.push({ userId: user.id });
       }
       return { userArr, alreadyCreatedUserArr, contactArr };
