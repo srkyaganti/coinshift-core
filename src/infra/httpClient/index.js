@@ -8,7 +8,15 @@ axios.defaults.httpAgent = new http.Agent({ timeout: 500 });
 axios.defaults.httpsAgent = new https.Agent({ timeout: 500 });
 
 module.exports = ({ logger }) => {
-  const base = async ({ url, method, params = {}, data = {}, headers = {}, options = {} }) => {
+  const defaultHeaders = {
+    accept: 'application/json',
+  };
+
+  const defaultOptions = {
+    timeout: 10000,
+  };
+
+  const base = async ({ url, method, params = {}, data = {}, headers = defaultHeaders, options = defaultOptions }) => {
     try {
       return axios({ url, method, params, data, headers, ...options });
     } catch (error) {
@@ -36,5 +44,7 @@ module.exports = ({ logger }) => {
     put,
     patch,
     delete: _delete,
+    defaultHeaders,
+    defaultOptions,
   };
 };
