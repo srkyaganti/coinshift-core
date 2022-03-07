@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, eventService }) => {
+module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, transactionActionService }) => {
   const createAccount = async (data) => {
     const { accountAddress } = data;
     let account = await accountRepository.findBy(['id'], { accountAddress });
@@ -70,6 +70,19 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return account;
   };
 
+  const getGhostRecords = async () => {
+    // TODO : put date check, do later
+    const ghostRows = await accountRepository.findAllBy(['id', 'transactionHash'], { accountAddress: null }, 50);
+    const accountIds = ghostRows.map((ghostRow) => ghostRow.id);
+    const transactionActionArr = await transactionActionService.findTransactionActionByIds(accountIds);
+    for (let ghostRow of ghostRows) {
+      ghostRow = ghostRow.get({ plain: true });
+      const transactionActionObj = transactionActionArr.find((transactionAction) => ghostRow.id === transactionAction.entityId);
+      ghostRow.callData = transactionActionObj.callData;
+    }
+    return ghostRows;
+  };
+
   return {
     createAccount,
     bulkCreateAccounts,
@@ -80,5 +93,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     addAccountAddress,
     captureTransactionHash,
     findOrCreateAccount,
+    getGhostRecords,
   };
 });

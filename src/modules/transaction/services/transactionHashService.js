@@ -22,8 +22,9 @@ module.exports = define(
       }
       if (transactionAction.entityType === 'ACCOUNT') {
         await accountService.captureTransactionHash({ data: { id: entityId, transactionHash } });
+        await transactionActionService.executeTransactionAction(entityId);
         const body = { entityType: transactionAction.entityType, entityId, transactionHash, callData: transactionAction.callData };
-        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_BALANCE, body);
+        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, body);
       }
     };
 
@@ -35,13 +36,14 @@ module.exports = define(
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0].address;
       await accountService.addAccountAddress({ accountAddress, transactionHash });
+      await transactionActionService.completeTransactionAction(entityId);
     };
 
     return {
       captureTransactionAction,
       captureReceiptByTransactionHash: captureReceiptByTransactionHashHandler,
       captureReceiptByTransactionHashHandler: eventService.subscribeToAppEvent(
-        [events.CAPTURE_ACCOUNT_BALANCE],
+        [events.CAPTURE_ACCOUNT_ADDRESS],
         captureReceiptByTransactionHashHandler
       ),
     };

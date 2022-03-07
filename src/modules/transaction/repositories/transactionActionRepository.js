@@ -5,7 +5,7 @@ module.exports = define('transactionActionRepository', ({ sequelize }) => {
 
   const bulkCreate = async (data) => transactionActionModel.bulkCreate(data, { ignoreDuplicated: true });
 
-  const update = (id, status) => transactionActionModel.update({ status }, { where: { id } });
+  const update = (status, entityId) => transactionActionModel.update({ status }, { where: { entityId } });
 
   const findBy = async (attributesArr, search) =>
     transactionActionModel.findOne({
@@ -13,5 +13,11 @@ module.exports = define('transactionActionRepository', ({ sequelize }) => {
       where: search,
     });
 
-  return { bulkCreate, findBy, update };
+  const findAllBy = async (attributesArr, search) =>
+    transactionActionModel.findAll({
+      attributes: attributesArr,
+      where: search,
+    });
+
+  return { bulkCreate, findBy, update, findAllBy };
 });

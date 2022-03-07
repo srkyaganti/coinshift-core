@@ -47,7 +47,8 @@ module.exports = ({ cls, config, logger }) => {
     }
     message.context = cls.getAllContext();
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
-    return sqs.sendMessage(params).promise();
+    const sended = await sqs.sendMessage(params).promise();
+    return sended;
   };
 
   const registerSQSPooling = async (

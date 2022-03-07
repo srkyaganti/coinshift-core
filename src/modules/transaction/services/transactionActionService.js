@@ -5,9 +5,12 @@ module.exports = define('transactionActionService', ({ transactionActionReposito
 
   const executeTransactionAction = async (entityId) => transactionActionRepository.update('EXECUTE', entityId);
 
-  const completeTransactionAction = async (entityId) => transactionActionRepository.bulkCreate('COMPLETE', entityId);
+  const completeTransactionAction = async (entityId) => transactionActionRepository.update('COMPLETE', entityId);
 
   const findTransactionActionById = async (entityId) => transactionActionRepository.findBy(['entityId', 'entityType', 'callData'], { entityId });
 
-  return { createBulkTransactionAction, executeTransactionAction, completeTransactionAction, findTransactionActionById };
+  const findTransactionActionByIds = async (entityIds) =>
+    transactionActionRepository.findAllBy(['entityId', 'entityType', 'callData'], { entityId: entityIds });
+
+  return { createBulkTransactionAction, findTransactionActionByIds, executeTransactionAction, completeTransactionAction, findTransactionActionById };
 });

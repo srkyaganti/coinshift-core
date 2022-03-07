@@ -143,7 +143,7 @@ module.exports = define(
               });
               await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
             })();
-            if (source === 'GNOSIS') {
+            if (!isImported) {
               const callDataPromise = gnosisService.createSafeCallData({
                 threshold: `${threshold}`,
                 networkId: `${networkId}`,
@@ -153,13 +153,13 @@ module.exports = define(
             }
           }
         }
-        if (callDataPromisesArr.length) {
+        if (Object.keys(callDataPromisesArr).length) {
           const callDataObj = await Promise.all(
             Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
           ).then(Object.values);
           const [transactionActionArr, callDataMap] = [[], {}];
           for (const [accountId, callData] of callDataObj) {
-            transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, status: 'CREATE' });
+            transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
             callDataMap[accountId] = callData.default;
           }
           await transactionActionService.createBulkTransactionAction(transactionActionArr);
