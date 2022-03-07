@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { userAccountOrganisationService, logger } = container.cradle;
+  const { userAccountOrganisationService, gnosisApiService, logger } = container.cradle;
 
   router.post('/bulk', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -20,6 +20,18 @@ module.exports = () => {
       logger.info(`Post organisation account payload :: ${JSON.stringify(body)}`);
       const callData = await userAccountOrganisationService.bulkCreateAccount({ body, userId, walletAddress });
       res.status(Status.CREATED).json(Success(callData));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/:ownerAddress', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { ownerAddress },
+      } = req;
+      const accountDetails = await gnosisApiService.getOwnerSafes({ owners: ownerAddress });
+      res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);
     }
