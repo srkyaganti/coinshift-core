@@ -2,7 +2,17 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionHashService',
-  ({ CustomError, constants: { RUNTIME_ERROR }, logger, web3Listener, accountService, transactionActionService }) => {
+  ({
+    CustomError,
+    constants: { RUNTIME_ERROR, events },
+    logger,
+    web3Listener,
+    config,
+    web3,
+    eventService,
+    accountService,
+    transactionActionService,
+  }) => {
     const captureTransactionAction = async ({ entityId, data }) => {
       const { transactionHash } = data;
       const transactionAction = await transactionActionService.findTransactionActionById(entityId);
@@ -11,11 +21,30 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
       }
       if (transactionAction.entityType === 'ACCOUNT') {
-        logger.info(`Capturing transactio hash ${transactionHash} for entityId ${entityId} of entityType ACCOUNT`);
-        // web3Listener.getTransactionReceiptMined();
         await accountService.captureTransactionHash({ data: { id: entityId, transactionHash } });
+        const body = { entityType: transactionAction.entityType, entityId, transactionHash, callData: transactionAction.callData };
+        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_BALANCE, body);
       }
     };
-    return { captureTransactionAction };
+
+    const captureReceiptByTransactionHashHandler = async ({ data }) => {
+      const { entityType, entityId, transactionHash, callData } = data;
+      logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[callData.default.networkId].networkRpcUrl);
+      console.log(callData.default.networkId);
+      const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+      logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
+      const accountAddress = response?.logs[0].address;
+      await accountService.addAccountAddress({ accountAddress, transactionHash });
+    };
+
+    return {
+      captureTransactionAction,
+      captureReceiptByTransactionHash: captureReceiptByTransactionHashHandler,
+      captureReceiptByTransactionHashHandler: eventService.subscribeToAppEvent(
+        [events.CAPTURE_ACCOUNT_BALANCE],
+        captureReceiptByTransactionHashHandler
+      ),
+    };
   }
 );

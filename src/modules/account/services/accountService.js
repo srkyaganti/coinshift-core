@@ -64,6 +64,5 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     findAccountByAccountId,
     addAccountAddress,
     captureTransactionHash,
-    captureTransactionHashEventHandler: eventService.subscribeToAppEvent([constants.events.CAPTURE_ACCOUNT_TRANSACTION_HASH], captureTransactionHash),
   };
 });

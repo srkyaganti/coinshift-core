@@ -1,8 +1,9 @@
-const { services, logger, web3, config, gnosisAssets, repositories } = require('../factory');
+const { services, logger, web3, config, repositories } = require('../factory');
 
 describe('Transaction Hash', async () => {
-  it('Capture transaction hash for safe creation', async function () {
+  it('Capture transaction hash for safe creation', async () => {
     const transactionActionService = services('transactionActionService');
+    const transactionHashService = services('transactionHashService');
     const accountService = services('accountService');
     const accountRepository = repositories('accountRepository');
     const account = await accountRepository.findAllBy(['id'], {});
@@ -23,17 +24,11 @@ describe('Transaction Hash', async () => {
     const { transactionHash } = transaction;
     logger.info(`transaction :: ${transactionHash}`);
     await accountService.captureTransactionHash({ data: { id: accountId, transactionHash } });
-    this.timeout(20000);
     logger.info(`Transaction submitted to blockchain`);
-    const gnosisProxyContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.proxyFactory.abi, callData.default.to);
-    const events = await gnosisProxyContract.getPastEvents('ProxyCreation', {
-      fromBlock: transaction.blockNumber,
-      toBlock: transaction.blockNumber,
+    await transactionHashService.captureReceiptByTransactionHash({
+      data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData },
     });
-    const event = events.find((singleEvent) => singleEvent.transactionHash === transaction.transactionHash);
-    this.timeout(0);
     // BE => this is our main service to update account address
-    await accountService.addAccountAddress({ accountAddress: event.returnValues.proxy, transactionHash });
 
     // TODO: capture accountAddress from web3 event listener and call function addAccountAddress.
   });
