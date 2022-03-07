@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionHashService',
-  ({ CustomError, constants: { RUNTIME_ERROR }, logger, accountService, transactionActionService }) => {
+  ({ CustomError, constants: { RUNTIME_ERROR }, logger, web3Listener, accountService, transactionActionService }) => {
     const captureTransactionAction = async ({ entityId, data }) => {
       const { transactionHash } = data;
       const transactionAction = await transactionActionService.findTransactionActionById(entityId);
@@ -12,6 +12,7 @@ module.exports = define(
       }
       if (transactionAction.entityType === 'ACCOUNT') {
         logger.info(`Capturing transactio hash ${transactionHash} for entityId ${entityId} of entityType ACCOUNT`);
+        // web3Listener.getTransactionReceiptMined();
         await accountService.captureTransactionHash({ data: { id: entityId, transactionHash } });
       }
     };

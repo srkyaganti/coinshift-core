@@ -12,6 +12,8 @@ module.exports = define(
     logger,
     userUtilService,
     cache,
+    config,
+    jwt,
   }) => {
     const _signatureVerificationStep = async ({ walletAddress, signature, signinKey }) => {
       const isVerified = await userVerificationService.verifySignature({ walletAddress, signature, message: signinKey });
@@ -107,6 +109,24 @@ module.exports = define(
       return userUtilService.generateUserToken(userInfo);
     };
 
+    const verifyToken = async ({ bearerTokenHeader, walletAddress }) => {
+      const bearer = bearerTokenHeader.split(' ');
+      const bearerToken = bearer[1];
+      let payload;
+      try {
+        payload = jwt.verify(bearerToken, config.secretKey);
+        const id = payload?.id;
+        const user = await findUserByUserId(id);
+        if (!user) {
+          return false;
+        }
+        return user.walletAddress === walletAddress;
+      } catch (error) {
+        logger.error(`Error while verifying token`, error);
+        return false;
+      }
+    };
+
     return {
       createUser,
       updateUser,
@@ -116,6 +136,7 @@ module.exports = define(
       bulkCreateUsers,
       findUserAccountOrgByWalletAddresses,
       login,
+      verifyToken,
     };
   }
 );

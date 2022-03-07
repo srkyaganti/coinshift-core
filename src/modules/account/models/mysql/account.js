@@ -52,6 +52,11 @@ module.exports = (sequelize, DataTypes) => {
       underscored: true,
       underscoredAll: true,
       timestamps: true,
+      indexes: [
+        {
+          fields: ['transaction_hash'],
+        },
+      ],
     }
   );
 

@@ -12,7 +12,6 @@ const app = require('./app');
 const fs = require('./interfaces/utils/fs');
 const CustomError = require('./infra/error');
 const cache = require('./infra/cache');
-const date = require('./infra/support/date');
 const constants = require('./constants');
 const abis = require('../resources/abis');
 const gnosisAssets = require('./modules/blockchain/services/evm/gnosis/assets');
@@ -25,6 +24,7 @@ const responseHandlerMiddleware = require('./interfaces/http/middlewares/respons
 const authorizationMiddleware = require('./interfaces/http/middlewares/authorizationMiddleware');
 const validationMiddleware = require('./interfaces/http/middlewares/validationMiddleware');
 const logResponseHandlerMiddleware = require('./interfaces/http/middlewares/logResponseHandlerMiddleware');
+
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
 const utils = require('./infra/support/utils');
@@ -36,6 +36,8 @@ const CustomEvent = require('./infra/eventChannel/customEventClass');
 const jwt = require('./infra/jwt');
 const web3 = require('./infra/web3');
 const transactionDecorator = require('./infra/transaction');
+const date = require('./infra/support/date');
+const web3Listener = require('./infra/listener/web3');
 
 const { createContainer, asValue, asFunction, Lifetime } = awilix;
 
@@ -92,6 +94,7 @@ container.register({
   bigNumber: asFunction(bigNumber).singleton(),
   cls: asFunction(cls).singleton(),
   date: asFunction(date).singleton(),
+  web3Listener: asFunction(web3Listener).singleton(),
 });
 
 // EVENT CHANNEL INFRA

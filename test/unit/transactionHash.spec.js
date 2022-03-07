@@ -1,8 +1,6 @@
-/* eslint-disable prefer-arrow-callback */
-const { expect } = require('chai');
 const { services, logger, web3, config, gnosisAssets, repositories } = require('../factory');
 
-describe('Transaction Hash', async function () {
+describe('Transaction Hash', async () => {
   it('Capture transaction hash for safe creation', async function () {
     const transactionActionService = services('transactionActionService');
     const accountService = services('accountService');
@@ -25,7 +23,7 @@ describe('Transaction Hash', async function () {
     const { transactionHash } = transaction;
     logger.info(`transaction :: ${transactionHash}`);
     await accountService.captureTransactionHash({ data: { id: accountId, transactionHash } });
-    this.timeout(5000);
+    this.timeout(20000);
     logger.info(`Transaction submitted to blockchain`);
     const gnosisProxyContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.proxyFactory.abi, callData.default.to);
     const events = await gnosisProxyContract.getPastEvents('ProxyCreation', {
@@ -34,6 +32,9 @@ describe('Transaction Hash', async function () {
     });
     const event = events.find((singleEvent) => singleEvent.transactionHash === transaction.transactionHash);
     this.timeout(0);
+    // BE => this is our main service to update account address
     await accountService.addAccountAddress({ accountAddress: event.returnValues.proxy, transactionHash });
+
+    // TODO: capture accountAddress from web3 event listener and call function addAccountAddress.
   });
 });
