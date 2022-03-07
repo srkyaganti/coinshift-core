@@ -2,13 +2,13 @@ const { services, logger, web3, config, repositories } = require('../factory');
 
 describe('Transaction Hash', async () => {
   it('Capture transaction hash for safe creation', async () => {
-    const transactionActionService = services('transactionActionService');
+    const transactionEntityActionLogService = services('transactionEntityActionLogService');
     const transactionHashService = services('transactionHashService');
     const accountService = services('accountService');
     const accountRepository = repositories('accountRepository');
     const account = await accountRepository.findAllBy(['id'], {});
     const accountId = account[0].id;
-    const transactionAction = await transactionActionService.findTransactionActionById(accountId);
+    const transactionAction = await transactionEntityActionLogService.findTransactionActionById(accountId);
     // the length of ownerAddresses should be greater than threshold
     const { callData } = transactionAction;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);

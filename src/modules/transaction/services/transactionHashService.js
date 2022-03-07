@@ -11,18 +11,18 @@ module.exports = define(
     web3,
     eventService,
     accountService,
-    transactionActionService,
+    transactionEntityActionLogService,
   }) => {
     const captureTransactionAction = async ({ entityId, data }) => {
       const { transactionHash } = data;
-      const transactionAction = await transactionActionService.findTransactionActionById(entityId);
+      const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
       if (!transactionAction) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
       }
       if (transactionAction.entityType === 'ACCOUNT') {
         await accountService.captureTransactionHash({ data: { id: entityId, transactionHash } });
-        await transactionActionService.executeTransactionAction(entityId);
+        await transactionEntityActionLogService.executeTransactionAction(entityId);
         const body = { entityType: transactionAction.entityType, entityId, transactionHash, callData: transactionAction.callData };
         await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, body);
       }
@@ -36,7 +36,7 @@ module.exports = define(
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0].address;
       await accountService.addAccountAddress({ accountAddress, transactionHash });
-      await transactionActionService.completeTransactionAction(entityId);
+      await transactionEntityActionLogService.completeTransactionAction(entityId);
     };
 
     return {

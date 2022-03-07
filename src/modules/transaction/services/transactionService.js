@@ -15,7 +15,7 @@ module.exports = define(
     resourceTaggingUtilService,
     constants: { RUNTIME_ERROR, TRANSACTION, events },
     logger,
-    transactionActionService,
+    transactionEntityActionLogService,
     eventService,
   }) => {
     const _formWeb3Data = ({ accountDetails, transactionBody, transactionType }) => {
@@ -131,7 +131,7 @@ module.exports = define(
 
     const captureTransactionAction = async ({ entityId, data }) => {
       const { transactionHash } = data;
-      const transactionAction = await transactionActionService.findTransactionActionById(entityId);
+      const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
       if (!transactionAction) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');

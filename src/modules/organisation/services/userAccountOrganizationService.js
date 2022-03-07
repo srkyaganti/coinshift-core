@@ -15,7 +15,7 @@ module.exports = define(
     accountTokenBalanceService,
     eventService,
     gnosisService,
-    transactionActionService,
+    transactionEntityActionLogService,
   }) => {
     const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganizationArr] = [[], []];
@@ -162,7 +162,7 @@ module.exports = define(
             transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
             callDataMap[accountId] = callData.default;
           }
-          await transactionActionService.createBulkTransactionAction(transactionActionArr);
+          await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
           return callDataMap;
         }

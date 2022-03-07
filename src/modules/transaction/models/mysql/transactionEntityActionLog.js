@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const TransactionAction = sequelize.define(
-    'transaction_action',
+  const transactionEntityActionLog = sequelize.define(
+    'transaction_entity_action_log',
     {
       entityId: { type: DataTypes.UUID, primaryKey: true, allowNull: false },
       entityType: { type: DataTypes.STRING, allowNull: false },
@@ -11,5 +11,5 @@ module.exports = (sequelize, DataTypes) => {
     { underscored: true, underscoredAll: true, timestamps: true }
   );
 
-  return TransactionAction;
+  return transactionEntityActionLog;
 };

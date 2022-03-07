@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, transactionActionService }) => {
+module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, transactionEntityActionLogService }) => {
   const createAccount = async (data) => {
     const { accountAddress } = data;
     let account = await accountRepository.findBy(['id'], { accountAddress });
@@ -74,13 +74,16 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     // TODO : put date check, do later
     const ghostRows = await accountRepository.findAllBy(['id', 'transactionHash'], { accountAddress: null }, 50);
     const accountIds = ghostRows.map((ghostRow) => ghostRow.id);
-    const transactionActionArr = await transactionActionService.findTransactionActionByIds(accountIds);
-    for (let ghostRow of ghostRows) {
-      ghostRow = ghostRow.get({ plain: true });
-      const transactionActionObj = transactionActionArr.find((transactionAction) => ghostRow.id === transactionAction.entityId);
-      ghostRow.callData = transactionActionObj.callData;
+    if (accountIds.length) {
+      const transactionActionArr = await transactionEntityActionLogService.findTransactionActionByIds(accountIds);
+      for (let ghostRow of ghostRows) {
+        ghostRow = ghostRow.get({ plain: true });
+        const transactionActionObj = transactionActionArr.find((transactionAction) => ghostRow.id === transactionAction.entityId);
+        ghostRow.callData = transactionActionObj.callData;
+      }
+      return ghostRows;
     }
-    return ghostRows;
+    return [];
   };
 
   return {
