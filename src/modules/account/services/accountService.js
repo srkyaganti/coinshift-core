@@ -48,14 +48,14 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return accountsInstance;
   };
 
-  const createAccountWithoutAddress = async ({ networkId, threshold, source }) => {
-    const accountObj = { isActive: true, networkId, threshold, source };
+  const createAccountWithoutAddress = async ({ networkId, threshold, source, isImported }) => {
+    const accountObj = { isActive: true, networkId, threshold, source, isImported };
     let account = await accountRepository.create(accountObj);
     account = account.get({ plain: true });
     return account;
   };
 
-  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source }) => {
+  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
     let account = await findAccountByAccountAddress(accountAddress);
     if (!account) {
       account = await createAccount({
@@ -63,6 +63,7 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
         accountAddress,
         threshold,
         source,
+        isImported,
       });
     }
     account = account.get({ plain: true });

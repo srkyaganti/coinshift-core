@@ -10,7 +10,8 @@ module.exports = {
             .items({
               networkId: Joi.number().required(),
               source: Joi.string().valid('COINSHIFT', 'GNOSIS').required(),
-              accountAddress: Joi.when('source', { is: 'GNOSIS', then: Joi.string().required(), otherwise: Joi.forbidden() }),
+              isImported: Joi.boolean().required(),
+              accountAddress: Joi.when('isImported', { is: true, then: Joi.string().required(), otherwise: Joi.forbidden() }),
               owners: Joi.array()
                 .items({ walletAddress: Joi.string().required(), name: Joi.string().allow('').required() })
                 .required(),

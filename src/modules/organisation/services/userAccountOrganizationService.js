@@ -86,12 +86,12 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr, contactArr };
     };
 
-    const findAccountByAccountAddress = async ({ source, accountAddress, networkId, threshold }) => {
-      if (source === 'GNOSIS') {
-        const accountCreated = await accountService.findOrCreateAccount({ networkId, accountAddress, threshold, source });
+    const findAccountByAccountAddress = async ({ isImported, source, accountAddress, networkId, threshold }) => {
+      if (accountAddress) {
+        const accountCreated = await accountService.findOrCreateAccount({ networkId, accountAddress, threshold, source, isImported });
         return accountCreated;
       }
-      const accountCreated = await accountService.createAccountWithoutAddress({ networkId, threshold, source });
+      const accountCreated = await accountService.createAccountWithoutAddress({ networkId, threshold, source, isImported });
       return accountCreated;
     };
 
@@ -111,11 +111,11 @@ module.exports = define(
           contactArr.push({ organisationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
           for (const account of accounts) {
-            const { owners, accountAddress, threshold, networkId, source } = account;
+            const { owners, accountAddress, isImported, threshold, networkId, source } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             const callDataWalletAddress = Object.assign([], walletAddresses);
             walletAddresses.push(creatorWalletAddress);
-            const createdAccount = await findAccountByAccountAddress({ source, accountAddress, networkId, threshold });
+            const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
             const accountId = createdAccount.id;
             const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
             // Get all fresh rows to insert

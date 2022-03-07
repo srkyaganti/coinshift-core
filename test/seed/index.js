@@ -33,28 +33,29 @@ describe('Seed Data', () => {
       await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
-    // const { organisationId } = userOrganisation;
-    // const callData = await userAccountOrganisationService.bulkCreateAccount({
-    //   body: {
-    //     orgAccounts: [
-    //       {
-    //         organisationId,
-    //         accounts: [
-    //           {
-    //             threshold: 1,
-    //             networkId: 4,
-    //             source: 'GNOSIS',
-    //             owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
-    //           },
-    //         ],
-    //       },
-    //     ],
-    //   },
-    //   userId: adminUserId,
-    //   walletAddress: users[0].walletAddress,
-    // });
-    // await userOrganisationRepository.update(mixin, organisationId, adminUserId);
-    // await organisationRepository.update(mixin, organisationId);
+    const { organisationId } = userOrganisation;
+    const callData = await userAccountOrganisationService.bulkCreateAccount({
+      body: {
+        orgAccounts: [
+          {
+            organisationId,
+            accounts: [
+              {
+                threshold: 1,
+                networkId: 4,
+                source: 'GNOSIS',
+                isImported: false,
+                owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
+              },
+            ],
+          },
+        ],
+      },
+      userId: adminUserId,
+      walletAddress: users[0].walletAddress,
+    });
+    await userOrganisationRepository.update(mixin, organisationId, adminUserId);
+    await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
     await roleManagementService.addResources([
       { resourceName: 'RBAC', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },
@@ -69,7 +70,7 @@ describe('Seed Data', () => {
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
     });
-    // logger.info(`CallData :: ${JSON.stringify(callData)}`);
+    logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
   });
 
