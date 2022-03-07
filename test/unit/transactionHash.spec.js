@@ -28,8 +28,5 @@ describe('Transaction Hash', async () => {
     await transactionHashService.captureReceiptByTransactionHash({
       data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData },
     });
-    // BE => this is our main service to update account address
-
-    // TODO: capture accountAddress from web3 event listener and call function addAccountAddress.
   });
 });
