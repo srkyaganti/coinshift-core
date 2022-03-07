@@ -55,6 +55,20 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return account;
   };
 
+  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source }) => {
+    let account = await findAccountByAccountAddress(accountAddress);
+    if (!account) {
+      account = await createAccount({
+        networkId,
+        accountAddress,
+        threshold,
+        source,
+      });
+    }
+    account = account.get({ plain: true });
+    return account;
+  };
+
   return {
     createAccount,
     bulkCreateAccounts,
@@ -64,5 +78,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     findAccountByAccountId,
     addAccountAddress,
     captureTransactionHash,
+    findOrCreateAccount,
   };
 });

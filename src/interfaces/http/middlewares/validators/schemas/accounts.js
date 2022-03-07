@@ -9,9 +9,11 @@ module.exports = {
           accounts: Joi.array()
             .items({
               networkId: Joi.number().required(),
-              // accountAddress: Joi.string().required(),
               source: Joi.string().valid('COINSHIFT', 'GNOSIS').required(),
-              owners: Joi.array().items({ walletAddress: Joi.string().required(), name: Joi.string().required() }).required(),
+              accountAddress: Joi.when('source', { is: 'GNOSIS', then: Joi.string().required(), otherwise: Joi.forbidden() }),
+              owners: Joi.array()
+                .items({ walletAddress: Joi.string().required(), name: Joi.string().allow('').required() })
+                .required(),
               threshold: Joi.number().required(),
             })
             .required(),

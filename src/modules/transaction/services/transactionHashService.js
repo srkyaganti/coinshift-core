@@ -31,7 +31,6 @@ module.exports = define(
       const { entityType, entityId, transactionHash, callData } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[callData.default.networkId].networkRpcUrl);
-      console.log(callData.default.networkId);
       const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0].address;

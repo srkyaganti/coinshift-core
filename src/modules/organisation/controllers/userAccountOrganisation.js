@@ -18,12 +18,8 @@ module.exports = () => {
         user: { id: userId, walletAddress },
       } = req;
       logger.info(`Post organisation account payload :: ${JSON.stringify(body)}`);
-      await userAccountOrganisationService.bulkCreateAccount({
-        body,
-        userId,
-        walletAddress,
-      });
-      res.status(Status.CREATED).json(Success('Bulk Account Created successfully'));
+      const callData = await userAccountOrganisationService.bulkCreateAccount({ body, userId, walletAddress });
+      res.status(Status.CREATED).json(Success(callData));
     } catch (e) {
       next(e);
     }

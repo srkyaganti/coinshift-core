@@ -92,6 +92,15 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr, contactArr };
     };
 
+    const findAccountByAccountAddress = async ({ source, accountAddress, networkId, threshold }) => {
+      if (source === 'GNOSIS') {
+        const accountCreated = await accountService.findOrCreateAccount({ networkId, accountAddress, threshold, source });
+        return accountCreated;
+      }
+      const accountCreated = await accountService.createAccountWithoutAddress({ networkId, threshold, source });
+      return accountCreated;
+    };
+
     const bulkCreateAccount = async (data) => {
       const {
         body: { orgAccounts },
@@ -108,11 +117,11 @@ module.exports = define(
           contactArr.push({ organisationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
           for (const account of accounts) {
-            const { owners, threshold, networkId, source } = account;
+            const { owners, accountAddress, threshold, networkId, source } = account;
             const walletAddresses = owners.map((owner) => owner.walletAddress);
             const callDataWalletAddress = Object.assign([], walletAddresses);
             walletAddresses.push(creatorWalletAddress);
-            const createdAccount = await accountService.createAccountWithoutAddress({ networkId, threshold, source });
+            const createdAccount = await findAccountByAccountAddress({ source, accountAddress, networkId, threshold });
             const accountId = createdAccount.id;
             const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
             // Get all fresh rows to insert
@@ -140,25 +149,30 @@ module.exports = define(
               });
               await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
             })();
-            const callDataPromise = gnosisService.createSafeCallData({
-              threshold: `${threshold}`,
-              networkId: `${networkId}`,
-              ownerAddresses: callDataWalletAddress,
-            });
-            callDataPromisesArr[accountId] = callDataPromise;
+            if (source === 'GNOSIS') {
+              const callDataPromise = gnosisService.createSafeCallData({
+                threshold: `${threshold}`,
+                networkId: `${networkId}`,
+                ownerAddresses: callDataWalletAddress,
+              });
+              callDataPromisesArr[accountId] = callDataPromise;
+            }
           }
         }
-        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        const callDataArr = await Promise.allSettled(
-          Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
-        );
-        const callDataMap = Object.fromEntries(callDataArr.filter((callData) => callData.status === 'fulfilled').map((callData) => callData.value));
-        const transactionActionArr = [];
-        for (const [accountId, callData] of Object.entries(callDataMap)) {
-          transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, status: 'CREATE' });
+        if (callDataPromisesArr.length) {
+          const callDataObj = await Promise.all(
+            Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
+          ).then(Object.values);
+          const [transactionActionArr, callDataMap] = [[], {}];
+          for (const [accountId, callData] of callDataObj) {
+            transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, status: 'CREATE' });
+            callDataMap[accountId] = callData.default;
+          }
+          await transactionActionService.createBulkTransactionAction(transactionActionArr);
+          await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
+          return callDataMap;
         }
-        await transactionActionService.createBulkTransactionAction(transactionActionArr);
-        return callDataMap;
+        return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
         throw error;
