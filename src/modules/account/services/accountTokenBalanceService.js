@@ -39,7 +39,8 @@ module.exports = define(
 
     const getStreamAccounts = async ({ startCursor, limit }) => {
       const stream = await accountTokenRepository.getStreamData(startCursor, limit);
-      const currentCursor = stream.pageInfo.startCursor; // store somewhere
+      // TODO
+      const currentCursor = stream.pageInfo.startCursor; // store somewhere and try with this cursor again
       for (const row of stream.edges) {
         const dataValues = row.node.get({ plain: true });
         const { accountId, networkTokenId } = dataValues;
