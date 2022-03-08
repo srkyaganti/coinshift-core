@@ -22,7 +22,11 @@ module.exports = ({
   const apiRouter = Router();
   apiRouter
     .use(
-      cors({ origin: [config.clientEndPoint], methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] })
+      cors({
+        origin: [config.clientEndPoint],
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'organisation-slug'],
+      })
     )
     .use(urlencoded({ extended: false }))
     .use(multipart())
