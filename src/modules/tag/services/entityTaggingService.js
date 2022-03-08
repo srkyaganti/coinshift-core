@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'entityTaggingService',
-  ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR, TAG_TYPES } }) => {
+  ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR } }) => {
     const addResourceTagging = async (data) => {
       const { entityId, entityType, tags, validate } = data;
       if (validate) {
