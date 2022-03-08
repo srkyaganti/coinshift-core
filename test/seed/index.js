@@ -37,6 +37,7 @@ describe('Seed Data', function () {
     const resourceActionRepository = repositories('resourceActionRepository');
     const organisationRepository = repositories('organisationRepository');
     const userOrganisationService = services('userOrganisationService');
+    const organisationService = services('organisationService');
     const userAccountOrganisationService = services('userAccountOrganisationService');
     const users = [
       { walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
@@ -52,11 +53,12 @@ describe('Seed Data', function () {
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
+    const { slug } = await organisationService.findOrganizationByOrganizationId(organisationId);
     const callData = await userAccountOrganisationService.bulkCreateAccount({
       body: {
         orgAccounts: [
           {
-            organisationId,
+            organisationSlug: slug,
             accounts: [
               {
                 threshold: 1,

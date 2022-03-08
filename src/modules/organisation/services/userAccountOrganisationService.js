@@ -6,6 +6,7 @@ module.exports = define(
     transactionDecorator: { transaction },
     userService,
     userOrganisationService,
+    organisationService,
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
@@ -106,7 +107,9 @@ module.exports = define(
         const [contactArr, callDataPromisesArr] = [[], {}];
         // create accounts
         for (const orgAccount of orgAccounts) {
-          const { organisationId, accounts } = orgAccount;
+          const { organisationSlug, accounts } = orgAccount;
+          const organisation = await organisationService.findOrgBySlug(organisationSlug);
+          const { id: organisationId } = organisation;
           let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
           contactArr.push({ organisationId, address: creatorWalletAddress });
           creatorUserOrg = creatorUserOrg.get({ plain: true });
