@@ -36,9 +36,26 @@ module.exports = define(
       return tagsMap;
     };
 
+    const removeTag = async ({ entityId, entityType, tags }) => {
+      const entityTagUpdateArr = [];
+      const entityTags = await entityTaggingRepository.findAllBy(['id', 'entityId', 'entityType', 'tag', 'createdBy'], {
+        entityId,
+        entityType,
+      });
+      for (let entityTag of entityTags) {
+        if (tags.includes(entityTag.tag)) {
+          entityTag = entityTag.get({ plain: true });
+          entityTagUpdateArr.push({ ...entityTag, isActive: false });
+        }
+      }
+      console.log(entityTagUpdateArr);
+      await entityTaggingRepository.bulkUpdate(entityTagUpdateArr, ['isActive']);
+    };
+
     return {
       addResourceTagging,
       getResourceTagByEntityIds,
+      removeTag,
     };
   }
 );

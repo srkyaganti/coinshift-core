@@ -13,8 +13,8 @@ const { post: tokenPostContext, get: tokenGetContext, put: tokenPutContext } = r
 const { get: networkFeeGetContext } = require('./networkFeeContext');
 const { get: snapshotGetContext } = require('./snapshotContext');
 const { get: healthCheckGetContext } = require('./healthCheckContext');
-const { post: contactPostContext, put: contactPutContext, get: contactGetContext } = require('./contactContext');
-const { get: tagGetContext, post: tagPostContext } = require('./tagContext');
+const { post: contactPostContext, put: contactPutContext, get: contactGetContext, delete: contactDeleteContext } = require('./contactContext');
+const { get: tagGetContext, post: tagPostContext, delete: tagDeleteContext } = require('./tagContext');
 const { post: transactionPostContext, get: transactionGetContext } = require('./transactionContext');
 
 module.exports = {
@@ -46,5 +46,5 @@ module.exports = {
   },
   put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
   patch: { ...organisationPatchContext },
-  delete: { ...organisationDeleteContext },
+  delete: { ...organisationDeleteContext, contactDeleteContext, tagDeleteContext },
 };

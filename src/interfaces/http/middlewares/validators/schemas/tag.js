@@ -26,4 +26,14 @@ module.exports = {
         .required(),
       tags: Joi.array().required().items(Joi.string().uppercase().required()),
     }),
+
+  removeTag: Joi.object()
+    .required()
+    .keys({
+      entityId: Joi.string().required(),
+      entityType: Joi.string()
+        .valid(...Object.values(TAG_TYPES))
+        .required(),
+      tags: Joi.array().required().items(Joi.string().uppercase().required()),
+    }),
 };

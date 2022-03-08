@@ -12,4 +12,7 @@ module.exports = {
   get: {
     '/V1/contacts': { module: MODULE, action: 'LIST_CONTACTS', description: 'List all contacts of given organisation' },
   },
+  delete: {
+    '/V1/contacts/:contactId': { module: MODULE, action: 'DELETE_CONTACT', description: 'Delete contact' },
+  },
 };

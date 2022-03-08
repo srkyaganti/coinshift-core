@@ -1,4 +1,4 @@
-const { createTags, assignTag, getTags } = require('../validators/schemas/tag');
+const { createTags, assignTag, getTags, removeTag } = require('../validators/schemas/tag');
 
 const MODULE = 'TAG';
 
@@ -9,5 +9,8 @@ module.exports = {
   },
   get: {
     '/V1/tags': { module: MODULE, schema: getTags, actionName: 'LIST_TAGS', description: 'List all tags of given organisation' },
+  },
+  delete: {
+    '/V1/tags/entity/remove': { schema: removeTag, module: MODULE, actionName: 'REMOVE_TAG', description: 'remove tags to user' },
   },
 };

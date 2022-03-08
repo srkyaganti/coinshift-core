@@ -54,5 +54,16 @@ module.exports = () => {
     }
   });
 
+  router.delete('/entity/remove', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { body } = req;
+      logger.info(`Remove tags from resources`);
+      await entityTaggingService.removeTag(body);
+      res.status(Status.CREATED).json(Success('Tags removed successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

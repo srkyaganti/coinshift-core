@@ -7,11 +7,13 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => entityTagModel.bulkCreate(data, { ignoreDuplicates: true });
 
+  const bulkUpdate = (data, attributes) => entityTagModel.bulkCreate(data, { updateOnDuplicate: attributes });
+
   const findAllBy = (attributesArr, search) => entityTagModel.findAll({ attributes: attributesArr, where: search });
 
   const findBy = (attributesArr, search) => entityTagModel.findOne({ attributes: attributesArr, where: search });
 
   const update = (data, resourceTagId) => entityTagModel.update(data, { where: { id: resourceTagId } });
 
-  return { create, bulkCreate, findAllBy, update, findBy };
+  return { create, bulkCreate, findAllBy, update, findBy, bulkUpdate };
 });

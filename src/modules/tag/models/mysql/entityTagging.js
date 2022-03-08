@@ -23,6 +23,11 @@ module.exports = (sequelize, DataTypes) => {
         unique: 'resource_id_resource_type_tag',
         allowNull: false,
       },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,
