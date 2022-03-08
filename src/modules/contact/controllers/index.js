@@ -57,5 +57,18 @@ module.exports = () => {
     }
   });
 
+  router.delete('/:contactId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { contactId },
+      } = req;
+      logger.info(`Delete contact ${contactId}`);
+      const contacts = await contactService.updateContact({ body: { isActive: 0 }, contactId });
+      res.status(Status.OK).json(Success('Contact Deleted successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

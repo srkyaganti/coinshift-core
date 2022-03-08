@@ -16,7 +16,6 @@ module.exports = define(
           .map((contactsInstance) => contactsInstance.id);
         entityTagMap.set(entityId, tags);
       }
-      console.log(entityTagMap);
       for (const [entityId, tags] of entityTagMap.entries()) {
         await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tags, validate: false });
       }
@@ -26,10 +25,10 @@ module.exports = define(
       const { contactSearch } = sequelizeSearch;
       searchParams.organisationId = organisationId;
       const sequelizeSearchParams = utils.generateSequelizeWhereObj(searchParams, contactSearch);
-      const contacts = await contactRepository.findAndCountAll(
-        ['id', 'organisationId', 'name', 'email', 'address', 'isActive'],
-        sequelizeSearchParams
-      );
+      const contacts = await contactRepository.findAndCountAll(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], {
+        ...sequelizeSearchParams,
+        isActive: 1,
+      });
       const contactIds = contacts.rows.map((contact) => contact.id);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
       if (tagMap.size === 0) {
