@@ -150,6 +150,9 @@ module.exports = define(
                 ownerAddresses: callDataWalletAddress,
               });
               callDataPromisesArr[accountId] = callDataPromise;
+            } else if (!!accountAddress) {
+              const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
+              await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             }
           }
         }

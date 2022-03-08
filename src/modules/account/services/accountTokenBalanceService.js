@@ -21,26 +21,18 @@ module.exports = define('accountTokenBalanceService', ({ logger, accountTokenRep
     const tokensInfo = await accountTokenRepository.findAccountTokenInfoByAccountId(accountIds);
     const accountBalancesMap = new Map();
     for (const tokenInfo of tokensInfo) {
-      const tokenDetail = {
-        address: tokenInfo?.network_token?.address,
-        symbol: tokenInfo?.network_token?.symbol,
-        logoUrl: tokenInfo?.network_token?.logoUrl,
-        name: tokenInfo?.network_token?.name,
-        balance: tokenInfo?.balance,
-      };
+      const tokenDetail = { balance: tokenInfo?.balance, token: tokenInfo?.network_token };
       if (accountBalancesMap.has(tokenInfo.accountId)) {
         accountBalancesMap.get(tokenInfo.accountId).balances.push(tokenDetail);
       } else {
-        accountBalancesMap.set(tokenInfo.accountId, {
-          balances: [tokenDetail],
-        });
+        accountBalancesMap.set(tokenInfo.accountId, { balances: [tokenDetail] });
       }
     }
     return accountBalancesMap;
   };
 
   return {
-    createAccountTokenEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_ACCOUNT_BALANCE], createAccountTokenEventHandler),
+    createAccountTokenEventHandler: eventService.subscribeToAppEvent([events.UPDATE_ACCOUNT_BALANCE], createAccountTokenEventHandler),
     getAccountsTokenBalances,
   };
 });

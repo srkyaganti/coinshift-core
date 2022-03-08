@@ -26,14 +26,16 @@ module.exports = define(
           }
           if (networkBalancesPromises.length) {
             const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
-            accountBalanceInfo.balances = resolvedPromises.map((networkBalances) => {
-              const sanitizedBalance = omit(['networkType', 'source'], JSON.parse(networkBalances.value));
-              if (sanitizedBalance.networkId === networkId && networkToken[sanitizedBalance.address]) {
-                sanitizedBalance.balance = networkToken[sanitizedBalance.address];
-              }
-              return sanitizedBalance;
-            });
-            await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_BALANCE, accountBalanceInfo);
+            accountBalanceInfo.balances = resolvedPromises
+              .filter((networkBalances) => networkBalances.status === 'fulfilled')
+              .map((networkBalances) => {
+                const sanitizedBalance = omit(['networkType', 'source'], JSON.parse(networkBalances.value));
+                if (sanitizedBalance.networkId === networkId && networkToken[sanitizedBalance.address]) {
+                  sanitizedBalance.balance = networkToken[sanitizedBalance.address];
+                }
+                return sanitizedBalance;
+              });
+            await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE, accountBalanceInfo);
           }
         }
         accountBalances.push(accountBalanceInfo);
@@ -41,8 +43,14 @@ module.exports = define(
       return accountBalances;
     };
 
+    const getAccountBalancesEventHandler = async ({ data }) => {
+      logger.info(`executing capturing account token balance for data ${JSON.stringify(data)}`);
+      await getAccountBalances(data);
+    };
+
     return {
       getAccountBalances,
+      getAccountBalancesEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_ACCOUNT_TOKEN_BALANCE], getAccountBalancesEventHandler),
     };
   }
 );

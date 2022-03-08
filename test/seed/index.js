@@ -1,6 +1,8 @@
 const { services, repositories, sequelize, logger, constants } = require('../factory');
 
-describe('Seed Data', () => {
+// eslint-disable-next-line prefer-arrow-callback
+describe('Seed Data', function () {
+  this.timeout(50000);
   it('Database Migration', async () => {
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
@@ -11,7 +13,7 @@ describe('Seed Data', () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
   });
 
-  it('Seed Data', async () => {
+  it('Seed Data', async function () {
     const roleManagementService = services('roleManagementService');
     const userService = services('userService');
     const userOrganisationRepository = repositories('userOrganisationRepository');
@@ -44,7 +46,8 @@ describe('Seed Data', () => {
                 threshold: 1,
                 networkId: 4,
                 source: 'GNOSIS',
-                isImported: false,
+                accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+                isImported: true,
                 owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
               },
             ],
@@ -54,6 +57,7 @@ describe('Seed Data', () => {
       userId: adminUserId,
       walletAddress: users[0].walletAddress,
     });
+    this.timeout(50000);
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
     await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
@@ -72,6 +76,7 @@ describe('Seed Data', () => {
     });
     logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
+    this.timeout(0);
   });
 
   it('Sync Network Token', async () => {

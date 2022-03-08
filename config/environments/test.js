@@ -14,7 +14,7 @@ module.exports = {
 
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
-  isEventServiceEnabled: false,
+  isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
 
   awsRegion: process.env.AWS_REGION,
   aws: {
