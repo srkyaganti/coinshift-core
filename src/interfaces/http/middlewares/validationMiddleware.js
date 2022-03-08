@@ -57,7 +57,7 @@ module.exports =
                       message: error.message.replace(/['"]/g, ''),
                       field:
                         error.path && error.path.length
-                          ? error.path[0].replace(/['"]/g, '')
+                          ? error.path[error.path.length - 1].replace(/['"]/g, '')
                           : error.context && error.context.peers
                           ? error.context.peers
                           : '',
