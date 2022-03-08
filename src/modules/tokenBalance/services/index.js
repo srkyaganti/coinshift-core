@@ -29,13 +29,14 @@ module.exports = define(
             accountBalanceInfo.balances = resolvedPromises
               .filter((networkBalances) => networkBalances.status === 'fulfilled')
               .map((networkBalances) => {
-                const sanitizedBalance = omit(['networkType', 'source'], JSON.parse(JSON.stringify(networkBalances.value)));
+                logger.info(`networkBalances :: ${JSON.stringify(networkBalances)}`);
+                const sanitizedBalance = omit(['networkType', 'source'], JSON.parse(networkBalances.value));
                 if (sanitizedBalance.networkId === networkId && networkToken[sanitizedBalance.address]) {
                   sanitizedBalance.balance = networkToken[sanitizedBalance.address];
                 }
                 return sanitizedBalance;
               });
-            await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE, accountBalanceInfo || 0);
+            accountBalanceInfo.balances && (await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE, accountBalanceInfo));
           }
         }
         accountBalances.push(accountBalanceInfo);

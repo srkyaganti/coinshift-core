@@ -39,10 +39,10 @@ module.exports = define('cronService', ({ config, logger, lock, utils, cronConfi
     for (const cronConfig of cronConfigDef.config) {
       const redisLock = await lock.constructRedisLock();
       try {
-        await lock.lockResource(redisLock, cronConfig.jobName, 1000 * 10);
         if (!cronConfig.isActive) {
           continue;
         }
+        await lock.lockResource(redisLock, cronConfig.jobName, 1000 * 10);
         promises.push(cronConfig.fn());
         logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
       } catch (error) {

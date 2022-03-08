@@ -105,20 +105,20 @@ module.exports = define(
         }
         await Promise.all(promises);
         tokenInfo && tokenInfo.get({ plain: true });
-        logger.info(`Tokens return ${JSON.stringify(tokenInfo)}`);
-        return tokenInfo;
+        logger.info(`Tokens return from database ${JSON.stringify(tokenInfo)}`);
+        return JSON.stringify(tokenInfo);
       }
       const cacheTokenInfoExist = await cache.hexist(cacheKeys.tokensInfo(networkId), tokenAddress);
       if (!cacheTokenInfoExist) {
         const token = await findAllByFilters({ networkId, address: tokenAddress });
         await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
         token.address === tokenAddress && (tokenInfo = token);
-        logger.info(`Tokens return ${JSON.stringify(tokenInfo)}`);
-        return token;
+        logger.info(`Tokens return from database but hash key not exist  ${JSON.stringify(tokenInfo)}`);
+        return JSON.stringify(token);
       }
       tokenInfo = await cache.hget(cacheKeys.tokensInfo(networkId), tokenAddress);
-      logger.info(`Tokens return ${JSON.stringify(tokenInfo)}`);
-      return tokenInfo;
+      logger.info(`Tokens return from cache ${JSON.stringify(tokenInfo)}`);
+      return JSON.stringify(tokenInfo);
     };
 
     return {

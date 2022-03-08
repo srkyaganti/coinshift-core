@@ -7398,6 +7398,11 @@ seq-queue@^0.0.5:
   resolved "https://registry.yarnpkg.com/seq-queue/-/seq-queue-0.0.5.tgz#d56812e1c017a6e4e7c3e3a37a1da6d78dd3c93e"
   integrity sha1-1WgS4cAXpuTnw+Ojeh2m143TyT4=
 
+sequelize-cursor-pagination@^2.3.0:
+  version "2.3.0"
+  resolved "https://registry.yarnpkg.com/sequelize-cursor-pagination/-/sequelize-cursor-pagination-2.3.0.tgz#8f4325830c234296cc5b459c38be92e556be9797"
+  integrity sha512-YKTFAXAWpGgNxdYJWXDFkuXItjripTfYAvGIAYTLVYVH1eI+7TFttywQXQ16r5/mGewd5QNJtfPjEBBmbRIyuw==
+
 sequelize-pool@^7.1.0:
   version "7.1.0"
   resolved "https://registry.yarnpkg.com/sequelize-pool/-/sequelize-pool-7.1.0.tgz#210b391af4002762f823188fd6ecfc7413020768"

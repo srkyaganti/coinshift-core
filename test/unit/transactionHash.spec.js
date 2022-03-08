@@ -34,6 +34,6 @@ describe('Transaction Hash', async () => {
   it('Get account Address nonce', async () => {
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
     const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2V130.abi, '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324');
-    console.log(await gnosisSafeVersionContract.methods.nonce().call());
+    logger.info(await gnosisSafeVersionContract.methods.nonce().call());
   });
 });

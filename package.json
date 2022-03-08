@@ -84,6 +84,7 @@
     "referral-code-generator": "^1.0.8",
     "semver": "^7.3.5",
     "sequelize": "^6.11.0",
+    "sequelize-cursor-pagination": "^2.3.0",
     "short-unique-id": "^4.4.4",
     "slugify": "^1.6.5",
     "swagger-ui-express": "^4.3.0",

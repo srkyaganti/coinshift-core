@@ -17,7 +17,7 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
   const findAll = (attributesArr, filters) =>
     networkTokenModel.findAll({
       attributes: attributesArr,
-      filters,
+      where: filters,
     });
 
   const findBy = (attributesArr, search) =>

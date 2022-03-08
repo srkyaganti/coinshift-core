@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('accountJob', ({ logger, accountService, eventService, constants: { events } }) => {
+module.exports = define('accountJob', ({ logger, accountTokenBalanceService, accountService, eventService, constants: { events } }) => {
   const fetchAccountAddress = async () => {
     const ghostRecords = await accountService.getGhostRecords();
     for (let ghostRow of ghostRecords) {
@@ -11,7 +11,9 @@ module.exports = define('accountJob', ({ logger, accountService, eventService, c
     }
   };
 
-  const syncAccountTokenBalance = async () => {};
+  const syncAccountTokenBalance = async () => {
+    await accountTokenBalanceService.getStreamAccounts({ startCursor: 0, limit: 10 });
+  };
 
   return { fetchAccountAddress, syncAccountTokenBalance };
 });

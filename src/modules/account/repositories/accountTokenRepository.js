@@ -1,8 +1,10 @@
 const { define } = require('src/containerHelper');
+const withPagination = require('sequelize-cursor-pagination');
 
 module.exports = define('accountTokenRepository', ({ sequelize }) => {
   const accountTokenModel = sequelize.account_token_balance;
   const networkTokenModel = sequelize.network_token;
+  const accountTokenModelPagination = withPagination()(sequelize.account_token_balance);
 
   const create = (data) => accountTokenModel.create(data);
 
@@ -34,6 +36,12 @@ module.exports = define('accountTokenRepository', ({ sequelize }) => {
 
   const update = (data, accountId, networkTokenId) => accountTokenModel.update(data, { where: { accountId, networkTokenId } });
 
+  const getStreamData = (startCursor, limit) =>
+    accountTokenModelPagination.paginate({
+      limit,
+      after: startCursor,
+    });
+
   return {
     create,
     bulkCreate,
@@ -41,5 +49,6 @@ module.exports = define('accountTokenRepository', ({ sequelize }) => {
     update,
     findBy,
     findAccountTokenInfoByAccountId,
+    getStreamData,
   };
 });
