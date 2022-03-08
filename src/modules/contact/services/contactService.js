@@ -2,10 +2,24 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'contactService',
-  ({ contactRepository, resourceTaggingUtilService, utils, logger, eventService, constants: { events, sequelizeSearch } }) => {
-    const addContacts = ({ body: contactsBody, organisationId }) => {
+  ({ contactRepository, entityTaggingService, utils, logger, eventService, constants: { events, sequelizeSearch } }) => {
+    const addContacts = async ({ body: contactsBody, organisationId }) => {
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
-      contactRepository.bulkCreate(contactsBody);
+      const [tagMap, entityTagMap] = [new Map(), new Map()];
+      for (const contact of contactsBody) {
+        tagMap.set(contact.address, contact.tags);
+      }
+      const contactsInstances = await contactRepository.bulkCreate(contactsBody);
+      for (const [address, tags] of tagMap.entries()) {
+        const entityId = contactsInstances
+          .filter((contactsInstance) => contactsInstance.address === address)
+          .map((contactsInstance) => contactsInstance.id);
+        entityTagMap.set(entityId, tags);
+      }
+      console.log(entityTagMap);
+      for (const [entityId, tags] of entityTagMap.entries()) {
+        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tags, validate: false });
+      }
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -17,7 +31,7 @@ module.exports = define(
         sequelizeSearchParams
       );
       const contactIds = contacts.rows.map((contact) => contact.id);
-      const tagMap = await resourceTaggingUtilService.getResourceTagByEntityIds(contactIds);
+      const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
       if (tagMap.size === 0) {
         return contacts;
       }

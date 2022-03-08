@@ -72,7 +72,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   };
 
   const getGhostRecords = async () => {
-    // TODO : put date check, do later
     const ghostRows = await accountRepository.findAllByWithLimit(
       ['id', 'transactionHash'],
       { accountAddress: null, transactionHash: { [Op.ne]: null } },

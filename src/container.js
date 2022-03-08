@@ -65,6 +65,7 @@ container.register({
   abis: asValue(abis),
   gnosisAssets: asValue(gnosisAssets),
   lock: asFunction(lock).singleton(),
+  container: asValue(container),
 });
 
 // middlewares

@@ -10,6 +10,7 @@ module.exports = {
           name: Joi.string().allow('').optional(),
           email: Joi.string().allow('').optional(),
           address: Joi.string().required(),
+          tags: Joi.array().items(Joi.string().optional()).required(),
         })
     ),
   updateContact: Joi.object().required().keys({

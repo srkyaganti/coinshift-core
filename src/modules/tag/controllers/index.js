@@ -47,7 +47,7 @@ module.exports = () => {
     try {
       const { body } = req;
       logger.info(`Assign tags to resources`);
-      await entityTaggingService.addResourceTagging(body);
+      await entityTaggingService.addResourceTagging({ ...body, validate: true });
       res.status(Status.CREATED).json(Success('Tags assigned successfully'));
     } catch (e) {
       next(e);

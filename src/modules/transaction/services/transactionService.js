@@ -12,7 +12,7 @@ module.exports = define(
     transactionDecorator: { transaction },
     gnosisService,
     CustomError,
-    resourceTaggingUtilService,
+    entityTaggingService,
     constants: { RUNTIME_ERROR, TRANSACTION, events },
     logger,
     transactionEntityActionLogService,
@@ -116,7 +116,7 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
-      const tags = await resourceTaggingUtilService.getResourceTagByEntityIds([transactionId]);
+      const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
       tags && tags.length && (transactionInfo.tags = tags);
       return transactionInfo;
     };

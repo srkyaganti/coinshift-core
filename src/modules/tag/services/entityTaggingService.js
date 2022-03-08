@@ -2,31 +2,19 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'entityTaggingService',
-  ({ entityTaggingRepository, tagService, contactService, CustomError, constants: { RUNTIME_ERROR, TAG_TYPES } }) => {
-    const _validateResourceDef = async (entityId, entityType) => {
-      let existingEntityId = '';
-      switch (entityType) {
-        case 'CONTACT': {
-          const contact = await contactService.getContactById(entityId);
-          existingEntityId = contact?.id;
-          break;
-        }
-        default:
-          break;
-      }
-      return existingEntityId === entityId;
-    };
-
+  ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR, TAG_TYPES } }) => {
     const addResourceTagging = async (data) => {
-      const { entityId, entityType, tags } = data;
-      let isResourceValid = await _validateResourceDef(entityId, entityType);
-      if (!isResourceValid) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Resource id is not valid');
-      }
-      const validTag = await tagService.getTagIdByNames(tags);
-      isResourceValid = validTag.length === tags.length;
-      if (!isResourceValid) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
+      const { entityId, entityType, tags, validate } = data;
+      if (validate) {
+        let isResourceValid = await resourceTaggingUtilService.validateResourceDef(entityId, entityType);
+        if (!isResourceValid) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Resource id is not valid');
+        }
+        const validTag = await tagService.getTagIdByNames(tags);
+        isResourceValid = validTag.length === tags.length;
+        if (!isResourceValid) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
+        }
       }
       const tagsArr = [];
       for (const tag of data.tags) {
@@ -35,8 +23,22 @@ module.exports = define(
       await entityTaggingRepository.bulkCreate(tagsArr);
     };
 
+    const getResourceTagByEntityIds = async (ids) => {
+      const tagsMap = new Map();
+      const tags = await entityTaggingRepository.findAllBy(['entityId', 'tag'], { entityId: ids });
+      for (const tag of tags) {
+        if (tagsMap.has(tag.entityId)) {
+          tagsMap.get(tag.entityId).push(tag.tag);
+        } else {
+          tagsMap.set(tag.entityId, [tag.tag]);
+        }
+      }
+      return tagsMap;
+    };
+
     return {
       addResourceTagging,
+      getResourceTagByEntityIds,
     };
   }
 );
