@@ -4,11 +4,13 @@ module.exports = {
   bulkCreate: Joi.array()
     .required()
     .items(
-      Joi.object().required().keys({
-        name: Joi.string().required(),
-        email: Joi.string().required(),
-        address: Joi.string().required(),
-      })
+      Joi.object()
+        .required()
+        .keys({
+          name: Joi.string().allow('').optional(),
+          email: Joi.string().allow('').optional(),
+          address: Joi.string().required(),
+        })
     ),
   updateContact: Joi.object().required().keys({
     name: Joi.string().optional(),
