@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, transactionEntityActionLogService }) => {
   const createAccount = async (data) => {
@@ -72,7 +73,11 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
 
   const getGhostRecords = async () => {
     // TODO : put date check, do later
-    const ghostRows = await accountRepository.findAllBy(['id', 'transactionHash'], { accountAddress: null }, 50);
+    const ghostRows = await accountRepository.findAllByWithLimit(
+      ['id', 'transactionHash'],
+      { accountAddress: null, transactionHash: { [Op.ne]: null } },
+      50
+    );
     const accountIds = ghostRows.map((ghostRow) => ghostRow.id);
     if (accountIds.length) {
       const transactionActionArr = await transactionEntityActionLogService.findTransactionActionByIds(accountIds);
