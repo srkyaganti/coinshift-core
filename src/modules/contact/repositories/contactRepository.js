@@ -9,9 +9,11 @@ module.exports = define('contactRepository', ({ sequelize }) => {
 
   const findAllBy = (attributesArr, search) => contactModel.findAll({ attributes: attributesArr, where: search });
 
+  const findAndCountAll = (attributesArr, search) => contactModel.findAndCountAll({ attributes: attributesArr, where: search });
+
   const findBy = (attributesArr, search) => contactModel.findOne({ attributes: attributesArr, where: search });
 
   const update = (data, contactId) => contactModel.update(data, { where: { id: contactId } });
 
-  return { create, bulkCreate, findAllBy, update, findBy };
+  return { create, bulkCreate, findAllBy, update, findBy, findAndCountAll };
 });

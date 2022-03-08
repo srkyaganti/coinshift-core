@@ -12,18 +12,21 @@ module.exports = define(
       const { contactSearch } = sequelizeSearch;
       searchParams.organisationId = organisationId;
       const sequelizeSearchParams = utils.generateSequelizeWhereObj(searchParams, contactSearch);
-      const contacts = await contactRepository.findAllBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], sequelizeSearchParams);
-      const contactIds = contacts.map((contact) => contact.id);
+      const contacts = await contactRepository.findAndCountAll(
+        ['id', 'organisationId', 'name', 'email', 'address', 'isActive'],
+        sequelizeSearchParams
+      );
+      const contactIds = contacts.rows.map((contact) => contact.id);
       const tagMap = await resourceTaggingUtilService.getResourceTagByEntityIds(contactIds);
       if (tagMap.size === 0) {
         return contacts;
       }
-      for (const [index, contact] of contacts.entries()) {
+      for (const [index, contact] of contacts.rows.entries()) {
         const contactPlainObj = contact.get({ plain: true });
         if (tagMap.has(contact.id)) {
           contactPlainObj.tag = tagMap.get(contact.id);
         }
-        contacts[index] = contactPlainObj;
+        contacts.rows[index] = contactPlainObj;
       }
       return contacts;
     };
