@@ -1,4 +1,5 @@
 const { services, logger, web3, config, repositories } = require('../factory');
+const gnosisSafeL2V130 = require('../../src/modules/blockchain/services/evm/gnosis/assets/v1.3.0/gnosis_safe_l2.json');
 
 describe('Transaction Hash', async () => {
   it('Capture transaction hash for safe creation', async () => {
@@ -28,5 +29,11 @@ describe('Transaction Hash', async () => {
     await transactionHashService.captureReceiptByTransactionHash({
       data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData },
     });
+  });
+
+  it('Get account Address nonce', async () => {
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+    const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2V130.abi, '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324');
+    console.log(await gnosisSafeVersionContract.methods.nonce().call());
   });
 });

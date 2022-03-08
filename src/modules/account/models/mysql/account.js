@@ -38,6 +38,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.BOOLEAN,
         allowNull: false,
       },
+      nonce: {
+        type: DataTypes.NUMBER,
+        allowNull: false,
+        defaultValue: 0,
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: false,
@@ -56,11 +61,7 @@ module.exports = (sequelize, DataTypes) => {
       underscored: true,
       underscoredAll: true,
       timestamps: true,
-      indexes: [
-        {
-          fields: ['transaction_hash'],
-        },
-      ],
+      indexes: [{ fields: ['transaction_hash'] }],
     }
   );
 

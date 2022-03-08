@@ -1,6 +1,5 @@
 const { services, repositories, sequelize, logger, constants, ioredis } = require('../factory');
 
-// eslint-disable-next-line prefer-arrow-callback
 describe('Seed Data', function () {
   this.timeout(50000);
   it('Database Migration', async () => {
@@ -64,8 +63,8 @@ describe('Seed Data', function () {
                 threshold: 1,
                 networkId: 4,
                 source: 'GNOSIS',
-                accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-                isImported: true,
+                // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+                isImported: false,
                 owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
               },
             ],

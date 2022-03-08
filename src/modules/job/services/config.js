@@ -20,9 +20,9 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
     },
     {
       jobName: 'accountJob',
-      pattern: '* */30 * * * *',
+      pattern: '* */2 * * * *',
       fn: async () => {
-        accountJob.init();
+        accountJob.fetchAccountAddress();
       },
       isActive: true,
     },

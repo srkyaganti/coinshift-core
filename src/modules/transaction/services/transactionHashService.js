@@ -37,8 +37,6 @@ module.exports = define(
       const accountAddress = response?.logs[0].address;
       await accountService.addAccountAddress({ accountAddress, transactionHash });
       await transactionEntityActionLogService.completeTransactionAction(entityId);
-      const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
-      await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
     };
 
     return {
