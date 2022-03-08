@@ -46,5 +46,5 @@ module.exports = {
   },
   put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
   patch: { ...organisationPatchContext },
-  delete: { ...organisationDeleteContext, contactDeleteContext, tagDeleteContext },
+  delete: { ...organisationDeleteContext, ...contactDeleteContext, ...tagDeleteContext },
 };

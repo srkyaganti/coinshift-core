@@ -48,7 +48,6 @@ module.exports = define(
           entityTagUpdateArr.push({ ...entityTag, isActive: false });
         }
       }
-      console.log(entityTagUpdateArr);
       await entityTaggingRepository.bulkUpdate(entityTagUpdateArr, ['isActive']);
     };
 
