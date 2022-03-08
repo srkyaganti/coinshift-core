@@ -32,6 +32,9 @@ module.exports = ({ config, cls }) => {
       if (error && error instanceof Error) {
         const { stack } = error;
         error.message = message;
+        if (error.parent) {
+          error.message = error.parent;
+        }
         !flgSilent && _logger.log({ level: 'error', message: error.message, ...getMetaData(), stack });
       } else {
         if (error) {

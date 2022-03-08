@@ -1,4 +1,4 @@
-const { services, repositories, sequelize, logger, constants } = require('../factory');
+const { services, repositories, sequelize, logger, constants, ioredis } = require('../factory');
 
 // eslint-disable-next-line prefer-arrow-callback
 describe('Seed Data', function () {
@@ -7,13 +7,29 @@ describe('Seed Data', function () {
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
-    await logger.info('Tables created');
+    await ioredis.redisClient.flushall();
+    await logger.info('Tables created and redis is flushed');
     const roleManagementService = services('roleManagementService');
+    const networkTokenService = services('networkTokenService');
+
     await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN });
     await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
+    await networkTokenService.createNetworkToken({
+      address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
+      networkId: '4',
+      networkType: 'evm',
+      symbol: 'DAI',
+      name: 'DAI',
+      source: 'COINSHIFT',
+      sourceId: '',
+      priceSource: 'COINSHIFT',
+      priceSourceId: '',
+      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      decimal: 18,
+    });
   });
 
-  it('Seed Data', async function () {
+  it('Seed Data', async () => {
     const roleManagementService = services('roleManagementService');
     const userService = services('userService');
     const userOrganisationRepository = repositories('userOrganisationRepository');
@@ -57,7 +73,6 @@ describe('Seed Data', function () {
       userId: adminUserId,
       walletAddress: users[0].walletAddress,
     });
-    this.timeout(50000);
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
     await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
@@ -76,7 +91,6 @@ describe('Seed Data', function () {
     });
     logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
-    this.timeout(0);
   });
 
   it('Sync Network Token', async () => {

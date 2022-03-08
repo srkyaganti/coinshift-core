@@ -104,6 +104,8 @@ module.exports = define(
           token.address === tokenAddress && (tokenInfo = token);
         }
         await Promise.all(promises);
+        tokenInfo && tokenInfo.get({ plain: true });
+        logger.info(`Tokens return ${JSON.stringify(tokenInfo)}`);
         return tokenInfo;
       }
       const cacheTokenInfoExist = await cache.hexist(cacheKeys.tokensInfo(networkId), tokenAddress);
@@ -111,9 +113,12 @@ module.exports = define(
         const token = await findAllByFilters({ networkId, address: tokenAddress });
         await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
         token.address === tokenAddress && (tokenInfo = token);
+        logger.info(`Tokens return ${JSON.stringify(tokenInfo)}`);
         return token;
       }
-      return cache.hget(cacheKeys.tokensInfo(networkId), tokenAddress);
+      tokenInfo = await cache.hget(cacheKeys.tokensInfo(networkId), tokenAddress);
+      logger.info(`Tokens return ${JSON.stringify(tokenInfo)}`);
+      return tokenInfo;
     };
 
     return {

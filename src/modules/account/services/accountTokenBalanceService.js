@@ -2,17 +2,21 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('accountTokenBalanceService', ({ logger, accountTokenRepository, eventService, constants: { events } }) => {
   const createAccountTokenEventHandler = async ({ data }) => {
-    const { accountId, accountAddress, balances } = data;
-    logger.info(`Balance captures successfully for address ${accountAddress}`);
-    for (const tokenInfo of balances) {
-      const { balance, id: networkTokenId } = tokenInfo;
-      const balanceFloatValue = parseFloat(balance);
-      const accountTokenInfo = await accountTokenRepository.findBy(['id'], { accountId, networkTokenId });
-      if (!!accountTokenInfo) {
-        await accountTokenRepository.update({ balanceFloatValue }, { accountId, networkTokenId });
-      } else {
-        await accountTokenRepository.create({ accountId, networkTokenId, balance: balanceFloatValue });
+    try {
+      const { accountId, accountAddress, balances } = data;
+      logger.info(`Balance captures successfully for address ${accountAddress}`);
+      for (const tokenInfo of balances) {
+        const { balance, id: networkTokenId } = tokenInfo;
+        const balanceFloatValue = parseFloat(balance);
+        const accountTokenInfo = await accountTokenRepository.findBy(['id'], { accountId, networkTokenId });
+        if (!!accountTokenInfo) {
+          await accountTokenRepository.update({ balanceFloatValue }, { accountId, networkTokenId });
+        } else {
+          await accountTokenRepository.create({ accountId, networkTokenId, balance: balanceFloatValue });
+        }
       }
+    } catch (error) {
+      logger.error(`Error while updating balance`, error);
     }
   };
 
