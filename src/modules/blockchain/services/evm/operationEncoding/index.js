@@ -11,11 +11,8 @@ module.exports = define('evmOperationEncodingService', ({ emvOperationEncodingTo
   };
 
   const encode = async ({ operations, networkId }) => {
-    if (Array.isArray(operations)) {
-      const encodedOperations = operations.map(encodeFactory);
-      return multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId });
-    }
-    return encodeFactory(operations);
+    const encodedOperations = (Array.isArray(operations) ? operations : [operations]).map(encodeFactory);
+    return multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId });
   };
 
   return { encode };
