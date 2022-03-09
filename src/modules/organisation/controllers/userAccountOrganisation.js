@@ -25,17 +25,5 @@ module.exports = () => {
     }
   });
 
-  router.get('/:ownerAddress', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
-    try {
-      const {
-        params: { ownerAddress },
-      } = req;
-      const accountDetails = await gnosisApiService.getOwnerSafes({ owners: ownerAddress });
-      res.status(Status.OK).json(Success(accountDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
   return router;
 };

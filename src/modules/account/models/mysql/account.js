@@ -25,6 +25,7 @@ module.exports = (sequelize, DataTypes) => {
       networkType: {
         type: DataTypes.STRING,
         allowNull: false,
+        defaultValue: 'evm',
       },
       networkId: {
         type: DataTypes.INTEGER,
@@ -41,6 +42,7 @@ module.exports = (sequelize, DataTypes) => {
       platform: {
         type: DataTypes.STRING,
         allowNull: false,
+        defaultValue: 'GNOSISV1.3.0',
       },
       isImported: {
         type: DataTypes.BOOLEAN,

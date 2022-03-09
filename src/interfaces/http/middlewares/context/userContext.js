@@ -37,5 +37,12 @@ module.exports = {
       description: 'Verify token',
       isApplicationHeadersRequired: false,
     },
+    '/V1/users/safes': {
+      module: MODULE,
+      actionName: 'GET_SAFE_OWNERS',
+      authRequired: false,
+      description: 'Get safe owners from gnosis api',
+      isApplicationHeadersRequired: false,
+    },
   },
 };

@@ -25,12 +25,10 @@ module.exports = define(
             accountBalanceInfo.balances = resolvedPromises
               .filter((networkBalances) => networkBalances.status === 'fulfilled')
               .map((networkBalances) => {
-                logger.info(`networkBalances :: ${JSON.stringify(networkBalances)}`);
                 const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
                 if (sanitizedBalance.networkId === networkId && networkToken[sanitizedBalance.address]) {
                   sanitizedBalance.balance = networkToken[sanitizedBalance.address];
                 }
-                logger.info(`sanitizedBalance :: ${JSON.stringify(sanitizedBalance)}`);
                 return sanitizedBalance;
               });
             accountBalanceInfo.balances && (await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE, accountBalanceInfo));

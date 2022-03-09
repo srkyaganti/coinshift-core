@@ -1,18 +1,15 @@
 const { Router } = require('express');
 const Status = require('http-status');
-const { UNAUTHORIZED } = require('http-status');
 const container = require('../../../container');
 
 module.exports = () => {
   const router = Router();
   const {
-    response: { Success, Fail },
-    constants: { AUTHENTICATION_FAILED, ENTITY_NOT_FOUND },
-    jwt,
-    config,
+    response: { Success },
     userContextMiddleware,
+    authenticateMiddleware,
   } = container.cradle;
-  const { userService, userVerificationService, logger } = container.cradle;
+  const { userService, userVerificationService, gnosisApiService, logger } = container.cradle;
 
   router.post('/register', userContextMiddleware, async (req, res, next) => {
     try {
@@ -59,6 +56,18 @@ module.exports = () => {
       res.status(Status.OK).json(Success(result));
     } catch (error) {
       next(error);
+    }
+  });
+
+  router.get('/safes', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: { walletAddress },
+      } = req;
+      const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
     }
   });
 
