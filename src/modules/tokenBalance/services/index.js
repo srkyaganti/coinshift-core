@@ -11,11 +11,7 @@ module.exports = define(
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
       for (const [accountAddress, accountNetworkTokens] of Object.entries(allTokenInfo)) {
         const accountInfo = await accountService.findAccountByAccountAddress(accountAddress);
-        const accountBalanceInfo = {
-          accountAddress: accountInfo.accountAddress,
-          accountId: accountInfo?.id,
-          balances: [],
-        };
+        const accountBalanceInfo = { accountAddress: accountInfo.accountAddress, accountId: accountInfo?.id, balances: [] };
         for (const [networkId, networkToken] of Object.entries(accountNetworkTokens)) {
           const networkBalancesPromises = [];
           for (const [tokenAddress, balance] of Object.entries(networkToken)) {
@@ -30,10 +26,11 @@ module.exports = define(
               .filter((networkBalances) => networkBalances.status === 'fulfilled')
               .map((networkBalances) => {
                 logger.info(`networkBalances :: ${JSON.stringify(networkBalances)}`);
-                const sanitizedBalance = omit(['networkType', 'source'], JSON.parse(networkBalances.value));
+                const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
                 if (sanitizedBalance.networkId === networkId && networkToken[sanitizedBalance.address]) {
                   sanitizedBalance.balance = networkToken[sanitizedBalance.address];
                 }
+                logger.info(`sanitizedBalance :: ${JSON.stringify(sanitizedBalance)}`);
                 return sanitizedBalance;
               });
             accountBalanceInfo.balances && (await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE, accountBalanceInfo));

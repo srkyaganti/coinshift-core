@@ -5,6 +5,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
   const userModel = sequelize.user;
   const userOrganisationModel = sequelize.user_organisation;
   const accountModel = sequelize.account;
+  const roleMasterModel = sequelize.role_master;
 
   const create = (data) => userAccountOrganisationModel.create(data);
 
@@ -31,11 +32,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId', 'isSigner'],
       subQuery: false,
-      where: {
-        userOrganisationId: userOrgId,
-        isActive: 1,
-        isSigner: 1,
-      },
+      where: { userOrganisationId: userOrgId, isActive: 1 },
       include: [
         {
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
@@ -49,11 +46,8 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           model: userOrganisationModel,
           required: false,
           include: [
-            {
-              where: { isActive: 1 },
-              model: userModel,
-              attributes: ['walletAddress', 'name', 'email'],
-            },
+            { where: { isActive: 1 }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+            { where: { isActive: 1 }, model: roleMasterModel, attributes: ['role'] },
           ],
         },
       ],

@@ -1,7 +1,6 @@
 const { services, repositories, sequelize, logger, constants, ioredis } = require('../factory');
 
-describe('Seed Data', function () {
-  this.timeout(50000);
+describe('Seed Data', async () => {
   it('Database Migration', async () => {
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
     await sequelize.sync({ force: true });
@@ -74,6 +73,7 @@ describe('Seed Data', function () {
       userId: adminUserId,
       walletAddress: users[0].walletAddress,
     });
+    // await tokenBalanceService.getAccountBalances({ accounts: ['0x62c236edf6310a0298e54cca8d6fa6a0cbf9b324'], networkType: 'evm' });
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
     await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);

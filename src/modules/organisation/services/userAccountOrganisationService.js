@@ -34,7 +34,7 @@ module.exports = define(
         }
       });
       // create new fresh list of user organisations which are not created
-      for (const identifier of Object.keys(userOrgMap)) {
+      for (const identifier of userOrgMap.keys()) {
         const userId = identifier.split('#')[0];
         alreadyUserOrganizationArr.push({ id: userOrgMap.get(`${userId}#${organisationId}`).id });
       }
@@ -192,9 +192,23 @@ module.exports = define(
             if (transformedResultObj.owners.watchedSafe) {
               transformedResultObj.owners.watchedSafe = isAccountPart;
             }
-            transformedResultObj.owners.push(userAccDetail.user_organisation.user);
+            transformedResultObj.owners.push({
+              ...userAccDetail.user_organisation.user,
+              role: userAccDetail.user_organisation.role_master.role,
+              isSigner: userAccDetail.isSigner,
+            });
           } else {
-            const userAccountObj = { ...userAccDetail.account, owners: [userAccDetail.user_organisation.user], watchedSafe: isAccountPart };
+            const userAccountObj = {
+              ...userAccDetail.account,
+              owners: [
+                {
+                  ...userAccDetail.user_organisation.user,
+                  role: userAccDetail.user_organisation.role_master.role,
+                  isSigner: userAccDetail.isSigner,
+                },
+              ],
+              watchedSafe: isAccountPart,
+            };
             transformedResult.set(userAccDetail.accountId, userAccountObj);
             accountIds.push(userAccDetail.accountId);
           }
