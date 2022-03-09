@@ -10,7 +10,7 @@ describe('Transaction Hash', async () => {
     const account = await accountRepository.findAllBy(['id'], {});
     const accountId = account[0].id;
     const transactionAction = await transactionEntityActionLogService.findTransactionActionById(accountId);
-    // the length of ownerAddresses should be greater than threshold
+    // backend
     const { callData } = transactionAction;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
     logger.info(`CallData is ${JSON.stringify(callData)}`);
@@ -23,12 +23,11 @@ describe('Transaction Hash', async () => {
     );
     const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     const { transactionHash } = transaction;
+    // backend
     logger.info(`transaction :: ${transactionHash}`);
     await accountService.captureTransactionHash({ data: { id: accountId, transactionHash } });
     logger.info(`Transaction submitted to blockchain`);
-    await transactionHashService.captureReceiptByTransactionHash({
-      data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData },
-    });
+    await transactionHashService.captureReceiptByTransactionHash({ data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData } });
   });
 
   it('Get account Address nonce', async () => {

@@ -29,7 +29,6 @@ module.exports = define(
           };
         }
         const erc20Contract = new web3.eth.Contract(erc20Abi, tokenAddress);
-
         return {
           operation: 0,
           to: tokenAddress,

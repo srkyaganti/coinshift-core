@@ -27,14 +27,12 @@ module.exports = define('multiSendService', ({ config, gnosisAssets, web3 }) => 
     if (operations.length === 0) {
       throw new Error('operations cannot be empty');
     }
-
     const numberNetworkId = parseInt(networkId, 10);
-
     const web3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
 
     const multiSendAbi = gnosisAssets.latest.multiSend.abi;
     const multiSendAddress = gnosisAssets.latest.multiSend.networkAddresses[`${numberNetworkId}`];
-    const multiSendContract = new web3.eth.Contract(multiSendAbi, multiSendAddress);
+    const multiSendContract = new web3Instance.eth.Contract(multiSendAbi, multiSendAddress);
 
     const ethLibAdapter = new Web3Adapter({ web3: web3Instance });
 
@@ -49,7 +47,6 @@ module.exports = define('multiSendService', ({ config, gnosisAssets, web3 }) => 
           { type: 'bytes', value: tx.data }
         )
       );
-
     const multiSendRequest = joinHexData(encodedOperations);
 
     return multiSendContract.methods.multiSend(multiSendRequest).encodeABI();

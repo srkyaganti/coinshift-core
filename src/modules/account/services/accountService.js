@@ -9,10 +9,7 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
       logger.info(`Account exist for given ${accountAddress} :: ${JSON.stringify(account)}`);
       throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'safe already created');
     }
-    const accountObj = {
-      isActive: true,
-      ...data,
-    };
+    const accountObj = { isActive: true, ...data };
     account = await accountRepository.create(accountObj);
     return account;
   };
@@ -59,13 +56,7 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
     let account = await findAccountByAccountAddress(accountAddress);
     if (!account) {
-      account = await createAccount({
-        networkId,
-        accountAddress,
-        threshold,
-        source,
-        isImported,
-      });
+      account = await createAccount({ networkId, accountAddress, threshold, source, isImported });
     }
     account = account.get({ plain: true });
     return account;

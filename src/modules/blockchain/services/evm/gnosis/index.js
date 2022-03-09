@@ -116,8 +116,9 @@ module.exports = define(
       };
     };
 
+    // eslint-disable-next-line consistent-return
     const encodeExecTransactionCallData = async ({ operations, networkId, owner, safeAddress, metaTransactionsEnabled = false }) => {
-      const dataHash = evmOperationEncodingService.encode({ operations });
+      const dataHash = await evmOperationEncodingService.encode({ operations, networkId });
 
       const numberNetworkId = parseInt(networkId, 10);
 
@@ -135,35 +136,31 @@ module.exports = define(
       const executor = ZERO_ADDRESS;
       const refundReceiver = ZERO_ADDRESS;
 
-      const { owners } = getSafeOwners({ requests: { safeAddress, networkId } });
-
+      const result = await getSafeOwners({ requests: { safeAddress, networkId } });
+      const { owners } = result[0];
       if (!owners.includes(owner)) {
         // non owner created the txn
       }
 
       const isMultiOwner = owners.length > 1;
-
       const web3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
       const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, safeAddress);
-      const safeVersion = gnosisSafeVersionContract.methods.VERSION().call();
+      const safeVersion = await gnosisSafeVersionContract.methods.VERSION().call();
 
       const isSafeVersionAbove130 = semver.satisfies(safeVersion, '>=1.3.0');
 
       const gnosisAbi = isSafeVersionAbove130 ? gnosisAssets['v1.3.0'].gnosisSafe.abi : gnosisAssets['v1.2.0'].gnosisSafe.abi;
       const proxyContract = new web3Instance.eth.Contract(gnosisAbi, safeAddress);
-
       const { safeTxGas, baseGas, lastUsedNonce } = await gnosisApiService.estimateGas({
         safeAddress,
         to,
         value: valueWei,
         data,
         operation,
-        gasToken,
+        networkId,
       });
 
       const gasLimit = Number(safeTxGas) + Number(baseGas) + 21000; // giving a little higher gas limit just in case
-      // TODO: temp, remove this
-      console.log(gasLimit);
       const nonce = lastUsedNonce === null ? 0 : lastUsedNonce + 1;
 
       if (!isMultiOwner) {
@@ -197,13 +194,22 @@ module.exports = define(
           const calldata = proxyContract.methods
             .execTransaction(to, valueWei, data, operation, txGasEstimate, baseGasEstimate, gasPrice, gasToken, executor, autoApprovedSignature)
             .encodeABI();
-          // TODO: temp, remove this
-          console.log(calldata);
+          return {
+            default: {
+              calldata,
+              to,
+              valueWei,
+              safeTxGas,
+              baseGas,
+              gasPrice,
+              gasToken,
+              refundReceiver,
+            },
+          };
         }
       } else {
         // Multiowner
         const multisigNonce = await proxyContract.methods.nonce().call();
-
         const contractTransactionHash = await proxyContract.methods
           .getTransactionHash(to, valueWei, data, operation, 0, baseGasEstimate, gasPrice, gasToken, executor, multisigNonce)
           .call();
