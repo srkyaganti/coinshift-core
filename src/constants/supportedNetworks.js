@@ -2,6 +2,7 @@ const EVM = 'evm';
 
 const networkTypes = {
   EVM,
+  default: EVM,
 };
 
 const networkIds = {

@@ -22,6 +22,10 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: true,
       },
+      networkType: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
       networkId: {
         type: DataTypes.INTEGER,
         allowNull: false,
@@ -31,6 +35,10 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
       source: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      platform: {
         type: DataTypes.STRING,
         allowNull: false,
       },
