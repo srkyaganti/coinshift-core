@@ -33,10 +33,10 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
-        query: { type },
+        query: { entityType },
       } = req;
       logger.info(`Get all tags by organisation id`);
-      const tags = await tagService.getAllTags({ organisationId, type });
+      const tags = await tagService.getAllTags({ organisationId, entityType });
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);
