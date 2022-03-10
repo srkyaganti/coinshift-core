@@ -27,11 +27,7 @@ module.exports = define(
       const tagsMap = new Map();
       const tags = await entityTaggingRepository.findAllBy(['entityId', 'tag'], { entityId: ids, isActive: false });
       for (const tag of tags) {
-        if (tagsMap.has(tag.entityId)) {
-          tagsMap.get(tag.entityId).push(tag.tag);
-        } else {
-          tagsMap.set(tag.entityId, [tag.tag]);
-        }
+        tagsMap.has(tag.entityId) ? tagsMap.get(tag.entityId).push(tag.tag) : tagsMap.set(tag.entityId, [tag.tag]);
       }
       return tagsMap;
     };
