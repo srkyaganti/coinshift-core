@@ -12,7 +12,7 @@ module.exports = {
     }),
 
   getTags: Joi.object().keys({
-    type: Joi.string()
+    entityType: Joi.string()
       .valid(...Object.values(TAG_TYPES))
       .required(),
   }),
