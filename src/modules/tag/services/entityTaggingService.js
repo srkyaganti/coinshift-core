@@ -4,42 +4,47 @@ module.exports = define(
   'entityTaggingService',
   ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR } }) => {
     const addResourceTagging = async (data) => {
-      const { entityId, entityType, tags, validate } = data;
+      const { entityId, entityType, tagIds, validate } = data;
       if (validate) {
         let isResourceValid = await resourceTaggingUtilService.validateResourceDef(entityId, entityType);
         if (!isResourceValid) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Resource id is not valid');
         }
-        const validTag = await tagService.getTagIdByNames(tags);
-        isResourceValid = validTag.length === tags.length;
+        const validTagIds = await tagService.getEntityTagIdByIds(entityType, tagIds);
+        isResourceValid = validTagIds.length === tagIds.length;
         if (!isResourceValid) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
         }
       }
       const tagsArr = [];
-      for (const tag of data.tags) {
-        tagsArr.push({ entityId, entityType, tag });
+      for (const tagId of data.tagIds) {
+        tagsArr.push({ entityId, entityType, tagId, isActive: true });
       }
       await entityTaggingRepository.bulkCreate(tagsArr);
     };
 
     const getResourceTagByEntityIds = async (ids) => {
       const tagsMap = new Map();
-      const tags = await entityTaggingRepository.findAllBy(['entityId', 'tag'], { entityId: ids, isActive: true });
-      for (const tag of tags) {
-        tagsMap.has(tag.entityId) ? tagsMap.get(tag.entityId).push(tag.tag) : tagsMap.set(tag.entityId, [tag.tag]);
+      const entityTags = await entityTaggingRepository.findAllWithTagsBy({ entityId: ids, isActive: true });
+      for (let entityTag of entityTags) {
+        entityTag = entityTag.get({ plain: true });
+        const tagObj = {
+          label: entityTag.tag.name,
+          value: entityTag.tag.id,
+        };
+        tagsMap.has(entityTag.entityId) ? tagsMap.get(entityTag.entityId).push(tagObj) : tagsMap.set(entityTag.entityId, [tagObj]);
       }
       return tagsMap;
     };
 
-    const removeTag = async ({ entityId, entityType, tags }) => {
+    const removeTag = async ({ entityId, entityType, tagIds }) => {
       const entityTagUpdateArr = [];
-      const entityTags = await entityTaggingRepository.findAllBy(['id', 'entityId', 'entityType', 'tag', 'createdBy'], {
+      const entityTags = await entityTaggingRepository.findAllBy(['id', 'entityId', 'entityType', 'tagId', 'createdBy'], {
         entityId,
         entityType,
       });
       for (let entityTag of entityTags) {
-        if (tags.includes(entityTag.tag)) {
+        if (tagIds.includes(entityTag.tagId)) {
           entityTag = entityTag.get({ plain: true });
           entityTagUpdateArr.push({ ...entityTag, isActive: false });
         }

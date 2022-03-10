@@ -24,7 +24,7 @@ module.exports = {
       entityType: Joi.string()
         .valid(...Object.values(TAG_TYPES))
         .required(),
-      tags: Joi.array().required().items(Joi.string().uppercase().required()),
+      tagIds: Joi.array().required().items(Joi.string().required()),
     }),
 
   removeTag: Joi.object()
@@ -34,6 +34,6 @@ module.exports = {
       entityType: Joi.string()
         .valid(...Object.values(TAG_TYPES))
         .required(),
-      tags: Joi.array().required().items(Joi.string().uppercase().required()),
+      tagIds: Joi.array().required().items(Joi.string().required()),
     }),
 };

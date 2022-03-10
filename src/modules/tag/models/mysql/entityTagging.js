@@ -18,8 +18,8 @@ module.exports = (sequelize, DataTypes) => {
         unique: 'resource_id_resource_type_tag',
         allowNull: false,
       },
-      tag: {
-        type: DataTypes.STRING,
+      tagId: {
+        type: DataTypes.UUID,
         unique: 'resource_id_resource_type_tag',
         allowNull: false,
       },
@@ -43,6 +43,12 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: true,
     }
   );
+
+  EntityTag.associate = function (models) {
+    EntityTag.belongsTo(models.tag, {
+      foreignKey: 'tagId',
+    });
+  };
 
   return EntityTag;
 };

@@ -2,6 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('entityTaggingRepository', ({ sequelize }) => {
   const entityTagModel = sequelize.entity_tag;
+  const tagModel = sequelize.tag;
 
   const create = (data) => entityTagModel.create(data);
 
@@ -11,9 +12,19 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
 
   const findAllBy = (attributesArr, search) => entityTagModel.findAll({ attributes: attributesArr, where: search });
 
+  const findAllWithTagsBy = (search) =>
+    entityTagModel.findAll({
+      attributes: ['entityId', 'tagId'],
+      where: search,
+      include: {
+        model: tagModel,
+        attributes: ['id', 'name'],
+      },
+    });
+
   const findBy = (attributesArr, search) => entityTagModel.findOne({ attributes: attributesArr, where: search });
 
   const update = (data, resourceTagId) => entityTagModel.update(data, { where: { id: resourceTagId } });
 
-  return { create, bulkCreate, findAllBy, update, findBy, bulkUpdate };
+  return { create, bulkCreate, findAllBy, update, findBy, bulkUpdate, findAllWithTagsBy };
 });
