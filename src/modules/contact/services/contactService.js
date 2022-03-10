@@ -5,19 +5,27 @@ module.exports = define(
   ({ contactRepository, entityTaggingService, utils, logger, eventService, constants: { events, sequelizeSearch } }) => {
     const addContacts = async ({ body: contactsBody, organisationId }) => {
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
-      const [tagMap, entityTagMap] = [new Map(), new Map()];
+      const [tagMap, entityTagIdMap] = [new Map(), new Map()];
       for (const contact of contactsBody) {
-        tagMap.set(contact.address, contact.tags);
+        if (contact.tagIds) {
+          tagMap.set(contact.address, contact.tagIds);
+        }
       }
       const contactsInstances = await contactRepository.bulkCreate(contactsBody);
-      for (const [address, tags] of tagMap.entries()) {
+      for (const [address, tagId] of tagMap.entries()) {
         const entityId = contactsInstances
           .filter((contactsInstance) => contactsInstance.address === address)
           .map((contactsInstance) => contactsInstance.id);
-        entityTagMap.set(entityId, tags);
+        if (!entityTagIdMap.has(entityId)) {
+          entityTagIdMap.set(entityId, [tagId]);
+        } else {
+          const tagIds = entityTagIdMap.get(entityId);
+          tagIds.push(tagId);
+          entityTagIdMap.set(entityId, tagIds);
+        }
       }
-      for (const [entityId, tags] of entityTagMap.entries()) {
-        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tags, validate: false });
+      for (const [entityId, tagIds] of entityTagIdMap.entries()) {
+        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagIds, validate: false });
       }
     };
 
