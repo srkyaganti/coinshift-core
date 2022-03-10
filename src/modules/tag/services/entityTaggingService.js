@@ -21,6 +21,9 @@ module.exports = define(
         tagsArr.push({ entityId, entityType, tagId, isActive: true });
       }
       await entityTaggingRepository.bulkCreate(tagsArr);
+      await Promise.all(
+        tagsArr.map((tags) => entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, tags.entityId, tags.entityType))
+      );
     };
 
     const getResourceTagByEntityIds = async (ids) => {
