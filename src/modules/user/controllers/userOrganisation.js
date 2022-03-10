@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const Status = require('http-status');
+const { omit } = require('ramda');
 const container = require('../../../container');
 
 module.exports = () => {
@@ -94,6 +95,20 @@ module.exports = () => {
       } = req;
       const exist = await userOrganisationService.findUserOrgByUserIdOrgSlug(loggedInUser, slug);
       res.status(Status.OK).json(Success(!!exist));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/:slug/details', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user,
+        params: { slug },
+      } = req;
+      let details = await userOrganisationService.getUserOrgDetails({ organisationSlug: slug, user });
+      details = omit(['roleDetail'], details);
+      res.status(Status.OK).json(Success(details));
     } catch (e) {
       next(e);
     }

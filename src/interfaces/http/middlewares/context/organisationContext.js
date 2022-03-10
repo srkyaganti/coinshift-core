@@ -71,6 +71,12 @@ module.exports = {
       description: 'Is user part of organisation',
       isApplicationHeadersRequired: false,
     },
+    '/V1/users/organisations/:slug/details': {
+      module: MODULE,
+      actionName: 'ORGANISATION_DETAILS',
+      description: 'Organisation details by slug',
+      isApplicationHeadersRequired: false,
+    },
   },
   delete: {
     '/V1/organisations': {
