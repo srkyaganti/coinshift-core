@@ -12,7 +12,13 @@ module.exports = define('tagService', ({ tagRepository }) => {
 
   const getAllTags = async ({ organisationId, entityType }) => {
     const tagsInstances = await tagRepository.findAllBy(['id', 'name'], { organisationId, entityType });
-    return tagsInstances.map((tag) => tag.get({ plain: true }));
+    return tagsInstances.map((tag) => {
+      tag = tag.get({ plain: true });
+      return {
+        label: tag.name,
+        value: tag.id,
+      };
+    });
   };
 
   const getEntityTagIdByIds = async (entityType, ids) => {
