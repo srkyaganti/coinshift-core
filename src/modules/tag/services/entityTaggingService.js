@@ -1,3 +1,4 @@
+const { difference } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -16,15 +17,25 @@ module.exports = define(
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
         }
       } else {
-        data.tagIds = await tagService.getTagByNameAndOrganisationId(entityType, tagNames);
-        const createdTags = await tagService.createTags({ entityType, tags: tagNames }, organisationId);
-        const ids = createdTags.map((createdTag) => createdTag.id);
+        let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, tagNames);
         data.tagIds = [];
-        data.tagIds.push(...ids);
+        const alreadyCreatedTagNames = [];
+        for (const createdTag of createdTags) {
+          if (tagNames.includes(createdTag.name)) {
+            alreadyCreatedTagNames.push(createdTag.name);
+            data.tagIds.push(createdTag.id);
+          }
+        }
+        const leftOutTagNames = difference(tagNames, alreadyCreatedTagNames);
+        if (leftOutTagNames.length) {
+          createdTags = await tagService.createTags({ entityType, tags: leftOutTagNames }, organisationId);
+          const ids = createdTags.map((createdTag) => createdTag.id);
+          data.tagIds.push(...ids);
+        }
       }
       const tagsArr = [];
       for (const tagId of data.tagIds) {
-        tagsArr.push({ entityId, entityType, tagId, isActive: true });
+        tagsArr.push({ entityId, entityType, tagId });
       }
       await entityTaggingRepository.bulkCreate(tagsArr);
       await Promise.all(
