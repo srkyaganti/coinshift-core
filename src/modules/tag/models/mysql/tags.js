@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) =>
         unique: 'tag_organisation',
         allowNull: false,
       },
-      type: {
+      entityType: {
         type: DataTypes.STRING,
         allowNull: false,
       },
