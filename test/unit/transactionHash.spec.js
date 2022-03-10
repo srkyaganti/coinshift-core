@@ -11,12 +11,22 @@ describe('Transaction Hash', async () => {
     const accountId = account[0].id;
     const transactionAction = await transactionEntityActionLogService.findTransactionActionById(accountId);
     // backend
-    const { callData } = transactionAction;
+    const {
+      callData: {
+        defaultSigningStrategy: { defaultAction },
+      },
+    } = transactionAction;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
-    logger.info(`CallData is ${JSON.stringify(callData)}`);
+    logger.info(`CallData is ${JSON.stringify(defaultAction)}`);
 
     // frontend
-    const tx = { to: callData.default.to, data: callData.default.calldata, value: 0, gas: callData.default.gasLimit, gasPrice: 2 * 10 ** 9 };
+    const tx = {
+      to: defaultAction.to,
+      data: defaultAction.calldata,
+      value: 0,
+      gas: defaultAction.gasLimit,
+      gasPrice: 2 * 10 ** 9,
+    };
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       tx,
       '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c'
@@ -27,7 +37,9 @@ describe('Transaction Hash', async () => {
     logger.info(`transaction :: ${transactionHash}`);
     await accountService.captureTransactionHash({ data: { id: accountId, transactionHash } });
     logger.info(`Transaction submitted to blockchain`);
-    await transactionHashService.captureReceiptByTransactionHash({ data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData } });
+    await transactionHashService.captureReceiptByTransactionHash({
+      data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData: transactionAction.callData },
+    });
   });
 
   it('Get account Address nonce', async () => {
