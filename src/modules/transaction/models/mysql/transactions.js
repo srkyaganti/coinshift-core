@@ -53,7 +53,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE, // date for submitting the transaction
         allowNull: true,
       },
-      web3Data: {
+      metadata: {
         type: DataTypes.JSON,
         allowNull: false,
       },
