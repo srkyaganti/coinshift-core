@@ -2,10 +2,10 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('tagService', ({ tagRepository }) => {
   const createTags = (data, organisationId) => {
-    const { tags, type } = data;
+    const { tags, entityType } = data;
     const tagArr = [];
     tags.forEach((tag) => {
-      tagArr.push({ name: tag, organisationId, type });
+      tagArr.push({ name: tag, organisationId, entityType });
     });
     tagRepository.bulkCreate(tagArr);
   };

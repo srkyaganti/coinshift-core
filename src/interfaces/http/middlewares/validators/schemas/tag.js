@@ -6,7 +6,7 @@ module.exports = {
     .required()
     .keys({
       tags: Joi.array().required().items(Joi.string().uppercase().required()),
-      type: Joi.string()
+      entityType: Joi.string()
         .valid(...Object.values(TAG_TYPES))
         .required(),
     }),

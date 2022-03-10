@@ -37,7 +37,7 @@ module.exports = define(
       for (const [index, contact] of contacts.rows.entries()) {
         const contactPlainObj = contact.get({ plain: true });
         if (tagMap.has(contact.id)) {
-          contactPlainObj.tag = tagMap.get(contact.id);
+          contactPlainObj.tags = tagMap.get(contact.id);
         }
         contacts.rows[index] = contactPlainObj;
       }

@@ -25,7 +25,7 @@ module.exports = define(
 
     const getResourceTagByEntityIds = async (ids) => {
       const tagsMap = new Map();
-      const tags = await entityTaggingRepository.findAllBy(['entityId', 'tag'], { entityId: ids });
+      const tags = await entityTaggingRepository.findAllBy(['entityId', 'tag'], { entityId: ids, isActive: false });
       for (const tag of tags) {
         if (tagsMap.has(tag.entityId)) {
           tagsMap.get(tag.entityId).push(tag.tag);
