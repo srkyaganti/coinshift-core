@@ -20,7 +20,23 @@ module.exports = () => {
         },
       } = req;
       logger.info(`Bulk contact creation for payload: ${JSON.stringify(body)}`);
-      await contactService.addContacts({ body, organisationId });
+      await contactService.addContactsInBulk({ body, organisationId });
+      res.status(Status.CREATED).json(Success('Bulk contacts created successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Contact creation for payload: ${JSON.stringify(body)}`);
+      await contactService.addContact({ ...body, organisationId });
       res.status(Status.CREATED).json(Success('Bulk contacts created successfully'));
     } catch (e) {
       next(e);

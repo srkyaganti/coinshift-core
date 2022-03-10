@@ -16,7 +16,8 @@ module.exports = define(
         if (!isResourceValid) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
         }
-      } else {
+      }
+      if (!!tagNames) {
         let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, tagNames);
         data.tagIds = [];
         const alreadyCreatedTagNames = [];

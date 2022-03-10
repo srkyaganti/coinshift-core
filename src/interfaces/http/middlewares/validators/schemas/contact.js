@@ -13,6 +13,13 @@ module.exports = {
           tagNames: Joi.array().items(Joi.string().uppercase().trim().optional()).optional(),
         })
     ),
+
+  create: Joi.object().keys({
+    name: Joi.string().allow('').optional(),
+    email: Joi.string().allow('').optional(),
+    address: Joi.string().required(),
+    tagIds: Joi.array().items(Joi.string().optional()).optional(),
+  }),
   updateContact: Joi.object().required().keys({
     name: Joi.string().optional(),
     email: Joi.string().optional(),

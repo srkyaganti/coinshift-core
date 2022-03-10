@@ -1,9 +1,10 @@
+const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
   'contactService',
   ({ contactRepository, entityTaggingService, utils, logger, eventService, constants: { events, sequelizeSearch } }) => {
-    const addContacts = async ({ body: contactsBody, organisationId }) => {
+    const addContactsInBulk = async ({ body: contactsBody, organisationId }) => {
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
       const [tagMap, entityTagIdMap] = [new Map(), new Map()];
       for (const contact of contactsBody) {
@@ -33,10 +34,17 @@ module.exports = define(
           }
         }
       }
-      console.log(entityTagIdMap);
       for (const [entityId, tagNames] of entityTagIdMap.entries()) {
         await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId });
       }
+    };
+
+    const addContact = async (body) => {
+      console.log(body);
+      const { tagIds } = body;
+      const contactBody = omit(['tagIds'], body);
+      const contactInserted = await contactRepository.create(contactBody);
+      await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds });
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -76,10 +84,11 @@ module.exports = define(
     };
 
     return {
-      addContacts,
+      addContactsInBulk,
       getAllContactsByOrgId,
       updateContact,
       getContactById,
+      addContact,
       addContactEventHandler: eventService.subscribeToAppEvent([events.ADD_CONTACT], addContactEventHandler),
     };
   }
