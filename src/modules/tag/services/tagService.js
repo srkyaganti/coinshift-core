@@ -7,7 +7,7 @@ module.exports = define('tagService', ({ tagRepository }) => {
     tags.forEach((tag) => {
       tagArr.push({ name: tag, organisationId, entityType });
     });
-    tagRepository.bulkCreate(tagArr);
+    return tagRepository.bulkCreate(tagArr);
   };
 
   const getAllTags = async ({ organisationId, entityType }) => {
@@ -26,9 +26,15 @@ module.exports = define('tagService', ({ tagRepository }) => {
     return tagsInstances.map((tag) => tag.id);
   };
 
+  const getTagByNameAndOrganisationId = async (entityType, tagName) => {
+    const tagsInstances = await tagRepository.findAllBy(['id'], { entityType, name: tagName });
+    return tagsInstances.map((tag) => tag.id);
+  };
+
   return {
     createTags,
     getAllTags,
     getEntityTagIdByIds,
+    getTagByNameAndOrganisationId,
   };
 });

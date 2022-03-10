@@ -7,25 +7,19 @@ module.exports = define(
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
       const [tagMap, entityTagIdMap] = [new Map(), new Map()];
       for (const contact of contactsBody) {
-        if (contact.tagIds) {
-          tagMap.set(contact.address, contact.tagIds);
+        if (contact.tagNames) {
+          tagMap.set(contact.address, contact.tagNames);
         }
       }
       const contactsInstances = await contactRepository.bulkCreate(contactsBody);
-      for (const [address, tagId] of tagMap.entries()) {
+      for (const [address, tagNames] of tagMap.entries()) {
         const entityId = contactsInstances
           .filter((contactsInstance) => contactsInstance.address === address)
           .map((contactsInstance) => contactsInstance.id);
-        if (!entityTagIdMap.has(entityId)) {
-          entityTagIdMap.set(entityId, [tagId]);
-        } else {
-          const tagIds = entityTagIdMap.get(entityId);
-          tagIds.push(tagId);
-          entityTagIdMap.set(entityId, tagIds);
-        }
+        entityTagIdMap.set(entityId, tagNames);
       }
-      for (const [entityId, tagIds] of entityTagIdMap.entries()) {
-        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagIds, validate: false });
+      for (const [entityId, tagNames] of entityTagIdMap.entries()) {
+        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId });
       }
     };
 

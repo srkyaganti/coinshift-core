@@ -4,7 +4,7 @@ module.exports = define(
   'entityTaggingService',
   ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR } }) => {
     const addResourceTagging = async (data) => {
-      const { entityId, entityType, tagIds, validate } = data;
+      const { entityId, entityType, tagNames, tagIds, validate, organisationId } = data;
       if (validate) {
         let isResourceValid = await resourceTaggingUtilService.validateResourceDef(entityId, entityType);
         if (!isResourceValid) {
@@ -15,6 +15,12 @@ module.exports = define(
         if (!isResourceValid) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
         }
+      } else {
+        data.tagIds = await tagService.getTagByNameAndOrganisationId(entityType, tagNames);
+        const createdTags = await tagService.createTags({ entityType, tags: tagNames }, organisationId);
+        const ids = createdTags.map((createdTag) => createdTag.id);
+        data.tagIds = [];
+        data.tagIds.push(...ids);
       }
       const tagsArr = [];
       for (const tagId of data.tagIds) {

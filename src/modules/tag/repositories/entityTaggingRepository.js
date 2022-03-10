@@ -26,5 +26,7 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
 
   const update = (data, resourceTagId) => entityTagModel.update(data, { where: { id: resourceTagId } });
 
-  return { create, bulkCreate, findAllBy, update, findBy, bulkUpdate, findAllWithTagsBy };
+  const updateByEntityIdEntityType = (data, entityId, entityType) => entityTagModel.update(data, { where: { entityId, entityType } });
+
+  return { create, bulkCreate, findAllBy, update, findBy, bulkUpdate, findAllWithTagsBy, updateByEntityIdEntityType };
 });
