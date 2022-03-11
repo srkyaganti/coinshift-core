@@ -35,7 +35,6 @@ describe('Seed Data', async () => {
     const resourceActionRepository = repositories('resourceActionRepository');
     const organisationRepository = repositories('organisationRepository');
     const userOrganisationService = services('userOrganisationService');
-    const organisationService = services('organisationService');
     const userAccountOrganisationService = services('userAccountOrganisationService');
     const users = [
       { walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
@@ -51,27 +50,22 @@ describe('Seed Data', async () => {
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
-    const { slug } = await organisationService.findOrganizationByOrganizationId(organisationId);
     const callData = await userAccountOrganisationService.bulkCreateAccount({
       body: {
-        orgAccounts: [
+        accounts: [
           {
-            organisationSlug: slug,
-            accounts: [
-              {
-                threshold: 1,
-                networkId: 4,
-                source: 'GNOSIS',
-                // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-                isImported: false,
-                owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
-              },
-            ],
+            threshold: 1,
+            networkId: 4,
+            source: 'GNOSIS',
+            // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+            isImported: false,
+            owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
           },
         ],
       },
       userId: adminUserId,
       walletAddress: users[0].walletAddress,
+      organisationId,
     });
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
     await organisationRepository.update(mixin, organisationId);
