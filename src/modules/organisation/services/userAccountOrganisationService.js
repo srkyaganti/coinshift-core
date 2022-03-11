@@ -1,12 +1,13 @@
 const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
-const accountRepository = require('../../account/repositories/accountRepository');
 
 module.exports = define(
   'userAccountOrganisationService',
   ({
     transactionDecorator: { transaction },
     gnosisApiService,
+    networkTokenService,
+    getAccountBalancesMultiCall,
     userService,
     userOrganisationService,
     userAccountOrganisationRepository,
@@ -223,18 +224,9 @@ module.exports = define(
     };
 
     const getAccountDetails = async (user) => {
-      const {
-        walletAddress,
-        organisation: { id: orgId },
-      } = user;
-      // Get userOrgId from user_org table through orgId
-      const userOrgDetails = await userOrganisationService.findUserOrganizationByOrgId(orgId);
-      const userOrgIdArr = [];
-      userOrgDetails.forEach((userOrgDetail) => {
-        userOrgIdArr.push(userOrgDetail.id);
-      });
+      const { walletAddress } = user;
       // Get complete details from user account org through userOrgId
-      const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
+      const userAccDetails = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
       return _transformer(userAccDetails, walletAddress);
     };
 
@@ -251,20 +243,64 @@ module.exports = define(
 
     const getSafeOwnersByWalletAddress = async (walletAddress) => {
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
+      const safeAddresses = [];
+      const formattGnosisResponse = [];
+      const gnosisOwnersList = [];
+      for (const accounts of accountDetails) {
+        for (const account of accounts.safes) {
+          formattGnosisResponse.push({
+            accountAddress: account,
+            networkId: accounts.networkId,
+            threshold: 0, // fetch threshold
+            owners: [{ walletAddress: accounts.owner, isSigner: true }],
+            tokens: [], // get all tokens info
+            exist: false, // done
+          });
+          gnosisOwnersList.push({
+            safeAddress: account,
+            networkId: accounts.networkId,
+          });
+          accounts.safes.length && safeAddresses.push(...accounts.safes);
+        }
+      }
+      const networkType = 'evm';
+      const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
+      const tokens = await networkTokenService.findAllByFilters({ networkType });
+      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(safeAddresses, tokens);
       const result = await Promise.all(
-        accountDetails.map(async (accountDetail) => {
-          if (accountDetail.safes.length) {
-            const safeAddresses = accountDetail.safes;
-            const accounts = await accountService.findAccountByAccountAddresses(safeAddresses);
-            const safeExistList = accounts.map((account) => account.accountAddress);
-            const safeArr = [];
-            safeAddresses.forEach((safeAddress) => {
-              safeExistList.includes(safeAddress) ? safeArr.push({ safeAddress, exist: true }) : safeArr.push({ safeAddress, exist: false });
-            });
-            accountDetail = omit(['safes'], accountDetail);
-            return { ...accountDetail, safeArr };
+        formattGnosisResponse.map(async (item) => {
+          const safeBalance = [];
+          const { accountAddress, networkId } = item;
+          const accounts = await accountService.findAccountByAccountAddresses(accountAddress);
+          const safeExistList = accounts.map((account) => account.accountAddress);
+          item.exist = safeExistList.includes(accountAddress);
+          const tokensInfo = allTokenInfo[accountAddress][networkId];
+          const networkBalancesPromises = [];
+          for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
+            if (balance > 0) {
+              logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
+              networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
+            }
           }
-          return accountDetail;
+          if (networkBalancesPromises.length) {
+            const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
+            const accountBalanceInfo = resolvedPromises
+              .filter((networkBalances) => networkBalances.status === 'fulfilled')
+              .map((networkBalances) => {
+                const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
+                sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
+                return sanitizedBalance;
+              });
+            accountBalanceInfo.length && safeBalance.push(...accountBalanceInfo);
+          }
+          item.tokens = safeBalance;
+          const owners = ownersMap?.[accountAddress]?.[networkId];
+          const formOwnerResponse = [];
+          for (const owner of owners) {
+            formOwnerResponse.push({ walletAddress: owner, isSigner: true });
+          }
+          item.owners.push(...formOwnerResponse);
+          return item;
         })
       );
       return result;

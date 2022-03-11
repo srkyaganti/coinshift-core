@@ -28,11 +28,11 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: { userId, accountId, organisationId },
     });
 
-  const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
+  const findAccountsByWalletAddress = (walletAddress) =>
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId', 'isSigner'],
       subQuery: false,
-      where: { userOrganisationId: userOrgId, isActive: 1 },
+      where: { '$user_organisation.user.wallet_address$': walletAddress, isActive: 1 },
       include: [
         {
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
@@ -91,7 +91,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     create,
     bulkCreate,
     findAllBy,
-    findUserAccountOrgByUserIdOrgId,
+    findAccountsByWalletAddress,
     update,
     findBy,
     findAccountByUserIdOrgId,

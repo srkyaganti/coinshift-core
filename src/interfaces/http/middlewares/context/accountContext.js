@@ -12,6 +12,11 @@ module.exports = {
     },
   },
   get: {
-    '/V1/organisations/accounts': { module: MODULE, actionName: 'LIST_ACCOUNTS', description: 'List accounts by organisation id' },
+    '/V1/organisations/accounts': {
+      module: MODULE,
+      actionName: 'LIST_ACCOUNTS',
+      description: 'List accounts by organisation id',
+      isApplicationHeadersRequired: false,
+    },
   },
 };

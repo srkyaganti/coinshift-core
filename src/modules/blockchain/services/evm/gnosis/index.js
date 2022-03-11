@@ -77,11 +77,24 @@ module.exports = define(
         });
 
         const multiCallPromises = [];
+        const result = {};
         for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
           multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
         }
         const multiCallResponse = await Promise.all(multiCallPromises);
-        return multiCallResponse.flat(2).map(({ safeAddress, networkId, owners }) => ({ safeAddress, networkId: parseInt(networkId, 10), owners }));
+        multiCallResponse.flat(2).forEach(({ safeAddress, networkId, owners }) => {
+          if (Object.prototype.hasOwnProperty.call(result, safeAddress)) {
+            if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
+              result[safeAddress][networkId] = [];
+            }
+            result[safeAddress][networkId] = owners;
+          } else {
+            result[safeAddress] = {
+              [networkId]: owners,
+            };
+          }
+        });
+        return result;
       } catch (error) {
         logger.error(`Error while getting safe owners for request ${JSON.stringify(requests)}`, error);
         throw error;
@@ -158,9 +171,9 @@ module.exports = define(
     };
 
     const encodeExecTransactionCallData = async ({ networkId, safeAddress, transaction, transactionUserActions = [], owner }) => {
-      // TODO: find if single owner/multiowner
+      // TODO: find if single owner/multiowner, change the definition returning hashmap
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
-      const { owners } = safeOwnersResult[0];
+      const owners = safeOwnersResult[safeAddress][networkId];
 
       const {
         input: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver },
