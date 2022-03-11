@@ -75,7 +75,7 @@ module.exports = define(
         transactionId = transactionInstance?.id;
         await transactionOperationService.createTransactionOperation({ transactionId, type: transactionType, details: signinDataWIthMetaData });
       })();
-      return transactionId;
+      return { transactionId, web3WalletInteraction: signinDataWIthMetaData };
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {

@@ -35,8 +35,9 @@ describe('GnosisService', () => {
         token: { address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8', decimals: 18 },
       },
     ];
-    // backend - create transaction
+    // backend - create transaction whole metadata and signindata
     const transactionId = await transactionService.createTransaction(transactionRequestBody);
+    // introduce in the transaction layer itself.
     const encodedData = await gnosisService.encodeTransactionActionsSignatureData({ safeAddress, networkId, operations });
     const { defaultSigningStrategy } = encodedData;
     const owner1Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner1.privateKey);
