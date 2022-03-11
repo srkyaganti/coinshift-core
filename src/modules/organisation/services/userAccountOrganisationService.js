@@ -158,15 +158,10 @@ module.exports = define(
           const callDataObj = await Promise.all(
             Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
           ).then(Object.values);
-          const response = [];
-          const [transactionActionArr, callDataMap] = [[], {}];
+          const [transactionActionArr, response] = [[], []];
           for (const [accountId, callData] of callDataObj) {
             transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
-            callDataMap[accountId] = callData;
-            response.push({
-              entityId: accountId,
-              ...callData,
-            });
+            response.push({ entityId: accountId, ...callData });
           }
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
