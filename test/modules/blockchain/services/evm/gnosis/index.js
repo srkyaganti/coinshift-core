@@ -5,17 +5,11 @@ describe('GnosisService', () => {
 
   it('Transfer flow ', async () => {
     const gnosisService = services('gnosisService');
+    const accountRepository = services('accountRepository');
+    const organisationRepository = services('organisationRepository');
+    const userService = services('userService');
     const transactionService = services('transactionService');
     const web3 = infra('web3');
-    const transactionRequestBody = {
-      user: { id: '417eb1c3-6c07-41b1-8f67-77bce7d68939', organisation: { id: '8f942949-a060-4ce9-ac6d-f2bb632625d3' } },
-      body: {
-        accountId: '358356df-b0a8-4b48-91ff-e39b081abc44',
-        origin: 'COINSHIFT_CORE',
-        transactionType: 'TRANSFER',
-        transactionBody: { threshold: 2, to: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9' },
-      },
-    };
     const owner1 = {
       privateKey: '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c',
       walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
@@ -24,43 +18,46 @@ describe('GnosisService', () => {
       privateKey: 'REDACTED',
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
     };
+    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
+    const organisationObj = await organisationRepository.findAllBy(['id'], {});
+    const walletAddress = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
+    const [user1Id, user2Id] = [walletAddress[0].id, walletAddress[1].id];
     const networkId = 4;
-    const safeAddress = '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324'; // TODO: fill this :: Vikram
+    const { id: accountId } = accountObj[0]; // TODO: fill this :: Vikram
+    const { id: organisationId } = organisationObj[0];
 
-    const operations = [
-      {
-        type: 'TRANSFER',
-        to: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
-        transferAmount: 1,
-        token: { address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8', decimals: 18 },
+    const transactionRequestBody = {
+      user: { id: user1Id, organisation: { id: organisationId } },
+      body: {
+        accountId,
+        origin: 'COINSHIFT_CORE',
+        transactionType: 'TRANSFER',
+        transactionBody: { threshold: 2, to: owner1.walletAddress, amount: 1, tokenAddress: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8' },
       },
-    ];
+    };
     // backend - create transaction whole metadata and signindata
-    const transactionId = await transactionService.createTransaction(transactionRequestBody);
-    // introduce in the transaction layer itself.
-    const encodedData = await gnosisService.encodeTransactionActionsSignatureData({ safeAddress, networkId, operations });
-    const { defaultSigningStrategy } = encodedData;
-    const owner1Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner1.privateKey);
+    const { transactionId, web3WalletInteraction } = await transactionService.createTransaction(transactionRequestBody);
+    const { defaultSigningStrategy, metadata } = web3WalletInteraction;
     // first owner approve
+    const owner1Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature.signature },
-      loggedInUser: { id: '417eb1c3-6c07-41b1-8f67-77bce7d68939', walletAddress: owner1.walletAddress },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
     // second owner approve
     const owner2Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner2.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner2Signature.signature },
-      loggedInUser: { id: '926f641e-7b14-4aea-a542-7651edead75b', walletAddress: owner2.walletAddress },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     });
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     // frontend
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { gas: encodedData.metadata.input.gasPrice, ...encodedData.metadata.input },
+      { gas: metadata.input.gasPrice, ...metadata.input },
       owner2.privateKey
     );
-    console.log(signedTransaction);
     const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     const { transactionHash } = transaction;
     // backend

@@ -30,7 +30,6 @@ module.exports = define(
 
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
       const { entityType, entityId, transactionHash, callData } = data;
-      console.log(data);
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[callData.defaultSigningStrategy.defaultAction.networkId].networkRpcUrl);
       const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });

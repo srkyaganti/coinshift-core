@@ -143,7 +143,8 @@ module.exports = define(
 
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
       const { safeTxGas, baseGas, lastUsedNonce } = await gnosisApiService.estimateGas({ safeAddress, to, value, data, operation, networkId });
-      const nonce = lastUsedNonce === null ? 2 : lastUsedNonce + 1;
+      console.log('lastUsedNonce', lastUsedNonce);
+      const nonce = lastUsedNonce === null ? 0 : lastUsedNonce + 1;
       const transactionHash = await proxyContract.methods
         .getTransactionHash(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();

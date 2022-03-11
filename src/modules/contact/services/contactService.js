@@ -34,7 +34,6 @@ module.exports = define(
     };
 
     const addContact = async (body) => {
-      console.log(body);
       const { tagIds } = body;
       const contactBody = omit(['tagIds'], body);
       const contactInserted = await contactRepository.create(contactBody);

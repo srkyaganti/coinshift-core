@@ -33,7 +33,13 @@ module.exports = define(
           id: userId,
           organisation: { id: organisationId },
         },
-        body: { accountId, origin, transactionType, transactionBody },
+        body: {
+          accountId,
+          origin,
+          transactionType,
+          transactionBody,
+          transactionBody: { to, tokenAddress, amount, ownerAddress: walletAddress },
+        },
       } = data;
       let transactionId = '';
       const accountDetails = await accountService.findAccountByAccountId(accountId);
@@ -62,13 +68,16 @@ module.exports = define(
         account: { threshold, networkId },
       } = userOrgAccount;
 
-      const callDataThreshold = transactionBody?.threshold || threshold;
-      const ownerAddress = transactionBody?.to || transactionBody?.ownerAddress;
-      logger.info(`Getting calldata for threshold ${callDataThreshold} having networkId ${networkId} with owners ${JSON.stringify(ownerAddress)}`);
-      const signinDataWIthMetaData = gnosisService.encodeTransactionActionsSignatureData({
-        operations: [transactionType],
+      const callDataThreshold = threshold || threshold;
+      const ownerAddress = to || walletAddress;
+      logger.info(
+        `Getting signature metadata for threshold ${callDataThreshold} having networkId ${networkId} with owners ${JSON.stringify(ownerAddress)}`
+      );
+      const operations = [{ type: transactionType, to, transferAmount: amount, token: { address: tokenAddress, decimals: 18 } }];
+      const signinDataWIthMetaData = await gnosisService.encodeTransactionActionsSignatureData({
+        operations,
         networkId,
-        safeAddress: accountDetails.safeAddress,
+        safeAddress: accountDetails.accountAddress,
       });
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
