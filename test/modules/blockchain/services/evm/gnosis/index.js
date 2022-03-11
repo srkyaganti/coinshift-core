@@ -4,6 +4,7 @@ describe('GnosisService', () => {
   // all addresses are for rinkeby network
 
   it('Transfer flow ', async () => {
+    // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const gnosisService = services('gnosisService');
     const accountRepository = services('accountRepository');
     const organisationRepository = services('organisationRepository');

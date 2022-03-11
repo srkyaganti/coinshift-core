@@ -65,7 +65,13 @@ module.exports = define(
 
     const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
-    const updateContact = ({ body: data, contactId }) => contactRepository.update(data, contactId);
+    const updateContact = async ({ body: data, contactId }) => {
+      const contact = await getContactById(contactId);
+      await contactRepository.update(data, contactId);
+      if (data.tagIds) {
+        await entityTaggingService.addResourceTagging({ entityId: contact.entityId, entityType: contact.entityType, tagIds: data.tagIds });
+      }
+    };
 
     const addContactEventHandler = async ({ data }) => {
       logger.info(`Add Contact Handler`);

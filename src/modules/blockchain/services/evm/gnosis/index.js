@@ -140,11 +140,9 @@ module.exports = define(
       const refundReceiver = ZERO_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
-
+      const nonce = parseInt(await proxyContract.methods.nonce().call(), 10) + 1;
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
       const { safeTxGas, baseGas, lastUsedNonce } = await gnosisApiService.estimateGas({ safeAddress, to, value, data, operation, networkId });
-      console.log('lastUsedNonce', lastUsedNonce);
-      const nonce = lastUsedNonce === null ? 0 : lastUsedNonce + 1;
       const transactionHash = await proxyContract.methods
         .getTransactionHash(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();
