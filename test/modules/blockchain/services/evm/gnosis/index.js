@@ -20,6 +20,7 @@ describe('GnosisService', () => {
       privateKey: 'REDACTED',
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
     };
+
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddress = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
@@ -37,10 +38,10 @@ describe('GnosisService', () => {
           {
             to: owner1.walletAddress,
             amount: 1,
-            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`
-          }
+            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
+          },
         ],
-        notes: 'notes',
+        notes: 'test notes',
       },
     };
 
@@ -49,27 +50,28 @@ describe('GnosisService', () => {
     const { defaultSigningStrategy } = signingData;
 
     // first owner approve
-    const owner1Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner1.privateKey);
+    const owner1Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner1Signature.messageHash },
+      body: { action: 'APPROVE', signature: owner1Signature.signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
+
     // second owner approve
-    const owner2Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner2.privateKey);
+    const transaction = await transactionService.getTransactionDetails({ transactionId });
+    const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
+    const signedTransaction = await web3.sign({ to, gas: gasLimit, calldata, gasPrice: 2 * 10 ** 9, value: 0 }, owner2.privateKey);
+
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    const { transactionHash } = submittedTransaction;
+    const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE_EXECUTE.data, owner2.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner2Signature.signature },
+      body: { action: 'APPROVE_EXECUTE', signature: owner2Signature.signature, transactionHash },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     });
-    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-    // frontend
-    const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { gas: metadata.input.gasPrice, ...metadata.input },
-      owner2.privateKey
-    );
-    const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
-    const { transactionHash } = transaction;
+
     // backend
     logger.info(`transaction :: ${transactionHash}`);
     // TODO: verify metadata,

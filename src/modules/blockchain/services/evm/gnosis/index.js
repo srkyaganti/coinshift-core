@@ -4,11 +4,19 @@ const semver = require('semver');
 
 module.exports = define(
   'gnosisService',
-  ({ logger, config, gnosisAssets, web3, evmOperationEncodingService, constants: { ZERO_ADDRESS }, gnosisApiService }) => {
-    const APPROVE = 'approve';
-    const REJECT = 'reject';
-    const APPROVE_EXECUTE = 'approveExecute';
-    const REJECT_EXECUTE = 'rejectExecute';
+  ({
+    logger,
+    config,
+    gnosisAssets,
+    web3,
+    evmOperationEncodingService,
+    constants: {
+      ZERO_ADDRESS,
+      TRANSACTION: { USER_ACTION_STATUS },
+    },
+    gnosisApiService,
+  }) => {
+    const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
     const SIMPLE_SIGN = 'simpleSign';
     const SIGN = 'sign';
     const REJECTION_CALLDATA = '0x0';

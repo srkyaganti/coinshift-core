@@ -6,8 +6,6 @@ module.exports = define(
   ({
     accountService,
     transactionUserService,
-    userOrganisationService,
-    userAccountOrganisationService,
     transactionOperationService,
     transactionRepository,
     transactionDecorator: { transaction },
@@ -18,7 +16,6 @@ module.exports = define(
     logger,
     transactionEntityActionLogService,
     eventService,
-    organisationService,
     networkTokenService,
     web3,
   }) => {
@@ -28,7 +25,7 @@ module.exports = define(
       // TODO: validate if tokens exist in our database;
       const tokens = networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
 
-      const supportedTokens = Object.fromEntries(tokens.map(token => [token.address, token]));
+      const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
 
       if (tokens.length < tokenAddresses.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
@@ -36,7 +33,9 @@ module.exports = define(
       }
 
       return operations.map(({ to, amount, tokenAddress }) => ({
-        to, amount, token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal }
+        to,
+        amount,
+        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal },
       }));
     };
 
@@ -60,11 +59,7 @@ module.exports = define(
 
     const createTransaction = async (data) => {
       const {
-        user: {
-          id: userId,
-          organisation: { id: organisationId },
-        },
-        body: { accountId, origin, operations: operationsInput, notes = "" },
+        body: { accountId, origin, operations: operationsInput, notes = '' },
       } = data;
 
       const accountDetails = await accountService.findAccountByAccountId(accountId);
@@ -72,15 +67,16 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
 
-      const userOrgAccount = await userAccountOrganisationService.findOrgAccountByUserOrgIdAccountId(userOrg?.id, accountId);
-      if (!userOrgAccount) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User is not associated with the account');
-      }
+      // TODO: fix this
+      // const userOrgAccount = await userAccountOrganisationService.findOrgAccountByUserOrgIdAccountId(userOrg?.id, accountId);
+      // if (!userOrgAccount) {
+      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User is not associated with the account');
+      // }
 
       const { networkId, accountAddress } = accountDetails;
 
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const owners = safeOwnersResult[accountAddress][networkId]
+      const owners = safeOwnersResult[accountAddress][networkId];
 
       const operations = decorateOperations({ networkId, operations: operationsInput });
 
@@ -142,7 +138,7 @@ module.exports = define(
 
       transactionDetails = transactionDetails.get({ plain: true });
 
-      const accountDetails = await accountService.findAccountByAccountId(accountId);
+      const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
@@ -152,7 +148,7 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const owners = safeOwnersResult[accountAddress][networkId];
 
-      const isSigner = owners.some(owner => owner === loggedInUser.id);
+      const isSigner = owners.some((owner) => owner === loggedInUser.id);
       if (!isSigner) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
@@ -166,15 +162,40 @@ module.exports = define(
         signature,
       });
 
-      const updateTransactionData = {};
+      const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
 
-      if(action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE
-          || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
-        updateTransactionData.executionStatus = TRANSACTION.EXECUTION_STATUS.SUBMITTED;
-        updateTransactionData.transactionHash = transactionHash;
+      if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+        const updateTransactionData = {
+          executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          transactionHash,
+        };
         await transactionRepository.update(updateTransactionData, transactionId);
 
-        //TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
+        // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
+      }
+
+      // add approveExecute, rejectExecute if conditions meet
+      if (!transactionDetails.signingData.defaultSigningStrategy[TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE]) {
+        const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+        const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+
+        if (approveActions.length + 1 === owners.length || rejectActions.length + 1 === owners.length) {
+          const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
+            networkId,
+            safeAddress: accountAddress,
+            transaction: transactionDetails,
+            transactionUserActions: userActions,
+          });
+
+          const { signingData } = transactionDetails;
+          // combining execTransactionSigningData actions into signing data
+          Object.keys(signingData).forEach((signingStrategy) => {
+            signingData[signingStrategy] = { ...signingData[signingStrategy], ...(execTransactionSigningData[signingStrategy] || {}) };
+          });
+
+          const updateTransactionData = { signingData };
+          await transactionRepository.update(updateTransactionData, transactionId);
+        }
       }
     };
 
