@@ -11,21 +11,24 @@ module.exports = define(
       nativeTokens,
       networkTypes: { EVM },
     },
+    bignumber,
   }) => {
     const encode = async (operations) =>
       (Array.isArray(operations) ? operations : [operations]).map((operation) => {
         const {
           to,
-          transferAmount,
-          token: { address: tokenAddress },
+          amount,
+          token: { address: tokenAddress, decimals },
         } = operation;
+
+        const transferAmount = bignumber.multiply(amount, decimals);
 
         if (tokenAddress === nativeTokens[EVM]) {
           return {
             operation: 0,
             data: '0x',
             to,
-            value: transferAmount,
+            value: bignumber.multiply(),
           };
         }
         const erc20Contract = new web3.eth.Contract(erc20Abi, tokenAddress);

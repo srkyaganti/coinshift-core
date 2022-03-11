@@ -22,10 +22,6 @@ module.exports = (sequelize, DataTypes) => {
         values: ['GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE'],
         allowNull: false,
       },
-      operations: {
-        type: DataTypes.JSON,
-        allowNull: true,
-      },
       executionPlatform: {
         type: DataTypes.ENUM,
         values: ['GNOSIS_V1.3.0', 'GNOSIS'],
@@ -45,15 +41,15 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      executionDate: {
-        type: DataTypes.DATE,
-        allowNull: true,
-      },
       submissionDate: {
         type: DataTypes.DATE, // date for submitting the transaction
         allowNull: true,
       },
       metadata: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
+      signingData: {
         type: DataTypes.JSON,
         allowNull: false,
       },

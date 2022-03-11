@@ -7,8 +7,11 @@ module.exports = define(
   ({ logger, config, gnosisAssets, web3, evmOperationEncodingService, constants: { ZERO_ADDRESS }, gnosisApiService }) => {
     const APPROVE = 'approve';
     const REJECT = 'reject';
+    const APPROVE_EXECUTE = 'approveExecute';
+    const REJECT_EXECUTE = 'rejectExecute';
     const SIMPLE_SIGN = 'simpleSign';
     const SIGN = 'sign';
+    const REJECTION_CALLDATA = '0x0';
 
     const getOwnersAbi = [
       {
@@ -67,6 +70,7 @@ module.exports = define(
             safeAddress,
             networkId: `${numberNetworkId}`,
             owners: gnosisContract.methods.getOwners(),
+            threshold: gnosisContract.methods.getThreshold(),
           };
 
           if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, numberNetworkId)) {
@@ -153,19 +157,23 @@ module.exports = define(
       const refundReceiver = ZERO_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
+
       const nonce = parseInt(await proxyContract.methods.nonce().call(), 10) + 1;
+
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
-      const { safeTxGas, baseGas, lastUsedNonce } = await gnosisApiService.estimateGas({ safeAddress, to, value, data, operation, networkId });
+      const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data, operation, networkId });
+
       const transactionHash = await proxyContract.methods
         .getTransactionHash(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();
 
       return {
-        metadata: { input: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver } },
-        defaultSigningStrategy: {
-          [APPROVE]: { type: SIMPLE_SIGN, data: transactionHash },
-          [REJECT]: { type: SIMPLE_SIGN, data: `0x0` },
-          defaultAction: { type: SIMPLE_SIGN, data: transactionHash },
+        metadata: { input: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce } },
+        signingData: {
+          defaultSigningStrategy: {
+            [APPROVE]: { type: SIMPLE_SIGN, data: transactionHash },
+            [REJECT]: { type: SIMPLE_SIGN, data: REJECTION_CALLDATA },
+          },
         },
       };
     };
@@ -204,8 +212,11 @@ module.exports = define(
         const gasLimit = 0;
 
         return {
-          defaultSigningStrategy: {
-            defaultAction: { type: SIGN, networkId, calldata, gasLimit, to: proxyContract.address },
+          signingData: {
+            defaultSigningStrategy: {
+              [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata, gasLimit, to: proxyContract.address },
+              [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: REJECTION_CALLDATA, gasLimit, to: proxyContract.address },
+            },
           },
         };
       }

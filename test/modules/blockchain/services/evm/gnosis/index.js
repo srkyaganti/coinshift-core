@@ -5,16 +5,17 @@ describe('GnosisService', () => {
 
   it('Transfer flow ', async () => {
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
-    const gnosisService = services('gnosisService');
     const accountRepository = services('accountRepository');
     const organisationRepository = services('organisationRepository');
     const userService = services('userService');
     const transactionService = services('transactionService');
     const web3 = infra('web3');
+
     const owner1 = {
       privateKey: '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c',
       walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
     };
+
     const owner2 = {
       privateKey: 'REDACTED',
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
@@ -32,18 +33,26 @@ describe('GnosisService', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        transactionType: 'TRANSFER',
-        transactionBody: { threshold: 2, to: owner1.walletAddress, amount: 1, tokenAddress: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8' },
+        operations: [
+          {
+            to: owner1.walletAddress,
+            amount: 1,
+            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`
+          }
+        ],
+        notes: 'notes',
       },
     };
+
     // backend - create transaction whole metadata and signindata
-    const { transactionId, web3WalletInteraction } = await transactionService.createTransaction(transactionRequestBody);
-    const { defaultSigningStrategy, metadata } = web3WalletInteraction;
+    const { transactionId, signingData } = await transactionService.createTransaction(transactionRequestBody);
+    const { defaultSigningStrategy } = signingData;
+
     // first owner approve
     const owner1Signature = web3.sign(defaultSigningStrategy.defaultAction.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner1Signature.signature },
+      body: { action: 'APPROVE', signature: owner1Signature.messageHash },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
     // second owner approve
