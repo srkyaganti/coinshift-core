@@ -52,27 +52,27 @@ describe('Seed Data', async () => {
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
     const { slug } = await organisationService.findOrganizationByOrganizationId(organisationId);
-    const callData = await userAccountOrganisationService.bulkCreateAccount({
-      body: {
-        orgAccounts: [
-          {
-            organisationSlug: slug,
-            accounts: [
-              {
-                threshold: 1,
-                networkId: 4,
-                source: 'GNOSIS',
-                // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-                isImported: false,
-                owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
-              },
-            ],
-          },
-        ],
-      },
-      userId: adminUserId,
-      walletAddress: users[0].walletAddress,
-    });
+    // const callData = await userAccountOrganisationService.bulkCreateAccount({
+    //   body: {
+    //     orgAccounts: [
+    //       {
+    //         organisationSlug: slug,
+    //         accounts: [
+    //           {
+    //             threshold: 1,
+    //             networkId: 4,
+    //             source: 'GNOSIS',
+    //             // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+    //             isImported: false,
+    //             owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
+    //           },
+    //         ],
+    //       },
+    //     ],
+    //   },
+    //   userId: adminUserId,
+    //   walletAddress: users[0].walletAddress,
+    // });
     // await tokenBalanceService.getAccountBalances({ accounts: ['0x62c236edf6310a0298e54cca8d6fa6a0cbf9b324'], networkType: 'evm' });
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
     await organisationRepository.update(mixin, organisationId);
@@ -90,7 +90,7 @@ describe('Seed Data', async () => {
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
     });
-    logger.info(`CallData :: ${JSON.stringify(callData)}`);
+    // logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
   });
 

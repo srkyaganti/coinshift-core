@@ -7,7 +7,7 @@ module.exports = define(
     transactionUserService,
     userOrganisationService,
     userAccountOrganisationService,
-    TransactionOperationervice,
+    transactionOperationService,
     transactionRepository,
     transactionDecorator: { transaction },
     gnosisService,
@@ -18,7 +18,7 @@ module.exports = define(
     transactionEntityActionLogService,
     eventService,
   }) => {
-    const _formWeb3Data = ({ accountDetails, transactionBody, transactionType }) => {
+    const _formMetaData = ({ accountDetails, transactionBody, transactionType }) => {
       const web3DataObj = {
         [TRANSACTION.OPERATIONS.REMOVE_OWNER]: { ...transactionBody },
         [TRANSACTION.OPERATIONS.ADD_OWNER]: { ...transactionBody },
@@ -40,14 +40,14 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist for given user');
       }
-      const web3Data = _formWeb3Data({ accountDetails, transactionBody, transactionType });
+      const metadata = _formMetaData({ accountDetails, transactionBody, transactionType });
       const transactionPayload = {
         accountId,
         origin,
         executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
         direction: TRANSACTION.DIRECTION.OUTGOING,
         executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED,
-        web3Data,
+        metadata,
       };
 
       const userOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
@@ -65,17 +65,17 @@ module.exports = define(
       const callDataThreshold = transactionBody?.threshold || threshold;
       const ownerAddress = transactionBody?.to || transactionBody?.ownerAddress;
       logger.info(`Getting calldata for threshold ${callDataThreshold} having networkId ${networkId} with owners ${JSON.stringify(ownerAddress)}`);
-      const callData = await gnosisService.createSafeCallData({
-        threshold: `${callDataThreshold}`,
-        networkId: `${networkId}`,
-        ownerAddresses: [ownerAddress],
+      const signinDataWIthMetaData = gnosisService.encodeTransactionActionsSignatureData({
+        operations: [transactionType],
+        networkId,
+        safeAddress: accountDetails.safeAddress,
       });
-
       await transaction(async () => {
-        const transactionInstance = await transactionRepository.create({ ...transactionPayload, web3Data: callData });
+        const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
-        await TransactionOperationervice.createTransactionOperation({ transactionId, type: transactionType });
+        await transactionOperationService.createTransactionOperation({ transactionId, type: transactionType, details: signinDataWIthMetaData });
       })();
+      return transactionId;
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
@@ -87,7 +87,7 @@ module.exports = define(
       transactionDetails = transactionDetails.get({ plain: true });
       const users = await userAccountOrganisationService.findAllUsersByAccountId(transactionDetails.accountId);
       const isSigner = users.some((user) => user.user.id === loggedInUser.id && user.isSigner);
-      if (isSigner) {
+      if (!isSigner) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
       }

@@ -166,7 +166,7 @@ module.exports = define(
           const [transactionActionArr, callDataMap] = [[], {}];
           for (const [accountId, callData] of callDataObj) {
             transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
-            callDataMap[accountId] = callData.default;
+            callDataMap[accountId] = callData.defaultSigningStrategy.defaultAction;
           }
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);

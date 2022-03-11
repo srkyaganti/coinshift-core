@@ -24,14 +24,8 @@ module.exports = define(
           entityTagIdMap.set([contactsInstance?.[0].id], tagNames);
         } else {
           const contactObj = contactsInstances.find((contactInstance) => contactInstance.address === address);
-          if (!!contactObj) {
-            const entityId = contactObj.id;
-            if (!entityTagIdMap.has(entityId)) {
-              entityTagIdMap.set(entityId, tagNames);
-            } else {
-              entityTagIdMap.set(entityId, [...entityTagIdMap.get(entityId), ...tagNames]);
-            }
-          }
+          const entityId = contactObj.id;
+          entityTagIdMap.set(entityId, tagNames);
         }
       }
       for (const [entityId, tagNames] of entityTagIdMap.entries()) {
