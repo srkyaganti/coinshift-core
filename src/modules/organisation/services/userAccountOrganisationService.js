@@ -1,9 +1,12 @@
+const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
+const accountRepository = require('../../account/repositories/accountRepository');
 
 module.exports = define(
   'userAccountOrganisationService',
   ({
     transactionDecorator: { transaction },
+    gnosisApiService,
     userService,
     userOrganisationService,
     userAccountOrganisationRepository,
@@ -246,6 +249,27 @@ module.exports = define(
       }));
     };
 
-    return { bulkCreateAccount, getAccountDetails, findOrgAccountByUserOrgIdAccountId, findAllUsersByAccountId };
+    const getSafeOwnersByWalletAddress = async (walletAddress) => {
+      const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
+      const result = await Promise.all(
+        accountDetails.map(async (accountDetail) => {
+          if (accountDetail.safes.length) {
+            const safeAddresses = accountDetail.safes;
+            const accounts = await accountService.findAccountByAccountAddresses(safeAddresses);
+            const safeExistList = accounts.map((account) => account.accountAddress);
+            const safeArr = [];
+            safeAddresses.forEach((safeAddress) => {
+              safeExistList.includes(safeAddress) ? safeArr.push({ safeAddress, exist: true }) : safeArr.push({ safeAddress, exist: false });
+            });
+            accountDetail = omit(['safes'], accountDetail);
+            return { ...accountDetail, safeArr };
+          }
+          return accountDetail;
+        })
+      );
+      return result;
+    };
+
+    return { bulkCreateAccount, getAccountDetails, findOrgAccountByUserOrgIdAccountId, findAllUsersByAccountId, getSafeOwnersByWalletAddress };
   }
 );

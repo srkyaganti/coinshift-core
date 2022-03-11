@@ -9,7 +9,7 @@ module.exports = () => {
     userContextMiddleware,
     authenticateMiddleware,
   } = container.cradle;
-  const { userService, userVerificationService, gnosisApiService, logger } = container.cradle;
+  const { userService, userVerificationService, userAccountOrganisationService, gnosisApiService, logger } = container.cradle;
 
   router.post('/register', userContextMiddleware, async (req, res, next) => {
     try {
@@ -64,7 +64,7 @@ module.exports = () => {
       const {
         user: { walletAddress },
       } = req;
-      const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
+      const accountDetails = await userAccountOrganisationService.getSafeOwnersByWalletAddress(walletAddress);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

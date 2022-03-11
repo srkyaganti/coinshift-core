@@ -28,7 +28,7 @@ module.exports = define(
     };
 
     const getOwnerSafes = async ({ owners, networkIds }) => {
-      logger.info('running gnosisApiService - getOwnerSafes');
+      logger.info(`getsafeOwners ${JSON.stringify({ owners, networkIds })}`);
       if (!owners) throw new Error('owner is required');
       owners = Array.isArray(owners) ? owners : [owners];
 
