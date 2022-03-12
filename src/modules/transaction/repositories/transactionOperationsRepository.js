@@ -5,6 +5,11 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
 
   const create = async (data) => operationsModel.create(data);
 
+  const bulkCreate = async (data) => {
+    const transactions = Array.isArray(data) ? data : [data];
+    operationsModel.bulkCreate(transactions, { ignoreDuplicates: true });
+  };
+
   const findAllBy = async (attributesArr, search) =>
     operationsModel.findAll({
       attributes: attributesArr,
@@ -26,6 +31,7 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
 
   return {
     create,
+    bulkCreate,
     findAllBy,
     update,
     bulkUpdate,

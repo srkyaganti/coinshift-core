@@ -153,7 +153,7 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const owners = safeOwnersResult[accountAddress][networkId];
 
-      const isSigner = owners.some((owner) => owner === loggedInUser.id);
+      const isSigner = owners.some((owner) => owner === loggedInUser.walletAddress);
       if (!isSigner) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');

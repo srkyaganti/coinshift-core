@@ -7,7 +7,7 @@
     "start_local": "NODE_PATH=. nodemon start.js",
     "start_stage": "NODE_PATH=. NODE_ENV=staging node start.js",
     "start_prod": "NODE_PATH=. NODE_ENV=production node start.js",
-    "test": "NODE_PATH=. NODE_ENV=test node_modules/mocha/bin/_mocha -- --recursive --exit",
+    "test": " NODE_PATH=. NODE_ENV=test npx mocha test/setup.js test/modules/blockchain/services/evm/gnosis/index.js",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "lint:check": "eslint .",
