@@ -224,9 +224,18 @@ module.exports = define(
     };
 
     const getAccountDetails = async (user) => {
-      const { walletAddress } = user;
+      const {
+        walletAddress,
+        organisation: { id: orgId },
+      } = user;
+      // Get userOrgId from user_org table through orgId
+      const userOrgDetails = await userOrganisationService.findUserOrganizationByOrgId(orgId);
+      const userOrgIdArr = [];
+      userOrgDetails.forEach((userOrgDetail) => {
+        userOrgIdArr.push(userOrgDetail.id);
+      });
       // Get complete details from user account org through userOrgId
-      const userAccDetails = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
+      const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       return _transformer(userAccDetails, walletAddress);
     };
 
@@ -251,15 +260,13 @@ module.exports = define(
           formattGnosisResponse.push({
             accountAddress: account,
             networkId: accounts.networkId,
-            threshold: 0, // fetch threshold
+            threshold: 0,
             owners: [{ walletAddress: accounts.owner, isSigner: true }],
-            tokens: [], // get all tokens info
-            exist: false, // done
+            tokens: [],
+            exist: false,
+            watchedSafe: false,
           });
-          gnosisOwnersList.push({
-            safeAddress: account,
-            networkId: accounts.networkId,
-          });
+          gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
           accounts.safes.length && safeAddresses.push(...accounts.safes);
         }
       }

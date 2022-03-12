@@ -28,6 +28,31 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: { userId, accountId, organisationId },
     });
 
+  const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
+    userAccountOrganisationModel.findAll({
+      attributes: ['id', 'accountId', 'isSigner'],
+      subQuery: false,
+      where: { userOrganisationId: userOrgId, isActive: 1 },
+      include: [
+        {
+          attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
+          where: { isActive: 1 },
+          required: false,
+          model: accountModel,
+        },
+        {
+          attributes: ['id', 'organisationId', 'role_id'],
+          where: { isActive: 1 },
+          model: userOrganisationModel,
+          required: false,
+          include: [
+            { where: { isActive: 1 }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+            { where: { isActive: 1 }, model: roleMasterModel, attributes: ['role'] },
+          ],
+        },
+      ],
+    });
+
   const findAccountsByWalletAddress = (walletAddress) =>
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId', 'isSigner'],
@@ -96,5 +121,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findBy,
     findAccountByUserIdOrgId,
     findUsersByAccountId,
+    findUserAccountOrgByUserIdOrgId,
   };
 });

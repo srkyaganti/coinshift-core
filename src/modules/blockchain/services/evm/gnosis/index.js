@@ -55,7 +55,6 @@ module.exports = define(
             rpcWeb3Instance = networkWeb3Mapping[numberNetworkId];
           } else {
             rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
-
             networkWeb3Mapping[numberNetworkId] = rpcWeb3Instance;
             const multiCallContractAddress = config.networks[numberNetworkId].multiCallContract;
             networkMultiCallMapping[numberNetworkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
