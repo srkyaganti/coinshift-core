@@ -220,8 +220,8 @@ module.exports = define(
         return {
           signingData: {
             defaultSigningStrategy: {
-              [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata, gasLimit, to: proxyContract.address },
-              [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: REJECTION_CALLDATA, gasLimit, to: proxyContract.address },
+              [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata, gasLimit, to: safeAddress },
+              [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: REJECTION_CALLDATA, gasLimit, to: safeAddress },
             },
           },
         };
