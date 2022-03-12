@@ -50,23 +50,23 @@ describe('Seed Data', async () => {
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
-    // const callData = await userAccountOrganisationService.bulkCreateAccount({
-    //   body: {
-    //     accounts: [
-    //       {
-    //         threshold: 1,
-    //         networkId: 4,
-    //         source: 'GNOSIS',
-    //         // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-    //         isImported: false,
-    //         owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
-    //       },
-    //     ],
-    //   },
-    //   userId: adminUserId,
-    //   walletAddress: users[0].walletAddress,
-    //   organisationId,
-    // });
+    const callData = await userAccountOrganisationService.bulkCreateAccount({
+      body: {
+        accounts: [
+          {
+            threshold: 1,
+            networkId: 4,
+            source: 'GNOSIS',
+            // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+            isImported: false,
+            owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
+          },
+        ],
+      },
+      userId: adminUserId,
+      walletAddress: users[0].walletAddress,
+      organisationId,
+    });
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
     await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
@@ -83,7 +83,7 @@ describe('Seed Data', async () => {
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
     });
-    // logger.info(`CallData :: ${JSON.stringify(callData)}`);
+    logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
   });
 
