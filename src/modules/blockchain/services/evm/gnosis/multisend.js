@@ -37,7 +37,7 @@ module.exports = define('multiSendService', ({ config, gnosisAssets, web3 }) => 
     const ethLibAdapter = new Web3Adapter({ web3: web3Instance });
 
     const encodedOperations = operations
-      .map(standardizeTransaction)
+      .map((e) => standardizeTransaction(e))
       .map((tx) =>
         ethLibAdapter.abiEncodePacked(
           { type: 'uint8', value: tx.operation },

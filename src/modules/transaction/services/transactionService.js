@@ -20,10 +20,14 @@ module.exports = define(
     web3,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
+      if (operations.length === 0) {
+        return [];
+      }
+
       const tokenAddresses = operations.map(({ tokenAddress }) => tokenAddress);
 
       // TODO: validate if tokens exist in our database;
-      const tokens = networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
+      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
 
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
 
@@ -32,7 +36,8 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
 
-      return operations.map(({ to, amount, tokenAddress }) => ({
+      return operations.map(({ type, to, amount, tokenAddress }) => ({
+        type,
         to,
         amount,
         token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal },
@@ -78,7 +83,7 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const owners = safeOwnersResult[accountAddress][networkId];
 
-      const operations = decorateOperations({ networkId, operations: operationsInput });
+      const operations = await decorateOperations({ networkId, operations: operationsInput });
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       const { metadata, signingData } = await gnosisService.encodeTransactionActionsSignatureData({

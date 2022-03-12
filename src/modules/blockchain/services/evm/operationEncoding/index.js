@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('evmOperationEncodingService', ({ emvOperationEncodingTokenTransfer, multiSendService }) => {
+module.exports = define('evmOperationEncodingService', ({ emvOperationEncodingTokenTransfer, multiSendService, logger }) => {
   const encodeFactory = async (operation) => {
     switch (operation.type) {
       case 'TRANSFER': {
@@ -12,9 +12,8 @@ module.exports = define('evmOperationEncodingService', ({ emvOperationEncodingTo
   };
 
   const encode = async ({ operations, networkId }) => {
-    const encodedOperations = (
-      await Promise.all((Array.isArray(operations) ? operations : [operations]).map(async (operation) => encodeFactory(operation)))
-    ).flat();
+    operations = Array.isArray(operations) ? operations : [operations];
+    const encodedOperations = (await Promise.all(operations.map((operation) => encodeFactory(operation)))).flat();
     return multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId });
   };
 

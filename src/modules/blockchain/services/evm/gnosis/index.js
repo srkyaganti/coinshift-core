@@ -77,7 +77,6 @@ module.exports = define(
             safeAddress,
             networkId: `${numberNetworkId}`,
             owners: gnosisContract.methods.getOwners(),
-            threshold: gnosisContract.methods.getThreshold(),
           };
 
           if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, numberNetworkId)) {
@@ -93,7 +92,7 @@ module.exports = define(
           multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
         }
         const multiCallResponse = await Promise.all(multiCallPromises);
-        multiCallResponse.flat(2).forEach(({ safeAddress, networkId, owners }) => {
+        multiCallResponse.flat(2).forEach(({ safeAddress, networkId, owners, threshold }) => {
           if (Object.prototype.hasOwnProperty.call(result, safeAddress)) {
             if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
               result[safeAddress][networkId] = [];

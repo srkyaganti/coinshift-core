@@ -24,6 +24,7 @@ describe('GnosisService', () => {
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddress = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
+    logger.info(walletAddress);
     const [user1Id, user2Id] = [walletAddress[0].id, walletAddress[1].id];
     const networkId = 4;
     const { id: accountId } = accountObj[0]; // TODO: fill this :: Vikram
@@ -36,6 +37,7 @@ describe('GnosisService', () => {
         origin: 'COINSHIFT_CORE',
         operations: [
           {
+            type: 'TRANSFER',
             to: owner1.walletAddress,
             amount: 1,
             tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
