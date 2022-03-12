@@ -17,7 +17,7 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
-      attributes: ['id', 'origin', 'direction', 'executionStatus', 'web3Data'],
+      attributes: ['id', 'origin', 'direction', 'executionStatus', 'signingData', 'metadata'],
       where: { id: transactionId },
       include: [
         {
@@ -32,7 +32,7 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
 
   const findTransactionsByAccountId = (accountId) =>
     transactionModel.findAll({
-      attributes: ['id', 'origin', 'direction', 'executionStatus', 'web3Data', 'created_at'],
+      attributes: ['id', 'origin', 'direction', 'executionStatus', 'created_at', 'signingData', 'metadata'],
       order: [['created_at', 'DESC']],
       where: { accountId },
       include: [

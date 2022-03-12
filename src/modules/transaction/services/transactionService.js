@@ -136,7 +136,9 @@ module.exports = define(
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, signature, transactionHash } = body;
 
-      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus'], { id: transactionId });
+      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
+        id: transactionId,
+      });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
@@ -179,7 +181,6 @@ module.exports = define(
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
       }
 
-      // add approveExecute, rejectExecute if conditions meet
       if (!transactionDetails.signingData.defaultSigningStrategy[TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE]) {
         const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
         const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);

@@ -215,7 +215,7 @@ module.exports = define(
           .encodeABI();
 
         // TODO: add gasLimit by estimating txn :: Vikram
-        const gasLimit = 0;
+        const gasLimit = 1000000;
 
         return {
           signingData: {
