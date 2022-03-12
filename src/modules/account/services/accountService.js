@@ -14,37 +14,32 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return account;
   };
 
-  const findAccountByAccountAddress = async (accountAddress) => {
-    const account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], { accountAddress, isActive: true });
-    return account;
-  };
+  const findAccountByAccountAddress = async (accountAddress) =>
+    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], {
+      accountAddress,
+      isActive: true,
+    });
 
-  const findAccountByAccountId = async (accountId) => {
-    const account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], { id: accountId, isActive: true });
-    return account;
-  };
+  const findAccountByAccountId = async (accountId) =>
+    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+      id: accountId,
+      isActive: true,
+    });
 
-  const findAccountByAccountAddresses = async (accountAddresses) => {
-    const accounts = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId'], {
+  const findAccountByAccountAddresses = async (accountAddresses) =>
+    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId'], {
       accountAddress: accountAddresses,
       isActive: true,
     });
-    return accounts;
-  };
 
   const captureTransactionHash = async ({ data }) => {
     const { id: accountId, transactionHash } = data;
     await accountRepository.update({ transactionHash }, accountId);
   };
 
-  const addAccountAddress = async ({ accountAddress, transactionHash }) => {
-    await accountRepository.updateBy({ accountAddress }, { transactionHash });
-  };
+  const addAccountAddress = async ({ accountAddress, transactionHash }) => accountRepository.updateBy({ accountAddress }, { transactionHash });
 
-  const bulkCreateAccounts = async (accounts) => {
-    const accountsInstance = await accountRepository.bulkCreate(accounts);
-    return accountsInstance;
-  };
+  const bulkCreateAccounts = async (accounts) => accountRepository.bulkCreate(accounts);
 
   const createAccountWithoutAddress = async ({ networkId, threshold, source, isImported }) => {
     const accountObj = { isActive: true, networkId, threshold, source, isImported };

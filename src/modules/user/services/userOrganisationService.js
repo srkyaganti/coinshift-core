@@ -128,7 +128,8 @@ module.exports = define(
       await userOrganisationRepository.bulkUpdate(bulkSendInviteArr);
     };
 
-    const findUserOrgByUserIdOrgId = (userId, organisationId) => userOrganisationRepository.findBy(['id'], { userId, organisationId });
+    const findUserOrgByUserIdOrgId = (userId, organisationId) =>
+      userOrganisationRepository.findBy(['id'], { userId, organisationId, isActive: true });
 
     const findUserOrgByUserIdOrgSlug = (userId, slug) => userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
 

@@ -84,6 +84,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: {
         userOrganisationId,
         accountId,
+        isActive: true,
       },
       include: [
         {

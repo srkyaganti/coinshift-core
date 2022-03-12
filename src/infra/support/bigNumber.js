@@ -5,7 +5,7 @@ module.exports = () => {
   const multiply = (num1, num2) => {
     num1 = new BigNumber(num1);
     num2 = new BigNumber(num2);
-    return num1.multipliedBy(num2).toString();
+    return num1.multipliedBy(num2);
   };
 
   return {

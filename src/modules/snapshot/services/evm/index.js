@@ -17,7 +17,7 @@ module.exports = define('evmSnapShotService', ({ tokenBalanceService, tokenPrice
             tokenPrices: tokenPrices[id],
             decimal,
             balance,
-            fiatValue,
+            fiatValue: fiatValue.toString(),
           };
         }
       }
