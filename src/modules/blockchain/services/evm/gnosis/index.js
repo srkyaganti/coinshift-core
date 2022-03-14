@@ -77,6 +77,7 @@ module.exports = define(
             safeAddress,
             networkId: `${numberNetworkId}`,
             owners: gnosisContract.methods.getOwners(),
+            threshold: gnosisContract.methods.getThreshold(),
           };
 
           if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, numberNetworkId)) {
@@ -97,7 +98,7 @@ module.exports = define(
             if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
               result[safeAddress][networkId] = [];
             }
-            result[safeAddress][networkId] = owners;
+            result[safeAddress][networkId] = { owners, threshold };
           } else {
             result[safeAddress] = {
               [networkId]: owners,

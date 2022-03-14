@@ -301,7 +301,8 @@ module.exports = define(
             accountBalanceInfo.length && safeBalance.push(...accountBalanceInfo);
           }
           item.tokens = safeBalance;
-          const owners = ownersMap?.[accountAddress]?.[networkId];
+          // TODO: handle owners map not containing result :: Vikram
+          const { owners } = ownersMap?.[accountAddress]?.[networkId] || {};
           const formOwnerResponse = [];
           for (const owner of owners) {
             formOwnerResponse.push({ walletAddress: owner, isSigner: true });

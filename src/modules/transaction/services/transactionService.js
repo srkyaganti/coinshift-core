@@ -81,16 +81,19 @@ module.exports = define(
       const { networkId, accountAddress } = accountDetails;
 
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const owners = safeOwnersResult[accountAddress][networkId];
+      const { owners } = safeOwnersResult[accountAddress][networkId];
 
       const operations = await decorateOperations({ networkId, operations: operationsInput });
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
-      const { metadata, signingData } = await gnosisService.encodeTransactionActionsSignatureData({
+      const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
         operations,
         networkId,
         safeAddress: accountDetails.accountAddress,
       });
+
+      const { metadata } = encodeTransactionActionsSignatureDataResponse;
+      let { signingData } = encodeTransactionActionsSignatureDataResponse;
 
       if (owners.length === 1) {
         const owner = owners[0];
@@ -106,10 +109,7 @@ module.exports = define(
           transactionUserActions: [{ signingAddress: owner, signature: autoApprovedSignature }],
         });
 
-        // combining execTransactionSigningData actions into signing data
-        Object.keys(signingData).forEach((signingStrategy) => {
-          signingData[signingStrategy] = { ...signingData[signingStrategy], ...(execTransactionSigningData[signingStrategy] || {}) };
-        });
+        signingData = execTransactionSigningData;
       }
 
       const transactionPayload = {
@@ -153,7 +153,7 @@ module.exports = define(
       const { accountAddress, networkId } = accountDetails;
 
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const owners = safeOwnersResult[accountAddress][networkId];
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
       const isSigner = owners.some((owner) => owner === loggedInUser.walletAddress);
       if (!isSigner) {
@@ -169,8 +169,6 @@ module.exports = define(
         signature,
       });
 
-      const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
-
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         const updateTransactionData = {
           executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
@@ -181,28 +179,54 @@ module.exports = define(
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
       }
 
-      if (!transactionDetails.signingData.defaultSigningStrategy[TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE]) {
-        const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-        const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+      const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
 
-        if (approveActions.length + 1 === owners.length || rejectActions.length + 1 === owners.length) {
-          const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
-            networkId,
-            safeAddress: accountAddress,
-            transaction: transactionDetails,
-            transactionUserActions: userActions,
-          });
+      const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+      const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
 
-          const { signingData } = transactionDetails;
-          // combining execTransactionSigningData actions into signing data
-          Object.keys(signingData).forEach((signingStrategy) => {
-            signingData[signingStrategy] = { ...signingData[signingStrategy], ...(execTransactionSigningData[signingStrategy] || {}) };
-          });
+      const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
+        networkId,
+        safeAddress: accountAddress,
+        transaction: transactionDetails,
+        transactionUserActions: userActions,
+      });
 
-          const updateTransactionData = { signingData };
-          await transactionRepository.update(updateTransactionData, transactionId);
-        }
+      const { signingData } = transactionDetails;
+
+      if (approveActions.length + 1 === threshold) {
+        const approveExecuteSigningData = Object.fromEntries(
+          Object.entries(execTransactionSigningData).map(([signingStrategy]) => {
+            const actions = execTransactionSigningData[signingStrategy];
+            return [
+              signingStrategy,
+              Object.fromEntries(Object.entries(actions).filter(([actionKey]) => actionKey === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE)),
+            ];
+          })
+        );
+
+        Object.keys(signingData).forEach((signingStrategy) => {
+          signingData[signingStrategy] = { ...signingData[signingStrategy], ...(approveExecuteSigningData[signingStrategy] || {}) };
+        });
       }
+
+      if (rejectActions.length + 1 === threshold) {
+        const rejectExecuteSigningData = Object.fromEntries(
+          Object.entries(execTransactionSigningData).map(([signingStrategy]) => {
+            const actions = execTransactionSigningData[signingStrategy];
+            return [
+              signingStrategy,
+              Object.fromEntries(Object.entries(actions).filter(([actionKey]) => actionKey === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE)),
+            ];
+          })
+        );
+
+        Object.keys(signingData).forEach((signingStrategy) => {
+          signingData[signingStrategy] = { ...signingData[signingStrategy], ...(rejectExecuteSigningData[signingStrategy] || {}) };
+        });
+      }
+
+      const updateTransactionData = { signingData };
+      await transactionRepository.update(updateTransactionData, transactionId);
     };
 
     const getTransactionDetails = async ({ transactionId }) => {
