@@ -51,6 +51,7 @@ describe('Transaction', () => {
     const data = {
       operations: [
         { type: 'TRANSFER', to: owner1.walletAddress, amount: 100, token: { address: '0xc3dbf84abb494ce5199d5d4d815b10ec29529ff8', decimal: 18 } },
+        { type: 'TRANSFER', to: owner2.walletAddress, amount: 1, token: { address: '0x0000000000000000000000000000000000000000', decimal: 18 } },
       ],
       networkId: 4,
       safeAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',

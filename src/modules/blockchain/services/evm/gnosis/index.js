@@ -37,6 +37,21 @@ module.exports = define(
         stateMutability: 'view',
         type: 'function',
       },
+      {
+        constant: true,
+        inputs: [],
+        name: 'getThreshold',
+        outputs: [
+          {
+            internalType: 'uint256',
+            name: '',
+            type: 'uint256',
+          },
+        ],
+        payable: false,
+        stateMutability: 'view',
+        type: 'function',
+      },
     ];
 
     const gnosisSafeVersionAbi = [
@@ -59,7 +74,7 @@ module.exports = define(
         const networkMultiCallMapping = {};
         const networkMultiCallRequestMapping = {};
 
-        requests.forEach(({ safeAddress, networkId }) => {
+        requests.forEach(async ({ safeAddress, networkId }) => {
           const numberNetworkId = parseInt(networkId, 10);
           let rpcWeb3Instance;
           if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, numberNetworkId)) {
@@ -72,7 +87,6 @@ module.exports = define(
           }
 
           const gnosisContract = new rpcWeb3Instance.eth.Contract(getOwnersAbi, safeAddress);
-
           const request = {
             safeAddress,
             networkId: `${numberNetworkId}`,
@@ -96,12 +110,12 @@ module.exports = define(
         multiCallResponse.flat(2).forEach(({ safeAddress, networkId, owners, threshold }) => {
           if (Object.prototype.hasOwnProperty.call(result, safeAddress)) {
             if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
-              result[safeAddress][networkId] = [];
+              result[safeAddress][networkId] = {};
             }
-            result[safeAddress][networkId] = { owners, threshold };
+            result[safeAddress][networkId] = { owners, threshold: parseInt(threshold, 10) };
           } else {
             result[safeAddress] = {
-              [networkId]: owners,
+              [networkId]: { owners, threshold: parseInt(threshold, 10) },
             };
           }
         });
@@ -195,7 +209,7 @@ module.exports = define(
     const encodeExecTransactionCallData = async ({ networkId, safeAddress, transaction, transactionUserActions = [], owner }) => {
       // TODO: find if single owner/multiowner, change the definition returning hashmap
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
-      const owners = safeOwnersResult[safeAddress][networkId];
+      const { owners } = safeOwnersResult[safeAddress][networkId];
 
       const {
         input: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver },

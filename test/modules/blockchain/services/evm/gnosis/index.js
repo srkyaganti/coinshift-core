@@ -68,9 +68,10 @@ describe('GnosisService', () => {
 
     // first owner approve
     const owner1Signature = generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    const owner2Signature = generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner1Signature.signature },
+      body: { action: 'APPROVE', signature: owner1Signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
 
@@ -86,10 +87,9 @@ describe('GnosisService', () => {
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
     logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
     const { transactionHash } = submittedTransaction;
-
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE_EXECUTE', signature: '', transactionHash },
+      body: { action: 'APPROVE_EXECUTE', signature: owner2Signature, transactionHash },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     });
 

@@ -170,20 +170,15 @@ module.exports = define(
       });
 
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
-        const updateTransactionData = {
-          executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
-          transactionHash,
-        };
+        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash };
         await transactionRepository.update(updateTransactionData, transactionId);
 
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
       }
 
       const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
-
       const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
       const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-
       const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
         networkId,
         safeAddress: accountAddress,
@@ -192,39 +187,26 @@ module.exports = define(
       });
 
       const { signingData } = transactionDetails;
-
       if (approveActions.length + 1 === threshold) {
-        const approveExecuteSigningData = Object.fromEntries(
-          Object.entries(execTransactionSigningData).map(([signingStrategy]) => {
-            const actions = execTransactionSigningData[signingStrategy];
-            return [
-              signingStrategy,
-              Object.fromEntries(Object.entries(actions).filter(([actionKey]) => actionKey === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE)),
-            ];
-          })
-        );
-
-        Object.keys(signingData).forEach((signingStrategy) => {
-          signingData[signingStrategy] = { ...signingData[signingStrategy], ...(approveExecuteSigningData[signingStrategy] || {}) };
-        });
+        for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
+          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+            if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+              signingData[singinStrategy][actionName] = {};
+              signingData[singinStrategy][actionName] = confirmationObj;
+            }
+          }
+        }
       }
-
       if (rejectActions.length + 1 === threshold) {
-        const rejectExecuteSigningData = Object.fromEntries(
-          Object.entries(execTransactionSigningData).map(([signingStrategy]) => {
-            const actions = execTransactionSigningData[signingStrategy];
-            return [
-              signingStrategy,
-              Object.fromEntries(Object.entries(actions).filter(([actionKey]) => actionKey === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE)),
-            ];
-          })
-        );
-
-        Object.keys(signingData).forEach((signingStrategy) => {
-          signingData[signingStrategy] = { ...signingData[signingStrategy], ...(rejectExecuteSigningData[signingStrategy] || {}) };
-        });
+        for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
+          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+            if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+              signingData[singinStrategy][actionName] = {};
+              signingData[singinStrategy][actionName] = confirmationObj;
+            }
+          }
+        }
       }
-
       const updateTransactionData = { signingData };
       await transactionRepository.update(updateTransactionData, transactionId);
     };
