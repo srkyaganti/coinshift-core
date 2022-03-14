@@ -8,7 +8,10 @@ module.exports = () => {
     return num1.multipliedBy(num2);
   };
 
+  const wrap = (num1) => new BigNumber(num1);
+
   return {
     multiply,
+    wrap,
   };
 };
