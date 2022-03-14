@@ -8,7 +8,7 @@ describe('Account Balance', () => {
     const testAccount = account?.accountAddress;
     const tokenBalanceService = services('tokenBalanceService');
     const result = await tokenBalanceService.getAccountBalances({
-      accounts: ['0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324'],
+      accounts: [testAccount],
       networkType: 'evm',
     });
     expect(result[0].accountAddress).to.eq(testAccount);

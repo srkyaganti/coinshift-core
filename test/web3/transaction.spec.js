@@ -3,23 +3,23 @@ const { services, logger, infra, config, gnosisAssets } = require('../factory');
 describe('Transaction', () => {
   it('Create Safe Call data', async () => {
     const web3 = infra('web3');
-    const localNetworkId = 999;
+    const localNetworkId = 4;
     const gnosisService = services('gnosisService');
-    const user1PrivateKey = '0x3db0b9bda7087d0ca07e3df1ea26c8d800c8ebc09dc5065390b71a00df3efcf5';
+    const user1PrivateKey = 'REDACTED';
     const [threshold, networkId, ownerAddresses] = [
       '2',
       `${localNetworkId}`,
-      ['0x5566206533408Aed72Fe1EFe9966242fc5E4D0aD', '0x2d534b9B9385D26B4dE6b8509Db41AFdBE40667d'],
+      ['0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f'],
     ];
     const signinStrategy = await gnosisService.createSafeCallData({ threshold, networkId, ownerAddresses });
-    logger.info(`CallData is ${JSON.stringify(signinStrategy)}`);
-    const to = gnosisAssets.latest.multiSend.networkAddresses[localNetworkId];
-    const tx = { to, data: signinStrategy.defaultSigningStrategy.defaultAction.callData, value: 0, gas: 2250000, gasPrice: 2 * 10 ** 9 };
+    logger.info(`CallData is ${signinStrategy.defaultSigningStrategy.defaultAction.calldata}`);
+    const to = gnosisAssets.latest.proxyFactory.networkAddresses[localNetworkId];
+    const tx = { to, data: signinStrategy.defaultSigningStrategy.defaultAction.calldata, value: 0, gas: 2250000, gasPrice: 2 * 10 ** 9 };
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[localNetworkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(tx, user1PrivateKey);
     const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     const { transactionHash } = transaction;
-    console.log(transactionHash);
+    logger.info(transactionHash);
   });
 
   const generateSign = (web3, transactionData, privateKey) => {
