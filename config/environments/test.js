@@ -58,6 +58,11 @@ module.exports = {
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
     },
+    999: {
+      networkName: 'rinkeby',
+      networkRpcUrl: `http://127.0.0.1:8545`,
+      multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2', // mainnet fork contract address
+    },
     4: {
       networkName: 'rinkeby',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,

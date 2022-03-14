@@ -3,6 +3,21 @@ const { services, logger, infra, config } = require('test/factory');
 describe('GnosisService', () => {
   // all addresses are for rinkeby network
 
+  const generateSign = (web3, transactionData, privateKey) => {
+    const web3signature = web3.sign(transactionData, privateKey);
+    const { signature } = web3signature;
+    let sigV = parseInt(signature.slice(-2), 16);
+    console.log(sigV);
+    if (sigV === 0 || sigV === 1) {
+      sigV += 31;
+    }
+    if (sigV === 27 || sigV === 28) {
+      sigV += 4;
+    }
+    const finalSignature = signature.slice(0, -2) + sigV.toString(16);
+    return finalSignature;
+  };
+
   it('Transfer flow ', async () => {
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const accountRepository = services('accountRepository');
@@ -52,7 +67,7 @@ describe('GnosisService', () => {
     const { defaultSigningStrategy } = signingData;
 
     // first owner approve
-    const owner1Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    const owner1Signature = generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature.signature },

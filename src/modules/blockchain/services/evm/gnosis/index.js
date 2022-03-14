@@ -117,8 +117,8 @@ module.exports = define(
 
       const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
-      const gnosisSafeL2ContractAddress = gnosisAssets.latest.gnosisSafeL2.networkAddresses[stringNetworkId];
-      const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafeL2.abi;
+      const gnosisSafeL2ContractAddress = gnosisAssets.latest.gnosisSafe.networkAddresses[stringNetworkId];
+      const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
       const gnosisSafeL2MasterContract = new web3Instance.eth.Contract(gnosisSafeL2Abi, gnosisSafeL2ContractAddress);
 
       const proxyFactoryContractAddress = gnosisAssets.latest.proxyFactory.networkAddresses[stringNetworkId];
@@ -164,8 +164,8 @@ module.exports = define(
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
-      const nonce = parseInt(await proxyContract.methods.nonce().call(), 10) + 1;
-
+      const nonce = parseInt(await proxyContract.methods.nonce().call(), 10);
+      logger.info(`nonce for ${safeAddress} is ${nonce}`);
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
       const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data, operation, networkId });
 
@@ -192,12 +192,10 @@ module.exports = define(
       const {
         input: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver },
       } = transaction.metadata;
-
       const signatureBytes = `0x${transactionUserActions
         .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
-
       const isSingleOwner = owners.length === 1;
 
       owner = owners.find((e) => e === owner);
