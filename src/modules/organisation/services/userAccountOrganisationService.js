@@ -256,18 +256,20 @@ module.exports = define(
       const formattGnosisResponse = [];
       const gnosisOwnersList = [];
       for (const accounts of accountDetails) {
-        for (const account of accounts.safes) {
-          formattGnosisResponse.push({
-            accountAddress: account,
-            networkId: accounts.networkId,
-            threshold: 0,
-            owners: [{ walletAddress: accounts.owner, isSigner: true }],
-            tokens: [],
-            exist: false,
-            watchedSafe: false,
-          });
-          gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
-          accounts.safes.length && safeAddresses.push(...accounts.safes);
+        if (accounts.safes) {
+          for (const account of accounts.safes) {
+            formattGnosisResponse.push({
+              accountAddress: account,
+              networkId: accounts.networkId,
+              threshold: 0,
+              owners: [{ walletAddress: accounts.owner, isSigner: true }],
+              tokens: [],
+              exist: false,
+              watchedSafe: false,
+            });
+            gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
+            accounts.safes.length && safeAddresses.push(...accounts.safes);
+          }
         }
       }
       const networkType = 'evm';

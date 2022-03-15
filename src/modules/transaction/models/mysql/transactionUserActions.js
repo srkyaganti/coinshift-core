@@ -26,6 +26,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      signinStrategy: {
+        type: DataTypes.ENUM,
+        values: ['EIP_712', 'ECDSA', 'AUTO_APPROVED'],
+        allowNull: true,
+      },
       action: {
         type: DataTypes.ENUM,
         values: ['APPROVE', 'REJECT', 'APPROVE_EXECUTE', 'REJECT_EXECUTE'],

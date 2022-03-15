@@ -26,7 +26,6 @@ describe('Transaction', () => {
     const web3signature = web3.sign(transactionData, privateKey);
     const { signature } = web3signature;
     let sigV = parseInt(signature.slice(-2), 16);
-    console.log(sigV);
     if (sigV === 0 || sigV === 1) {
       sigV += 31;
     }
@@ -80,6 +79,5 @@ describe('Transaction', () => {
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
     logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
     const { transactionHash } = submittedTransaction;
-    console.log(transactionHash);
   });
 });

@@ -5,6 +5,7 @@ module.exports = define(
   'transactionService',
   ({
     accountService,
+    config,
     transactionUserService,
     transactionOperationService,
     transactionRepository,
@@ -17,6 +18,7 @@ module.exports = define(
     transactionEntityActionLogService,
     eventService,
     networkTokenService,
+    web3Listener,
     web3,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
@@ -65,24 +67,16 @@ module.exports = define(
     const createTransaction = async (data) => {
       const {
         body: { accountId, origin, operations: operationsInput, notes = '' },
+        user: { id: loggedInUserId, walletAddress },
       } = data;
 
       const accountDetails = await accountService.findAccountByAccountId(accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
-
-      // TODO: fix this
-      // const userOrgAccount = await userAccountOrganisationService.findOrgAccountByUserOrgIdAccountId(userOrg?.id, accountId);
-      // if (!userOrgAccount) {
-      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User is not associated with the account');
-      // }
-
       const { networkId, accountAddress } = accountDetails;
-
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
-
       const operations = await decorateOperations({ networkId, operations: operationsInput });
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
@@ -94,12 +88,13 @@ module.exports = define(
 
       const { metadata } = encodeTransactionActionsSignatureDataResponse;
       let { signingData } = encodeTransactionActionsSignatureDataResponse;
+      let autoApprovedSignature;
 
       if (owners.length === 1) {
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
         // For a single user, we auto generate the signature without prompting the user
-        const autoApprovedSignature = web3.web3.abi.encodeParameters(['address', 'uint256', 'uint8'], [owner, 0, 1]);
+        autoApprovedSignature = web3.web3.abi.encodeParameters(['address', 'uint256', 'uint8'], [owner, 0, 1]);
 
         const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
           operations,
@@ -127,88 +122,106 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
-
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
+        owners.length === 1 &&
+          (await transactionUserService.createTransactionUser({
+            transactionId,
+            userId: loggedInUserId,
+            signingAddress: walletAddress,
+            action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
+            autoApprovedSignature,
+          }));
       })();
       return { transactionId, signingData };
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, signature, transactionHash } = body;
-
+      const { id: loggedInUserId, walletAddress } = loggedInUser;
+      // validations
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
       });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
-
       transactionDetails = transactionDetails.get({ plain: true });
-
       const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
 
-      const { accountAddress, networkId } = accountDetails;
+      // get tx user action detail
+      const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
+      const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+      const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
 
+      const { accountAddress, networkId } = accountDetails;
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-
-      const isSigner = owners.some((owner) => owner === loggedInUser.walletAddress);
-      if (!isSigner) {
+      const currentOwner = owners.filter((owner) => owner === loggedInUser.walletAddress);
+      if (currentOwner.length === 0) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
       }
 
-      await transactionUserService.createTransactionUser({
+      // store transaction user action
+      const transactionUserAction = {
         transactionId: transactionDetails.id,
-        userId: loggedInUser.id,
-        signingAddress: loggedInUser.walletAddress,
+        userId: loggedInUserId,
+        signingAddress: walletAddress,
         action,
         signature,
-      });
-
+      };
+      await transactionUserService.createTransactionUser(transactionUserAction);
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
-        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash };
-        await transactionRepository.update(updateTransactionData, transactionId);
-
+        const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        try {
+          const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+          logger.info(`Transfer event for accountId :: ${transactionDetails.accountId} is ${JSON.stringify(response)}`);
+          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash };
+          await transactionRepository.update(updateTransactionData, transactionId);
+        } catch (error) {
+          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
+          await transactionRepository.update(updateTransactionData, transactionId);
+        }
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
-      }
+      } else {
+        // generate calldata for submitting to blockchain for execution
+        const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
+          networkId,
+          safeAddress: accountAddress,
+          transaction: transactionDetails,
+          transactionUserActions: userActions,
+        });
 
-      const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
-      const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-      const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-      const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
-        networkId,
-        safeAddress: accountAddress,
-        transaction: transactionDetails,
-        transactionUserActions: userActions,
-      });
+        const { signingData } = transactionDetails;
 
-      const { signingData } = transactionDetails;
-      if (approveActions.length + 1 === threshold) {
-        for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
-          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
-            if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
-              signingData[singinStrategy][actionName] = {};
-              signingData[singinStrategy][actionName] = confirmationObj;
+        // build approve execute for last user to execute the transaction
+        if (approveActions.length + 1 === threshold) {
+          for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
+            for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+              if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+                signingData[singinStrategy][actionName] = {};
+                signingData[singinStrategy][actionName] = confirmationObj;
+              }
             }
           }
         }
-      }
-      if (rejectActions.length + 1 === threshold) {
-        for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
-          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
-            if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
-              signingData[singinStrategy][actionName] = {};
-              signingData[singinStrategy][actionName] = confirmationObj;
+        // build reject execute for last user to execute the transaction
+        if (rejectActions.length + 1 === threshold) {
+          for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
+            for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+              if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+                signingData[singinStrategy][actionName] = {};
+                signingData[singinStrategy][actionName] = confirmationObj;
+              }
             }
           }
         }
+        const updateTransactionData = { signingData };
+        await transactionRepository.update(updateTransactionData, transactionId);
       }
-      const updateTransactionData = { signingData };
-      await transactionRepository.update(updateTransactionData, transactionId);
     };
 
     const getTransactionDetails = async ({ transactionId }) => {
@@ -230,7 +243,7 @@ module.exports = define(
       return transactionInfoList;
     };
 
-    const captureTransactionAction = async ({ entityId, data }) => {
+    const captureTransactionHash = async ({ entityId, data }) => {
       const { transactionHash } = data;
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
@@ -242,6 +255,6 @@ module.exports = define(
       }
     };
 
-    return { createTransaction, getTransactionDetails, captureUserAction, getTransactions, captureTransactionAction };
+    return { createTransaction, getTransactionDetails, captureUserAction, getTransactions, captureTransactionHash };
   }
 );

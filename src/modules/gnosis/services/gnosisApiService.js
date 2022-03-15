@@ -15,8 +15,6 @@ module.exports = define(
     const estimateGas = async ({ safeAddress, to, value, data, operation, networkId }) => {
       const baseGas = 100000;
       const lastUsedNonce = null;
-      console.log(`${gnosisApis[parseInt(networkId, 10)]}/safes/${safeAddress}/multisig-transactions/estimations/`);
-      console.log({ safe: safeAddress, to, value, data, operation });
       const estimateResponse = await httpClient.post({
         url: `${gnosisApis[parseInt(networkId, 10)]}/safes/${safeAddress}/multisig-transactions/estimations/`,
         data: { safe: safeAddress, to, value, data, operation },

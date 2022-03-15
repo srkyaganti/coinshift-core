@@ -39,7 +39,6 @@ describe('GnosisService', () => {
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddress = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
-    logger.info(walletAddress);
     const [user1Id, user2Id] = [walletAddress[0].id, walletAddress[1].id];
     const networkId = 4;
     const { id: accountId } = accountObj[0]; // TODO: fill this :: Vikram
@@ -68,7 +67,6 @@ describe('GnosisService', () => {
 
     // first owner approve
     const owner1Signature = generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
-    const owner2Signature = generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature },
@@ -83,13 +81,13 @@ describe('GnosisService', () => {
       { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 9, value: 0 },
       owner2.privateKey
     );
-    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
+    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
     const { transactionHash } = submittedTransaction;
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE_EXECUTE', signature: owner2Signature, transactionHash },
+      body: { action: 'APPROVE_EXECUTE', transactionHash },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     });
 
