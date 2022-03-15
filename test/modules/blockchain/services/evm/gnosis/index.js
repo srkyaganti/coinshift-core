@@ -7,7 +7,6 @@ describe('GnosisService', () => {
     const web3signature = web3.sign(transactionData, privateKey);
     const { signature } = web3signature;
     let sigV = parseInt(signature.slice(-2), 16);
-    console.log(sigV);
     if (sigV === 0 || sigV === 1) {
       sigV += 31;
     }
