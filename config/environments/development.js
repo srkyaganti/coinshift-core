@@ -27,6 +27,10 @@ module.exports = {
       appEventSqsName: process.env.APP_EVENT_SQS_NAME,
     },
   },
+
+  WSServerBaseUrl: process.env.WS_BASE_URL,
+  WSServerHealthCheckUrl: process.env.WS_HELATH_CHECK_URL,
+
   // token definitions
   networkTokens: {
     coinGecko: {

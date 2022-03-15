@@ -16,6 +16,7 @@ const { get: healthCheckGetContext } = require('./healthCheckContext');
 const { post: contactPostContext, put: contactPutContext, get: contactGetContext } = require('./contactContext');
 const { get: tagGetContext, post: tagPostContext } = require('./tagContext');
 const { post: transactionPostContext, get: transactionGetContext } = require('./transactionContext');
+const { post: notificationPostContext, get: notificationGetContext, put: notificationPutContext } = require('./notificationContext');
 
 module.exports = {
   post: {
@@ -28,6 +29,7 @@ module.exports = {
     ...contactPostContext,
     ...tagPostContext,
     ...transactionPostContext,
+    ...notificationPostContext,
   },
   get: {
     ...userGetContext,
@@ -43,8 +45,9 @@ module.exports = {
     ...contactGetContext,
     ...tagGetContext,
     ...transactionGetContext,
+    ...notificationGetContext,
   },
-  put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext },
+  put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext, ...notificationPutContext },
   patch: { ...organisationPatchContext },
   delete: { ...organisationDeleteContext },
 };
