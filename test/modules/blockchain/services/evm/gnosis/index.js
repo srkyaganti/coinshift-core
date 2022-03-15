@@ -73,8 +73,9 @@ describe('GnosisService', () => {
     });
 
     // second owner approve
-    const transaction = await transactionService.getTransactionDetails({ transactionId });
+    const transaction = await transactionService.getTransactionDetails({ transactionId, user: { walletAddress: owner2.walletAddress } });
     const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
+    console.log({ to, gasLimit, calldata });
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 9, value: 0 },

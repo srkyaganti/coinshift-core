@@ -26,7 +26,7 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email'] },
         },
         { model: transactionOperationModel, attributes: ['type'] },
-        { model: accountModel, attributes: ['threshold'] },
+        { model: accountModel, attributes: ['threshold', 'networkId', 'accountAddress'] },
       ],
     });
 

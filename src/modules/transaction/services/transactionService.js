@@ -94,7 +94,7 @@ module.exports = define(
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
         // For a single user, we auto generate the signature without prompting the user
-        autoApprovedSignature = web3.web3.abi.encodeParameters(['address', 'uint256', 'uint8'], [owner, 0, 1]);
+        autoApprovedSignature = web3.web3.eth.abi.encodeParameters(['address', 'uint256', 'uint8'], [owner, 0, 1]);
 
         const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
           operations,
@@ -153,7 +153,7 @@ module.exports = define(
 
       const { accountAddress, networkId } = accountDetails;
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+      const { owners } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === loggedInUser.walletAddress);
       if (currentOwner.length === 0) {
         logger.info(`You are not signer or not part of the account`);
@@ -181,58 +181,98 @@ module.exports = define(
           await transactionRepository.update(updateTransactionData, transactionId);
         }
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
-      } else {
-        // generate calldata for submitting to blockchain for execution
-        // get tx user action detail
-        const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
-        const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-        const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-
-        const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
-          networkId,
-          safeAddress: accountAddress,
-          transaction: transactionDetails,
-          transactionUserActions: userActions,
-        });
-
-        const { signingData } = transactionDetails;
-
-        // build approve execute for last user to execute the transaction
-        if (approveActions.length + 1 === threshold) {
-          for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
-            for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
-              if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
-                signingData[singinStrategy][actionName] = {};
-                signingData[singinStrategy][actionName] = confirmationObj;
-              }
-            }
-          }
-        }
-        // build reject execute for last user to execute the transaction
-        if (rejectActions.length + 1 === threshold) {
-          for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
-            for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
-              if (actionName === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
-                signingData[singinStrategy][actionName] = {};
-                signingData[singinStrategy][actionName] = confirmationObj;
-              }
-            }
-          }
-        }
-        const updateTransactionData = { signingData };
-        await transactionRepository.update(updateTransactionData, transactionId);
       }
     };
 
-    const getTransactionDetails = async ({ transactionId }) => {
+    const _generateSigninData = async ({
+      userActions,
+      currentOwnerSigningAddress,
+      networkId,
+      accountAddress,
+      metadata,
+      signingData,
+      confirmationStep,
+    }) => {
+      let isSignatureAlreadyTaken = false;
+      const sanitizedUserActions = [];
+      for (const userAction of userActions) {
+        if (currentOwnerSigningAddress === userAction.user.walletAddress) {
+          isSignatureAlreadyTaken = true;
+        }
+        sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
+      }
+      if (isSignatureAlreadyTaken) {
+        // verify this logic with Sri
+        const autoApprovedSignature = `${web3.web3.eth.abi.encodeParameters(['address', 'uint256'], [currentOwnerSigningAddress, 0])}01`;
+        sanitizedUserActions.push({ signingAddress: currentOwnerSigningAddress, signature: autoApprovedSignature });
+      }
+      const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
+        networkId,
+        safeAddress: accountAddress,
+        transaction: { metadata },
+        transactionUserActions: sanitizedUserActions,
+      });
+      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
+        for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+          if (actionName === confirmationStep) {
+            signingData[singinStrategy][actionName] = {};
+            signingData[singinStrategy][actionName] = confirmationObj;
+          }
+        }
+      }
+      return signingData;
+    };
+
+    const getTransactionDetails = async ({ transactionId, user }) => {
+      const { walletAddress } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       if (!transactionInfo) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
+      const {
+        metadata,
+        transaction_user_actions: userActions,
+        account: { networkId, accountAddress },
+      } = transactionInfo;
+      let { signingData } = transactionInfo;
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
+
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+      const currentOwner = owners.filter((owner) => owner === walletAddress);
+      const currentOwnerSigningAddress = currentOwner[0];
+
+      // handle for approval case
+      const approveActions = userActions.filter((userAaction) => userAaction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+      // append approve execute object in signin data
+      if (approveActions.length + 1 === threshold) {
+        signingData = await _generateSigninData({
+          userActions,
+          currentOwnerSigningAddress,
+          networkId,
+          accountAddress,
+          metadata,
+          signingData,
+          confirmationStep: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
+        });
+      }
+      // handle for rejection case
+      const rejectionActions = userActions.filter((userAaction) => userAaction.action === TRANSACTION.USER_ACTION_STATUS.REJECT);
+      // append reject execute object in signin data
+      if (rejectionActions.length + 1 === threshold) {
+        signingData = await _generateSigninData({
+          userActions,
+          currentOwnerSigningAddress,
+          networkId,
+          accountAddress,
+          metadata,
+          signingData,
+          confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
+        });
+      }
       tags && tags.length && (transactionInfo.tags = tags);
-      return transactionInfo;
+      return { transactionInfo, signingData };
     };
 
     const getTransactions = async ({ accountId }) => {
