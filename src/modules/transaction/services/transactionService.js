@@ -151,11 +151,6 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
 
-      // get tx user action detail
-      const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
-      const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-      const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-
       const { accountAddress, networkId } = accountDetails;
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
@@ -188,6 +183,11 @@ module.exports = define(
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
       } else {
         // generate calldata for submitting to blockchain for execution
+        // get tx user action detail
+        const userActions = await transactionUserService.getUserActionsForTransactionId(transactionDetails.id);
+        const approveActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+        const rejectActions = userActions.filter((e) => e.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
+
         const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
           networkId,
           safeAddress: accountAddress,
