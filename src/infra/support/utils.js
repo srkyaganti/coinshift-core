@@ -100,6 +100,43 @@ module.exports = ({ logger }) => {
     }
     return sequelizeSearchParams;
   };
+  const hasProp = (obj, prop) => Object.prototype.hasOwnProperty.call(obj, prop);
+
+  const getPlainObject = (modelObj) => {
+    if (!modelObj) {
+      return modelObj;
+    }
+    if (modelObj.dataValues && modelObj.get) {
+      return modelObj.get({ plain: true });
+    }
+    return modelObj;
+  };
+
+  const getPlainObjects = (modelObjs) => {
+    if (!modelObjs) {
+      return modelObjs;
+    }
+    if (_.isArray(modelObjs)) {
+      return _.map(modelObjs, (modelObj) => getPlainObject(modelObj));
+    } else {
+      return getPlainObject(modelObjs);
+    }
+  };
+
+  const parseToJSON = (val) => {
+    try {
+      const res = JSON.parse(val);
+      return res;
+    } catch (e) {
+      return val;
+    }
+  };
+
+  const generateURIStringFromObject = (uri, obj) => {
+    const params = new URLSearchParams(obj);
+    uri = `${uri}?${params.toString()}`;
+    return uri;
+  };
 
   return {
     chunk,
@@ -120,5 +157,9 @@ module.exports = ({ logger }) => {
     generateReferralCode,
     randomNumber,
     generateSequelizeWhereObj,
+    hasProp,
+    getPlainObjects,
+    parseToJSON,
+    generateURIStringFromObject,
   };
 };
