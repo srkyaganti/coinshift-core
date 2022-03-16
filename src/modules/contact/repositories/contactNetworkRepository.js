@@ -3,11 +3,9 @@ const { define } = require('src/containerHelper');
 module.exports = define('contactNetworkRepository', ({ sequelize }) => {
   const contactNetworkModel = sequelize.contact_network;
 
-  const createContactNetwork = (data) => contactNetworkModel.create({ ...data, recordStatus: 1 });
+  const createContactNetwork = (data) => contactNetworkModel.create({ ...data, isActive: 1 });
 
-  const findByContactIdNetworkId = () => contactNetworkModel.findOne({ attributes: attributesArr, where: search });
+  const findAll = (search) => contactNetworkModel.findAll({ ...search, isActive: 1 });
 
-  const updateContactNetwork = (data, contactNetworkId) => contactModel.update(data, { where: { id: contactNetworkId } });
-
-  return { createContactNetwork, updateContactNetwork, findByContactIdNetworkId };
+  return { createContactNetwork, findAll };
 });

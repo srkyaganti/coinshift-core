@@ -9,7 +9,8 @@ module.exports = define('contactRepository', ({ sequelize }) => {
 
   const findAllBy = (attributesArr, search) => contactModel.findAll({ attributes: attributesArr, where: search });
 
-  const findAndCountAll = (attributesArr, search) => contactModel.findAndCountAll({ attributes: attributesArr, where: search });
+  const findAndCountAll = (attributesArr, search) =>
+    contactModel.findAndCountAll({ attributes: attributesArr, where: search, order: [['createdAt', 'desc']] });
 
   const findBy = (attributesArr, search) => contactModel.findOne({ attributes: attributesArr, where: search });
 

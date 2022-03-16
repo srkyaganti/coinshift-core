@@ -7,6 +7,7 @@ module.exports = define(
     contactRepository,
     CustomError,
     entityTaggingService,
+    contactNetworkService,
     utils,
     logger,
     eventService,
@@ -58,6 +59,7 @@ module.exports = define(
       });
       const contactIds = contacts.rows.map((contact) => contact.id);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
+      const contactNetwork = await contactNetworkService.getContactNetwork(contactIds);
       if (tagMap.size === 0) {
         return contacts;
       }
@@ -65,6 +67,9 @@ module.exports = define(
         const contactPlainObj = contact.get({ plain: true });
         if (tagMap.has(contact.id)) {
           contactPlainObj.tags = tagMap.get(contact.id);
+        }
+        if (contactNetwork.has(contact.id)) {
+          contactPlainObj.networks = contactNetwork.get(contact.id);
         }
         contacts.rows[index] = contactPlainObj;
       }
@@ -101,7 +106,6 @@ module.exports = define(
         }
       }
       const removedTagIds = difference(tagsArr, tagIds);
-      console.log('removedTagIds', removedTagIds);
       if (removedTagIds) {
         await entityTaggingService.removeTag({ entityId: contactId, entityType: 'CONTACT', tagIds: removedTagIds });
       }

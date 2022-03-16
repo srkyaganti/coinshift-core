@@ -3,8 +3,8 @@ module.exports = (sequelize, DataTypes) => {
     'contact_network',
     {
       id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true, allowNull: false },
-      contact_id: { type: DataTypes.STRING },
-      network_id: { type: DataTypes.INTEGER },
+      contactId: { type: DataTypes.STRING },
+      networkId: { type: DataTypes.INTEGER },
       isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
       createdBy: { type: DataTypes.UUID, allowNull: true },
       updatedBy: { type: DataTypes.UUID, allowNull: true },
