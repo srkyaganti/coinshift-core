@@ -277,8 +277,8 @@ module.exports = define(
       }
       const networkType = 'evm';
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
-      const tokens = await networkTokenService.findAllByFilters({ networkType });
-      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(safeAddresses, tokens);
+      // const tokens = await networkTokenService.findAllByFilters({ networkType });
+      // const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(safeAddresses, tokens);
       const result = await Promise.all(
         formattGnosisResponse.map(async (item) => {
           const safeBalance = [];
@@ -286,26 +286,26 @@ module.exports = define(
           const accounts = await accountService.findAccountByAccountAddresses(accountAddress);
           const safeExistList = accounts.map((account) => account.accountAddress);
           item.exist = safeExistList.includes(accountAddress);
-          const tokensInfo = allTokenInfo[accountAddress][networkId];
-          const networkBalancesPromises = [];
-          for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
-            if (balance > 0) {
-              logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
-              networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-            }
-          }
-          if (networkBalancesPromises.length) {
-            const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
-            const accountBalanceInfo = resolvedPromises
-              .filter((networkBalances) => networkBalances.status === 'fulfilled')
-              .map((networkBalances) => {
-                const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
-                sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
-                return sanitizedBalance;
-              });
-            accountBalanceInfo.length && safeBalance.push(...accountBalanceInfo);
-          }
-          item.tokens = safeBalance;
+          // const tokensInfo = allTokenInfo[accountAddress][networkId];
+          // const networkBalancesPromises = [];
+          // for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
+          //   if (balance > 0) {
+          //     logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
+          //     networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
+          //   }
+          // }
+          // if (networkBalancesPromises.length) {
+          //   const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
+          //   const accountBalanceInfo = resolvedPromises
+          //     .filter((networkBalances) => networkBalances.status === 'fulfilled')
+          //     .map((networkBalances) => {
+          //       const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
+          //       sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
+          //       return sanitizedBalance;
+          //     });
+          //   accountBalanceInfo.length && safeBalance.push(...accountBalanceInfo);
+          // }
+          // item.tokens = safeBalance;
           // TODO: handle owners map not containing result :: Vikram
           const { owners } = ownersMap?.[accountAddress]?.[networkId] || {};
           const formOwnerResponse = [];
