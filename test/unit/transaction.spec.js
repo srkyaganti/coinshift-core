@@ -49,9 +49,7 @@ describe('Transaction Eligibility', async () => {
       };
       const result = transactionService.transactionConfirmationEligibility(data);
       console.log(result);
-      expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.APPROVE, constants.TRANSACTION.USER_ACTION_STATUS.REJECT].sort())).to.eq(
-        true
-      );
+      expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.REJECT].sort())).to.eq(true);
     });
 
     it('user one reject the transaction, user one will see', async () => {
@@ -66,9 +64,7 @@ describe('Transaction Eligibility', async () => {
         confirmationUserId: uuid,
       };
       const result = transactionService.transactionConfirmationEligibility(data);
-      expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.REJECT, constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].sort())).to.eq(
-        true
-      );
+      expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].sort())).to.eq(true);
     });
 
     it('user one approve,  user two will see', async () => {
