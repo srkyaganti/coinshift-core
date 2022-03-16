@@ -116,5 +116,41 @@ describe('Transaction Eligibility', async () => {
       const result = transactionService.transactionConfirmationEligibility(data);
       expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].sort())).to.eq(true);
     });
+
+    it('user one approve, user two approve, user one will see', async () => {
+      const uuid = utils.getUUID();
+      const transactionService = services('transactionService');
+      const data = {
+        currentConfirmationStep: constants.TRANSACTION.USER_ACTION_STATUS.APPROVE,
+        approvalCount: 2,
+        rejectionCount: 0,
+        threshold: 2,
+        loggedInUserId: uuid,
+        confirmationUserId: uuid,
+      };
+      const result = transactionService.transactionConfirmationEligibility(data);
+      console.log(result);
+      expect(
+        equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.REJECT, constants.TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE].sort())
+      ).to.eq(true);
+    });
+
+    it('user one approve, user two reject the transaction, user one will see', async () => {
+      const uuid = utils.getUUID();
+      const transactionService = services('transactionService');
+      const data = {
+        currentConfirmationStep: constants.TRANSACTION.USER_ACTION_STATUS.APPROVE,
+        approvalCount: 1,
+        rejectionCount: 1,
+        threshold: 2,
+        loggedInUserId: uuid,
+        confirmationUserId: uuid,
+      };
+      const result = transactionService.transactionConfirmationEligibility(data);
+      console.log(result);
+      expect(
+        equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.REJECT, constants.TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].sort())
+      ).to.eq(true);
+    });
   });
 });

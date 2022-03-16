@@ -250,8 +250,12 @@ module.exports = define(
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
         {
-          expr: "(currentConfirmationStep == 'APPROVE' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount < threshold)",
+          expr: "(currentConfirmationStep == 'APPROVE' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount == 0)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT],
+        },
+        {
+          expr: "(currentConfirmationStep == 'APPROVE' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount < threshold)",
+          value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
         },
         {
           expr: "(currentConfirmationStep == 'REJECT' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount < threshold)",
