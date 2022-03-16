@@ -307,12 +307,13 @@ module.exports = define(
           // }
           // item.tokens = safeBalance;
           // TODO: handle owners map not containing result :: Vikram
-          const { owners } = ownersMap?.[accountAddress]?.[networkId] || {};
+          const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
           const formOwnerResponse = [];
           for (const owner of owners) {
             formOwnerResponse.push({ walletAddress: owner, isSigner: true });
           }
           item.owners.push(...formOwnerResponse);
+          item.threshold = threshold;
           return item;
         })
       );
