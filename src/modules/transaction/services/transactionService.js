@@ -6,6 +6,7 @@ module.exports = define(
   ({
     accountService,
     config,
+    utils,
     transactionUserService,
     transactionOperationService,
     transactionRepository,
@@ -223,6 +224,71 @@ module.exports = define(
       return signingData;
     };
 
+    const transactionConfirmationEligibility = ({
+      currentConfirmationStep,
+      approvalCount,
+      rejectionCount,
+      threshold,
+      loggedInUserId,
+      confirmationUserId,
+    }) => {
+      const rules = [
+        // set 1
+        {
+          expr: 'currentConfirmationStep == undefined && threshold == 1',
+          value: TRANSACTION.USER_ACTION_STATUS,
+        },
+        {
+          expr: 'currentConfirmationStep == undefined && approvalCount == 0 && rejectionCount == 0',
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
+        },
+        // if one user approve or execute, what other or same user should do
+        {
+          expr:
+            "(currentConfirmationStep in 'APPROVE REJECT' && (approvalCount + 1) < threshold && rejectionCount == 0) || " +
+            "(currentConfirmationStep in 'APPROVE REJECT' && approvalCount == 0 && (rejectionCount + 1) < threshold)",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
+        },
+        {
+          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) == threshold && rejectionCount == 0)",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
+        },
+        {
+          expr: "(currentConfirmationStep == 'REJECT' && approvalCount == 0 && (rejectionCount + 1) == threshold)",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
+        },
+        // set 3
+        {
+          expr: "(currentConfirmationStep == 'APPROVE' && approvalCount == threshold && rejectionCount == 0)",
+          value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
+        },
+        {
+          expr: "(currentConfirmationStep == 'REJECT' && approvalCount < threshold && rejectionCount < threshold)",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE],
+        },
+        // set 4
+        {
+          expr: 'currentConfirmationStep == undefined && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold',
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
+        },
+      ];
+      const defaultAction = [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT];
+      for (const rule of rules) {
+        const isRulePassed = utils.evalExprAndReturnVal(rule.expr, {
+          currentConfirmationStep,
+          approvalCount,
+          rejectionCount,
+          threshold,
+          loggedInUserId,
+          confirmationUserId,
+        });
+        if (isRulePassed) {
+          return rule.value;
+        }
+      }
+      return defaultAction;
+    };
+
     const getTransactionDetails = async ({ transactionId, user }) => {
       const { walletAddress } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -297,6 +363,13 @@ module.exports = define(
       }
     };
 
-    return { createTransaction, getTransactionDetails, captureUserAction, getTransactions, captureTransactionHash };
+    return {
+      createTransaction,
+      getTransactionDetails,
+      captureUserAction,
+      getTransactions,
+      captureTransactionHash,
+      transactionConfirmationEligibility,
+    };
   }
 );
