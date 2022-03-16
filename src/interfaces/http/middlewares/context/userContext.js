@@ -1,4 +1,4 @@
-const { create: createUser, login, verify } = require('../validators/schemas/user');
+const { create: createUser, login, verify, safeBalance } = require('../validators/schemas/user');
 
 const MODULE = 'USER';
 
@@ -42,6 +42,14 @@ module.exports = {
       actionName: 'GET_SAFE_OWNERS',
       authRequired: false,
       description: 'Get safe owners from gnosis api',
+      isApplicationHeadersRequired: false,
+    },
+    '/V1/users/safes/balance': {
+      schema: safeBalance,
+      module: MODULE,
+      actionName: 'GET_SAFE_OWNERS_BALANCE',
+      authRequired: false,
+      description: 'Get safe owners balance',
       isApplicationHeadersRequired: false,
     },
   },

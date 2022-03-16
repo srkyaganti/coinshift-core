@@ -71,5 +71,17 @@ module.exports = () => {
     }
   });
 
+  router.get('/safes/balance', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        query: { accountAddress, networkIds },
+      } = req;
+      const accountDetails = await userAccountOrganisationService.getNetworkTokensForSafe({ accountAddress, networkIds });
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

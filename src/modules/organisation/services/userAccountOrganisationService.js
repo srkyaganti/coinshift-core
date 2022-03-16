@@ -275,37 +275,14 @@ module.exports = define(
           }
         }
       }
-      const networkType = 'evm';
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
-      // const tokens = await networkTokenService.findAllByFilters({ networkType });
-      // const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(safeAddresses, tokens);
       const result = await Promise.all(
         formattGnosisResponse.map(async (item) => {
-          const safeBalance = [];
           const { accountAddress, networkId } = item;
           const accounts = await accountService.findAccountByAccountAddresses(accountAddress);
           const safeExistList = accounts.map((account) => account.accountAddress);
           item.exist = safeExistList.includes(accountAddress);
-          // const tokensInfo = allTokenInfo[accountAddress][networkId];
-          // const networkBalancesPromises = [];
-          // for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
-          //   if (balance > 0) {
-          //     logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
-          //     networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-          //   }
-          // }
-          // if (networkBalancesPromises.length) {
-          //   const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
-          //   const accountBalanceInfo = resolvedPromises
-          //     .filter((networkBalances) => networkBalances.status === 'fulfilled')
-          //     .map((networkBalances) => {
-          //       const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
-          //       sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
-          //       return sanitizedBalance;
-          //     });
-          //   accountBalanceInfo.length && safeBalance.push(...accountBalanceInfo);
-          // }
-          // item.tokens = safeBalance;
+
           // TODO: handle owners map not containing result :: Vikram
           const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
           const formOwnerResponse = [];
@@ -320,6 +297,42 @@ module.exports = define(
       return result;
     };
 
-    return { bulkCreateAccount, getAccountDetails, findOrgAccountByUserOrgIdAccountId, findAllUsersByAccountId, getSafeOwnersByWalletAddress };
+    const getNetworkTokensForSafe = async ({ accountAddress, networkIds }) => {
+      const networkType = 'evm';
+      const tokens = await networkTokenService.findAllByFilters({ networkType });
+      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
+      const safeBalance = [];
+      for (const networkId of networkIds) {
+        const tokensInfo = allTokenInfo[accountAddress][networkId];
+        const networkBalancesPromises = [];
+        for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
+          if (balance > 0) {
+            logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
+            networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
+          }
+        }
+        if (networkBalancesPromises.length) {
+          const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
+          const accountBalanceInfo = resolvedPromises
+            .filter((networkBalances) => networkBalances.status === 'fulfilled')
+            .map((networkBalances) => {
+              const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
+              sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
+              return sanitizedBalance;
+            });
+          accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
+        }
+      }
+      return safeBalance;
+    };
+
+    return {
+      bulkCreateAccount,
+      getAccountDetails,
+      findOrgAccountByUserOrgIdAccountId,
+      findAllUsersByAccountId,
+      getSafeOwnersByWalletAddress,
+      getNetworkTokensForSafe,
+    };
   }
 );

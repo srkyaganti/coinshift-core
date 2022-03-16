@@ -14,4 +14,5 @@ module.exports = {
     .keys({ walletAddress: Joi.string().required(), signature: Joi.string().required(), signinKey: Joi.string().required() })
     .required(),
   verify: Joi.object().keys({ walletAddress: Joi.string().required() }),
+  safeBalance: Joi.object().keys({ accountAddress: Joi.string().required(), networkIds: Joi.array().items(Joi.number().optional()).required() }),
 };
