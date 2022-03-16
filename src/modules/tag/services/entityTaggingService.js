@@ -19,30 +19,32 @@ module.exports = define(
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Tags are not valid');
         }
       }
-      if (!!tagNames) {
+      if (!!tagNames && Array.isArray(tagNames) && tagNames.length) {
         let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, tagNames);
         const alreadyCreatedTagNames = [];
         for (const createdTag of createdTags) {
           if (tagNames.includes(createdTag.name)) {
             alreadyCreatedTagNames.push(createdTag.name);
-            data.tagIds.push(createdTag.id);
+            tagIds.push(createdTag.id);
           }
         }
         const leftOutTagNames = difference(tagNames, alreadyCreatedTagNames);
         if (leftOutTagNames.length) {
           createdTags = await tagService.createTags({ entityType, tags: leftOutTagNames }, organisationId);
           const ids = createdTags.map((createdTag) => createdTag.id);
-          data.tagIds.push(...ids);
+          tagIds.push(...ids);
         }
       }
       const tagsArr = [];
-      for (const tagId of data.tagIds) {
+      for (const tagId of tagIds) {
         tagsArr.push({ entityId, entityType, tagId });
       }
-      await entityTaggingRepository.bulkCreate(tagsArr);
-      await Promise.all(
-        tagsArr.map((tags) => entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, tags.entityId, tags.entityType))
-      );
+      if (tagsArr.length) {
+        await entityTaggingRepository.bulkCreate(tagsArr);
+        await Promise.all(
+          tagsArr.map((tags) => entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, tags.entityId, tags.entityType))
+        );
+      }
     };
 
     const getResourceTagByEntityIds = async (ids) => {

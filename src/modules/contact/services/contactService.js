@@ -3,7 +3,15 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'contactService',
-  ({ contactRepository, entityTaggingService, utils, logger, eventService, constants: { events, sequelizeSearch } }) => {
+  ({
+    contactRepository,
+    CustomError,
+    entityTaggingService,
+    utils,
+    logger,
+    eventService,
+    constants: { events, sequelizeSearch, ENTITY_NOT_FOUND },
+  }) => {
     const addContactsInBulk = async ({ body: contactsBody, organisationId }) => {
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
       const [tagMap, entityTagIdMap] = [new Map(), new Map()];
@@ -68,21 +76,34 @@ module.exports = define(
     const updateContact = async ({ body: data, contactId, organisationId }) => {
       const { tagIds, tagNames } = data;
       const contact = await getContactById(contactId);
+      if (!contact) {
+        logger.info(`Contact Id not exist`);
+        throw new CustomError(ENTITY_NOT_FOUND.code, ENTITY_NOT_FOUND.status, `Contact not found`);
+      }
       await contactRepository.update(data, contactId);
-      const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
-      const tagsArr = Array.from(Object.values(tagsMap));
-      const removedTagIds = difference(tagsArr, tagIds);
-      if (data.tagIds) {
+
+      if (tagIds) {
         await entityTaggingService.addResourceTagging({
-          entityId: contact.entityId,
-          entityType: contact.entityType,
-          tagIds: data.tagIds,
+          entityId: contactId,
+          entityType: 'CONTACT',
+          tagIds,
           tagNames,
           organisationId,
+          validate: false,
         });
       }
+      const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
+      const tagsArr = [];
+      if (tagsMap.size) {
+        const allTags = Array.from(...tagsMap.values());
+        for (const tag of allTags) {
+          tagsArr.push(tag.value);
+        }
+      }
+      const removedTagIds = difference(tagsArr, tagIds);
+      console.log('removedTagIds', removedTagIds);
       if (removedTagIds) {
-        await entityTaggingService.removeTag({ entityId: contact.entityId, entityType: contact.entityType, tagIds: removedTagIds });
+        await entityTaggingService.removeTag({ entityId: contactId, entityType: 'CONTACT', tagIds: removedTagIds });
       }
     };
 
