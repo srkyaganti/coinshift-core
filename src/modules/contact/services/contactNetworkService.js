@@ -6,13 +6,12 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
     contactNetworkRepository.updateContactNetwork(body, contactNetworkId);
   const createContactNetwork = async (contactNetworkData) => contactNetworkRepository.createContactNetwork(contactNetworkData);
 
-  const findOrCreateContactNetwork = async ({ contactId, networkId }) => {
-    let contactNetwork = await contactNetworkRepository.findByContactIdNetworkId(contactId, networkId);
-    if (!contactNetwork) {
-      contactNetwork = await createContactNetwork({ contactId, networkId });
+  const bulkContactNetwork = async (contactId, networkIds) => {
+    const contactNetworkArr = [];
+    for (const networkId of networkIds) {
+      contactNetworkArr.push({ contactId, networkId });
     }
-    contactNetwork = contactNetwork.get({ plain: true });
-    return contactNetwork;
+    await contactNetworkRepository.bulkCreate(contactNetworkArr);
   };
 
   const getContactNetwork = async (contactId) => {
@@ -30,12 +29,11 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
         sanitizedContactNetwork.set(contactNetwork.contactId, [{ networkId: contactNetwork.networkId, isActive: contactNetwork.isActive }]);
       }
     }
-    console.log(sanitizedContactNetwork);
     return sanitizedContactNetwork;
   };
 
   return {
-    findOrCreateContactNetwork,
+    bulkContactNetwork,
     updateContactNetwork,
     createContactNetwork,
     getContactNetwork,

@@ -40,12 +40,14 @@ module.exports = define(
       for (const [entityId, tagNames] of entityTagIdMap.entries()) {
         await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId });
       }
+      // TODO :: Kamlesh please upload network id in contact network table
     };
 
     const addContact = async (body) => {
-      const { tagIds, tagNames } = body;
+      const { tagIds, tagNames, networkIds } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
       const contactInserted = await contactRepository.create(contactBody);
+      await contactNetworkService.bulkContactNetwork(contactInserted.id, networkIds);
       await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
     };
 
