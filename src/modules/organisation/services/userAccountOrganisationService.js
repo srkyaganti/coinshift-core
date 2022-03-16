@@ -257,7 +257,7 @@ module.exports = define(
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
       const safeAddresses = [];
       const formattGnosisResponse = [];
-      // const gnosisOwnersList = [];
+      const gnosisOwnersList = [];
       for (const accounts of accountDetails) {
         if (accounts.safes) {
           for (const account of accounts.safes) {
@@ -265,23 +265,23 @@ module.exports = define(
               accountAddress: account,
               networkId: accounts.networkId,
               threshold: 0,
-              owners: [{ walletAddress: accounts.owner, isSigner: true }],
+              owners: [],
               tokens: [],
               exist: false,
               watchedSafe: false,
             });
-            // gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
+            gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
             accounts.safes.length && safeAddresses.push(...accounts.safes);
           }
         }
       }
-      // const networkType = 'evm';
-      // const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
+      const networkType = 'evm';
+      const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
       // const tokens = await networkTokenService.findAllByFilters({ networkType });
       // const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(safeAddresses, tokens);
       const result = await Promise.all(
         formattGnosisResponse.map(async (item) => {
-          // const safeBalance = [];
+          const safeBalance = [];
           const { accountAddress, networkId } = item;
           const accounts = await accountService.findAccountByAccountAddresses(accountAddress);
           const safeExistList = accounts.map((account) => account.accountAddress);
@@ -307,12 +307,12 @@ module.exports = define(
           // }
           // item.tokens = safeBalance;
           // TODO: handle owners map not containing result :: Vikram
-          // const { owners } = ownersMap?.[accountAddress]?.[networkId] || {};
-          // const formOwnerResponse = [];
-          // for (const owner of owners) {
-          //   formOwnerResponse.push({ walletAddress: owner, isSigner: true });
-          // }
-          // item.owners.push(...formOwnerResponse);
+          const { owners } = ownersMap?.[accountAddress]?.[networkId] || {};
+          const formOwnerResponse = [];
+          for (const owner of owners) {
+            formOwnerResponse.push({ walletAddress: owner, isSigner: true });
+          }
+          item.owners.push(...formOwnerResponse);
           return item;
         })
       );
