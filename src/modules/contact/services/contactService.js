@@ -1,6 +1,5 @@
 const { omit, difference } = require('ramda');
 const { define } = require('src/containerHelper');
-const tagService = require('../../tag/services/tagService');
 
 module.exports = define(
   'contactService',

@@ -1,4 +1,4 @@
-const { services, repositories, sequelize, logger, constants, ioredis } = require('../factory');
+const { services, repositories, sequelize, logger, constants, ioredis, web3 } = require('../factory');
 
 describe('Seed Data', async () => {
   it('Database Migration', async () => {
@@ -37,7 +37,11 @@ describe('Seed Data', async () => {
     const userOrganisationService = services('userOrganisationService');
     const userAccountOrganisationService = services('userAccountOrganisationService');
     const users = [
-      { walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f', name: 'Vikram', user_additional_info: { isAuthenticated: 1, isVerified: 0 } },
+      {
+        walletAddress: web3.checkSum('0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f'),
+        name: 'Vikram',
+        user_additional_info: { isAuthenticated: 1, isVerified: 0 },
+      },
     ];
     const usersCreated = await userService.bulkCreateUsers(users);
     const adminUserId = usersCreated[0]?.id;
@@ -59,7 +63,7 @@ describe('Seed Data', async () => {
             source: 'GNOSIS',
             // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
             isImported: false,
-            owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9', name: 'owner1' }],
+            owners: [{ walletAddress: web3.checkSum('0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9'), name: 'owner1' }],
           },
         ],
       },
