@@ -46,5 +46,13 @@ describe('Transaction Hash', async () => {
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
     const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2V130.abi, '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324');
     logger.info(await gnosisSafeVersionContract.methods.nonce().call());
+
+    const walletAddress = '0x5222318905891ae154c3fa5437830caa86be5499';
+    console.log(web3.checkSum(walletAddress));
+  });
+
+  it('Wallet Address Checksum', async () => {
+    const walletAddress = '0x5222318905891ae154c3fa5437830caa86be5499';
+    console.log(web3.checkSum(walletAddress));
   });
 });

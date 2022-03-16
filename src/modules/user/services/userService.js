@@ -36,7 +36,7 @@ module.exports = define(
       }
       await _signatureVerificationStep({ walletAddress, signature, signinKey });
       const userObj = {
-        walletAddress: data.walletAddress,
+        walletAddress,
         name,
         email,
         isActive: true,
