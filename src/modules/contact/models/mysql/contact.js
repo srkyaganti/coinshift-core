@@ -14,5 +14,12 @@ module.exports = (sequelize, DataTypes) => {
     { underscored: true, underscoredAll: true, timestamps: true }
   );
 
+  Contact.associate = function (models) {
+    Contact.hasMany(models.contact_network, {
+      foreignKey: 'contact_id',
+      sourceKey: 'id',
+    });
+  };
+
   return Contact;
 };
