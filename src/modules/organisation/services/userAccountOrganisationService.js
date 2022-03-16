@@ -303,7 +303,7 @@ module.exports = define(
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalance = [];
       for (const networkId of networkIds) {
-        const tokensInfo = allTokenInfo[accountAddress][networkId];
+        const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
         const networkBalancesPromises = [];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
