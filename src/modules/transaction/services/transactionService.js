@@ -271,6 +271,8 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
+      // rule based confirmation step removal
+      // update in transactionUserAction table.
       tags && tags.length && (transactionInfo.tags = tags);
       return { transactionInfo, signingData };
     };
