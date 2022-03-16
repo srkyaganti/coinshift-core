@@ -12,11 +12,14 @@ module.exports = ({ logger }) => {
 
   const verify = (message, signature) => web3.eth.accounts.recover(message, signature);
 
+  const checkSum = (address) => web3.utils.toChecksumAddress(address);
+
   return {
     web3,
     sign,
     verify,
     getRpcWeb3Instance,
     getWsWeb3Instance,
+    checkSum,
   };
 };

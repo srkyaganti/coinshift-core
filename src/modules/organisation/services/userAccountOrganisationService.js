@@ -6,6 +6,7 @@ module.exports = define(
   ({
     transactionDecorator: { transaction },
     gnosisApiService,
+    web3,
     networkTokenService,
     getAccountBalancesMultiCall,
     userService,
@@ -114,8 +115,10 @@ module.exports = define(
         contactArr.push({ organisationId, address: creatorWalletAddress });
         creatorUserOrg = creatorUserOrg.get({ plain: true });
         for (const account of accounts) {
-          const { owners, accountAddress, isImported, threshold, networkId, source } = account;
-          const walletAddresses = owners.map((owner) => owner.walletAddress);
+          const { owners, isImported, threshold, networkId, source } = account;
+          let { accountAddress } = account;
+          accountAddress = web3.checkSum(accountAddress);
+          const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
           walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });

@@ -10,6 +10,7 @@ module.exports = define(
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
     logger,
+    web3,
     userUtilService,
     cache,
     config,
@@ -23,7 +24,9 @@ module.exports = define(
     };
 
     const createUser = async (data) => {
-      const { walletAddress, signature, signinKey, title, name, email } = data;
+      const { signature, signinKey, title, name, email } = data;
+      let { walletAddress } = data;
+      walletAddress = web3.checkSum(walletAddress);
       let createdUser;
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });

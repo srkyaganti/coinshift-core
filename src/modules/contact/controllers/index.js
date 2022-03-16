@@ -47,10 +47,13 @@ module.exports = () => {
     try {
       const {
         params: { contactId },
+        user: {
+          organisation: { id: organisationId },
+        },
         body,
       } = req;
       logger.info(`Contact updation for payload: ${JSON.stringify(body)}`);
-      await contactService.updateContact({ body, contactId });
+      await contactService.updateContact({ body, contactId, organisationId });
       res.status(Status.OK).json(Success('Contact is updated successfully'));
     } catch (e) {
       next(e);

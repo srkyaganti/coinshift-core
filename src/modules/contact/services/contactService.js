@@ -1,5 +1,6 @@
-const { omit } = require('ramda');
+const { omit, difference } = require('ramda');
 const { define } = require('src/containerHelper');
+const tagService = require('../../tag/services/tagService');
 
 module.exports = define(
   'contactService',
@@ -34,10 +35,10 @@ module.exports = define(
     };
 
     const addContact = async (body) => {
-      const { tagIds } = body;
-      const contactBody = omit(['tagIds'], body);
+      const { tagIds, tagNames } = body;
+      const contactBody = omit(['tagIds', 'tagNames'], body);
       const contactInserted = await contactRepository.create(contactBody);
-      await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds });
+      await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -65,11 +66,24 @@ module.exports = define(
 
     const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
-    const updateContact = async ({ body: data, contactId }) => {
+    const updateContact = async ({ body: data, contactId, organisationId }) => {
+      const { tagIds, tagNames } = data;
       const contact = await getContactById(contactId);
       await contactRepository.update(data, contactId);
+      const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
+      const tagsArr = Array.from(Object.values(tagsMap));
+      const removedTagIds = difference(tagsArr, tagIds);
       if (data.tagIds) {
-        await entityTaggingService.addResourceTagging({ entityId: contact.entityId, entityType: contact.entityType, tagIds: data.tagIds });
+        await entityTaggingService.addResourceTagging({
+          entityId: contact.entityId,
+          entityType: contact.entityType,
+          tagIds: data.tagIds,
+          tagNames,
+          organisationId,
+        });
+      }
+      if (removedTagIds) {
+        await entityTaggingService.removeTag({ entityId: contact.entityId, entityType: contact.entityType, tagIds: removedTagIds });
       }
     };
 
