@@ -6,6 +6,7 @@ const httpUrls = require('./httpUrls');
 const events = require('./events');
 const sequelizeSearch = require('./sequelizeSearch');
 const gnosisApis = require('./gnosisApis');
+const notifications = require('./notifications');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -92,4 +93,5 @@ module.exports = {
   TAG_TYPES,
   gnosisApis,
   ZERO_ADDRESS,
+  notifications,
 };
