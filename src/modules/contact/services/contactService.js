@@ -1,4 +1,4 @@
-const { omit, difference } = require('ramda');
+const { omit, difference, sortWith, ascend, prop } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -44,10 +44,22 @@ module.exports = define(
     };
 
     const addContact = async (body) => {
-      const { tagIds, tagNames, networkIds } = body;
+      const { tagIds, tagNames, networkIds, address } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
-      const contactInserted = await contactRepository.create(contactBody);
-      await contactNetworkService.bulkContactNetwork(contactInserted.id, networkIds);
+      let contactInserted, contactId;
+      let contact = await contactRepository.findBy(['id'], { address, isActive: true });
+      if (!contact) {
+        contactInserted = await contactRepository.create(contactBody);
+        contactId = contactInserted.id;
+      } else {
+        contact = contact.get({ plain: true });
+        contactId = contact.id;
+        await contactRepository.update(contactBody, contact.id);
+      }
+
+      if (networkIds && networkIds.length) {
+        await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
+      }
       await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
     };
 
@@ -69,6 +81,9 @@ module.exports = define(
         const contactPlainObj = contact.get({ plain: true });
         if (tagMap.has(contact.id)) {
           contactPlainObj.tags = tagMap.get(contact.id);
+          const nameSort = sortWith([ascend(prop('label'))]);
+          const sortedTags = nameSort(contactPlainObj.tags);
+          contactPlainObj.tags = sortedTags;
         }
         if (contactNetwork.has(contact.id)) {
           contactPlainObj.networks = contactNetwork.get(contact.id);
@@ -81,7 +96,7 @@ module.exports = define(
     const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
     const updateContact = async ({ body: data, contactId, organisationId }) => {
-      const { tagIds, tagNames } = data;
+      const { tagIds, tagNames, addedNetworkIds, deletedNetworkIds } = data;
       const contact = await getContactById(contactId);
       if (!contact) {
         logger.info(`Contact Id not exist`);
@@ -99,6 +114,15 @@ module.exports = define(
           validate: false,
         });
       }
+
+      if (addedNetworkIds && addedNetworkIds.length) {
+        await contactNetworkService.createOrUpdateContactNetworks(addedNetworkIds, contactId);
+      }
+
+      if (deletedNetworkIds && deletedNetworkIds.length) {
+        await contactNetworkService.deActiveMultiContactNetwork(deletedNetworkIds, contactId);
+      }
+
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
       const tagsArr = [];
       if (tagsMap.size) {
@@ -119,6 +143,15 @@ module.exports = define(
         contactRepository.create(data);
       } else {
         contactRepository.bulkCreate(data);
+      }
+    };
+
+    const deActiveMultiContactNetwork = async (networkIds, contactId) => {
+      for (const networkId of networkIds) {
+        const data = {
+          isActive: false,
+        };
+        await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
       }
     };
 
