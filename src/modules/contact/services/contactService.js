@@ -60,7 +60,7 @@ module.exports = define(
       if (networkIds && networkIds.length) {
         await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
       }
-      // await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
+      await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
