@@ -5,7 +5,7 @@ module.exports = define('contactNetworkRepository', ({ sequelize }) => {
 
   const createContactNetwork = (data) => contactNetworkModel.create({ ...data, isActive: 1 });
 
-  const findAll = (search) => contactNetworkModel.findAll({ ...search, isActive: 1 });
+  const findAll = (search) => contactNetworkModel.findAll({ where: { ...search, isActive: 1 } });
 
   const bulkCreate = (data) => contactNetworkModel.bulkCreate(data, { ignoreDuplicates: true });
 
