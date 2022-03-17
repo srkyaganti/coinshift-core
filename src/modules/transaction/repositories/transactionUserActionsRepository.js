@@ -17,7 +17,7 @@ module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const update = async (data, id) => transactionUserActionsModel.update(data, { where: { id } });
+  const update = async (data, userId, transactionId) => transactionUserActionsModel.update(data, { where: { userId, transactionId } });
 
   return {
     create,

@@ -178,16 +178,20 @@ module.exports = define(
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
       }
-
-      // store transaction user action
-      const transactionUserAction = {
-        transactionId: transactionDetails.id,
-        userId: loggedInUserId,
-        signingAddress: walletAddress,
-        action,
-        signature,
-      };
-      await transactionUserService.createTransactionUser(transactionUserAction);
+      const currentUserAction = await transactionUserService.getUserActionByUserIdTransactionId(loggedInUserId, transactionDetails.id);
+      if (!currentUserAction) {
+        // store transaction user action
+        const transactionUserAction = {
+          transactionId: transactionDetails.id,
+          userId: loggedInUserId,
+          signingAddress: walletAddress,
+          action,
+          signature,
+        };
+        await transactionUserService.createTransactionUser(transactionUserAction);
+      } else {
+        await transactionUserService.updateTransactionUser({ action, signature }, loggedInUserId, transactionId);
+      }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash }, transactionId);
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);

@@ -231,7 +231,7 @@ module.exports = define(
       const isSingleOwner = owners.length === 1;
       logger.info('signatureBytes :: ', signatureBytes);
       owner = owners.find((e) => e === owner);
-      if (owner) {
+      if (!owner) {
         throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
       }
       const proxyContract = await getSafeContract({ safeAddress, networkId });
