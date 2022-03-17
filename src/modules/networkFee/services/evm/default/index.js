@@ -8,13 +8,11 @@ module.exports = define('defaultEvmNetworkFeeService', ({ web3, config, CustomEr
       }
 
       const rpcUrl = config.networks[networkId];
-
       if (!rpcUrl) {
         throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, `invalid networkId: ${networkId}`);
       }
 
-      const web3Instance = web3.getRpcWeb3Instance(rpcUrl);
-
+      const web3Instance = web3.getRpcWeb3Instance(rpcUrl.networkRpcUrl);
       const gasPrice = await web3Instance.eth.getGasPrice();
 
       return {

@@ -82,7 +82,7 @@ module.exports = define(
       const { id, accountAddress } = account;
       const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id);
       const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
-      return Math.max(count, nonce);
+      return count + nonce;
     };
 
     const createTransaction = async (data) => {
@@ -249,8 +249,8 @@ module.exports = define(
     const transactionConfirmationEligibility = (data) => {
       const { currentConfirmationStep, approvalCount, rejectionCount, threshold } = data;
       const rules = [
-        // set 1
         {
+          // how to handle singowner
           expr: 'currentConfirmationStep == undefined && threshold == 1',
           value: TRANSACTION.USER_ACTION_STATUS,
         },
@@ -266,7 +266,6 @@ module.exports = define(
           expr: 'currentConfirmationStep == undefined && approvalCount < threshold && (rejectionCount + 1) >= threshold',
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
-        // set 2
         {
           expr: "(currentConfirmationStep == 'APPROVE' && approvalCount < threshold && rejectionCount == 0)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT],
@@ -275,7 +274,6 @@ module.exports = define(
           expr: "currentConfirmationStep == 'REJECT' && approvalCount == 0 && rejectionCount < threshold",
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE],
         },
-        // set 3
         {
           expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) >= threshold && rejectionCount > 0 && rejectionCount < threshold)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
@@ -284,7 +282,6 @@ module.exports = define(
           expr: "(currentConfirmationStep == 'REJECT' && approvalCount > 0 && approvalCount < threshold && (rejectionCount + 1) >= threshold)",
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
         },
-        // set 4
         {
           expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) >= threshold && rejectionCount == 0",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],

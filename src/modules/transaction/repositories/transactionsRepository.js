@@ -19,7 +19,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     transactionModel.count({
       where: {
         accountId,
-        executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED, TRANSACTION.EXECUTION_STATUS.FAILED],
+        executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED],
       },
     });
 
