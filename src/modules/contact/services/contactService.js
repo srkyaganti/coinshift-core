@@ -46,7 +46,8 @@ module.exports = define(
     const addContact = async (body) => {
       const { tagIds, tagNames, networkIds, address } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
-      let contactInserted, contactId;
+      let contactInserted;
+      let contactId;
       let contact = await contactRepository.findBy(['id'], { address, isActive: true });
       if (!contact) {
         contactInserted = await contactRepository.create(contactBody);

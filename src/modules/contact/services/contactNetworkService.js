@@ -4,13 +4,11 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
   const updateByWhereClause = async (body) => {
     const { contactId, networkId, data } = body;
     if (contactId && networkId) {
-      return contactNetworkRepository.updateByWhereClause(data, { contactId, networkId });
+      contactNetworkRepository.updateByWhereClause(data, { contactId, networkId });
     }
   };
 
-  const findByWhereClause = async (whereClause) => {
-    return contactNetworkRepository.findByWhereClause(whereClause);
-  };
+  const findByWhereClause = async (whereClause) => contactNetworkRepository.findByWhereClause(whereClause);
 
   const createContactNetwork = async (contactNetworkData) => contactNetworkRepository.createContactNetwork(contactNetworkData);
 
@@ -40,32 +38,29 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
     return sanitizedContactNetwork;
   };
 
-  const createOrUpdateContactNetworks = async (networkIds, contactId) => {
-    return Promise.all(
+  const createOrUpdateContactNetworks = async (networkIds, contactId) =>
+    Promise.all(
       networkIds.map(async (networkId) => {
-        let data = {
+        const data = {
           isActive: true,
         };
         const foundContactNetworks = await findByWhereClause({ contactId, networkId });
         if (foundContactNetworks && foundContactNetworks.length) {
           return updateByWhereClause({ data, contactId, networkId });
-        } else {
-          return createContactNetwork({ contactId, networkId });
         }
+        return createContactNetwork({ contactId, networkId });
       })
     );
-  };
 
-  const deActiveMultiContactNetwork = async (networkIds, contactId) => {
-    return Promise.all(
+  const deActiveMultiContactNetwork = async (networkIds, contactId) =>
+    Promise.all(
       networkIds.map(async (networkId) => {
-        let data = {
+        const data = {
           isActive: false,
         };
         await updateByWhereClause({ data, contactId, networkId });
       })
     );
-  };
 
   return {
     bulkContactNetwork,
