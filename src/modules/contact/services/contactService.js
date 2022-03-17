@@ -145,16 +145,6 @@ module.exports = define(
         contactRepository.bulkCreate(data);
       }
     };
-
-    const deActiveMultiContactNetwork = async (networkIds, contactId) => {
-      for (const networkId of networkIds) {
-        const data = {
-          isActive: false,
-        };
-        await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
-      }
-    };
-
     return {
       addContactsInBulk,
       getAllContactsByOrgId,
