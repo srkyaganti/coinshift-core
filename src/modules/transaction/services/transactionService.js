@@ -192,22 +192,18 @@ module.exports = define(
       };
       await transactionUserService.createTransactionUser(transactionUserAction);
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+        await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash }, transactionId);
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
           const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`Transfer event for accountId :: ${transactionDetails.accountId} is ${JSON.stringify(response)}`);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, transactionHash };
-          console.log(updateTransactionData, transactionId);
           await transactionRepository.update(updateTransactionData, transactionId);
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
         }
-        // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
-      } else {
-        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash };
-        await transactionRepository.update(updateTransactionData, transactionId);
       }
     };
 
