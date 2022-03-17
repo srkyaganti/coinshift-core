@@ -49,7 +49,7 @@ module.exports = define(
       const { entityId: transactionId, transactionHash, networkId } = data;
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
-      console.log(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(response)}`);
+      logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(response)}`);
       const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, transactionHash };
       await transactionRepository.update(updateTransactionData, transactionId);
     };

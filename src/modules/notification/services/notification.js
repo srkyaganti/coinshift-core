@@ -107,7 +107,6 @@ module.exports = define(
       for (const i in notificationConfigs) {
         const ast = expr.parse(notificationConfigs[i].rule);
         isEligibleToSend = expr.eval(ast, notificationData);
-        console.log('isEligibleToSend', isEligibleToSend);
         if (!isEligibleToSend) {
           continue;
         }

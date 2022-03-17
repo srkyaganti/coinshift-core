@@ -1,8 +1,108 @@
-import { define } from '../../../containerHelper';
+const { define } = require('src/containerHelper');
 const expr = require('expression-eval');
-const _ = require('lodash');
+const { clone } = require('ramda');
 
 module.exports = define('notificationUtilService', ({ logger, configMasterService }) => {
+  const getKeyName = (notificationType, param) => {
+    if (notificationType === 'whatsapp' && param.index !== undefined) {
+      return param.index;
+    }
+    return param.key;
+  };
+
+  const getSanitizedValue = (notificationType, val, variableConfig) => {
+    if (notificationType === 'whatsapp') {
+      if (typeof val === 'string') {
+        val = val.replace(/\s\s+|\t/g, ' ');
+      }
+      if (variableConfig.isBold) {
+        return `*${val}*`;
+      }
+    }
+    return val;
+  };
+
+  const getValue = async (variableConfig, data, notiType) => {
+    let value = '';
+    const ast = expr.parse(variableConfig.valueExpr);
+    value = getSanitizedValue(notiType, expr.eval(ast, data), variableConfig);
+    return value;
+  };
+
+  const _getField = (config, data, fieldName) => {
+    const configVar = config[fieldName];
+    if (configVar) {
+      if (configVar instanceof Array) {
+        const configResolver = configVar.map((itemConfig) => {
+          const ast = expr.parse(itemConfig);
+          return expr.eval(ast, data);
+        });
+        return configResolver;
+      }
+      const ast = expr.parse(configVar);
+      return expr.eval(ast, data);
+    }
+
+    return null;
+  };
+
+  const getCountryCodeExprKey = (config) => {
+    let { countryCodeExpr } = config;
+    if (!countryCodeExpr) {
+      let toExpr = null;
+      if (config.toExpr) {
+        toExpr = config.toExpr;
+        if (Array.isArray(toExpr)) {
+          [toExpr] = toExpr;
+        }
+        if (toExpr.indexOf('.') > 0) {
+          countryCodeExpr = `${toExpr.substring(0, toExpr.lastIndexOf('.'))}.countryCode`;
+        } else {
+          countryCodeExpr = 'countryCode';
+        }
+      }
+    }
+    return countryCodeExpr;
+  };
+
+  const getCountryCodeExpr = (config, eventData) => {
+    try {
+      let countryCodeExpr = getCountryCodeExprKey(config);
+      if (countryCodeExpr) {
+        let ast = expr.parse(countryCodeExpr);
+        let result = expr.eval(ast, eventData);
+        if (!result && countryCodeExpr.endsWith('countryCode')) {
+          countryCodeExpr = `${countryCodeExpr.substring(0, countryCodeExpr.length - 11)}country_code`;
+          ast = expr.parse(countryCodeExpr);
+          result = expr.eval(ast, eventData);
+        }
+        return result;
+      }
+    } catch (err) {
+      logger.error(`Error in getCountryCodeExpr ${JSON.stringify(err)}`);
+    }
+    return null;
+  };
+
+  const parseTemplateVariables = async (notificationConfig, nconfig, data) => {
+    const { notificationType, templateType, name: notificationName } = notificationConfig;
+    try {
+      const configVariables = nconfig.variables;
+      const response = {};
+      if (configVariables) {
+        for (const i in configVariables) {
+          const v = configVariables[i];
+          const key = getKeyName(notificationType, v);
+          response[key] = await getValue(v, data, notificationType, notificationName, templateType);
+        }
+      }
+      return response;
+    } catch (err) {
+      logger.error(`Notification name:${notificationName}, type:${notificationType} ==== error in parseTemplateVariables====== `, err);
+      return [];
+    }
+  };
+
   const getProviderConfig = async (defaultAccount, provider, providerConfigType) => {
     try {
       logger.info(`defaultAccount ---- ${defaultAccount}`);
@@ -12,24 +112,28 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
           return JSON.parse(config);
         }
       }
-      let config = await configMasterService.getConfigByName(`DEFAULT_${providerConfigType}_${provider}`, providerConfigType);
+      const config = await configMasterService.getConfigByName(`DEFAULT_${providerConfigType}_${provider}`, providerConfigType);
       logger.info(`selected Provider Config -- DEFAULT_${providerConfigType}_${provider}`);
       if (config) {
         return config;
       }
     } catch (error) {
       logger.error(`Error while getting config for ${provider} is :: ${{ providerConfigType, defaultAccount }}`);
+      throw error;
     }
+    return {};
   };
 
   const parseConfig = async (notificationConfig, data) => {
     let response = {};
-    let toField, toDialCode, countryCode;
+    let toField;
+    let toDialCode;
+    let countryCode;
     if (notificationConfig && data) {
       if (notificationConfig.template) {
         notificationConfig.template = notificationConfig.template.trim();
       }
-      const nconfig = _.cloneDeep(notificationConfig.config);
+      const nconfig = clone(notificationConfig.config);
       if (nconfig.toExpr) {
         toField = _getField(nconfig.variables, data, 'toExpr');
         if (!Array.isArray(toField)) {
@@ -59,110 +163,6 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
     }
 
     return response;
-  };
-
-  const parseTemplateVariables = async (notificationConfig, nconfig, data) => {
-    const { notificationType, templateType, template, name: notificationName } = notificationConfig;
-    try {
-      const { notificationType, templateType, template, name: notificationName } = notificationConfig;
-      let configVariables = nconfig.variables;
-      let response = {};
-      console.log('configVariables---', configVariables);
-      if (configVariables) {
-        for (let i in configVariables) {
-          const v = configVariables[i];
-          const key = getKeyName(notificationType, v);
-          response[key] = await getValue(v, data, notificationType, notificationName, templateType);
-        }
-      }
-      return response;
-    } catch (err) {
-      logger.error(`Notification name:${notificationName}, type:${notificationType} ==== error in parseTemplateVariables====== `, err.stack);
-    }
-  };
-
-  const getKeyName = (notificationType, param) => {
-    if (notificationType === 'whatsapp' && param.index !== undefined) {
-      return param.index;
-    }
-    return param.key;
-  };
-
-  const getValue = async (variableConfig, data, notiType, notificationName, templateType) => {
-    let value = '';
-    console.log('variableConfig.valueExpr--', variableConfig.valueExpr, data);
-    let ast = expr.parse(variableConfig.valueExpr);
-    value = getSanitizedValue(notiType, expr.eval(ast, data), variableConfig);
-    return value;
-  };
-
-  const getSanitizedValue = (notificationType, val, variableConfig) => {
-    if (notificationType === 'whatsapp') {
-      if (typeof val === 'string') {
-        val = val.replace(/\s\s+|\t/g, ' ');
-      }
-      if (variableConfig.isBold) {
-        return `*${val}*`;
-      }
-    }
-    return val;
-  };
-
-  const _getField = (config, data, fieldName) => {
-    try {
-      const configVar = config[fieldName];
-      if (configVar) {
-        if (configVar instanceof Array) {
-          const configResolver = configVar.map((config) => {
-            const ast = expr.parse(config);
-            return expr.eval(ast, data);
-          });
-          return configResolver;
-        }
-        const ast = expr.parse(configVar);
-        return expr.eval(ast, data);
-      }
-    } catch (e) {}
-
-    return null;
-  };
-
-  const getCountryCodeExprKey = (config) => {
-    let countryCodeExpr = config['countryCodeExpr'];
-    if (!countryCodeExpr) {
-      let toExpr = null;
-      if (config['toExpr']) {
-        toExpr = config['toExpr'];
-        if (Array.isArray(toExpr)) {
-          toExpr = toExpr[0];
-        }
-        if (toExpr.indexOf('.') > 0) {
-          countryCodeExpr = toExpr.substring(0, toExpr.lastIndexOf('.')) + '.countryCode';
-        } else {
-          countryCodeExpr = 'countryCode';
-        }
-      }
-    }
-    return countryCodeExpr;
-  };
-
-  const getCountryCodeExpr = (config, eventData) => {
-    try {
-      let countryCodeExpr = getCountryCodeExprKey(config);
-      if (countryCodeExpr) {
-        let ast = expr.parse(countryCodeExpr);
-        let result = expr.eval(ast, eventData);
-        if (!result && countryCodeExpr.endsWith('countryCode')) {
-          countryCodeExpr = countryCodeExpr.substring(0, countryCodeExpr.length - 11) + 'country_code';
-          ast = expr.parse(countryCodeExpr);
-          result = expr.eval(ast, eventData);
-        }
-        return result;
-      }
-      return null;
-    } catch (err) {
-      logger.error(`Error in getCountryCodeExpr ${JSON.stringify(err)}`);
-    }
   };
 
   return {
