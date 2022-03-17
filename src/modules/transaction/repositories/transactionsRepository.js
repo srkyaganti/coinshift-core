@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('transactionRepository', ({ sequelize }) => {
+module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION } }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -14,6 +14,14 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
+
+  const findNonSubmittedTransactionByAccountId = (accountId) =>
+    transactionModel.count({
+      where: {
+        accountId,
+        executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED, TRANSACTION.EXECUTION_STATUS.FAILED],
+      },
+    });
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
@@ -45,5 +53,13 @@ module.exports = define('transactionRepository', ({ sequelize }) => {
       ],
     });
 
-  return { create, findAllBy, update, findBy, findTransactionInfoByTransactionId, findTransactionsByAccountId };
+  return {
+    create,
+    findAllBy,
+    update,
+    findBy,
+    findTransactionInfoByTransactionId,
+    findTransactionsByAccountId,
+    findNonSubmittedTransactionByAccountId,
+  };
 });

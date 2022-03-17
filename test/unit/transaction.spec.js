@@ -64,9 +64,17 @@ describe('Transaction Eligibility', async () => {
         threshold: 2,
       };
       const result = transactionService.transactionConfirmationEligibility(data);
-      expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.REJECT, constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].sort())).to.eq(
-        true
-      );
+      console.log(result);
+      expect(
+        equals(
+          result.sort(),
+          [
+            constants.TRANSACTION.USER_ACTION_STATUS.REJECT,
+            constants.TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
+            constants.TRANSACTION.USER_ACTION_STATUS.APPROVE,
+          ].sort()
+        )
+      ).to.eq(true);
     });
 
     it('user one approve, user two approve, user two will see', async () => {
@@ -93,7 +101,10 @@ describe('Transaction Eligibility', async () => {
         threshold: 2,
       };
       const result = transactionService.transactionConfirmationEligibility(data);
-      expect(equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].sort())).to.eq(true);
+      console.log(result);
+      expect(
+        equals(result.sort(), [constants.TRANSACTION.USER_ACTION_STATUS.APPROVE, constants.TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE].sort())
+      ).to.eq(true);
     });
 
     it('user one approve, user two approve, user one will see', async () => {

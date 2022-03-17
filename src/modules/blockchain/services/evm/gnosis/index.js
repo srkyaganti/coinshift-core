@@ -14,6 +14,7 @@ module.exports = define(
       ZERO_ADDRESS,
       TRANSACTION: { USER_ACTION_STATUS },
     },
+    container,
     gnosisApiService,
   }) => {
     const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
@@ -164,7 +165,14 @@ module.exports = define(
       return new web3Instance.eth.Contract(gnosisAbi, safeAddress);
     };
 
-    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress }) => {
+    const getTransactionNonce = async ({ safeAddress, networkId }) => {
+      const proxyContract = await getSafeContract({ safeAddress, networkId });
+      const nonce = parseInt(await proxyContract.methods.nonce().call(), 10);
+      return nonce;
+    };
+
+    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
+      const { transactionService } = container.cradle;
       const dataHash = await evmOperationEncodingService.encode({ operations, networkId });
 
       const numberNetworkId = parseInt(networkId, 10);
@@ -179,7 +187,7 @@ module.exports = define(
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
-      const nonce = parseInt(await proxyContract.methods.nonce().call(), 10);
+      const nonce = await transactionService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       /**
        * TODO: add nonce logic :: Vikram
        * 1. get nonce: bcNonce from blockchain
@@ -219,7 +227,7 @@ module.exports = define(
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
       const isSingleOwner = owners.length === 1;
-
+      console.log('signatureBytes :: ', signatureBytes);
       owner = owners.find((e) => e === owner);
       if (owner) {
         throw new Error('the requested user cannot execute the trasaction');
@@ -254,6 +262,13 @@ module.exports = define(
       }
     };
 
-    return { createSafeCallData, constructTransactionCallData, getSafeOwners, encodeTransactionActionsSignatureData, encodeExecTransactionCallData };
+    return {
+      createSafeCallData,
+      constructTransactionCallData,
+      getSafeOwners,
+      encodeTransactionActionsSignatureData,
+      encodeExecTransactionCallData,
+      getTransactionNonce,
+    };
   }
 );

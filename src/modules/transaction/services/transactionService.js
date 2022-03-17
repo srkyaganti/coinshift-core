@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
+const { Web3Adapter } = require('contract-proxy-kit');
 
 module.exports = define(
   'transactionService',
@@ -22,6 +23,18 @@ module.exports = define(
     web3Listener,
     web3,
   }) => {
+    const captureTransactionHash = async ({ entityId, data }) => {
+      const { transactionHash } = data;
+      const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
+      // TODO: validate callData with our callData
+      if (!transactionAction) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
+      }
+      if (transactionAction.entityType === 'ACCOUNT') {
+        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TRANSACTION_HASH, { id: entityId, transactionHash });
+      }
+    };
+
     const decorateTransferOperations = async ({ networkId, operations }) => {
       if (operations.length === 0) {
         return [];
@@ -65,6 +78,13 @@ module.exports = define(
       return result;
     };
 
+    const getTransactionNonce = async ({ account, networkId }) => {
+      const { id, accountAddress } = account;
+      const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id);
+      const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
+      return Math.max(count, nonce);
+    };
+
     const createTransaction = async (data) => {
       const {
         body: { accountId, origin, operations: operationsInput, notes = '' },
@@ -85,6 +105,7 @@ module.exports = define(
         operations,
         networkId,
         safeAddress: accountDetails.accountAddress,
+        accountId,
       });
 
       const { metadata } = encodeTransactionActionsSignatureDataResponse;
@@ -175,19 +196,24 @@ module.exports = define(
         try {
           const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`Transfer event for accountId :: ${transactionDetails.accountId} is ${JSON.stringify(response)}`);
-          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash };
+          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, transactionHash };
+          console.log(updateTransactionData, transactionId);
           await transactionRepository.update(updateTransactionData, transactionId);
         } catch (error) {
+          logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
         }
         // TODO: call the web3.getTransactionReceiptMined function and update the executionStatus :: Vikram
+      } else {
+        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash };
+        await transactionRepository.update(updateTransactionData, transactionId);
       }
     };
 
     const _generateSigninData = async (data) => {
       const { userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
-      let isSignatureAlreadyTaken = false;
+      let isSignatureAlreadyTaken = true;
       const sanitizedUserActions = [];
       for (const userAction of userActions) {
         if (currentOwnerSigningAddress === userAction.user.walletAddress) {
@@ -197,7 +223,14 @@ module.exports = define(
       }
       if (isSignatureAlreadyTaken) {
         // verify this logic with Sri
-        const autoApprovedSignature = `${web3.web3.eth.abi.encodeParameters(['address', 'uint256'], [currentOwnerSigningAddress, 0])}01`;
+        const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        const ethLibAdapter = new Web3Adapter({ web3: web3Instance });
+        const autoApprovedSignature = ethLibAdapter.abiEncodePacked(
+          { type: 'uint256', value: currentOwnerSigningAddress }, // r
+          { type: 'uint256', value: 0 }, // s
+          { type: 'uint8', value: 1 } // v
+        );
+        logger.info(`AutoApprovedSignature for ${currentOwnerSigningAddress} is ${autoApprovedSignature}`);
         sanitizedUserActions.push({ signingAddress: currentOwnerSigningAddress, signature: autoApprovedSignature });
       }
       const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
@@ -220,47 +253,65 @@ module.exports = define(
     const transactionConfirmationEligibility = (data) => {
       const { currentConfirmationStep, approvalCount, rejectionCount, threshold } = data;
       const rules = [
+        // set 1
         {
           expr: 'currentConfirmationStep == undefined && threshold == 1',
           value: TRANSACTION.USER_ACTION_STATUS,
         },
         {
-          expr: 'currentConfirmationStep == undefined && approvalCount == 0 && rejectionCount == 0',
+          expr: 'currentConfirmationStep == undefined && (approvalCount + 1) < threshold && (rejectionCount + 1) < threshold',
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
         {
-          expr:
-            "(currentConfirmationStep in 'APPROVE REJECT' && (approvalCount + 1) < threshold && rejectionCount == 0) || " +
-            "(currentConfirmationStep in 'APPROVE REJECT' && approvalCount == 0 && (rejectionCount + 1) < threshold)",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
+          expr: 'currentConfirmationStep == undefined && (approvalCount + 1) >= threshold && rejectionCount < threshold',
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
+        {
+          expr: 'currentConfirmationStep == undefined && approvalCount < threshold && (rejectionCount + 1) >= threshold',
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT],
+        },
+        // set 2
         {
           expr: "(currentConfirmationStep == 'APPROVE' && approvalCount < threshold && rejectionCount == 0)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
         {
-          expr: "(currentConfirmationStep == 'APPROVE' && approvalCount < threshold && rejectionCount < threshold)",
+          expr: "currentConfirmationStep == 'REJECT' && approvalCount == 0 && rejectionCount < threshold",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE],
+        },
+        // set 3
+        {
+          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) >= threshold && rejectionCount > 0 && rejectionCount < threshold)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
         },
         {
-          expr: "(currentConfirmationStep == 'REJECT' && approvalCount < threshold && rejectionCount < threshold)",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE],
+          expr: "(currentConfirmationStep == 'REJECT' && approvalCount > 0 && approvalCount < threshold && (rejectionCount + 1) >= threshold)",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
         },
+        // set 4
         {
-          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) == threshold && rejectionCount == 0)",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'REJECT' && approvalCount == 0 && (rejectionCount + 1) == threshold)",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'APPROVE' && approvalCount == threshold && rejectionCount == 0)",
+          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) >= threshold && rejectionCount == 0",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
         },
         {
-          expr: 'currentConfirmationStep == undefined && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold',
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
+          expr: "(currentConfirmationStep == 'REJECT' && approvalCount == 0 && (rejectionCount + 1) >= threshold)",
+          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
+        },
+        {
+          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold)",
+          value: [
+            TRANSACTION.USER_ACTION_STATUS.REJECT,
+            TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
+            TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
+          ],
+        },
+        {
+          expr: "(currentConfirmationStep == 'REJECT' && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold)",
+          value: [
+            TRANSACTION.USER_ACTION_STATUS.APPROVE,
+            TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
+            TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
+          ],
         },
       ];
       const defaultAction = [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT];
@@ -285,6 +336,9 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
+      if (transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
+        return { transactionInfo, ...{} };
+      }
       const {
         metadata,
         transaction_user_actions: userActions,
@@ -292,21 +346,13 @@ module.exports = define(
       } = transactionInfo;
       let { signingData } = transactionInfo;
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
-      console.log(userActions);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
       let loggedInUserConfirmationStep;
-      const [approveAction, approveExecuteAction, rejectAction, rejectExecuteAction] = [[], [], [], []];
-      // get approve execute, reject execute count
+      const [approveAction, rejectAction] = [[], [], [], []];
       for (const userAction of userActions) {
-        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
-          approveExecuteAction.push(userAction);
-        }
-        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
-          rejectExecuteAction.push(userAction);
-        }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT) {
           rejectAction.push(userAction);
         }
@@ -318,7 +364,7 @@ module.exports = define(
         }
       }
       // append approve execute object in signin data only once
-      if (approveExecuteAction.length === 0) {
+      if (approveAction.length + 1 === threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -330,7 +376,7 @@ module.exports = define(
         });
       }
       // append reject execute object in signin data only once
-      if (rejectExecuteAction.length === 0) {
+      if (rejectAction.length + 1 === threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -361,6 +407,7 @@ module.exports = define(
       }
       // update in transaction user action table
       await transactionRepository.update({ signingData }, transactionId);
+      // remove transactionInfo and cross verify in test case
       return { transactionInfo, signingData };
     };
 
@@ -372,18 +419,6 @@ module.exports = define(
       return transactionInfoList;
     };
 
-    const captureTransactionHash = async ({ entityId, data }) => {
-      const { transactionHash } = data;
-      const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
-      // TODO: validate callData with our callData
-      if (!transactionAction) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
-      }
-      if (transactionAction.entityType === 'ACCOUNT') {
-        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TRANSACTION_HASH, { id: entityId, transactionHash });
-      }
-    };
-
     return {
       createTransaction,
       getTransactionDetails,
@@ -391,6 +426,7 @@ module.exports = define(
       getTransactions,
       captureTransactionHash,
       transactionConfirmationEligibility,
+      getTransactionNonce,
     };
   }
 );

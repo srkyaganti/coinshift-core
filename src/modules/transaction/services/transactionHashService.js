@@ -4,7 +4,7 @@ module.exports = define(
   'transactionHashService',
   ({
     CustomError,
-    constants: { RUNTIME_ERROR, events },
+    constants: { RUNTIME_ERROR, events, TRANSACTION },
     logger,
     web3Listener,
     config,
@@ -12,6 +12,7 @@ module.exports = define(
     eventService,
     accountService,
     transactionEntityActionLogService,
+    transactionRepository,
   }) => {
     const captureTransactionAction = async ({ data }) => {
       const { transactionHash, entityId } = data;
@@ -44,6 +45,15 @@ module.exports = define(
       }
     };
 
+    const captureTransactionHash = async ({ data }) => {
+      const { entityId: transactionId, transactionHash, networkId } = data;
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+      console.log(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(response)}`);
+      const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, transactionHash };
+      await transactionRepository.update(updateTransactionData, transactionId);
+    };
+
     return {
       captureTransactionAction,
       captureTransactionActionEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_ACCOUNT_TRANSACTION_HASH], captureTransactionAction),
@@ -52,6 +62,7 @@ module.exports = define(
         [events.CAPTURE_ACCOUNT_ADDRESS],
         captureReceiptByTransactionHashHandler
       ),
+      captureTransactionHash: eventService.subscribeToAppEvent([events.CAPTURE_TRANSACTION_HASH], captureTransactionHash),
     };
   }
 );

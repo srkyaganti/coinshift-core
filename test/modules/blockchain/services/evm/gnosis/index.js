@@ -17,7 +17,7 @@ describe('GnosisService', () => {
     return finalSignature;
   };
 
-  it('Transfer flow ', async function () {
+  it('Transfer flow ', async () => {
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const accountRepository = services('accountRepository');
     const organisationRepository = services('organisationRepository');
@@ -37,8 +37,17 @@ describe('GnosisService', () => {
 
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
-    const walletAddress = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
-    const [user1Id, user2Id] = [walletAddress[0].id, walletAddress[1].id];
+    const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
+    let user1Id;
+    let user2Id;
+    for (const walletAddress of walletAddresses) {
+      if (walletAddress.walletAddress === owner1.walletAddress) {
+        user1Id = walletAddress.id;
+      }
+      if (walletAddress.walletAddress === owner2.walletAddress) {
+        user2Id = walletAddress.id;
+      }
+    }
     const networkId = 4;
     const { id: accountId } = accountObj[0];
     const { id: organisationId } = organisationObj[0];
@@ -52,7 +61,7 @@ describe('GnosisService', () => {
           {
             type: 'TRANSFER',
             to: owner1.walletAddress,
-            amount: 1,
+            amount: 100,
             tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
           },
         ],
@@ -71,30 +80,26 @@ describe('GnosisService', () => {
       body: { action: 'APPROVE', signature: owner1Signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
-    this.timeout(5000);
     // second owner approve
     const transaction = await transactionService.getTransactionDetails({ transactionId, user: { walletAddress: owner2.walletAddress, id: user2Id } });
-    console.log(transaction);
-    this.timeout(0);
-    // const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
-    // console.log({ to, gasLimit, calldata });
-    // const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-    // const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-    //   { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 9, value: 0 },
-    //   owner2.privateKey
-    // );
-    // logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
-    // const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
-    // logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
-    // const { transactionHash } = submittedTransaction;
-    // await transactionService.captureUserAction({
-    //   transactionId,
-    //   body: { action: 'APPROVE_EXECUTE', transactionHash },
-    //   loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
-    // });
+    const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0 },
+      owner2.privateKey
+    );
+    logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
+    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
+    const { transactionHash } = submittedTransaction;
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'APPROVE_EXECUTE', transactionHash },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+    });
 
-    // // backend
-    // logger.info(`transaction :: ${transactionHash}`);
+    // backend
+    logger.info(`transaction :: ${transactionHash}`);
     // TODO: verify metadata,
 
     // TODO:

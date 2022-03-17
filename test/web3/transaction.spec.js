@@ -138,4 +138,17 @@ describe('Transaction', () => {
     const walletAddress = '0x5222318905891ae154c3fa5437830caa86be5499';
     console.log(web3.checkSum(walletAddress));
   });
+
+  it('get max nonce', async () => {
+    const transactionService = services('transactionService');
+    const data = {
+      account: {
+        id: '7b5b4e17-b78e-4f1f-9727-23ac5de67444',
+        accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
+      },
+      networkId: 4,
+    };
+    const transactionNonce = await transactionService.getTransactionNonce(data);
+    console.log(transactionNonce);
+  });
 });
