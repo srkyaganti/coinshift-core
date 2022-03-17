@@ -54,7 +54,7 @@ module.exports = define(
         contact = contact.get({ plain: true });
         await contactRepository.update(contactBody, contact.id);
         if (networkIds && networkIds.length) {
-          await _deActiveMultiContactNetwork(networkIds);
+          await _deActiveMultiContactNetwork(networkIds, contact.id);
         }
       }
 
@@ -121,7 +121,7 @@ module.exports = define(
       }
 
       if (deletedNetworkIds && deletedNetworkIds.length) {
-        await _deActiveMultiContactNetwork(deletedNetworkIds);
+        await _deActiveMultiContactNetwork(deletedNetworkIds, contactId);
       }
 
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
@@ -147,7 +147,7 @@ module.exports = define(
       }
     };
 
-    const _deActiveMultiContactNetwork = async (networkIds) => {
+    const _deActiveMultiContactNetwork = async (networkIds, contactId) => {
       for (const networkId of networkIds) {
         const data = {
           isActive: false,
