@@ -1,34 +1,31 @@
 const Joi = require('joi');
 const { TRANSACTION } = require('src/constants');
 
-const _transferSchema = Joi.object().required().keys({
-  to: Joi.string().required(),
-  tokenAddress: Joi.string().required(),
-  amount: Joi.string().required(),
-});
+const _transferSchema = Joi.object()
+  .required()
+  .keys({
+    type: Joi.string().valid().required(TRANSACTION.OPERATIONS.TRANSFER),
+    to: Joi.string().required(),
+    tokenAddress: Joi.string().required(),
+    amount: Joi.string().required(),
+  });
 
-const _changeOwner = Joi.object().required().keys({
-  ownerAddress: Joi.string().required(),
-  threshold: Joi.string().required(),
-});
+// const _changeOwner = Joi.object().required().keys({
+//   ownerAddress: Joi.string().required(),
+//   threshold: Joi.string().required(),
+// });
 
 module.exports = {
   create: Joi.object()
     .required()
     .keys({
       accountId: Joi.string().uuid().required(),
-      transactionType: Joi.string()
-        .valid(...Object.values(TRANSACTION.OPERATIONS))
-        .required(),
       origin: Joi.string()
         .valid(...Object.values(TRANSACTION.ORIGIN))
         .required(),
+      notes: Joi.string().optional(),
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
-      transactionBody: Joi.when('transactionType', [
-        { is: TRANSACTION.OPERATIONS.TRANSFER, then: _transferSchema },
-        { is: TRANSACTION.OPERATIONS.ADD_OWNER, then: _changeOwner },
-        { is: TRANSACTION.OPERATIONS.REMOVE_OWNER, then: _changeOwner },
-      ]),
+      operations: _transferSchema,
     }),
 
   captureUserAction: Joi.object()

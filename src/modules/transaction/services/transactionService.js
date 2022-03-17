@@ -1,13 +1,13 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
+const { omit } = require('ramda');
 
 module.exports = define(
   'transactionService',
   ({
     accountService,
     config,
-    utils,
     transactionUserService,
     transactionOperationService,
     transactionRepository,
@@ -39,19 +39,15 @@ module.exports = define(
       if (operations.length === 0) {
         return [];
       }
-
       const tokenAddresses = operations.map(({ tokenAddress }) => tokenAddress);
-
       // TODO: validate if tokens exist in our database;
       const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
-
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
 
       if (tokens.length < tokenAddresses.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-
       return operations.map(({ type, to, amount, tokenAddress }) => ({
         type,
         to,
@@ -70,11 +66,9 @@ module.exports = define(
       // TODO: add decorators for all supported operations here
 
       const result = [...transferOperations];
-
       if (result.length < operations.length) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
       }
-
       return result;
     };
 
@@ -109,6 +103,7 @@ module.exports = define(
       });
 
       const { metadata } = encodeTransactionActionsSignatureDataResponse;
+      const { nonce } = metadata;
       let { signingData } = encodeTransactionActionsSignatureDataResponse;
       let autoApprovedSignature;
 
@@ -124,6 +119,7 @@ module.exports = define(
           safeAddress: accountAddress,
           transaction: { metadata },
           transactionUserActions: [{ signingAddress: owner, signature: autoApprovedSignature }],
+          owner,
         });
 
         signingData = execTransactionSigningData;
@@ -153,6 +149,7 @@ module.exports = define(
             action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
             autoApprovedSignature,
           }));
+        await accountService.captureNonce({ accountId, nonce });
       })();
       return { transactionId, signingData };
     };
@@ -234,6 +231,7 @@ module.exports = define(
         safeAddress: accountAddress,
         transaction: { metadata },
         transactionUserActions: sanitizedUserActions,
+        owner: currentOwnerSigningAddress,
       });
       for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
         for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
@@ -253,15 +251,16 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
-      if (transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
-        return { transactionInfo, ...{} };
-      }
       const {
         metadata,
         transaction_user_actions: userActions,
         account: { networkId, accountAddress },
       } = transactionInfo;
       let { signingData } = transactionInfo;
+      transactionInfo = omit(['signingData'], transactionInfo);
+      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
+        return { transactionInfo, ...{} };
+      }
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
@@ -322,6 +321,23 @@ module.exports = define(
       return transactionInfoList;
     };
 
+    const isTransactionExecutable = async ({ transactionId }) => {
+      let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      if (!transactionInfo) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      transactionInfo = transactionInfo.get({ plain: true });
+      const {
+        account: { accountAddress, networkId, nonce: coinshiftNonce },
+      } = transactionInfo;
+      const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
+      const isExecutable = blockChainNonce > coinshiftNonce;
+      if (!isExecutable) {
+        await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
+      }
+      return isExecutable;
+    };
+
     return {
       createTransaction,
       getTransactionDetails,
@@ -329,6 +345,7 @@ module.exports = define(
       getTransactions,
       captureTransactionHash,
       getTransactionNonce,
+      isTransactionExecutable,
     };
   }
 );

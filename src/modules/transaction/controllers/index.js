@@ -59,9 +59,26 @@ module.exports = () => {
     try {
       const {
         params: { transactionId },
+        user,
       } = req;
       logger.info(`Get transaction details`);
-      const transactionInfo = await transactionService.getTransactionDetails({ transactionId });
+      const {
+        transactionInfo: { id: createdTransactionId },
+        signingData,
+      } = await transactionService.getTransactionDetails({ transactionId, user });
+      res.status(Status.OK).json(Success({ transactionId: createdTransactionId, signingData }));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/:transactionId/executable', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+      } = req;
+      logger.info(`Check if transaction is executable or not`);
+      const transactionInfo = await transactionService.isTransactionExecutable({ transactionId });
       res.status(Status.OK).json(Success(transactionInfo));
     } catch (e) {
       next(e);

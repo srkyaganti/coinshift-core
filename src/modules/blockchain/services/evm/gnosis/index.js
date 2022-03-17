@@ -12,8 +12,10 @@ module.exports = define(
     evmOperationEncodingService,
     constants: {
       ZERO_ADDRESS,
+      TRANSACTION_PROHIBIT,
       TRANSACTION: { USER_ACTION_STATUS },
     },
+    CustomError,
     container,
     gnosisApiService,
   }) => {
@@ -227,12 +229,11 @@ module.exports = define(
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
       const isSingleOwner = owners.length === 1;
-      console.log('signatureBytes :: ', signatureBytes);
+      logger.info('signatureBytes :: ', signatureBytes);
       owner = owners.find((e) => e === owner);
       if (owner) {
-        throw new Error('the requested user cannot execute the trasaction');
+        throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
       }
-
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
       if (isSingleOwner) {
@@ -256,15 +257,8 @@ module.exports = define(
       }
     };
 
-    const constructTransactionCallData = async ({ operations = [] }) => {
-      if (operations.length === 0) {
-        throw new Error('operations cannot be empty');
-      }
-    };
-
     return {
       createSafeCallData,
-      constructTransactionCallData,
       getSafeOwners,
       encodeTransactionActionsSignatureData,
       encodeExecTransactionCallData,

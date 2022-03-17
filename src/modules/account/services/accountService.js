@@ -76,6 +76,8 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     return [];
   };
 
+  const captureNonce = async ({ accountId, nonce }) => accountRepository.update({ nonce }, accountId);
+
   return {
     createAccount,
     bulkCreateAccounts,
@@ -87,5 +89,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     captureTransactionHash,
     findOrCreateAccount,
     getGhostRecords,
+    captureNonce,
   };
 });

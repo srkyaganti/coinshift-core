@@ -30,5 +30,10 @@ module.exports = {
       description: 'Get complete trasaction details of transaction id',
     },
     '/V1/transactions/accounts/:accountId': { module: MODULE, actionName: 'LIST_TRANSACTION', description: 'Get recent transaction by accountId' },
+    '/V1/transactions/:transactionId/executable': {
+      module: MODULE,
+      actionName: 'CHECK_TRANSACTION_EXECUTABLE',
+      description: 'Check if transaction is executable or not',
+    },
   },
 };
