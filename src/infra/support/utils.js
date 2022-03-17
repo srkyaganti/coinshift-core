@@ -4,7 +4,7 @@ const pLimit = require('p-limit');
 const joi = require('joi');
 const jexl = require('jexl');
 const dot = require('dot-object');
-const { is } = require('ramda');
+const { is, map } = require('ramda');
 const { nanoid } = require('nanoid');
 const { htmlToText: htT } = require('html-to-text');
 const slugify = require('slugify');
@@ -116,11 +116,10 @@ module.exports = ({ logger }) => {
     if (!modelObjs) {
       return modelObjs;
     }
-    if (_.isArray(modelObjs)) {
-      return _.map(modelObjs, (modelObj) => getPlainObject(modelObj));
-    } else {
-      return getPlainObject(modelObjs);
+    if (Array.isArray(modelObjs)) {
+      return map(modelObjs, (modelObj) => getPlainObject(modelObj));
     }
+    return getPlainObject(modelObjs);
   };
 
   const parseToJSON = (val) => {
