@@ -47,7 +47,9 @@ module.exports = define(
       const { tagIds, tagNames, networkIds } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
       const contactInserted = await contactRepository.create(contactBody);
-      await contactNetworkService.bulkContactNetwork(contactInserted.id, networkIds);
+      if (networkIds && networkIds.length) {
+        await contactNetworkService.bulkContactNetwork(contactInserted.id, networkIds);
+      }
       await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
     };
 
@@ -81,7 +83,7 @@ module.exports = define(
     const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
     const updateContact = async ({ body: data, contactId, organisationId }) => {
-      const { tagIds, tagNames } = data;
+      const { tagIds, tagNames, addedNetworkIds, deletedNetworkIds } = data;
       const contact = await getContactById(contactId);
       if (!contact) {
         logger.info(`Contact Id not exist`);
@@ -99,6 +101,15 @@ module.exports = define(
           validate: false,
         });
       }
+
+      if (addedNetworkIds && addedNetworkIds.length) {
+        await contactNetworkService.bulkContactNetwork(contactId, addedNetworkIds);
+      }
+
+      if (deletedNetworkIds && deletedNetworkIds.length) {
+        await contactNetworkService.updateByWhereClause(contactId, addedNetworkIds);
+      }
+
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
       const tagsArr = [];
       if (tagsMap.size) {

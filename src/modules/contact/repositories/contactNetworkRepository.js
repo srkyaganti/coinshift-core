@@ -9,5 +9,9 @@ module.exports = define('contactNetworkRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => contactNetworkModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  return { createContactNetwork, findAll, bulkCreate };
+  const update = async (data, id) => contactNetworkModel.update(data, { where: { id } });
+
+  const updateByWhereClause = async (data, whereClause) => contactNetworkModel.update(data, { where: whereClause });
+
+  return { createContactNetwork, findAll, bulkCreate, update, updateByWhereClause };
 });

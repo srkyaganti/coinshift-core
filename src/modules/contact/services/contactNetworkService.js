@@ -1,9 +1,14 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('contactNetworkService', ({ contactNetworkRepository }) => {
-  const updateContactNetwork = async (body, contactNetworkId) =>
-    // TODO
-    contactNetworkRepository.updateContactNetwork(body, contactNetworkId);
+  const updateByWhereClause = async (body) => {
+    const { contactId, networkId, data } = body;
+    if (contactId && networkId) {
+      const { contactId, networkId, data } = body;
+      return contactNetworkRepository.updateContactNetwork(data, { contactId, networkId });
+    }
+  };
+
   const createContactNetwork = async (contactNetworkData) => contactNetworkRepository.createContactNetwork(contactNetworkData);
 
   const bulkContactNetwork = async (contactId, networkIds) => {
@@ -34,8 +39,8 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
 
   return {
     bulkContactNetwork,
-    updateContactNetwork,
     createContactNetwork,
     getContactNetwork,
+    updateByWhereClause,
   };
 });
