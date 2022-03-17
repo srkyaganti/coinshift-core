@@ -44,9 +44,20 @@ module.exports = define(
     };
 
     const addContact = async (body) => {
-      const { tagIds, tagNames, networkIds } = body;
+      const { tagIds, tagNames, networkIds, address } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
-      const contactInserted = await contactRepository.create(contactBody);
+      let contactInserted;
+      let contact = await contactRepository.findBy(['id'], { address, isActive: true });
+      if (!contact) {
+        contactInserted = await contactRepository.create(contactBody);
+      } else {
+        contact = contact.get({ plain: true });
+        await contactRepository.update(contactBody, contact.id);
+        if (networkIds && networkIds.length) {
+          await _deActiveMultiContactNetwork(networkIds);
+        }
+      }
+
       if (networkIds && networkIds.length) {
         await contactNetworkService.bulkContactNetwork(contactInserted.id, networkIds);
       }
@@ -107,7 +118,12 @@ module.exports = define(
       }
 
       if (deletedNetworkIds && deletedNetworkIds.length) {
-        await contactNetworkService.updateByWhereClause(contactId, addedNetworkIds);
+        for (const networkId of deletedNetworkIds) {
+          const data = {
+            isActive: false,
+          };
+          await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
+        }
       }
 
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
@@ -130,6 +146,15 @@ module.exports = define(
         contactRepository.create(data);
       } else {
         contactRepository.bulkCreate(data);
+      }
+    };
+
+    const _deActiveMultiContactNetwork = async (networkIds) => {
+      for (const networkId of networkIds) {
+        const data = {
+          isActive: false,
+        };
+        await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
       }
     };
 

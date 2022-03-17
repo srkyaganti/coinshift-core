@@ -4,8 +4,7 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
   const updateByWhereClause = async (body) => {
     const { contactId, networkId, data } = body;
     if (contactId && networkId) {
-      const { contactId, networkId, data } = body;
-      return contactNetworkRepository.updateContactNetwork(data, { contactId, networkId });
+      return contactNetworkRepository.updateByWhereClause(data, { contactId, networkId });
     }
   };
 
