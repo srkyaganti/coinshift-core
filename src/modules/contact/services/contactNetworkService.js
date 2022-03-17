@@ -61,7 +61,7 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
       const data = {
         isActive: false,
       };
-      await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
+      await updateByWhereClause({ data, contactId, networkId });
     }
   };
 
