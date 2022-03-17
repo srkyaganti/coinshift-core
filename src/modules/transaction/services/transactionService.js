@@ -246,84 +246,8 @@ module.exports = define(
       return signingData;
     };
 
-    const transactionConfirmationEligibility = (data) => {
-      const { currentConfirmationStep, approvalCount, rejectionCount, threshold } = data;
-      const rules = [
-        {
-          // how to handle singowner
-          expr: 'currentConfirmationStep == undefined && threshold == 1',
-          value: TRANSACTION.USER_ACTION_STATUS,
-        },
-        {
-          expr: 'currentConfirmationStep == undefined && (approvalCount + 1) < threshold && (rejectionCount + 1) < threshold',
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
-        },
-        {
-          expr: 'currentConfirmationStep == undefined && (approvalCount + 1) >= threshold && rejectionCount < threshold',
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT],
-        },
-        {
-          expr: 'currentConfirmationStep == undefined && approvalCount < threshold && (rejectionCount + 1) >= threshold',
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT],
-        },
-        {
-          expr: "(currentConfirmationStep == 'APPROVE' && approvalCount < threshold && rejectionCount == 0)",
-          value: [TRANSACTION.USER_ACTION_STATUS.REJECT],
-        },
-        {
-          expr: "currentConfirmationStep == 'REJECT' && approvalCount == 0 && rejectionCount < threshold",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) >= threshold && rejectionCount > 0 && rejectionCount < threshold)",
-          value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'REJECT' && approvalCount > 0 && approvalCount < threshold && (rejectionCount + 1) >= threshold)",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) >= threshold && rejectionCount == 0",
-          value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'REJECT' && approvalCount == 0 && (rejectionCount + 1) >= threshold)",
-          value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
-        },
-        {
-          expr: "(currentConfirmationStep == 'APPROVE' && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold)",
-          value: [
-            TRANSACTION.USER_ACTION_STATUS.REJECT,
-            TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
-            TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
-          ],
-        },
-        {
-          expr: "(currentConfirmationStep == 'REJECT' && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold)",
-          value: [
-            TRANSACTION.USER_ACTION_STATUS.APPROVE,
-            TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
-            TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
-          ],
-        },
-      ];
-      const defaultAction = [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT];
-      for (const rule of rules) {
-        const isRulePassed = utils.evalExprAndReturnVal(rule.expr, {
-          currentConfirmationStep,
-          approvalCount,
-          rejectionCount,
-          threshold,
-        });
-        if (isRulePassed) {
-          return rule.value;
-        }
-      }
-      return defaultAction;
-    };
-
     const getTransactionDetails = async ({ transactionId, user }) => {
-      const { walletAddress, id: loggedInUserId } = user;
+      const { walletAddress } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       if (!transactionInfo) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
@@ -343,21 +267,23 @@ module.exports = define(
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
-      let loggedInUserConfirmationStep;
-      const [approveAction, rejectAction] = [[], [], [], []];
+      const [otherApproveAction, otherRejectAction] = [[], []];
       for (const userAction of userActions) {
-        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT) {
-          rejectAction.push(userAction);
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT && userAction.user.walletAddress !== walletAddress) {
+          otherRejectAction.push(userAction);
         }
-        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE) {
-          approveAction.push(userAction);
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT && userAction.user.walletAddress === walletAddress) {
+          delete signingData.defaultSigningStrategy.REJECT;
         }
-        if (userAction.user.id === loggedInUserId) {
-          loggedInUserConfirmationStep = userAction.action;
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress !== walletAddress) {
+          otherApproveAction.push(userAction);
+        }
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress === walletAddress) {
+          delete signingData.defaultSigningStrategy.APPROVE;
         }
       }
       // append approve execute object in signin data only once
-      if (approveAction.length + 1 === threshold) {
+      if (otherApproveAction.length + 1 === threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -369,7 +295,7 @@ module.exports = define(
         });
       }
       // append reject execute object in signin data only once
-      if (rejectAction.length + 1 === threshold) {
+      if (otherRejectAction.length + 1 === threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -380,24 +306,8 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
-      // rule based confirmation step removal
-      const ruleContextData = {
-        currentConfirmationStep: loggedInUserConfirmationStep,
-        approvalCount: approveAction.length,
-        rejectionCount: rejectAction.length,
-        threshold,
-      };
-      const actionsList = transactionConfirmationEligibility(ruleContextData);
-      logger.info(`Rule executed for ${loggedInUserId} with context ${JSON.stringify(ruleContextData)} is ${actionsList}`);
-
       // filter
       tags && tags.length && (transactionInfo.tags = tags);
-      // do for defaultSigningStrategy
-      for (const actionName of Object.keys(signingData.defaultSigningStrategy)) {
-        if (!actionsList.includes(actionName)) {
-          delete signingData.defaultSigningStrategy[actionName];
-        }
-      }
       // update in transaction user action table
       await transactionRepository.update({ signingData }, transactionId);
       // remove transactionInfo and cross verify in test case
@@ -418,7 +328,6 @@ module.exports = define(
       captureUserAction,
       getTransactions,
       captureTransactionHash,
-      transactionConfirmationEligibility,
       getTransactionNonce,
     };
   }

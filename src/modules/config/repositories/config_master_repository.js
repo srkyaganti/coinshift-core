@@ -1,4 +1,4 @@
-import { define } from 'src/containerHelper';
+const { define } = require('src/containerHelper');
 
 module.exports = define('configMasterRepository', ({ sequelize }) => {
   const ConfigMaster = sequelize.config_master;
