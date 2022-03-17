@@ -185,15 +185,8 @@ module.exports = define(
       }
     };
 
-    const _generateSigninData = async ({
-      userActions,
-      currentOwnerSigningAddress,
-      networkId,
-      accountAddress,
-      metadata,
-      signingData,
-      confirmationStep,
-    }) => {
+    const _generateSigninData = async (data) => {
+      const { userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
       let isSignatureAlreadyTaken = false;
       const sanitizedUserActions = [];
       for (const userAction of userActions) {
@@ -224,16 +217,9 @@ module.exports = define(
       return signingData;
     };
 
-    const transactionConfirmationEligibility = ({
-      currentConfirmationStep,
-      approvalCount,
-      rejectionCount,
-      threshold,
-      loggedInUserId,
-      confirmationUserId,
-    }) => {
+    const transactionConfirmationEligibility = (data) => {
+      const { currentConfirmationStep, approvalCount, rejectionCount, threshold } = data;
       const rules = [
-        // set 1
         {
           expr: 'currentConfirmationStep == undefined && threshold == 1',
           value: TRANSACTION.USER_ACTION_STATUS,
@@ -242,7 +228,6 @@ module.exports = define(
           expr: 'currentConfirmationStep == undefined && approvalCount == 0 && rejectionCount == 0',
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
-        // if one user approve or execute, what other or same user should do
         {
           expr:
             "(currentConfirmationStep in 'APPROVE REJECT' && (approvalCount + 1) < threshold && rejectionCount == 0) || " +
@@ -250,15 +235,15 @@ module.exports = define(
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
         {
-          expr: "(currentConfirmationStep == 'APPROVE' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount == 0)",
+          expr: "(currentConfirmationStep == 'APPROVE' && approvalCount < threshold && rejectionCount == 0)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT],
         },
         {
-          expr: "(currentConfirmationStep == 'APPROVE' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount < threshold)",
+          expr: "(currentConfirmationStep == 'APPROVE' && approvalCount < threshold && rejectionCount < threshold)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
         },
         {
-          expr: "(currentConfirmationStep == 'REJECT' && loggedInUserId == confirmationUserId && approvalCount < threshold && rejectionCount < threshold)",
+          expr: "(currentConfirmationStep == 'REJECT' && approvalCount < threshold && rejectionCount < threshold)",
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE],
         },
         {
@@ -269,12 +254,10 @@ module.exports = define(
           expr: "(currentConfirmationStep == 'REJECT' && approvalCount == 0 && (rejectionCount + 1) == threshold)",
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
         },
-        // set 3
         {
           expr: "(currentConfirmationStep == 'APPROVE' && approvalCount == threshold && rejectionCount == 0)",
           value: [TRANSACTION.USER_ACTION_STATUS.REJECT, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE],
         },
-        // set 4
         {
           expr: 'currentConfirmationStep == undefined && (approvalCount + 1) == threshold && (rejectionCount + 1) == threshold',
           value: [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE],
@@ -287,8 +270,6 @@ module.exports = define(
           approvalCount,
           rejectionCount,
           threshold,
-          loggedInUserId,
-          confirmationUserId,
         });
         if (isRulePassed) {
           return rule.value;
@@ -298,7 +279,7 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      const { walletAddress } = user;
+      const { walletAddress, id: loggedInUserId } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       if (!transactionInfo) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
@@ -311,16 +292,33 @@ module.exports = define(
       } = transactionInfo;
       let { signingData } = transactionInfo;
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
-
+      console.log(userActions);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
-
-      // handle for approval case
-      const approveActions = userActions.filter((userAaction) => userAaction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE);
-      // append approve execute object in signin data
-      if (approveActions.length + 1 === threshold) {
+      let loggedInUserConfirmationStep;
+      const [approveAction, approveExecuteAction, rejectAction, rejectExecuteAction] = [[], [], [], []];
+      // get approve execute, reject execute count
+      for (const userAction of userActions) {
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+          approveExecuteAction.push(userAction);
+        }
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+          rejectExecuteAction.push(userAction);
+        }
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT) {
+          rejectAction.push(userAction);
+        }
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE) {
+          approveAction.push(userAction);
+        }
+        if (userAction.user.id === loggedInUserId) {
+          loggedInUserConfirmationStep = userAction.action;
+        }
+      }
+      // append approve execute object in signin data only once
+      if (approveExecuteAction.length === 0) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -331,10 +329,8 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
         });
       }
-      // handle for rejection case
-      const rejectionActions = userActions.filter((userAaction) => userAaction.action === TRANSACTION.USER_ACTION_STATUS.REJECT);
-      // append reject execute object in signin data
-      if (rejectionActions.length + 1 === threshold) {
+      // append reject execute object in signin data only once
+      if (rejectExecuteAction.length === 0) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -346,8 +342,25 @@ module.exports = define(
         });
       }
       // rule based confirmation step removal
-      // update in transactionUserAction table.
+      const ruleContextData = {
+        currentConfirmationStep: loggedInUserConfirmationStep,
+        approvalCount: approveAction.length,
+        rejectionCount: rejectAction.length,
+        threshold,
+      };
+      const actionsList = transactionConfirmationEligibility(ruleContextData);
+      logger.info(`Rule executed for ${loggedInUserId} with context ${JSON.stringify(ruleContextData)} is ${actionsList}`);
+
+      // filter
       tags && tags.length && (transactionInfo.tags = tags);
+      // do for defaultSigningStrategy
+      for (const actionName of Object.keys(signingData.defaultSigningStrategy)) {
+        if (!actionsList.includes(actionName)) {
+          delete signingData.defaultSigningStrategy[actionName];
+        }
+      }
+      // update in transaction user action table
+      await transactionRepository.update({ signingData }, transactionId);
       return { transactionInfo, signingData };
     };
 
