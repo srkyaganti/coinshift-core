@@ -6,7 +6,7 @@ module.exports = define('notificationLogsService', ({ notificationLogsRepository
     return result;
   };
   const getNotificationLogsByUserId = async (userId) => {
-    let result = await notificationLogsRepository.getNotificationLogsByUserId({ userId });
+    const result = await notificationLogsRepository.getNotificationLogsByUserId({ userId });
     return result;
   };
 
@@ -14,7 +14,7 @@ module.exports = define('notificationLogsService', ({ notificationLogsRepository
     if (!notificationTrackingId) {
       logger.error(`Notification Log Id not provided`);
     }
-    let result = await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
+    const result = await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
     return result;
   };
 
@@ -24,12 +24,12 @@ module.exports = define('notificationLogsService', ({ notificationLogsRepository
         const result = notificationLogsRepository.createNotificationLog(data);
       }
     }
-    let result = await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
+    const result = await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
     return result;
   };
 
   const getNotificationLogsUserIdOrgId = async (userId, organisationId) => {
-    let result = await notificationLogsRepository.getNotificationLogsUserIdOrgId(userId, organisationId);
+    const result = await notificationLogsRepository.getNotificationLogsUserIdOrgId(userId, organisationId);
     return result;
   };
 
