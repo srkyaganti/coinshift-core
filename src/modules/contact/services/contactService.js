@@ -1,4 +1,4 @@
-const { omit, difference } = require('ramda');
+const { omit, difference, sortWith, ascend, prop } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -82,6 +82,9 @@ module.exports = define(
         const contactPlainObj = contact.get({ plain: true });
         if (tagMap.has(contact.id)) {
           contactPlainObj.tags = tagMap.get(contact.id);
+          const nameSort = sortWith([ascend(prop('label'))]);
+          const sortedTags = nameSort(contactPlainObj.tags);
+          contactPlainObj.tags = sortedTags;
         }
         if (contactNetwork.has(contact.id)) {
           contactPlainObj.networks = contactNetwork.get(contact.id);
@@ -118,12 +121,7 @@ module.exports = define(
       }
 
       if (deletedNetworkIds && deletedNetworkIds.length) {
-        for (const networkId of deletedNetworkIds) {
-          const data = {
-            isActive: false,
-          };
-          await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
-        }
+        await _deActiveMultiContactNetwork(deletedNetworkIds);
       }
 
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
