@@ -13,5 +13,10 @@ module.exports = define('contactNetworkRepository', ({ sequelize }) => {
 
   const updateByWhereClause = async (data, whereClause) => contactNetworkModel.update(data, { where: whereClause });
 
-  return { createContactNetwork, findAll, bulkCreate, update, updateByWhereClause };
+  const findByWhereClause = async (whereClause) => {
+    console.log('whereClause----->>', whereClause);
+    return contactNetworkModel.findAll({ where: whereClause });
+  };
+
+  return { createContactNetwork, findAll, bulkCreate, update, updateByWhereClause, findByWhereClause };
 });

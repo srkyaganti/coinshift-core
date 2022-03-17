@@ -46,22 +46,21 @@ module.exports = define(
     const addContact = async (body) => {
       const { tagIds, tagNames, networkIds, address } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
-      let contactInserted;
+      let contactInserted, contactId;
       let contact = await contactRepository.findBy(['id'], { address, isActive: true });
       if (!contact) {
         contactInserted = await contactRepository.create(contactBody);
+        contactId = contactInserted.id;
       } else {
         contact = contact.get({ plain: true });
+        contactId = contact.id;
         await contactRepository.update(contactBody, contact.id);
-        if (networkIds && networkIds.length) {
-          await _deActiveMultiContactNetwork(networkIds, contact.id);
-        }
       }
 
       if (networkIds && networkIds.length) {
-        await contactNetworkService.bulkContactNetwork(contactInserted.id, networkIds);
+        await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
       }
-      await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
+      // await entityTaggingService.addResourceTagging({ entityId: contactInserted.id, entityType: 'CONTACT', tagIds, tagNames });
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -117,11 +116,11 @@ module.exports = define(
       }
 
       if (addedNetworkIds && addedNetworkIds.length) {
-        await contactNetworkService.bulkContactNetwork(contactId, addedNetworkIds);
+        await contactNetworkService.createOrUpdateContactNetworks(addedNetworkIds, contactId);
       }
 
       if (deletedNetworkIds && deletedNetworkIds.length) {
-        await _deActiveMultiContactNetwork(deletedNetworkIds, contactId);
+        await contactNetworkService.deActiveMultiContactNetwork(deletedNetworkIds, contactId);
       }
 
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
@@ -147,7 +146,7 @@ module.exports = define(
       }
     };
 
-    const _deActiveMultiContactNetwork = async (networkIds, contactId) => {
+    const deActiveMultiContactNetwork = async (networkIds, contactId) => {
       for (const networkId of networkIds) {
         const data = {
           isActive: false,

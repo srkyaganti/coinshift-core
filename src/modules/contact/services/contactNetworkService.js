@@ -8,6 +8,10 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
     }
   };
 
+  const findByWhereClause = async (whereClause) => {
+    return contactNetworkRepository.findByWhereClause(whereClause);
+  };
+
   const createContactNetwork = async (contactNetworkData) => contactNetworkRepository.createContactNetwork(contactNetworkData);
 
   const bulkContactNetwork = async (contactId, networkIds) => {
@@ -36,10 +40,38 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
     return sanitizedContactNetwork;
   };
 
+  const createOrUpdateContactNetworks = async (networkIds, contactId) => {
+    return Promise.all(
+      networkIds.map(async (networkId) => {
+        let data = {
+          isActive: true,
+        };
+        const foundContactNetworks = await findByWhereClause({ contactId, networkId });
+        if (foundContactNetworks && foundContactNetworks.length) {
+          return updateByWhereClause({ data, contactId, networkId });
+        } else {
+          return createContactNetwork({ contactId, networkId });
+        }
+      })
+    );
+  };
+
+  const deActiveMultiContactNetwork = async (networkIds, contactId) => {
+    for (const networkId of networkIds) {
+      const data = {
+        isActive: false,
+      };
+      await contactNetworkService.updateByWhereClause({ data, contactId, networkId });
+    }
+  };
+
   return {
     bulkContactNetwork,
     createContactNetwork,
     getContactNetwork,
     updateByWhereClause,
+    findByWhereClause,
+    createOrUpdateContactNetworks,
+    deActiveMultiContactNetwork,
   };
 });
