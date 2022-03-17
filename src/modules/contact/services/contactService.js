@@ -135,9 +135,11 @@ module.exports = define(
           tagsArr.push(tag.value);
         }
       }
-      const removedTagIds = difference(tagsArr, tagIds);
-      if (removedTagIds) {
-        await entityTaggingService.removeTag({ entityId: contactId, entityType: 'CONTACT', tagIds: removedTagIds });
+      if (tagsArr && tagIds) {
+        const removedTagIds = difference(tagsArr, tagIds);
+        if (removedTagIds) {
+          await entityTaggingService.removeTag({ entityId: contactId, entityType: 'CONTACT', tagIds: removedTagIds });
+        }
       }
     };
 
