@@ -57,12 +57,14 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
   };
 
   const deActiveMultiContactNetwork = async (networkIds, contactId) => {
-    for (const networkId of networkIds) {
-      const data = {
-        isActive: false,
-      };
-      await updateByWhereClause({ data, contactId, networkId });
-    }
+    return Promise.all(
+      networkIds.map(async (networkId) => {
+        let data = {
+          isActive: false,
+        };
+        await updateByWhereClause({ data, contactId, networkId });
+      })
+    );
   };
 
   return {
