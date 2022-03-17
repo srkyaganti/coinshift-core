@@ -6,9 +6,7 @@ module.exports = define('notificationLogsRepository', ({ sequelize }) => {
 
   const createNotificationLog = (notificationLog) => notificationLogsModel.create(notificationLog, true);
 
-  const getNotificationLogsByUserId = (userId) => {
-    return notificationLogsModel.findAll({ where: { userId, status: 1 } });
-  };
+  const getNotificationLogsByUserId = (userId) => notificationLogsModel.findAll({ where: { userId, status: 1 } });
 
   const updateNotificationLogById = (data, notificationId) => notificationLogsModel.update(data, { where: { id: notificationId } });
 

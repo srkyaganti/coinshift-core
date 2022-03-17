@@ -46,7 +46,8 @@ module.exports = define(
     const addContact = async (body) => {
       const { tagIds, tagNames, networkIds, address } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
-      let contactInserted, contactId;
+      let contactInserted;
+      let contactId;
       let contact = await contactRepository.findBy(['id'], { address, isActive: true });
       if (!contact) {
         contactInserted = await contactRepository.create(contactBody);
@@ -86,7 +87,10 @@ module.exports = define(
           contactPlainObj.tags = sortedTags;
         }
         if (contactNetwork.has(contact.id)) {
-          contactPlainObj.networks = contactNetwork.get(contact.id);
+          const networkItems = contactNetwork.get(contact.id);
+          if (networkItems.length) {
+            contactPlainObj.networks = networkItems.map((item) => item.networkId);
+          }
         }
         contacts.rows[index] = contactPlainObj;
       }
@@ -131,9 +135,11 @@ module.exports = define(
           tagsArr.push(tag.value);
         }
       }
-      const removedTagIds = difference(tagsArr, tagIds);
-      if (removedTagIds) {
-        await entityTaggingService.removeTag({ entityId: contactId, entityType: 'CONTACT', tagIds: removedTagIds });
+      if (tagsArr && tagIds) {
+        const removedTagIds = difference(tagsArr, tagIds);
+        if (removedTagIds) {
+          await entityTaggingService.removeTag({ entityId: contactId, entityType: 'CONTACT', tagIds: removedTagIds });
+        }
       }
     };
 
