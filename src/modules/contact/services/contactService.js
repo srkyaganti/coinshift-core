@@ -87,7 +87,10 @@ module.exports = define(
           contactPlainObj.tags = sortedTags;
         }
         if (contactNetwork.has(contact.id)) {
-          contactPlainObj.networks = contactNetwork.get(contact.id);
+          const networkItems = contactNetwork.get(contact.id);
+          if (networkItems.length) {
+            contactPlainObj.networks = networkItems.map((item) => item.networkId);
+          }
         }
         contacts.rows[index] = contactPlainObj;
       }
