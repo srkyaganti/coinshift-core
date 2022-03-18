@@ -1,6 +1,6 @@
-const { services, logger, infra, config, repositories } = require('test/factory');
+const { sequelize, services, logger, infra, config } = require('test/factory');
 
-describe('Web2 & Web3 Transfer Flow', () => {
+describe('Core Transfer Flow', () => {
   const generateSign = (web3, transactionData, privateKey) => {
     const web3signature = web3.sign(transactionData, privateKey);
     const { signature } = web3signature;
@@ -12,12 +12,14 @@ describe('Web2 & Web3 Transfer Flow', () => {
   };
 
   const truncateData = async () => {
-    const transactionRepository = repositories('transactionRepository');
-    const transactionUserActionRepository = repositories('transactionUserActionRepository');
-    const transactionOperationRepository = repositories('transactionOperationRepository');
-    await transactionRepository.destroy({ truncate: { cascade: false } });
-    await transactionUserActionRepository.destroy({ truncate: { cascade: false } });
-    await transactionOperationRepository.destroy({ truncate: { cascade: false } });
+    await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;', { raw: true });
+    const transactionModel = sequelize.models.transaction;
+    const transactionUserActionModel = sequelize.models.transaction_user_action;
+    const transactionOperationModel = sequelize.models.transaction_operation;
+    await transactionModel.destroy({ truncate: true });
+    await transactionUserActionModel.destroy({ truncate: true });
+    await transactionOperationModel.destroy({ truncate: true });
+    await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
   };
 
   it('Auto Approved ', async () => {

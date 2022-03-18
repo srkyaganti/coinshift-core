@@ -131,7 +131,9 @@ module.exports = define(
       });
 
       const { metadata } = encodeTransactionActionsSignatureDataResponse;
-      const { nonce } = metadata;
+      const {
+        input: { nonce },
+      } = metadata;
       let { signingData } = encodeTransactionActionsSignatureDataResponse;
       let autoApprovedSignature;
 
