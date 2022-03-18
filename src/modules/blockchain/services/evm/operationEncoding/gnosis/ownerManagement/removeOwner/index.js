@@ -6,8 +6,10 @@ module.exports = define(
     web3,
     gnosisAssets,
     logger,
+    CustomError,
     constants: {
       gnosis: { SENTINEL_ADDRESS },
+      OWNER_NOT_EXIST,
     },
     config,
   }) => {
@@ -28,6 +30,7 @@ module.exports = define(
       if (oldOwnerIndex < 0) {
         // TODO: throw error;
         logger.error('cant remove owner who does not exist');
+        throw new CustomError(OWNER_NOT_EXIST.code, OWNER_NOT_EXIST.status, 'Cant remove owner who does not exist');
       }
 
       const prevOwner = oldOwnerIndex === 0 ? SENTINEL_ADDRESS : owners[oldOwnerIndex - 1];

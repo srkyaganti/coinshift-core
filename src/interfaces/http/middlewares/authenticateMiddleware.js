@@ -10,8 +10,6 @@ module.exports =
     userOrganisationService,
     userService,
     response: { Fail },
-    logger,
-    cls,
   }) =>
   async (req, res, next) => {
     let bearerTokenHeader = req.headers.authorization;
