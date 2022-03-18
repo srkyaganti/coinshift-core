@@ -62,7 +62,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
         {
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
           where: { isActive: 1 },
-          required: false,
+          required: true,
           model: accountModel,
         },
         {
