@@ -1,4 +1,4 @@
-const { sequelize, services, logger, infra, config, repositories, gnosisAssets } = require('test/factory');
+const { sequelize, services, logger, infra, config, gnosisAssets } = require('test/factory');
 
 describe('Core Owner Management Flow', () => {
   const generateSign = (web3, transactionData, privateKey) => {
@@ -68,13 +68,7 @@ describe('Core Owner Management Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [
-          {
-            type: 'ADD_OWNER',
-            owner: owner3.walletAddress,
-            threshold: 2,
-          },
-        ],
+        operations: [{ type: 'ADD_OWNER', owner: owner3.walletAddress, threshold: 2 }],
         notes: 'test notes',
       },
     };
@@ -121,7 +115,7 @@ describe('Core Owner Management Flow', () => {
   it('Remove owner', async () => {
     await truncateData();
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
-    const safeAddress = `0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df`;
+    // const safeAddress = `0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df`;
     const accountRepository = services('accountRepository');
     const organisationRepository = services('organisationRepository');
     const userService = services('userService');
@@ -162,13 +156,7 @@ describe('Core Owner Management Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [
-          {
-            type: 'REMOVE_OWNER',
-            owner: owner3.walletAddress,
-            threshold: 2,
-          },
-        ],
+        operations: [{ type: 'REMOVE_OWNER', owner: owner3.walletAddress, threshold: 2 }],
         notes: 'test notes',
       },
     };

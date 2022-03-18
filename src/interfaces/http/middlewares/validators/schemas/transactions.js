@@ -1,19 +1,27 @@
 const Joi = require('joi');
+const { omit } = require('ramda');
 const { TRANSACTION } = require('src/constants');
+
+const ownerOperations = omit([TRANSACTION.OPERATIONS.TRANSFER], TRANSACTION.OPERATIONS);
 
 const _transferSchema = Joi.object()
   .required()
   .keys({
     type: Joi.string().valid().required(TRANSACTION.OPERATIONS.TRANSFER),
-    to: Joi.string().required(),
-    tokenAddress: Joi.string().required(),
-    amount: Joi.string().required(),
+    to: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    tokenAddress: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    amount: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
   });
 
-// const _changeOwner = Joi.object().required().keys({
-//   ownerAddress: Joi.string().required(),
-//   threshold: Joi.string().required(),
-// });
+const _ownerSchema = Joi.object()
+  .required()
+  .keys({
+    type: Joi.string().valid().required(ownerOperations),
+    ownerAddress: Joi.when('type', { is: Joi.valid(ownerOperations), then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    threshold: Joi.when('type', { is: Joi.valid(ownerOperations), then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+  });
 
 module.exports = {
   create: Joi.object()
@@ -25,7 +33,7 @@ module.exports = {
         .required(),
       notes: Joi.string().optional(),
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
-      operations: _transferSchema,
+      operations: Joi.array.items(_transferSchema, _ownerSchema),
     }),
 
   captureUserAction: Joi.object()
