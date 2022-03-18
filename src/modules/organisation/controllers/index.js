@@ -46,8 +46,8 @@ module.exports = () => {
         body,
       } = req;
       logger.info(`Update organisation`);
-      await organisationService.updateOrganisation({ organisationId, body });
-      res.status(Status.OK).json(Success('Organisation updated successfully'));
+      const response = await organisationService.updateOrganisation({ organisationId, body });
+      res.status(Status.OK).json(Success(response));
     } catch (e) {
       next(e);
     }

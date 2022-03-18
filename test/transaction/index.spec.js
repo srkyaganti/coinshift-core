@@ -1,18 +1,12 @@
 const { services, logger, infra, config, repositories } = require('test/factory');
 
 describe('Web2 & Web3 Transfer Flow', () => {
-  // all addresses are for rinkeby network
-
   const generateSign = (web3, transactionData, privateKey) => {
     const web3signature = web3.sign(transactionData, privateKey);
     const { signature } = web3signature;
     let sigV = parseInt(signature.slice(-2), 16);
-    if (sigV === 0 || sigV === 1) {
-      sigV += 31;
-    }
-    if (sigV === 27 || sigV === 28) {
-      sigV += 4;
-    }
+    (sigV === 0 || sigV === 1) && (sigV += 31);
+    (sigV === 27 || sigV === 28) && (sigV += 4);
     const finalSignature = signature.slice(0, -2) + sigV.toString(16);
     return finalSignature;
   };
@@ -51,12 +45,8 @@ describe('Web2 & Web3 Transfer Flow', () => {
     let user1Id;
     let user2Id;
     for (const walletAddress of walletAddresses) {
-      if (walletAddress.walletAddress === owner1.walletAddress) {
-        user1Id = walletAddress.id;
-      }
-      if (walletAddress.walletAddress === owner2.walletAddress) {
-        user2Id = walletAddress.id;
-      }
+      walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
+      walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
     const networkId = 4;
     const { id: accountId } = accountObj[0];
@@ -67,14 +57,7 @@ describe('Web2 & Web3 Transfer Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [
-          {
-            type: 'TRANSFER',
-            to: owner1.walletAddress,
-            amount: 100,
-            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
-          },
-        ],
+        operations: [{ type: 'TRANSFER', to: owner1.walletAddress, amount: 100, tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8` }],
         notes: 'test notes',
       },
     };
@@ -137,12 +120,8 @@ describe('Web2 & Web3 Transfer Flow', () => {
     let user1Id;
     let user2Id;
     for (const walletAddress of walletAddresses) {
-      if (walletAddress.walletAddress === owner1.walletAddress) {
-        user1Id = walletAddress.id;
-      }
-      if (walletAddress.walletAddress === owner2.walletAddress) {
-        user2Id = walletAddress.id;
-      }
+      walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
+      walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
     const networkId = 4;
     const { id: accountId } = accountObj[0];
@@ -153,14 +132,7 @@ describe('Web2 & Web3 Transfer Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [
-          {
-            type: 'TRANSFER',
-            to: owner1.walletAddress,
-            amount: 100,
-            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
-          },
-        ],
+        operations: [{ type: 'TRANSFER', to: owner1.walletAddress, amount: 100, tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8` }],
         notes: 'test notes',
       },
     };
@@ -230,12 +202,8 @@ describe('Web2 & Web3 Transfer Flow', () => {
     let user1Id;
     let user2Id;
     for (const walletAddress of walletAddresses) {
-      if (walletAddress.walletAddress === owner1.walletAddress) {
-        user1Id = walletAddress.id;
-      }
-      if (walletAddress.walletAddress === owner2.walletAddress) {
-        user2Id = walletAddress.id;
-      }
+      walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
+      walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
     const networkId = 4;
     const { id: accountId } = accountObj[0];
@@ -246,14 +214,7 @@ describe('Web2 & Web3 Transfer Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [
-          {
-            type: 'TRANSFER',
-            to: owner1.walletAddress,
-            amount: 100,
-            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
-          },
-        ],
+        operations: [{ type: 'TRANSFER', to: owner1.walletAddress, amount: 100, tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8` }],
         notes: 'test notes',
       },
     };

@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('organisationService', ({ organisationRepository, CustomError, constants, logger, utils }) => {
+module.exports = define('organisationService', ({ organisationRepository, CustomError, constants: { RUNTIME_ERROR }, logger, utils }) => {
   const createOrganisationSlug = (organisationName) => {
     organisationName = organisationName.replace(/[^a-zA-Z0-9 ]/g, '');
     return `${utils.createSlug(organisationName)}-${utils.randomNumber()}`;
@@ -29,7 +29,7 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
       return organisation;
     }
     logger.info(`Organization exist for given slug ${organisationSlug}`);
-    throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'Organization slug already created');
+    throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization slug already created');
   };
 
   const findOrganizationByOrganizationId = async (organisationId) =>
@@ -52,9 +52,9 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
             organisationRepository.update(actionBody, organisationId);
           }
         }
-        break;
+        return { slug: actionBody.slug };
       default:
-        break;
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Action is invalid');
     }
   };
 

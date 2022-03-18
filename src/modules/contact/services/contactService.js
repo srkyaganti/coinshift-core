@@ -70,7 +70,7 @@ module.exports = define(
       const sequelizeSearchParams = utils.generateSequelizeWhereObj(searchParams, contactSearch);
       const contacts = await contactRepository.findAndCountAll(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], {
         ...sequelizeSearchParams,
-        isActive: 1,
+        isActive: true,
       });
       const contactIds = contacts.rows.map((contact) => contact.id);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
