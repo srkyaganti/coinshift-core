@@ -7,6 +7,8 @@ module.exports = define('accountRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => accountModel.bulkCreate(data, { ignoreDuplicates: true });
 
+  const bulkUpdate = (data) => accountModel.bulkCreate(data, { updateOnDuplicate: ['isActive'] });
+
   const findAllBy = (attributesArr, search) =>
     accountModel.findAll({
       attributes: attributesArr,
@@ -38,5 +40,6 @@ module.exports = define('accountRepository', ({ sequelize }) => {
     findBy,
     updateBy,
     findAllByWithLimit,
+    bulkUpdate,
   };
 });

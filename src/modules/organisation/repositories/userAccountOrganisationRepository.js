@@ -32,22 +32,22 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId', 'isSigner'],
       subQuery: false,
-      where: { userOrganisationId: userOrgId, isActive: 1 },
+      where: { userOrganisationId: userOrgId, isActive: true },
       include: [
         {
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
-          where: { isActive: 1 },
-          required: false,
+          where: { isActive: true },
+          required: true,
           model: accountModel,
         },
         {
           attributes: ['id', 'organisationId', 'role_id'],
-          where: { isActive: 1 },
+          where: { isActive: true },
           model: userOrganisationModel,
           required: false,
           include: [
-            { where: { isActive: 1 }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
-            { where: { isActive: 1 }, model: roleMasterModel, attributes: ['role'] },
+            { where: { isActive: true }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+            { where: { isActive: true }, model: roleMasterModel, attributes: ['role'] },
           ],
         },
       ],

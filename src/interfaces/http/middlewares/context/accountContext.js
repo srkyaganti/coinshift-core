@@ -1,14 +1,20 @@
-const { createAccounts } = require('../validators/schemas/accounts');
+const { createAccounts, importAccounts } = require('../validators/schemas/accounts');
 
 const MODULE = 'ACCOUNT';
 
 module.exports = {
   post: {
-    '/V1/users/organisations/accounts/bulk': {
+    '/V1/users/organisations/accounts/import': {
+      schema: importAccounts,
+      module: MODULE,
+      actionName: 'BULK_IMPORT_ACCOUNTS',
+      description: 'Bulk Import accounts',
+    },
+    '/V1/users/organisations/accounts/callData': {
       schema: createAccounts,
       module: MODULE,
-      actionName: 'BULK_INSERT_ACCOUNTS',
-      description: 'Bulk upload accounts',
+      actionName: 'BULK_CREATE_ACCOUNTS',
+      description: 'Bulk Create accounts',
     },
   },
   get: {

@@ -72,7 +72,6 @@ module.exports = define(
     const getSafeOwners = async ({ requests }) => {
       try {
         requests = Array.isArray(requests) ? requests : [requests];
-
         const networkWeb3Mapping = {};
         const networkMultiCallMapping = {};
         const networkMultiCallRequestMapping = {};

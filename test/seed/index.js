@@ -54,16 +54,17 @@ describe('Seed Data', async () => {
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
-    const callData = await userAccountOrganisationService.bulkCreateAccount({
+    const callData = await userAccountOrganisationService.importSafe({
       body: {
+        source: 'GNOSIS',
         accounts: [
           {
-            threshold: 1,
             networkId: 4,
-            source: 'GNOSIS',
-            // accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-            isImported: false,
-            owners: [{ walletAddress: web3.checkSum('0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9'), name: 'owner1' }],
+            accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
+          },
+          {
+            networkId: 4,
+            accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
           },
         ],
       },

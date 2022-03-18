@@ -78,6 +78,9 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
 
   const captureNonce = async ({ accountId, nonce }) => accountRepository.update({ nonce }, accountId);
 
+  const markAccountAddressesAsDeactive = (accountAddresses) =>
+    Promise.all(accountAddresses.map((accountAddress) => accountRepository.updateBy({ isActive: false }, { accountAddress })));
+
   return {
     createAccount,
     bulkCreateAccounts,
@@ -90,5 +93,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     findOrCreateAccount,
     getGhostRecords,
     captureNonce,
+    markAccountAddressesAsDeactive,
   };
 });

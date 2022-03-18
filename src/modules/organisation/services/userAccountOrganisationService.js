@@ -1,4 +1,4 @@
-const { omit } = require('ramda');
+const { omit, difference } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -108,6 +108,7 @@ module.exports = define(
         organisationId,
       } = data;
       try {
+        console.log(data);
         const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
         const [contactArr, callDataPromisesArr] = [[], {}];
         // create accounts
@@ -117,7 +118,7 @@ module.exports = define(
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source } = account;
           let { accountAddress } = account;
-          accountAddress = web3.checkSum(accountAddress);
+          accountAddress && (accountAddress = web3.checkSum(accountAddress));
           const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
           walletAddresses.push(creatorWalletAddress);
@@ -150,6 +151,11 @@ module.exports = define(
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
           })();
           if (!isImported) {
+            console.log({
+              threshold: `${threshold}`,
+              networkId: `${networkId}`,
+              ownerAddresses: callDataWalletAddress,
+            });
             const callDataPromise = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
@@ -185,15 +191,12 @@ module.exports = define(
       const transformedResult = new Map();
       const [formattedResponse, accountIds] = [[], []];
       let accountTokenBalanceMap;
+      const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
         if (userAccDetail.user_organisation) {
-          const isAccountPart = userAccDetail?.user_organisation?.user?.walletAddress === walletAddress;
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
-            if (transformedResultObj.owners.watchedSafe) {
-              transformedResultObj.owners.watchedSafe = isAccountPart;
-            }
             transformedResultObj.owners.push({
               ...userAccDetail.user_organisation.user,
               role: userAccDetail.user_organisation.role_master.role,
@@ -209,7 +212,7 @@ module.exports = define(
                   isSigner: userAccDetail.isSigner,
                 },
               ],
-              watchedSafe: isAccountPart,
+              watchedSafe: !walletAddresses.includes(walletAddress),
             };
             transformedResult.set(userAccDetail.accountId, userAccountObj);
             accountIds.push(userAccDetail.accountId);
@@ -326,13 +329,75 @@ module.exports = define(
       return safeBalance;
     };
 
+    const importSafe = async (data) => {
+      const {
+        body: { source, accounts },
+        userId,
+        walletAddress,
+        organisationId,
+      } = data;
+      const [safeAddressNetworkArr, safeAddresses] = [[], []];
+      for (const account of accounts) {
+        safeAddressNetworkArr.push({ safeAddress: account.accountAddress, networkId: account.networkId });
+        safeAddresses.push(account.accountAddress);
+      }
+      const list = await gnosisService.getSafeOwners({ requests: safeAddressNetworkArr });
+      const accountList = [];
+      for (const [safeAddress, networkObj] of Object.entries(list)) {
+        for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
+          accountList.push({
+            accountAddress: safeAddress,
+            owners: owners.map((owner) => ({ walletAddress: owner })),
+            isImported: true,
+            threshold,
+            networkId: parseInt(networkId, 10),
+            source,
+          });
+        }
+      }
+      const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
+      const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress);
+      const diffAddresses = difference(allSafesAddresses, safeAddresses);
+      logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
+      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
+      if (diffAddresses.length) {
+        await accountService.markAccountAddressesAsDeactive(diffAddresses);
+      }
+    };
+
+    const createCallData = async (data) => {
+      const {
+        body: { source, accounts },
+        userId,
+        walletAddress,
+        organisationId,
+      } = data;
+
+      const accountList = [];
+      for (const account of accounts) {
+        accountList.push({
+          accountAddress: account.accountAddress,
+          owners: account.owners.map((owner) => ({ walletAddress: owner })),
+          isImported: false,
+          threshold: account.threshold,
+          networkId: parseInt(account.networkId, 10),
+          source,
+        });
+      }
+      console.log(accountList);
+      const result = await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
+      return result;
+    };
+
     return {
       bulkCreateAccount,
+      createCallData,
       getAccountDetails,
       findOrgAccountByUserOrgIdAccountId,
       findAllUsersByAccountId,
       getSafeOwnersByWalletAddress,
       getNetworkTokensForSafe,
+      importSafe,
     };
   }
 );

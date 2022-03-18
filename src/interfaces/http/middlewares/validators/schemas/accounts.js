@@ -1,18 +1,27 @@
 const Joi = require('joi');
 
 module.exports = {
-  createAccounts: Joi.object()
+  importAccounts: Joi.object()
     .keys({
+      source: Joi.string().valid('COINSHIFT', 'GNOSIS').required(),
       accounts: Joi.array()
         .items({
           networkId: Joi.number().required(),
-          source: Joi.string().valid('COINSHIFT', 'GNOSIS').required(),
-          isImported: Joi.boolean().required(),
-          accountAddress: Joi.when('isImported', { is: true, then: Joi.string().required(), otherwise: Joi.forbidden() }),
-          owners: Joi.array()
-            .items({ walletAddress: Joi.string().required(), name: Joi.string().allow('').required() })
-            .required(),
+          accountAddress: Joi.string().required(),
+        })
+        .required(),
+    })
+    .required(),
+
+  createAccounts: Joi.object()
+    .keys({
+      source: Joi.string().valid('COINSHIFT', 'GNOSIS').required(),
+      accounts: Joi.array()
+        .items({
+          networkId: Joi.number().required(),
+          accountAddress: Joi.string().required(),
           threshold: Joi.number().required(),
+          owners: Joi.array().items(Joi.string().required()).required(),
         })
         .required(),
     })
