@@ -49,12 +49,8 @@ module.exports = {
       }),
     }),
 
-  captureTransactionHash: Joi.object()
-    .required()
-    .keys({
-      entityId: Joi.string().required(),
-      data: Joi.object().keys({
-        transactionHash: Joi.string().required(),
-      }),
-    }),
+  captureTransactionHash: Joi.object().required().keys({
+    entityId: Joi.string().required(),
+    transactionHash: Joi.string().required(),
+  }),
 };
