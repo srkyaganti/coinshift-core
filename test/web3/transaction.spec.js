@@ -80,6 +80,7 @@ describe('Web3 Transaction', () => {
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
     logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
     const { transactionHash } = submittedTransaction;
+    logger.info(`Transaction Hash :: ${transactionHash}`);
   });
 
   it('Capture transaction hash after safe creation', async () => {

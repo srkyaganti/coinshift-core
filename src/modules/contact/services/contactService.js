@@ -75,9 +75,6 @@ module.exports = define(
       const contactIds = contacts.rows.map((contact) => contact.id);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
       const contactNetwork = await contactNetworkService.getContactNetwork(contactIds);
-      if (tagMap.size === 0) {
-        return contacts;
-      }
       for (const [index, contact] of contacts.rows.entries()) {
         const contactPlainObj = contact.get({ plain: true });
         if (tagMap.has(contact.id)) {
