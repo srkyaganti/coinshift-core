@@ -54,13 +54,8 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
         }
         return { slug: actionBody.slug };
       case 'DELETE_ORG':
-        {
-          const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({ organisationName: actionBody.name });
-          if (!isOrganizationSlugExist) {
-            actionBody.slug = organisationSlug;
-            organisationRepository.update(actionBody, organisationId);
-          }
-        }
+        // put existence check
+        organisationRepository.update(actionBody, organisationId);
         return {};
       default:
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Action is invalid');
