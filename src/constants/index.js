@@ -6,6 +6,7 @@ const httpUrls = require('./httpUrls');
 const events = require('./events');
 const sequelizeSearch = require('./sequelizeSearch');
 const gnosisApis = require('./gnosisApis');
+const gnosis = require('./gnosis');
 const notifications = require('./notifications');
 
 const BUCKET_LIST = {
@@ -71,7 +72,10 @@ const TRANSACTION = {
   OPERATIONS: {
     TRANSFER: 'TRANSFER',
     ADD_OWNER: 'ADD_OWNER',
+    ADD_OWNER_WITH_THRESHOLD: 'ADD_OWNER_WITH_THRESHOLD',
     REMOVE_OWNER: 'REMOVE_OWNER',
+    REPLACE_OWNER: 'REPLACE_OWNER',
+    CHANGE_THRESHOLD: 'CHANGE_THRESHOLD',
   },
 };
 
@@ -93,6 +97,7 @@ module.exports = {
   TRANSACTION,
   TAG_TYPES,
   gnosisApis,
+  gnosis,
   ZERO_ADDRESS,
   notifications,
 };
