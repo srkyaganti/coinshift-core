@@ -256,10 +256,8 @@ module.exports = define(
       if (safes) {
         return JSON.parse(safes);
       }
+      const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
-      const safeAddresses = [];
-      const formattGnosisResponse = [];
-      const gnosisOwnersList = [];
       for (const accounts of accountDetails) {
         if (accounts.safes) {
           for (const account of accounts.safes) {
@@ -273,8 +271,22 @@ module.exports = define(
               watchedSafe: false,
             });
             gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
-            accounts.safes.length && safeAddresses.push(...accounts.safes);
+            safeMap.set(account, true);
           }
+        }
+      }
+      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
+      for (const coinshiftSafe of coinshiftSafes) {
+        if (!safeMap.has(coinshiftSafe.account.accountAddress)) {
+          formattGnosisResponse.push({
+            accountAddress: coinshiftSafe.account.accountAddress,
+            networkId: coinshiftSafe.account.networkId,
+            threshold: coinshiftSafe.account.threshold,
+            owners: [],
+            tokens: [],
+            exist: true,
+            watchedSafe: false,
+          });
         }
       }
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
@@ -293,6 +305,7 @@ module.exports = define(
           }
           item.owners.push(...formOwnerResponse);
           item.threshold = threshold;
+          item.watchedSafe = !owners.includes(walletAddress);
           return item;
         })
       );

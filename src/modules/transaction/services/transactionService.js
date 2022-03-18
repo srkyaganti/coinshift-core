@@ -31,18 +31,6 @@ module.exports = define(
       TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
     ];
 
-    const captureTransactionHash = async ({ entityId, data }) => {
-      const { transactionHash } = data;
-      const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
-      // TODO: validate callData with our callData
-      if (!transactionAction) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
-      }
-      if (transactionAction.entityType === 'ACCOUNT') {
-        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TRANSACTION_HASH, { id: entityId, transactionHash });
-      }
-    };
-
     const decorateTransferOperations = async ({ networkId, operations }) => {
       if (operations.length === 0) {
         return [];
@@ -377,7 +365,6 @@ module.exports = define(
       getTransactionDetails,
       captureUserAction,
       getTransactions,
-      captureTransactionHash,
       getTransactionNonce,
       isTransactionExecutable,
     };
