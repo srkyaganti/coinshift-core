@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'emvOperationEncodingGnosisRemoveOwner',
   ({
-    web3: { web3 },
+    web3,
     gnosisAssets,
     logger,
     constants: {
@@ -21,7 +21,7 @@ module.exports = define(
       const { abi } = gnosisAssets.latest.gnosisSafe;
       const contract = new web3Instance.eth.Contract(abi, safeAddress);
 
-      const [owners, existingThreshold] = await Promise.all([contract.methods.getOwners().call(), contract.methods.threshold().call()]);
+      const [owners, existingThreshold] = await Promise.all([contract.methods.getOwners().call(), contract.methods.getThreshold().call()]);
 
       const oldOwnerIndex = owners.findIndex((e) => e === owner);
 

@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('emvOperationEncodingGnosisAddOwnerWithThreshold', ({ web3: { web3 }, gnosisAssets, config }) => {
+module.exports = define('emvOperationEncodingGnosisAddOwnerWithThreshold', ({ web3, gnosisAssets, config }) => {
   const encode = async (operation, networkId, safeAddress) => {
     const { owner, threshold } = operation;
     const numberNetworkId = parseInt(networkId, 10);
@@ -10,7 +10,7 @@ module.exports = define('emvOperationEncodingGnosisAddOwnerWithThreshold', ({ we
     const { abi } = gnosisAssets.latest.gnosisSafe;
     const contract = new web3Instance.eth.Contract(abi, safeAddress);
 
-    const existingThreshold = await contract.methods.threshold().call();
+    const existingThreshold = await contract.methods.getThreshold().call();
 
     return {
       operation: 0,

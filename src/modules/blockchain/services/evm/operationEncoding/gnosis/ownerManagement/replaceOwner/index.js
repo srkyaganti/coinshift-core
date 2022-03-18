@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'emvOperationEncodingReplaceOwner',
   ({
-    web3: { web3 },
+    web3,
     gnosisAssets,
     logger,
     constants: {

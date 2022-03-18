@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('emvOperationEncodingGnosisChangeThreshold', ({ web3: { web3 }, gnosisAssets, config }) => {
+module.exports = define('emvOperationEncodingGnosisChangeThreshold', ({ web3, gnosisAssets, config }) => {
   const encode = async (operation, networkId, safeAddress) => {
     const { threshold } = operation;
     const numberNetworkId = parseInt(networkId, 10);

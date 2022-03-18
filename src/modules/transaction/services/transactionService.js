@@ -23,6 +23,14 @@ module.exports = define(
     web3Listener,
     web3,
   }) => {
+    const eligibleOwnerManagementOperations = [
+      TRANSACTION.OPERATIONS.ADD_OWNER,
+      TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD,
+      TRANSACTION.OPERATIONS.REMOVE_OWNER,
+      TRANSACTION.OPERATIONS.REPLACE_OWNER,
+      TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
+    ];
+
     const captureTransactionHash = async ({ entityId, data }) => {
       const { transactionHash } = data;
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
@@ -56,6 +64,22 @@ module.exports = define(
       }));
     };
 
+    const decorateOwnerManagementOperations = async ({ operations }) => {
+      if (operations.length === 0) {
+        return [];
+      }
+
+      if (operations.length > 1) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          `Only one of ${eligibleOwnerManagementOperations.join(', ')} can be done at a time`
+        );
+      }
+
+      return operations;
+    };
+
     const decorateOperations = async ({ networkId, operations }) => {
       operations = Array.isArray(operations) ? operations : [operations];
 
@@ -63,9 +87,13 @@ module.exports = define(
         networkId,
         operations: operations.filter(({ type }) => type === TRANSACTION.OPERATIONS.TRANSFER),
       });
-      // TODO: add decorators for all supported operations here
 
-      const result = [...transferOperations];
+      const ownerManagementOperations = await decorateOwnerManagementOperations({
+        networkId,
+        operations: operations.filter(({ type }) => eligibleOwnerManagementOperations.includes(type)),
+      });
+
+      const result = [...transferOperations, ...ownerManagementOperations];
       if (result.length < operations.length) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
       }
