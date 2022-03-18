@@ -1,7 +1,7 @@
 const { services, logger, infra, config, gnosisAssets, repositories } = require('../factory');
 const gnosisSafeL2V130 = require('../../src/modules/blockchain/services/evm/gnosis/assets/v1.3.0/gnosis_safe_l2.json');
 
-describe('Transaction', () => {
+describe('Web3 Transaction', () => {
   it('Create Safe Call data', async () => {
     const web3 = infra('web3');
     const localNetworkId = 4;

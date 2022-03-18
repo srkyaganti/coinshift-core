@@ -339,7 +339,7 @@ module.exports = define(
       if (!isExecutable) {
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
       }
-      return isExecutable;
+      return { isExecutable };
     };
 
     return {
