@@ -212,14 +212,12 @@ module.exports = define(
       const { userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
       let isSignatureAlreadyTaken = false;
       const sanitizedUserActions = [];
-      console.log(userActions, currentOwnerSigningAddress);
       for (const userAction of userActions) {
         if (currentOwnerSigningAddress === userAction.user.walletAddress) {
           isSignatureAlreadyTaken = true;
         }
         sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
       }
-      console.log(sanitizedUserActions, isSignatureAlreadyTaken);
       if (!isSignatureAlreadyTaken) {
         // verify this logic with Sri
         const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);

@@ -13,10 +13,7 @@ module.exports = define('configMasterRepository', ({ sequelize }) => {
 
   const getConfig = async (whereClause) =>
     ConfigMaster.findOne({
-      where: {
-        recordStatus: 1,
-        ...whereClause,
-      },
+      where: { recordStatus: 1, ...whereClause },
     });
 
   const createConfig = async (configMasterEntity) => ConfigMaster.create(configMasterEntity);
