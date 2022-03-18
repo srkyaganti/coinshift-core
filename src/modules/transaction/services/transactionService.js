@@ -210,15 +210,17 @@ module.exports = define(
 
     const _generateSigninData = async (data) => {
       const { userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
-      let isSignatureAlreadyTaken = true;
+      let isSignatureAlreadyTaken = false;
       const sanitizedUserActions = [];
+      console.log(userActions, currentOwnerSigningAddress);
       for (const userAction of userActions) {
         if (currentOwnerSigningAddress === userAction.user.walletAddress) {
           isSignatureAlreadyTaken = true;
         }
         sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
       }
-      if (isSignatureAlreadyTaken) {
+      console.log(sanitizedUserActions, isSignatureAlreadyTaken);
+      if (!isSignatureAlreadyTaken) {
         // verify this logic with Sri
         const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         const ethLibAdapter = new Web3Adapter({ web3: web3Instance });
@@ -230,6 +232,7 @@ module.exports = define(
         logger.info(`AutoApprovedSignature for ${currentOwnerSigningAddress} is ${autoApprovedSignature}`);
         sanitizedUserActions.push({ signingAddress: currentOwnerSigningAddress, signature: autoApprovedSignature });
       }
+      logger.info(`Signatures given to generate signindata to execute are :: ${JSON.stringify(userActions)}`);
       const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
         networkId,
         safeAddress: accountAddress,
@@ -286,7 +289,7 @@ module.exports = define(
         }
       }
       // append approve execute object in signin data only once
-      if (otherApproveAction.length + 1 === threshold) {
+      if (otherApproveAction.length + 1 >= threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -298,7 +301,7 @@ module.exports = define(
         });
       }
       // append reject execute object in signin data only once
-      if (otherRejectAction.length + 1 === threshold) {
+      if (otherRejectAction.length + 1 >= threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -313,7 +316,6 @@ module.exports = define(
       tags && tags.length && (transactionInfo.tags = tags);
       // update in transaction user action table
       await transactionRepository.update({ signingData }, transactionId);
-      // remove transactionInfo and cross verify in test case
       return { transactionInfo, signingData };
     };
 
