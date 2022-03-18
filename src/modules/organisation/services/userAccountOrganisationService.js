@@ -14,10 +14,11 @@ module.exports = define(
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANIZATION_STATUS, USER_ROLES, events },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, events, RUNTIME_ERROR },
     logger,
     roleManagementService,
     accountTokenBalanceService,
+    CustomError,
     eventService,
     gnosisService,
     transactionEntityActionLogService,
@@ -108,7 +109,6 @@ module.exports = define(
         organisationId,
       } = data;
       try {
-        console.log(data);
         const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
         const [contactArr, callDataPromisesArr] = [[], {}];
         // create accounts
@@ -151,11 +151,6 @@ module.exports = define(
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
           })();
           if (!isImported) {
-            console.log({
-              threshold: `${threshold}`,
-              networkId: `${networkId}`,
-              ownerAddresses: callDataWalletAddress,
-            });
             const callDataPromise = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
@@ -373,10 +368,10 @@ module.exports = define(
         organisationId,
       } = data;
 
-      const accountList = [];
+      const [accountList, safeAddressNetworkArr] = [[], []];
       for (const account of accounts) {
+        safeAddressNetworkArr.push({ safeAddress: account.accountAddress, networkId: account.networkId });
         accountList.push({
-          accountAddress: account.accountAddress,
           owners: account.owners.map((owner) => ({ walletAddress: owner })),
           isImported: false,
           threshold: account.threshold,
@@ -384,7 +379,6 @@ module.exports = define(
           source,
         });
       }
-      console.log(accountList);
       const result = await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
       return result;
     };

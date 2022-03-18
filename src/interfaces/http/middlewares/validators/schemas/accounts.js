@@ -19,7 +19,6 @@ module.exports = {
       accounts: Joi.array()
         .items({
           networkId: Joi.number().required(),
-          accountAddress: Joi.string().required(),
           threshold: Joi.number().required(),
           owners: Joi.array().items(Joi.string().required()).required(),
         })

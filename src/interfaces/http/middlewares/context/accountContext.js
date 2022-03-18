@@ -10,7 +10,7 @@ module.exports = {
       actionName: 'BULK_IMPORT_ACCOUNTS',
       description: 'Bulk Import accounts',
     },
-    '/V1/users/organisations/accounts/callData': {
+    '/V1/users/organisations/accounts/calldata': {
       schema: createAccounts,
       module: MODULE,
       actionName: 'BULK_CREATE_ACCOUNTS',
