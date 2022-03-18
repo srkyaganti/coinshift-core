@@ -14,11 +14,11 @@ module.exports = define(
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANIZATION_STATUS, USER_ROLES, events, RUNTIME_ERROR },
+    constants: { ORGANIZATION_STATUS, USER_ROLES, events, cacheKeys, CACHE_EXPIRY },
     logger,
+    cache,
     roleManagementService,
     accountTokenBalanceService,
-    CustomError,
     eventService,
     gnosisService,
     transactionEntityActionLogService,
@@ -252,6 +252,10 @@ module.exports = define(
     };
 
     const getSafeOwnersByWalletAddress = async (walletAddress) => {
+      const safes = await cache.get(cacheKeys.safeOwnersBlockchain(walletAddress));
+      if (safes) {
+        return JSON.parse(safes);
+      }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
       const safeAddresses = [];
       const formattGnosisResponse = [];
@@ -292,6 +296,7 @@ module.exports = define(
           return item;
         })
       );
+      await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
       return result;
     };
 
@@ -301,6 +306,11 @@ module.exports = define(
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalance = [];
       for (const networkId of networkIds) {
+        const safeCacheBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
+        if (safeCacheBalance) {
+          safeBalance.push(JSON.stringify(safeCacheBalance));
+          continue;
+        }
         const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
         const networkBalancesPromises = [];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
@@ -319,6 +329,7 @@ module.exports = define(
               return sanitizedBalance;
             });
           accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
+          await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
         }
       }
       return safeBalance;
@@ -372,7 +383,7 @@ module.exports = define(
       for (const account of accounts) {
         safeAddressNetworkArr.push({ safeAddress: account.accountAddress, networkId: account.networkId });
         accountList.push({
-          owners: account.owners.map((owner) => ({ walletAddress: owner })),
+          owners: account.owners,
           isImported: false,
           threshold: account.threshold,
           networkId: parseInt(account.networkId, 10),

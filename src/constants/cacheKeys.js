@@ -3,4 +3,6 @@ module.exports = {
   permissions: (roleId) => `PERMISSIONS_${roleId}`,
   userInfo: (userId) => `USERINFO_${userId}`,
   tokensInfo: (networkId) => `TOKENS_INFO_${networkId}`,
+  safeOwnersBlockchain: (walletAddress) => `SAFE_BLOCKCHAIN_${walletAddress}`,
+  safeBalance: (accountAddress, networkId) => `SAFE_BALANCE_${accountAddress}_${networkId}`,
 };
