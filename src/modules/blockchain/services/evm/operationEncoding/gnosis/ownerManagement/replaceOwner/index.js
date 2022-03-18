@@ -1,0 +1,40 @@
+const { define } = require('src/containerHelper');
+
+module.exports = define(
+  'emvOperationEncodingReplaceOwner',
+  ({
+    web3: { web3 },
+    gnosisAssets,
+    logger,
+    constants: {
+      gnosis: { SENTINEL_ADDRESS },
+    },
+    config,
+  }) => {
+    const encode = async (operation, networkId, safeAddress) => {
+      const { oldOwner, newOwner } = operation;
+
+      const numberNetworkId = parseInt(networkId, 10);
+
+      const web3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
+
+      const { abi } = gnosisAssets.latest.gnosisSafe;
+      const contract = new web3Instance.eth.Contract(abi, safeAddress);
+
+      const owners = await contract.methods.getOwners().call();
+
+      const oldOwnerIndex = owners.findIndex((e) => e === oldOwner);
+
+      if (oldOwnerIndex < 0) {
+        // TODO: throw error;
+        logger.error('cant remove owner who does not exist');
+      }
+
+      const prevOwner = oldOwnerIndex === 0 ? SENTINEL_ADDRESS : owners[oldOwnerIndex - 1];
+
+      return { operation: 0, to: safeAddress, value: 0, data: contract.methods.swapOwner(prevOwner, oldOwner, newOwner).encodeABI() };
+    };
+
+    return { encode };
+  }
+);

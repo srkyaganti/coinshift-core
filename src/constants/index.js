@@ -6,6 +6,7 @@ const httpUrls = require('./httpUrls');
 const events = require('./events');
 const sequelizeSearch = require('./sequelizeSearch');
 const gnosisApis = require('./gnosisApis');
+const gnosis = require('./gnosis');
 const notifications = require('./notifications');
 
 const BUCKET_LIST = {
@@ -93,6 +94,7 @@ module.exports = {
   TRANSACTION,
   TAG_TYPES,
   gnosisApis,
+  gnosis,
   ZERO_ADDRESS,
   notifications,
 };

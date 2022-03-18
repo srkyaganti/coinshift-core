@@ -175,7 +175,7 @@ module.exports = define(
 
     const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
       const { transactionService } = container.cradle;
-      const dataHash = await evmOperationEncodingService.encode({ operations, networkId });
+      const dataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
 
       const numberNetworkId = parseInt(networkId, 10);
 

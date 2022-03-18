@@ -3,8 +3,9 @@ module.exports = (sequelize, DataTypes) => {
     'TRANSFER',
     // owner management
     'ADD_OWNER',
-    'REMOVE_OWNER',
     'ADD_OWNER_WITH_THRESHOLD',
+    'REMOVE_OWNER',
+    'REPLACE_OWNER',
     'CHANGE_THRESHOLD',
     // superfluid
     'SUPERFLUID_START_STREAM',
