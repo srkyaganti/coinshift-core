@@ -48,7 +48,7 @@ module.exports = () => {
     try {
       const { body } = req;
       logger.info(`Capture Transaction Hash`);
-      await transactionHashService.captureTransactionHash({ data: body });
+      await transactionHashService.captureTransactionAction({ data: body });
       res.status(Status.CREATED).json(Success('Transaction Action captured successfully'));
     } catch (e) {
       next(e);

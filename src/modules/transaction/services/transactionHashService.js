@@ -62,7 +62,6 @@ module.exports = define(
         [events.CAPTURE_ACCOUNT_ADDRESS],
         captureReceiptByTransactionHashHandler
       ),
-      captureTransactionHash,
       captureTransactionHashEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_TRANSACTION_HASH], captureTransactionHash),
     };
   }

@@ -107,7 +107,7 @@ describe('Web3 Transaction', () => {
       data: defaultAction.calldata,
       value: 0,
       gas: defaultAction.gasLimit,
-      gasPrice: 2 * 10 ** 9,
+      gasPrice: 2 * 10 ** 12,
     };
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       tx,
