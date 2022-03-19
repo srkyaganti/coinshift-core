@@ -7,6 +7,7 @@ const web3 = resolve('web3');
 const config = resolve('config');
 const response = resolve('response');
 const ioredis = resolve('ioredis');
+const dynamo = resolve('dynamo');
 const models = (name) => resolve('sequelize')[name];
 const services = (name) => resolve(name);
 const repositories = (name) => resolve(name);
@@ -30,4 +31,5 @@ module.exports = {
   config,
   gnosisAssets,
   ioredis,
+  dynamo,
 };

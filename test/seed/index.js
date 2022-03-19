@@ -1,4 +1,4 @@
-const { services, repositories, sequelize, logger, constants, ioredis, web3 } = require('../factory');
+const { services, repositories, sequelize, logger, constants, ioredis, web3, dynamo } = require('../factory');
 
 describe('Seed Data', async () => {
   it('Database Migration', async () => {
@@ -6,7 +6,8 @@ describe('Seed Data', async () => {
     await sequelize.sync({ force: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
     await ioredis.redisClient.flushall();
-    await logger.info('Tables created and redis is flushed');
+    await dynamo.dynamo.createTables();
+    await logger.info('Tables of mysql and dynamo created and redis is flushed');
     const roleManagementService = services('roleManagementService');
     const networkTokenService = services('networkTokenService');
 

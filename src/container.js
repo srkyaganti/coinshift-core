@@ -8,6 +8,7 @@ const config = require('../config');
 const modelLoader = require('./infra/database/modelLoader');
 const sequelize = require('./infra/database/sequelize');
 const ioredis = require('./infra/database/ioredis');
+const dynamo = require('./infra/database/dynamo');
 const app = require('./app');
 const fs = require('./interfaces/utils/fs');
 const CustomError = require('./infra/error');
@@ -54,6 +55,9 @@ container.register({
     .disposer((conn) => conn.close()),
   fs: asFunction(fs).singleton(),
   ioredis: asFunction(ioredis)
+    .singleton()
+    .disposer((conn) => conn.close()),
+  dynamo: asFunction(dynamo)
     .singleton()
     .disposer((conn) => conn.close()),
   config: asValue(config),
