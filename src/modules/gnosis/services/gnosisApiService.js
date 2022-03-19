@@ -47,7 +47,7 @@ module.exports = define(
           owners.map(async (owner) => {
             try {
               const url = `${gnosisApis[networkId]}/owners/${owner}/safes/`;
-              const response = await httpClient.get({ url, headers: { accept: 'application/json' }, options: { timeout: 30000 } });
+              const response = await httpClient.get({ url, headers: { accept: 'application/json' }, options: { timeout: 10000 } });
               if (response.status !== 200) {
                 return { success: false, owner, networkId, error: `request failed with status ${response.status}` };
               }

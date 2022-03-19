@@ -13,7 +13,7 @@ const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
 };
 
-const ORGANIZATION_STATUS = {
+const ORGANISATION_STATUS = {
   CREATED: 'CREATED',
   ACCEPTED: 'ACCEPTED',
   REJECTED: 'REJECTED',
@@ -82,7 +82,7 @@ const TRANSACTION = {
 };
 
 module.exports = {
-  ORGANIZATION_STATUS,
+  ORGANISATION_STATUS,
   USER_ROLES,
   TOKEN_EXPIRY,
   CACHE_EXPIRY,

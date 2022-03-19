@@ -1,5 +1,5 @@
 module.exports = (sequelize, DataTypes) => {
-  const UserOrganization = sequelize.define(
+  const UserOrganisation = sequelize.define(
     'user_organisation',
     {
       id: {
@@ -47,23 +47,23 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  UserOrganization.associate = function (models) {
-    UserOrganization.belongsTo(models.organisation, {
+  UserOrganisation.associate = function (models) {
+    UserOrganisation.belongsTo(models.organisation, {
       foreignKey: 'organisationId',
     });
-    UserOrganization.belongsTo(models.user, {
+    UserOrganisation.belongsTo(models.user, {
       foreignKey: 'userId',
     });
-    UserOrganization.belongsTo(models.role_master, {
+    UserOrganisation.belongsTo(models.role_master, {
       foreignKey: 'roleId',
     });
-    UserOrganization.belongsTo(models.user, {
+    UserOrganisation.belongsTo(models.user, {
       as: 'created_by_user',
       foreignKey: 'createdBy',
     });
-    UserOrganization.hasMany(models.user_account_organisation, {
+    UserOrganisation.hasMany(models.user_account_organisation, {
       sourceKey: 'id',
     });
   };
-  return UserOrganization;
+  return UserOrganisation;
 };

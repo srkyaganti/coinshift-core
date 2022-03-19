@@ -5,12 +5,12 @@ module.exports = define('labelsService', ({ labelsRepository }) => {
 
   const _generateEntityId = ({ organisationId, accountId }) => {
     if (!accountId) {
-      return `ORGANIZATION#${organisationId}`;
+      return `ORGANISATION#${organisationId}`;
     }
-    return `ORGANIZATION#${organisationId}#ACCOUNT#${accountId}`;
+    return `ORGANISATION#${organisationId}#ACCOUNT#${accountId}`;
   };
 
-  const _generateOrganizationAccountFromEntityId = (entityId) => {
+  const _generateOrganisationAccountFromEntityId = (entityId) => {
     const splits = entityId.split('#');
     if (splits.length === 2) {
       return {
@@ -25,7 +25,7 @@ module.exports = define('labelsService', ({ labelsRepository }) => {
   };
 
   const _transformLabelToExternalPayload = (label) => {
-    const { organisationId, accountId } = _generateOrganizationAccountFromEntityId(label.entityId);
+    const { organisationId, accountId } = _generateOrganisationAccountFromEntityId(label.entityId);
     delete label.entityId;
     return {
       ...label,

@@ -1,5 +1,5 @@
 module.exports = (sequelize, DataTypes) => {
-  const Organization = sequelize.define(
+  const Organisation = sequelize.define(
     'organisation',
     {
       id: {
@@ -51,5 +51,5 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  return Organization;
+  return Organisation;
 };

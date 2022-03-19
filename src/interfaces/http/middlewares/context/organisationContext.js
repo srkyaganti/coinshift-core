@@ -8,7 +8,7 @@ const {
   userExistForOganisation,
 } = require('../validators/schemas/organisation');
 
-const MODULE = 'ORGANIZATION';
+const MODULE = 'ORGANISATION';
 
 module.exports = {
   post: {
@@ -22,7 +22,7 @@ module.exports = {
     '/V1/users/organisations/bulk': {
       schema: createBulkOrg,
       module: MODULE,
-      actionName: 'BULK_INSERT_ORGANIZATIONS',
+      actionName: 'BULK_INSERT_ORGANISATIONS',
       description: 'Bulk upload organisation',
       isApplicationHeadersRequired: false,
     },
@@ -31,13 +31,13 @@ module.exports = {
     '/V1/users/organisations/invitation/accept': {
       schema: orgDetail,
       module: MODULE,
-      actionName: 'ACCEPT_ORGANIZATION_INVITATION',
+      actionName: 'ACCEPT_ORGANISATION_INVITATION',
       description: 'Accept organisation invitation',
     },
     '/V1/users/organisations/invitation/send': {
       schema: sendInvitation,
       module: MODULE,
-      actionName: 'SEND_ORGANIZATION_INVITATION',
+      actionName: 'SEND_ORGANISATION_INVITATION',
       description: 'Send invitation to user',
     },
     '/V1/users/organisations/roles': {

@@ -14,7 +14,7 @@ module.exports = define(
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANIZATION_STATUS, USER_ROLES, events, cacheKeys, CACHE_EXPIRY },
+    constants: { ORGANISATION_STATUS, USER_ROLES, events, cacheKeys, CACHE_EXPIRY },
     logger,
     cache,
     roleManagementService,
@@ -23,50 +23,50 @@ module.exports = define(
     gnosisService,
     transactionEntityActionLogService,
   }) => {
-    const _formUserOrganizationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
-      const [userOrganisationArr, alreadyUserOrganizationArr] = [[], []];
+    const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
+      const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
       // create new user organisation
       createdUsers.forEach((user) => {
         user = user.get({ plain: true });
         if (!userOrgMap.has(`${user.id}#${organisationId}`)) {
-          userOrganisationArr.push({ userId: user.id, organisationId, roleId: moderatorRole?.id, status: ORGANIZATION_STATUS.PENDING });
+          userOrganisationArr.push({ userId: user.id, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.PENDING });
         }
       });
       // create user organisation with those users who are not associated with any org
       alreadyCreatedUsers.forEach((user) => {
         if (!userOrgMap.has(`${user.userId}#${organisationId}`)) {
-          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: moderatorRole?.id, status: ORGANIZATION_STATUS.PENDING });
+          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.PENDING });
         }
       });
       // create new fresh list of user organisations which are not created
       for (const identifier of userOrgMap.keys()) {
         const userId = identifier.split('#')[0];
-        alreadyUserOrganizationArr.push({ id: userOrgMap.get(`${userId}#${organisationId}`).id });
+        alreadyUserOrganisationArr.push({ id: userOrgMap.get(`${userId}#${organisationId}`).id });
       }
-      return { userOrganisationArr, alreadyUserOrganizationArr };
+      return { userOrganisationArr, alreadyUserOrganisationArr };
     };
 
-    const _formUserAccountOrganizationArr = ({
-      createdUserOrganizations,
-      alreadyCreatedUserOrganizations,
+    const _formUserAccountOrganisationArr = ({
+      createdUserOrganisations,
+      alreadyCreatedUserOrganisations,
       userAccountOrgMap,
       createdAccount,
       creatorUserOrg,
     }) => {
       const userAccountOrganisationArr = [];
       // create new user account organisation
-      createdUserOrganizations.forEach((createdUserOrganization) => {
-        createdUserOrganization = createdUserOrganization.get({ plain: true });
-        if (!userAccountOrgMap.has(`${createdUserOrganization.id}#${createdAccount.id}`)) {
-          const isSigner = creatorUserOrg.id === createdUserOrganization.id;
-          userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganization.id, accountId: createdAccount.id, isSigner });
+      createdUserOrganisations.forEach((createdUserOrganisation) => {
+        createdUserOrganisation = createdUserOrganisation.get({ plain: true });
+        if (!userAccountOrgMap.has(`${createdUserOrganisation.id}#${createdAccount.id}`)) {
+          const isSigner = creatorUserOrg.id === createdUserOrganisation.id;
+          userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganisation.id, accountId: createdAccount.id, isSigner });
         }
       });
       // create new user account organisation who are not associated with any org or accounts
-      alreadyCreatedUserOrganizations.forEach((alreadyCreatedUserOrganization) => {
-        const isSigner = creatorUserOrg.id === alreadyCreatedUserOrganization.id;
-        if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganization.id}#${createdAccount.id}`)) {
-          userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganization.id, accountId: createdAccount.id, isSigner });
+      alreadyCreatedUserOrganisations.forEach((alreadyCreatedUserOrganisation) => {
+        const isSigner = creatorUserOrg.id === alreadyCreatedUserOrganisation.id;
+        if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)) {
+          userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganisation.id, accountId: createdAccount.id, isSigner });
         }
       });
       return userAccountOrganisationArr;
@@ -132,18 +132,18 @@ module.exports = define(
           await transaction(async () => {
             const createdUsers = await userService.bulkCreateUsers(userArr);
             // Get all fresh rows to insert
-            const { userOrganisationArr, alreadyUserOrganizationArr } = _formUserOrganizationArr({
+            const { userOrganisationArr, alreadyUserOrganisationArr } = _formUserOrganisationArr({
               createdUsers,
               alreadyCreatedUsers: alreadyCreatedUserArr,
               userOrgMap,
               organisationId,
               moderatorRole,
             });
-            const createdUserOrganizations = await userOrganisationService.bulkCreateUserOrganization(userOrganisationArr);
+            const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
             // Get all fresh rows to insert
-            const userAccountOrganisationArr = _formUserAccountOrganizationArr({
-              createdUserOrganizations,
-              alreadyCreatedUserOrganizations: alreadyUserOrganizationArr,
+            const userAccountOrganisationArr = _formUserAccountOrganisationArr({
+              createdUserOrganisations,
+              alreadyCreatedUserOrganisations: alreadyUserOrganisationArr,
               userAccountOrgMap,
               createdAccount,
               creatorUserOrg,
@@ -230,7 +230,7 @@ module.exports = define(
         organisation: { id: orgId },
       } = user;
       // Get userOrgId from user_org table through orgId
-      const userOrgDetails = await userOrganisationService.findUserOrganizationByOrgId(orgId);
+      const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(orgId);
       const userOrgIdArr = [];
       userOrgDetails.forEach((userOrgDetail) => {
         userOrgIdArr.push(userOrgDetail.id);
@@ -275,13 +275,15 @@ module.exports = define(
           }
         }
       }
+      const accounts = [];
       const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
       for (const coinshiftSafe of coinshiftSafes) {
+        accounts.push(coinshiftSafe?.account?.accountAddress);
         if (!safeMap.has(coinshiftSafe.account.accountAddress)) {
           formattGnosisResponse.push({
-            accountAddress: coinshiftSafe.account.accountAddress,
-            networkId: coinshiftSafe.account.networkId,
-            threshold: coinshiftSafe.account.threshold,
+            accountAddress: coinshiftSafe?.account?.accountAddress,
+            networkId: coinshiftSafe?.account?.networkId,
+            threshold: coinshiftSafe?.account?.threshold,
             owners: [],
             tokens: [],
             exist: true,
@@ -293,11 +295,8 @@ module.exports = define(
       const result = await Promise.all(
         formattGnosisResponse.map(async (item) => {
           const { accountAddress, networkId } = item;
-          const accounts = await accountService.findAccountByAccountAddresses(accountAddress);
           const safeExistList = accounts.map((account) => account.accountAddress);
           item.exist = safeExistList.includes(accountAddress);
-
-          // TODO: handle owners map not containing result :: Vikram
           const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
           const formOwnerResponse = [];
           for (const owner of owners) {

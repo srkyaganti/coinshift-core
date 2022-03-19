@@ -7,7 +7,7 @@ module.exports = define(
     organisationService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANIZATION_STATUS, USER_ROLES, RUNTIME_ERROR },
+    constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR },
     CustomError,
     roleManagementService,
   }) => {
@@ -75,7 +75,7 @@ module.exports = define(
               organisationId: userOrg.organisationId,
               name: userOrg.name,
               roleId: adminRole?.id,
-              status: ORGANIZATION_STATUS.CREATED,
+              status: ORGANISATION_STATUS.CREATED,
             });
             organisationResp.push({ organisationId: userOrg.organisationId, name: userOrg.name });
           }
@@ -89,7 +89,7 @@ module.exports = define(
       }
     };
 
-    const bulkCreateUserOrganization = (userOrganisation) => userOrganisationRepository.bulkCreate(userOrganisation);
+    const bulkCreateUserOrganisation = (userOrganisation) => userOrganisationRepository.bulkCreate(userOrganisation);
 
     const findRoleByUserIdOrgId = async (userId, organisationId) => {
       let userOrg = await userOrganisationRepository.findRoleByUserIdOrgId(userId, organisationId);
@@ -100,7 +100,7 @@ module.exports = define(
       return { roleId: userOrg.role_id, roleName: userOrg.role_master.role };
     };
 
-    const findUserOrganizationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
+    const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
 
     const acceptInvitation = async (userId, organisationId) => {
       let userOrg = await userOrganisationRepository.findBy(['id', 'status'], { userId, organisationId });
@@ -108,23 +108,23 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
-      if (userOrg.status === ORGANIZATION_STATUS.ACCEPTED) {
+      if (userOrg.status === ORGANISATION_STATUS.ACCEPTED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Invitation is already accepted for the organisation');
       }
-      await userOrganisationRepository.update({ status: ORGANIZATION_STATUS.ACCEPTED }, organisationId, userId);
+      await userOrganisationRepository.update({ status: ORGANISATION_STATUS.ACCEPTED }, organisationId, userId);
     };
 
     const createUserOrganisation = async (data) => {
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const { organisationName, userId } = data;
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
-      await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANIZATION_STATUS.CREATED });
+      await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
       return { organisationId: organisationCreated.id, name: organisationName };
     };
 
     const sendInvitation = async (data) => {
       const { organisationId, userIds } = data;
-      const bulkSendInviteArr = userIds.map((userId) => ({ organisationId, userId, status: ORGANIZATION_STATUS.INVITED }));
+      const bulkSendInviteArr = userIds.map((userId) => ({ organisationId, userId, status: ORGANISATION_STATUS.INVITED }));
       await userOrganisationRepository.bulkUpdate(bulkSendInviteArr);
     };
 
@@ -148,12 +148,12 @@ module.exports = define(
 
     return {
       bulkCreate,
-      bulkCreateUserOrganization,
+      bulkCreateUserOrganisation,
       findRoleByUserIdOrgId,
       findAllOrganisationsByUserId,
       acceptInvitation,
       createUserOrganisation,
-      findUserOrganizationByOrgId,
+      findUserOrganisationByOrgId,
       sendInvitation,
       findUserOrgByUserIdOrgId,
       getUserOrgDetails,

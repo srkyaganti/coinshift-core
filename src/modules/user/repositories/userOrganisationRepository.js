@@ -1,7 +1,7 @@
 const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
 
-module.exports = define('userOrganisationRepository', ({ sequelize, constants: { ORGANIZATION_STATUS } }) => {
+module.exports = define('userOrganisationRepository', ({ sequelize, constants: { ORGANISATION_STATUS } }) => {
   const userOrganisationModel = sequelize.user_organisation;
   const organisationModel = sequelize.organisation;
   const userModel = sequelize.user;
@@ -33,7 +33,7 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
       where: {
         userId,
         isActive: 1,
-        status: Object.values(omit([ORGANIZATION_STATUS.PENDING, ORGANIZATION_STATUS.REJECTED], ORGANIZATION_STATUS)),
+        status: Object.values(omit([ORGANISATION_STATUS.PENDING, ORGANISATION_STATUS.REJECTED], ORGANISATION_STATUS)),
       },
       include: [
         { model: userModel, as: 'created_by_user', attributes: ['name'] },
