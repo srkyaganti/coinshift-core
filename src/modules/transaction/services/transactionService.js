@@ -169,7 +169,7 @@ module.exports = define(
           }));
         await accountService.captureNonce({ accountId, nonce });
       })();
-      return { transactionId, signingData };
+      return { accountId, transactionId, signingData };
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
