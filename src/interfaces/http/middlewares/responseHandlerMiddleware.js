@@ -1,8 +1,13 @@
 module.exports =
-  ({ utils, response }) =>
+  ({ utils, response, requestIdempotencyService }) =>
   (req, res, next) => {
     const oldSend = res.send;
-    res.send = function (data) {
+    res.send = async function (data) {
+      // applicable for only CREATE_TRANSACTION
+      if (req.headers['x-request-id'] && req?.resource?.actionName === 'CREATE_TRANSACTION') {
+        // save it in dynamodb for now
+        await requestIdempotencyService.create({ requestId: req.headers['x-request-id'], payload: { data: JSON.parse(data)?.data } });
+      }
       if (typeof data === 'string' && req?.resource?.allowedFields) {
         const responseData = JSON.parse(data);
         // for object

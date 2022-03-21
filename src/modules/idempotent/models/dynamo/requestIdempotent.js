@@ -3,8 +3,7 @@ module.exports = (dynamo, dataTypes) => {
     tableName: 'RequestIdempotency',
     hashKey: 'requestId',
     // add the timestamp attributes (updatedAt, createdAt)
-    timestamps: true,
-
+    timestamps: false,
     schema: {
       requestId: dynamo.types.uuid(),
       payload: dataTypes.string(),

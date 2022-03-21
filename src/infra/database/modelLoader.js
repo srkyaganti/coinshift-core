@@ -6,9 +6,6 @@ module.exports = ({ fs, cls }) => {
     const modules = fs.readDirSync(rootPathFs);
     for (const module of modules) {
       const modelPath = fs.join([rootPathFs, module, `models/${databaseProvider}/`]);
-      if (databaseProvider === 'dynamo') {
-        console.log(modelPath);
-      }
       if (fs.exist(modelPath)) {
         const files = fs.readDirSync(modelPath);
         for (const file of files) {
@@ -82,13 +79,9 @@ module.exports = ({ fs, cls }) => {
 
   const loadDynamoModels = (dynamo, dataTypes) => {
     // make it generic
-    const rootPath = `/../idempotent`;
-    const rootPathFs = fs.join([__dirname, rootPath]);
-    const modelPath = fs.join([rootPathFs, `models/dynamo/`]);
-    const files = fs.readDirSync(modelPath);
-    const file = files[0].split('.')[0];
-    const model = require(fs.join([modelPath, file]))(dynamo, dataTypes);
-    return model;
+    const rootPath = `/../../modules/`;
+    const models = _loadModels(rootPath, 'dynamo', dynamo, dataTypes);
+    return models;
   };
 
   return {
