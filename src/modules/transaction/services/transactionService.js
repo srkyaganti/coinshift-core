@@ -236,7 +236,7 @@ module.exports = define(
         sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
       }
       if (!isSignatureAlreadyTaken) {
-        console.log(currentOwnerSigningAddress);
+        logger.info(`currentOwnerSigningAddress :: ${currentOwnerSigningAddress}`);
         // verify this logic with Sri
         const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         const ethLibAdapter = new Web3Adapter({ web3: web3Instance });
@@ -287,6 +287,7 @@ module.exports = define(
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
       const [otherApproveAction, otherRejectAction] = [[], []];
@@ -361,7 +362,6 @@ module.exports = define(
     };
 
     const findTransactionsBy = async (filters) => {
-      console.log(filters);
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAllBy(sequelizeWhere);
       const transactionIds = transactionDetails.map((transactionDetail) => transactionDetail.id);

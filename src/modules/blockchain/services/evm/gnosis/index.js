@@ -169,6 +169,7 @@ module.exports = define(
     const getTransactionNonce = async ({ safeAddress, networkId }) => {
       const proxyContract = await getSafeContract({ safeAddress, networkId });
       const nonce = parseInt(await proxyContract.methods.nonce().call(), 10);
+      logger.info(`Blockchain contract nonce for ${safeAddress} is ${nonce}`);
       return nonce;
     };
 

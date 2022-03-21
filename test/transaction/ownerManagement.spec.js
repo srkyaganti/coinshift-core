@@ -49,7 +49,7 @@ describe('Core Owner Management Flow', () => {
       walletAddress: '0x075b79b91aa7616F4D07Ae3043f3d235B3361fC7',
     };
 
-    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
+    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
     let user1Id;
@@ -137,7 +137,7 @@ describe('Core Owner Management Flow', () => {
       walletAddress: '0x075b79b91aa7616F4D07Ae3043f3d235B3361fC7',
     };
 
-    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
+    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
     let user1Id;

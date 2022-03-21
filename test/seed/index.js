@@ -55,18 +55,12 @@ describe('Seed Data', async () => {
     }
     const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
     const { organisationId } = userOrganisation;
-    const callData = await userAccountOrganisationService.importSafe({
+    await userAccountOrganisationService.importSafe({
       body: {
         source: 'GNOSIS',
         accounts: [
-          {
-            networkId: 4,
-            accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324',
-          },
-          {
-            networkId: 4,
-            accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
-          },
+          { networkId: 4, accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324' },
+          { networkId: 4, accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' },
         ],
       },
       userId: adminUserId,
@@ -89,7 +83,6 @@ describe('Seed Data', async () => {
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
     });
-    logger.info(`CallData :: ${JSON.stringify(callData)}`);
     logger.info('Seed Data created');
   });
 
