@@ -41,9 +41,9 @@ module.exports = define(
         await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId });
       }
       // TODO :: Kamlesh please upload network id in contact network table
-      if (contactsBody.networkIds && contactsBody.networkIds.length) {
-        await contactNetworkService.createOrUpdateContactNetworks(contactsBody.networkIds, Array.from(entityTagIdMap.keys()));
-      }
+      // if (contactsBody.networkIds && contactsBody.networkIds.length) {
+      //   await contactNetworkService.createOrUpdateContactNetworks(contactsBody.networkIds, Array.from(entityTagIdMap.keys()));
+      // }
     };
 
     const addContact = async (body) => {
