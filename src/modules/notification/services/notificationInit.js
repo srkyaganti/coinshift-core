@@ -1,4 +1,4 @@
-import { define } from '../../../containerHelper';
+const { define } = require('../../../containerHelper');
 
 module.exports = define('notificationInitService', ({ logger, httpClient, config }) => {
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
@@ -15,7 +15,7 @@ module.exports = define('notificationInitService', ({ logger, httpClient, config
         logger.error(`serverless server is down`);
       }
     } catch (err) {
-      logger.error(`serverless server is down ${err.stack}`);
+      logger.error(`serverless server is down`, err);
     }
   };
 
