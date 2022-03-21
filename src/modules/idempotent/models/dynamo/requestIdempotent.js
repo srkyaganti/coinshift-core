@@ -8,7 +8,7 @@ module.exports = (dynamo, dataTypes) => {
       requestId: dynamo.types.uuid(),
       payload: dataTypes.string(),
     },
-    timetoLiveAttribute: true,
+    // timetoLiveAttribute: true,
   });
 
   return RequestIdempotent;
