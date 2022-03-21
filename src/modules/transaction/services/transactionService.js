@@ -191,7 +191,7 @@ module.exports = define(
       const { accountAddress, networkId } = accountDetails;
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
-      const currentOwner = owners.filter((owner) => owner === loggedInUser.walletAddress);
+      const currentOwner = owners.filter((owner) => owner === walletAddress);
       if (currentOwner.length === 0) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
@@ -237,6 +237,7 @@ module.exports = define(
         sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
       }
       if (!isSignatureAlreadyTaken) {
+        console.log(currentOwnerSigningAddress);
         // verify this logic with Sri
         const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         const ethLibAdapter = new Web3Adapter({ web3: web3Instance });
