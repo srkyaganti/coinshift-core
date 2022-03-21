@@ -78,7 +78,6 @@ module.exports = ({ fs, cls }) => {
   };
 
   const loadDynamoModels = (dynamo, dataTypes) => {
-    // make it generic
     const rootPath = `/../../modules/`;
     const models = _loadModels(rootPath, 'dynamo', dynamo, dataTypes);
     return models;
