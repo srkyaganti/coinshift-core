@@ -415,6 +415,7 @@ module.exports = define(
         throw new CustomError(ENTITY_NOT_FOUND.code, ENTITY_NOT_FOUND.status, 'Account Id not exist');
       }
       // get transaction details
+      filters.accountId = [accountId];
       const transactionDetails = await transactionService.findTransactionsBy(filters);
       return transactionDetails;
     };

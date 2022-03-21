@@ -369,7 +369,6 @@ module.exports = define(
       );
       const transactionIds = transactionDetails.map((transactionDetail) => transactionDetail.id);
       const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionIds);
-      // get transaction user actions
       for (let transactionDetail of transactionDetails) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
