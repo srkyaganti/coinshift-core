@@ -13,8 +13,14 @@ const contactSearch = {
   organisationId: { where: 'organisation_id' },
 };
 
+const transactionSearch = {
+  accountId: { where: 'accountId' },
+  organisationId: { where: '$user_account_organisations.organisationId$' },
+};
+
 module.exports = {
   // warning : make sure you check indexing before implementing search.
   userSearch,
   contactSearch,
+  transactionSearch,
 };

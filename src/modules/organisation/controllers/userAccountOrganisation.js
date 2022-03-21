@@ -47,5 +47,18 @@ module.exports = () => {
     }
   });
 
+  router.get('/:accountId/transactions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { accountId },
+      } = req;
+      logger.info(`Get account transaction payload :: ${JSON.stringify(accountId)}`);
+      const details = await userAccountOrganisationService.getTransactionByAccountIdWithFilters({ accountId });
+      res.status(Status.CREATED).json(Success(details));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

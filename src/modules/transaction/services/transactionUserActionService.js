@@ -11,5 +11,29 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
   const getUserActionByUserIdTransactionId = async (userId, transactionId) =>
     transactionUserActionRepository.findBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'], { transactionId, userId });
 
-  return { createTransactionUser, updateTransactionUser, getUserActionsForTransactionId, getUserActionByUserIdTransactionId };
+  const getUserActionMapByTransactionIds = async (transactionIds) => {
+    const transactionUserActions = await transactionUserActionRepository.findAllBy(
+      ['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'],
+      {
+        transactionId: transactionIds,
+      }
+    );
+    const userActionMap = new Map();
+    for (const transactionUserAction of transactionUserActions) {
+      if (!userActionMap.has(transactionUserAction.transactionId)) {
+        userActionMap.set(transactionUserAction.transactionId, [transactionUserAction]);
+      } else {
+        userActionMap.set(transactionUserAction.transactionId, [...userActionMap.get(transactionUserAction.transactionId), transactionUserAction]);
+      }
+    }
+    return userActionMap;
+  };
+
+  return {
+    createTransactionUser,
+    updateTransactionUser,
+    getUserActionMapByTransactionIds,
+    getUserActionsForTransactionId,
+    getUserActionByUserIdTransactionId,
+  };
 });

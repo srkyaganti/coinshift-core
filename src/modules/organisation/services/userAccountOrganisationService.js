@@ -14,7 +14,7 @@ module.exports = define(
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANISATION_STATUS, USER_ROLES, events, cacheKeys, CACHE_EXPIRY },
+    constants: { ORGANISATION_STATUS, USER_ROLES, events, cacheKeys, CACHE_EXPIRY, ENTITY_NOT_FOUND },
     logger,
     cache,
     roleManagementService,
@@ -22,6 +22,8 @@ module.exports = define(
     eventService,
     gnosisService,
     transactionEntityActionLogService,
+    CustomError,
+    transactionService,
   }) => {
     const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
@@ -406,6 +408,17 @@ module.exports = define(
       return result;
     };
 
+    const getTransactionByAccountIdWithFilters = async (filters) => {
+      const { accountId } = filters;
+      const fetchedAccountId = await accountService.findAccountByAccountId(accountId);
+      if (!fetchedAccountId) {
+        throw new CustomError(ENTITY_NOT_FOUND.code, ENTITY_NOT_FOUND.status, 'Account Id not exist');
+      }
+      // get transaction details
+      const transactionDetails = await transactionService.findTransactionsBy(filters);
+      return transactionDetails;
+    };
+
     return {
       bulkCreateAccount,
       createCallData,
@@ -415,6 +428,7 @@ module.exports = define(
       getSafeOwnersByWalletAddress,
       getNetworkTokensForSafe,
       importSafe,
+      getTransactionByAccountIdWithFilters,
     };
   }
 );

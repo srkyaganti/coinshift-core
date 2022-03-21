@@ -15,13 +15,12 @@ module.exports = define(
     gnosisService,
     CustomError,
     entityTaggingService,
-    constants: { RUNTIME_ERROR, TRANSACTION, events, networkTypes },
+    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, sequelizeSearch },
     logger,
-    transactionEntityActionLogService,
-    eventService,
     networkTokenService,
     web3Listener,
     web3,
+    utils,
   }) => {
     const eligibleOwnerManagementOperations = [
       TRANSACTION.OPERATIONS.ADD_OWNER,
@@ -361,6 +360,20 @@ module.exports = define(
       return { isExecutable };
     };
 
+    const findTransactionsBy = async (filters) => {
+      console.log(filters);
+      const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
+      const transactionDetails = await transactionRepository.findAllBy(sequelizeWhere);
+      const transactionIds = transactionDetails.map((transactionDetail) => transactionDetail.id);
+      const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionIds);
+      // get transaction user actions
+      for (let transactionDetail of transactionDetails) {
+        transactionDetail = transactionDetail.get({ plain: true });
+        transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
+      }
+      return transactionDetails;
+    };
+
     return {
       createTransaction,
       getTransactionDetails,
@@ -368,6 +381,7 @@ module.exports = define(
       getTransactions,
       getTransactionNonce,
       isTransactionExecutable,
+      findTransactionsBy,
     };
   }
 );

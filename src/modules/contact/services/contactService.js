@@ -41,6 +41,9 @@ module.exports = define(
         await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId });
       }
       // TODO :: Kamlesh please upload network id in contact network table
+      if (contactsBody.networkIds && contactsBody.networkIds.length) {
+        await contactNetworkService.createOrUpdateContactNetworks(contactsBody.networkIds, Array.from(entityTagIdMap.keys()));
+      }
     };
 
     const addContact = async (body) => {
@@ -72,25 +75,25 @@ module.exports = define(
         ...sequelizeSearchParams,
         isActive: true,
       });
-      const contactIds = contacts.rows.map((contact) => contact.id);
-      const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
-      const contactNetwork = await contactNetworkService.getContactNetwork(contactIds);
-      for (const [index, contact] of contacts.rows.entries()) {
-        const contactPlainObj = contact.get({ plain: true });
-        if (tagMap.has(contact.id)) {
-          contactPlainObj.tags = tagMap.get(contact.id);
-          const nameSort = sortWith([ascend(prop('label'))]);
-          const sortedTags = nameSort(contactPlainObj.tags);
-          contactPlainObj.tags = sortedTags;
-        }
-        if (contactNetwork.has(contact.id)) {
-          const networkItems = contactNetwork.get(contact.id);
-          if (networkItems.length) {
-            contactPlainObj.networks = networkItems.map((item) => item.networkId);
-          }
-        }
-        contacts.rows[index] = contactPlainObj;
-      }
+      // const contactIds = contacts.rows.map((contact) => contact.id);
+      // const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
+      // const contactNetwork = await contactNetworkService.getContactNetwork(contactIds);
+      // for (const [index, contact] of contacts.rows.entries()) {
+      //   const contactPlainObj = contact.get({ plain: true });
+      //   if (tagMap.has(contact.id)) {
+      //     contactPlainObj.tags = tagMap.get(contact.id);
+      //     const nameSort = sortWith([ascend(prop('label'))]);
+      //     const sortedTags = nameSort(contactPlainObj.tags);
+      //     contactPlainObj.tags = sortedTags;
+      //   }
+      //   if (contactNetwork.has(contact.id)) {
+      //     const networkItems = contactNetwork.get(contact.id);
+      //     if (networkItems.length) {
+      //       contactPlainObj.networks = networkItems.map((item) => item.networkId);
+      //     }
+      //   }
+      //   contacts.rows[index] = contactPlainObj;
+      // }
       return contacts;
     };
 
