@@ -4,7 +4,7 @@ module.exports =
     const oldSend = res.send;
     res.send = async function (data) {
       // applicable for only CREATE_TRANSACTION
-      if (req.headers['x-request-id'] && req?.resource?.actionName === 'CREATE_TRANSACTION') {
+      if (req.headers['x-request-id'] && req.resouerce.actionName === 'CREATE_TRANSACTION') {
         // save it in dynamodb for now
         await requestIdempotencyService.create({ requestId: req.headers['x-request-id'], payload: { data: JSON.parse(data)?.data } });
       }
