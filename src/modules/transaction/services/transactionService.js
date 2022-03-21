@@ -363,13 +363,13 @@ module.exports = define(
 
     const findTransactionsBy = async (filters) => {
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
-      const transactionDetails = await transactionRepository.findAllBy(
+      const transactionDetails = await transactionRepository.findAndCountAll(
         ['id', 'accountId', 'transactionHash', 'executionStatus', 'notes', 'executionPlatform', 'origin', 'metadata', 'signingData'],
         sequelizeWhere
       );
-      const transactionIds = transactionDetails.map((transactionDetail) => transactionDetail.id);
+      const transactionIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.id);
       const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionIds);
-      for (let transactionDetail of transactionDetails) {
+      for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
       }

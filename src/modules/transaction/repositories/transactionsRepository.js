@@ -13,6 +13,9 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
+  const findAndCountAll = async (attributesArr, search) =>
+    transactionModel.findAndCountAll({ attributes: attributesArr, where: search, order: [['created_at', 'DESC']] });
+
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
   const findNonSubmittedTransactionByAccountId = (accountId) =>
@@ -61,5 +64,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionInfoByTransactionId,
     findTransactionsByAccountId,
     findNonSubmittedTransactionByAccountId,
+    findAndCountAll,
   };
 });
