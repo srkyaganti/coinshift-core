@@ -55,19 +55,20 @@ module.exports = define(
       userAccountOrgMap,
       createdAccount,
       creatorUserOrg,
+      isImported,
     }) => {
       const userAccountOrganisationArr = [];
       // create new user account organisation
       createdUserOrganisations.forEach((createdUserOrganisation) => {
         createdUserOrganisation = createdUserOrganisation.get({ plain: true });
         if (!userAccountOrgMap.has(`${createdUserOrganisation.id}#${createdAccount.id}`)) {
-          const isSigner = creatorUserOrg.id === createdUserOrganisation.id;
+          const isSigner = isImported || creatorUserOrg.id === createdUserOrganisation.id;
           userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganisation.id, accountId: createdAccount.id, isSigner });
         }
       });
       // create new user account organisation who are not associated with any org or accounts
       alreadyCreatedUserOrganisations.forEach((alreadyCreatedUserOrganisation) => {
-        const isSigner = creatorUserOrg.id === alreadyCreatedUserOrganisation.id;
+        const isSigner = isImported || creatorUserOrg.id === alreadyCreatedUserOrganisation.id;
         if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)) {
           userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganisation.id, accountId: createdAccount.id, isSigner });
         }
@@ -150,6 +151,7 @@ module.exports = define(
               userAccountOrgMap,
               createdAccount,
               creatorUserOrg,
+              isImported,
             });
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
           })();

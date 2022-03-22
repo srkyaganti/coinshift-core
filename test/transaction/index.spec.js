@@ -41,7 +41,7 @@ describe('Core Transfer Flow', () => {
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
     };
 
-    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], {});
+    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
     let user1Id;
