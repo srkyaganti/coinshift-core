@@ -346,7 +346,8 @@ module.exports = define(
           await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
         }
       }
-      return safeBalance;
+
+      return JSON.parse(safeBalance);
     };
 
     const importSafe = async (data) => {
