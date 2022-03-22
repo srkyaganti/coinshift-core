@@ -26,13 +26,13 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
       },
       isActive: false,
     },
-    {
-      jobName: 'accountJob',
-      pattern: '* */2 * * * *',
-      fn: async () => {
-        accountJob.syncAccountTokenBalance();
-      },
-      isActive: true,
-    },
+    // {
+    //   jobName: 'accountJob',
+    //   pattern: '* */2 * * * *',
+    //   fn: async () => {
+    //     accountJob.syncAccountTokenBalance();
+    //   },
+    //   isActive: true,
+    // },
   ],
 }));

@@ -100,15 +100,17 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
           });
           const coinData = [];
           if (coins) {
+            console.log(coins);
             for (const coin of coins) {
-              coin?.data && coinData.push(coin?.data);
+              coin?.data && coinData.push(...(coin?.data ?? []));
             }
+            logger.info(`Coins length :: ${coinData.length}`);
           }
           return coinData;
         })
       );
       logger.info(`batchCoins length :: ${batchCoins.flat(2).length}`);
-      return batchCoins.flat(2);
+      return batchCoins;
     } catch (error) {
       logger.error(`Error while getting all coingecko prices`, error);
       throw error;
