@@ -100,7 +100,6 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
           });
           const coinData = [];
           if (coins) {
-            console.log(coins);
             for (const coin of coins) {
               coin?.data && coinData.push(...(coin?.data ?? []));
             }

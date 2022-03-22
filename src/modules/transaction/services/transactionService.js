@@ -362,7 +362,7 @@ module.exports = define(
       return { isExecutable };
     };
 
-    const findTransactionsBy = async (filters) => {
+    const findAllTransactionsBy = async (filters) => {
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
         ['id', 'accountId', 'transactionHash', 'executionStatus', 'notes', 'executionPlatform', 'origin', 'metadata', 'createdBy'],
@@ -371,9 +371,11 @@ module.exports = define(
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
       const transactionInitiatorMap = new Map(transactionObj);
       const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionInitiatorMap);
+      const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(transactionInitiatorMap);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
+        transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
       }
       return transactionDetails;
     };
@@ -385,7 +387,7 @@ module.exports = define(
       getTransactions,
       getTransactionNonce,
       isTransactionExecutable,
-      findTransactionsBy,
+      findAllTransactionsBy,
     };
   }
 );

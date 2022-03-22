@@ -269,7 +269,6 @@ module.exports = define(
                 const { owners } = ownerResult[safeAddress][networkId];
                 if (owners && owners.length) {
                   result.push({ safeAddress, networkId, isValid: true });
-                  console.log('result', result);
                   continue;
                 }
                 result.push({ safeAddress, networkId, isValid: false });

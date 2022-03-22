@@ -9,5 +9,26 @@ module.exports = define('transactionOperationService', ({ transactionOperationRe
     return transactionOperationRepository.bulkCreate(data);
   };
 
-  return { createTransactionOperation, createTransactionOperations };
+  const getOperationsByTransactionIds = async (transactionMap) => {
+    const transactionIds = Array.from(transactionMap.keys());
+    const transactionOperations = await transactionOperationRepository.findAllBy(['transactionId', 'type', 'details'], {
+      transactionId: transactionIds,
+    });
+    const transactionOperationsMap = new Map();
+    transactionOperations.forEach((transactionOperation) => {
+      transactionOperation = transactionOperation.get({ plain: true });
+      const attributes = omit(['transactionId', 'createdBy', 'updatedBy', 'isActive'], transactionOperation);
+      if (!transactionOperationsMap.has(transactionOperation.transactionId)) {
+        transactionOperationsMap.set(transactionOperation.transactionId, [attributes]);
+      } else {
+        transactionOperationsMap.set(transactionOperation.transactionId, [
+          ...transactionOperationsMap.get(transactionOperation.transactionId),
+          attributes,
+        ]);
+      }
+    });
+    return transactionOperationsMap;
+  };
+
+  return { createTransactionOperation, createTransactionOperations, getOperationsByTransactionIds };
 });

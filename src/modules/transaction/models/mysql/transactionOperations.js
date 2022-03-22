@@ -26,7 +26,6 @@ module.exports = (sequelize, DataTypes) => {
       transactionId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: true,
       },
       type: {
         type: DataTypes.ENUM,

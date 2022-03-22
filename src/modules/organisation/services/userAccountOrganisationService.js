@@ -421,7 +421,7 @@ module.exports = define(
       }
       // get transaction details
       filters.accountId = [accountId];
-      const transactionDetails = await transactionService.findTransactionsBy(filters);
+      const transactionDetails = await transactionService.findAllTransactionsBy(filters);
       return transactionDetails;
     };
 
