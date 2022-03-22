@@ -24,6 +24,7 @@ module.exports = define(
     transactionEntityActionLogService,
     CustomError,
     transactionService,
+    tokenPricesService,
   }) => {
     const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
@@ -322,7 +323,7 @@ module.exports = define(
       for (const networkId of networkIds) {
         const safeCacheBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
         if (safeCacheBalance) {
-          safeBalance.push(JSON.stringify(safeCacheBalance));
+          safeBalance.push(JSON.parse(safeCacheBalance));
           continue;
         }
         const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
@@ -337,22 +338,20 @@ module.exports = define(
           const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
           const accountBalanceInfo = resolvedPromises
             .filter((networkBalances) => networkBalances.status === 'fulfilled')
-            .map((networkBalances) => {
+            .map(async (networkBalances) => {
               const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
               sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
+              sanitizedBalance.tokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
+                networkId: sanitizedBalance.networkId,
+                tokenAddress: sanitizedBalance.address,
+              });
               return sanitizedBalance;
             });
           accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
           await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
         }
       }
-
-      try {
-        return JSON.parse(safeBalance);
-      } catch (err) {
-        logger.error('Error in parsing JSON');
-        return safeBalance;
-      }
+      return safeBalance;
     };
 
     const importSafe = async (data) => {
