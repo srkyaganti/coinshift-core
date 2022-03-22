@@ -9,7 +9,7 @@ module.exports = () => {
     userContextMiddleware,
     authenticateMiddleware,
   } = container.cradle;
-  const { userService, userVerificationService, userAccountOrganisationService, gnosisApiService, logger } = container.cradle;
+  const { userService, userVerificationService, userAccountOrganisationService, gnosisService, logger } = container.cradle;
 
   router.post('/register', userContextMiddleware, async (req, res, next) => {
     try {
@@ -77,6 +77,16 @@ module.exports = () => {
         query: { accountAddress, networkIds },
       } = req;
       const accountDetails = await userAccountOrganisationService.getNetworkTokensForSafe({ accountAddress, networkIds });
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/safeAddresses/validate', async (req, res, next) => {
+    try {
+      const { body } = req;
+      const accountDetails = await gnosisService.validateSafeAddress(body);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);
