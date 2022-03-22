@@ -9,7 +9,9 @@ module.exports = define('evmSyncTokenPrices', ({ CustomError, constants, coinGec
     try {
       switch (source) {
         case 'COIN_GECKO':
-          return await coinGeckoEvmSyncTokenPrices.getTokenPrices(tokens);
+          // eslint-disable-next-line no-case-declarations
+          const results = await coinGeckoEvmSyncTokenPrices.getTokenPrices(tokens);
+          return results;
         default:
           throw new CustomError(
             constants.INVALID_REQUEST.code,
@@ -25,7 +27,9 @@ module.exports = define('evmSyncTokenPrices', ({ CustomError, constants, coinGec
 
   const getTokenPrices = async (tokens) => {
     const sourceTokensMap = groupBySource(tokens);
-    return Object.keys(sourceTokensMap).map(async (source) => await getSourceTokenPrices(source, sourceTokensMap[source]));
+    // const tokensInfo = await Promise.all(Object.keys(sourceTokensMap).map((source) => getSourceTokenPrices(source, sourceTokensMap[source])));
+    const tokensInfo = await getSourceTokenPrices('COIN_GECKO', sourceTokensMap.COIN_GECKO);
+    return tokensInfo;
   };
 
   return {

@@ -12,7 +12,7 @@ module.exports = () => {
   router.get('/', async (req, res, next) => {
     try {
       logger.info(`Requesting token prices`);
-      const result = await tokenPricesService.get();
+      const result = await tokenPricesService.getPrices();
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

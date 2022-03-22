@@ -12,7 +12,7 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
     },
     {
       jobName: 'syncTokenPricesJob',
-      pattern: '* */30 * * * *',
+      pattern: '* */10 * * * *',
       fn: async () => {
         syncTokenPricesJob.init();
       },

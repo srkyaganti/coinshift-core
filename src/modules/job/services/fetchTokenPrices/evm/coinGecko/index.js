@@ -1,26 +1,27 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('coinGeckoEvmSyncTokenPrices', ({ CustomError, constants, coinGeckoApiIntegrationService, logger }) => {
+module.exports = define('coinGeckoEvmSyncTokenPrices', ({ coinGeckoApiIntegrationService, logger }) => {
   const getTokenPrices = async (tokens) => {
     try {
       const responses = await coinGeckoApiIntegrationService.getAllCoinPrices();
-      if (responses.some((response) => response.status !== 200)) {
-        throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'failed to get network prices');
-      }
-
       const sourceIdTokenIdMapping = {};
-      tokens.forEach(({ id, sourceId }) => {
-        sourceIdTokenIdMapping[sourceId] = id;
+      tokens.forEach(({ address, sourceId, networkId }) => {
+        sourceIdTokenIdMapping[sourceId] = { address, networkId };
       });
 
       const tokenIdPriceMapping = {};
-      responses
-        .map(({ data }) => data)
-        .flat()
-        .forEach(({ id, current_price: currentPrice }) => {
-          const tokenId = sourceIdTokenIdMapping[id];
-          tokenId && (tokenIdPriceMapping[tokenId] = currentPrice);
-        });
+      responses.forEach(({ id, current_price: currentPrice }) => {
+        const { address: tokenAddress, networkId } = sourceIdTokenIdMapping[id] ?? {};
+        if (networkId) {
+          if (!tokenIdPriceMapping[networkId]) {
+            tokenIdPriceMapping[networkId] = {
+              [tokenAddress]: { currentPrice },
+            };
+          } else {
+            tokenIdPriceMapping[networkId][tokenAddress] = { currentPrice };
+          }
+        }
+      });
       return tokenIdPriceMapping;
     } catch (error) {
       logger.error(`Error while getting all prices`, error);

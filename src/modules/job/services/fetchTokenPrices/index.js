@@ -19,13 +19,15 @@ module.exports = define('syncTokenPricesJob', ({ cache, networkTokenService, con
   const init = async () => {
     const tokens = await networkTokenService.findAll();
     const networkTypeTokensMap = groupByNetworkType(tokens);
-    const promises = Object.keys(networkTypeTokensMap)
-      .map((source) => getNetworkTypeTokenPrices(source, networkTypeTokensMap[source]))
-      .flat();
-    const responses = await Promise.all(promises);
-    const prices = responses.flat();
+    // const promises = Object.keys(networkTypeTokensMap)
+    //   .map((source) => getNetworkTypeTokenPrices(source, networkTypeTokensMap[source]))
+    //   .flat();
+    // const responses = await Promise.all(promises);
+    // const prices = responses.flat();
+    const responses = await getNetworkTypeTokenPrices('evm', networkTypeTokensMap.evm);
+    const prices = responses;
+    // replace this with hashmap
     await cache.set(constants.cacheKeys.tokenPrices(), JSON.stringify(prices), EXPIRY_IN_MILLIS);
-
     return prices;
   };
 

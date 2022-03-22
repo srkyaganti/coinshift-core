@@ -86,6 +86,11 @@ module.exports = define(
       return user;
     };
 
+    const findUserByUserIds = async (userIds) => {
+      const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
+      return users;
+    };
+
     const findUserByWalletAddresses = async (walletAddress) => {
       const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
       return users;
@@ -140,6 +145,7 @@ module.exports = define(
       findUserAccountOrgByWalletAddresses,
       login,
       verifyToken,
+      findUserByUserIds,
     };
   }
 );

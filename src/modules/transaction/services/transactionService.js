@@ -21,6 +21,7 @@ module.exports = define(
     web3Listener,
     web3,
     utils,
+    userService,
   }) => {
     const eligibleOwnerManagementOperations = [
       TRANSACTION.OPERATIONS.ADD_OWNER,
@@ -364,11 +365,12 @@ module.exports = define(
     const findTransactionsBy = async (filters) => {
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
-        ['id', 'accountId', 'transactionHash', 'executionStatus', 'notes', 'executionPlatform', 'origin', 'metadata', 'signingData'],
+        ['id', 'accountId', 'transactionHash', 'executionStatus', 'notes', 'executionPlatform', 'origin', 'metadata', 'createdBy'],
         sequelizeWhere
       );
-      const transactionIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.id);
-      const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionIds);
+      const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
+      const transactionInitiatorMap = new Map(transactionObj);
+      const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionInitiatorMap);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);

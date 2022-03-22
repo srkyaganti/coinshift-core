@@ -7,7 +7,6 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
     try {
       const wsServerBaseUrl = config.WSServerBaseUrl ? config.WSServerBaseUrl : `http://127.0.0.1:3000`;
       const WSUrl = `${wsServerBaseUrl}/sendMessage/${connectionId}`;
-      console.log(`wsServerBaseUrl ${wsServerBaseUrl}`);
       const userId = nConfig?.variables?.userId;
       const payload = {
         action: 'sendMessage',

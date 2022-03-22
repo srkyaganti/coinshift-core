@@ -3,10 +3,10 @@ const { define } = require('src/containerHelper');
 const coinResourceFile = require('resources/network-tokens/coins.json');
 const symbolResourceFile = require('resources/network-tokens/symbols.json');
 
-module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, constants: { URLS }, httpClient }) => {
+module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logger, constants: { URLS }, httpClient }) => {
   const PAGE_SIZE = 250;
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
-  const TIMEOUT = 5000;
+  const TIMEOUT = 10000;
 
   const getAllCoins = async () => {
     if (config.env === 'development' && READ_FILE) {
@@ -64,6 +64,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
   const getAllCoinPrices = async () => {
     try {
       const allCoins = await getAllCoins().catch((err) => {
+        logger.info(`Error while getting token prices`, err);
         throw err;
       });
       const totalCoins = allCoins.length;
@@ -79,20 +80,35 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, logger, con
           x_cg_pro_api_key: config.apiKeys.coinGecko,
         };
 
-        const request = httpClient.get({
-          url: URLS.COINGECKO.MARKET_LIST_URL,
-          data: params,
-          headers: APPLICATION_JSON_HEADERS,
-          options: { timeout: TIMEOUT },
-        });
-
+        const request = httpClient
+          .get({
+            url: URLS.COINGECKO.MARKET_LIST_URL,
+            data: params,
+            headers: APPLICATION_JSON_HEADERS,
+            options: { timeout: TIMEOUT },
+          })
+          .catch((err) => {
+            throw err;
+          });
         requests.push(request);
       }
-
-      const coins = await Promise.all(requests).catch((err) => {
-        throw err?.message;
-      });
-      return coins;
+      const requestInChunk = utils.chunk(requests, 50);
+      const batchCoins = await Promise.all(
+        requestInChunk.map(async (request) => {
+          const coins = await Promise.all(request).catch((err) => {
+            logger.error(`Error from coingecko token price api`, err);
+          });
+          const coinData = [];
+          if (coins) {
+            for (const coin of coins) {
+              coin?.data && coinData.push(coin?.data);
+            }
+          }
+          return coinData;
+        })
+      );
+      logger.info(`batchCoins length :: ${batchCoins.flat(2).length}`);
+      return batchCoins.flat(2);
     } catch (error) {
       logger.error(`Error while getting all coingecko prices`, error);
       throw error;
