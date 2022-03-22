@@ -1,5 +1,6 @@
 const { expect } = require('chai');
-const { services, logger, infra } = require('../factory');
+const { services, logger, infra, config } = require('../factory');
+const gnosisSafeL2V130 = require('../../src/modules/blockchain/services/evm/gnosis/assets/v1.3.0/gnosis_safe_l2.json');
 
 describe('Verification Step', () => {
   it('Owners Should return true', async () => {
@@ -38,5 +39,64 @@ describe('Verification Step', () => {
     const organisationSlug = org[0]?.slug;
     const orgToken = await userOrganisationService.getUserOrgDetails({ user: { id: userId, userId, ...userInfo }, organisationSlug });
     logger.info(`Organisation Token :: ${JSON.stringify(orgToken)}`);
+  });
+});
+
+describe('Safe Address operations', () => {
+  it('Safe Address validation Pass case', async () => {
+    const body = {
+      safeAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
+      networkId: 4,
+    };
+    const gnosisService = services('gnosisService');
+    const response = await gnosisService.validateSafeAddress({ safeAdressesToValidate: [body] });
+    console.log(response);
+  });
+
+  it('Safe Address validation Failed case', async () => {
+    const body = {
+      safeAddress: 'rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
+      networkId: 4,
+    };
+    const gnosisService = services('gnosisService');
+    const response = await gnosisService.validateSafeAddress({ safeAdressesToValidate: [body] });
+    // TODO: //KAMLESH
+    // {
+    //   'safeAddress': ''
+    //   'networkId': ''
+    //   'status': true
+    // }
+  });
+
+  it('Safe Address ens check', async () => {
+    const web3 = infra('web3');
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+    console.log(await web3RpcInstance.eth.ens.getAddress('ethereum.eth'));
+  });
+
+  it('Get account Address nonce', async () => {
+    const web3 = infra('web3');
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+    const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2V130.abi, '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324');
+    logger.info(await gnosisSafeVersionContract.methods.nonce().call());
+  });
+
+  it('Wallet Address Checksum', async () => {
+    const web3 = infra('web3');
+    const walletAddress = '0x5222318905891ae154c3fa5437830caa86be5499';
+    logger.info(web3.checkSum(walletAddress));
+  });
+
+  it('get max nonce', async () => {
+    const transactionService = services('transactionService');
+    const data = {
+      account: {
+        id: '7b5b4e17-b78e-4f1f-9727-23ac5de67444',
+        accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
+      },
+      networkId: 4,
+    };
+    const transactionNonce = await transactionService.getTransactionNonce(data);
+    logger.info(transactionNonce);
   });
 });

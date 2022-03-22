@@ -260,16 +260,12 @@ module.exports = define(
     const validateSafeAddress = async (reqBody) => {
       const result = {};
       const { safeAdressesToValidate } = reqBody;
-      console.log('safeAdressesToValidate', safeAdressesToValidate);
       if (safeAdressesToValidate && Array.isArray(safeAdressesToValidate)) {
         for (const safeAddressObj of safeAdressesToValidate) {
-          console.log('safeAddressObj', safeAddressObj);
           const { safeAddress, networkId } = safeAddressObj;
           if (safeAddress && networkId) {
             try {
               const ownerResult = await getSafeOwners({ requests: { safeAddress: safeAddressObj.safeAddress, networkId: safeAddressObj.networkId } });
-              console.log('ownerResult', ownerResult);
-              console.log('safeAddress, networkId', safeAddress, networkId);
               if (ownerResult && ownerResult[safeAddress] && ownerResult[safeAddress][networkId] && ownerResult[safeAddress][networkId].owners) {
                 const { owners } = ownerResult[safeAddress][networkId];
                 if (owners && owners.length) {
