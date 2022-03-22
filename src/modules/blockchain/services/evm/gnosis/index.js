@@ -87,7 +87,6 @@ module.exports = define(
             const multiCallContractAddress = config.networks[numberNetworkId].multiCallContract;
             networkMultiCallMapping[numberNetworkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
           }
-
           const gnosisContract = new rpcWeb3Instance.eth.Contract(getOwnersAbi, safeAddress);
           const request = {
             safeAddress,
@@ -258,7 +257,7 @@ module.exports = define(
     };
 
     const validateSafeAddress = async (reqBody) => {
-      const result = {};
+      const result = [];
       const { safeAdressesToValidate } = reqBody;
       if (safeAdressesToValidate && Array.isArray(safeAdressesToValidate)) {
         for (const safeAddressObj of safeAdressesToValidate) {
@@ -269,19 +268,15 @@ module.exports = define(
               if (ownerResult && ownerResult[safeAddress] && ownerResult[safeAddress][networkId] && ownerResult[safeAddress][networkId].owners) {
                 const { owners } = ownerResult[safeAddress][networkId];
                 if (owners && owners.length) {
-                  result[safeAddress] = {};
-                  if (result[safeAddress]) {
-                    result[safeAddress][networkId] = true;
-                  }
+                  result.push({ safeAddress, networkId, isValid: true });
+                  console.log('result', result);
                   continue;
                 }
-                result[safeAddress] = {};
-                result[safeAddress][networkId] = false;
+                result.push({ safeAddress, networkId, isValid: false });
               }
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
-              result[safeAddress] = {};
-              result[safeAddress][networkId] = false;
+              result.push({ safeAddress, networkId, isValid: false });
               continue;
             }
           } else {
