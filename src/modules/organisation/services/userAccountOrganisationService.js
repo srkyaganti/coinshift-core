@@ -347,7 +347,12 @@ module.exports = define(
         }
       }
 
-      return JSON.parse(safeBalance);
+      try {
+        return JSON.parse(safeBalance);
+      } catch (err) {
+        logger.error('Error in parsing JSON');
+        return safeBalance;
+      }
     };
 
     const importSafe = async (data) => {
