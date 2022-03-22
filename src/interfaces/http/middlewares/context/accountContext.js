@@ -24,5 +24,10 @@ module.exports = {
       description: 'List accounts by organisation id',
       isApplicationHeadersRequired: false,
     },
+    '/V1/users/organisations/accounts/:accountId/transactions': {
+      module: MODULE,
+      actionName: 'LIST_ACCOUNT_TRANSACTIONS',
+      description: 'List account transactions by account id',
+    },
   },
 };
