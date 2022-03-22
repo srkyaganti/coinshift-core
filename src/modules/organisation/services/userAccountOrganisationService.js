@@ -323,28 +323,26 @@ module.exports = define(
       for (const networkId of networkIds) {
         const safeCacheBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
         if (safeCacheBalance) {
-          safeBalance.push(JSON.parse(safeCacheBalance));
+          safeBalance.push({ networkId, balance: JSON.parse(safeCacheBalance) });
           continue;
         }
         const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
-        const networkBalancesPromises = [];
+        const [networkBalancesPromises, tokenPrice] = [[], []];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
             logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
+            tokenPrice.push(tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress }));
           }
         }
         if (networkBalancesPromises.length) {
           const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
           const accountBalanceInfo = resolvedPromises
             .filter((networkBalances) => networkBalances.status === 'fulfilled')
-            .map(async (networkBalances) => {
+            .map((networkBalances) => {
               const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
               sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
-              sanitizedBalance.tokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
-                networkId: sanitizedBalance.networkId,
-                tokenAddress: sanitizedBalance.address,
-              });
+              sanitizedBalance.tokenPrice = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
               return sanitizedBalance;
             });
           accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
