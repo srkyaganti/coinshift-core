@@ -75,25 +75,25 @@ module.exports = define(
         ...sequelizeSearchParams,
         isActive: true,
       });
-      // const contactIds = contacts.rows.map((contact) => contact.id);
-      // const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
-      // const contactNetwork = await contactNetworkService.getContactNetwork(contactIds);
-      // for (const [index, contact] of contacts.rows.entries()) {
-      //   const contactPlainObj = contact.get({ plain: true });
-      //   if (tagMap.has(contact.id)) {
-      //     contactPlainObj.tags = tagMap.get(contact.id);
-      //     const nameSort = sortWith([ascend(prop('label'))]);
-      //     const sortedTags = nameSort(contactPlainObj.tags);
-      //     contactPlainObj.tags = sortedTags;
-      //   }
-      //   if (contactNetwork.has(contact.id)) {
-      //     const networkItems = contactNetwork.get(contact.id);
-      //     if (networkItems.length) {
-      //       contactPlainObj.networks = networkItems.map((item) => item.networkId);
-      //     }
-      //   }
-      //   contacts.rows[index] = contactPlainObj;
-      // }
+      const contactIds = contacts.rows.map((contact) => contact.id);
+      const tagMap = await entityTaggingService.getResourceTagByEntityIds(contactIds);
+      const contactNetwork = await contactNetworkService.getContactNetwork(contactIds);
+      for (const [index, contact] of contacts.rows.entries()) {
+        const contactPlainObj = contact.get({ plain: true });
+        if (tagMap.has(contact.id)) {
+          contactPlainObj.tags = tagMap.get(contact.id);
+          const nameSort = sortWith([ascend(prop('label'))]);
+          const sortedTags = nameSort(contactPlainObj.tags);
+          contactPlainObj.tags = sortedTags;
+        }
+        if (contactNetwork.has(contact.id)) {
+          const networkItems = contactNetwork.get(contact.id);
+          if (networkItems.length) {
+            contactPlainObj.networks = networkItems.map((item) => item.networkId);
+          }
+        }
+        contacts.rows[index] = contactPlainObj;
+      }
       return contacts;
     };
 
