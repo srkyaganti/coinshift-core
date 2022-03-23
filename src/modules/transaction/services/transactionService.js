@@ -243,10 +243,12 @@ module.exports = define(
       let isSignatureAlreadyTaken = false;
       const sanitizedUserActions = [];
       for (const userAction of userActions) {
-        if (currentOwnerSigningAddress === userAction.user.walletAddress) {
+        if (currentOwnerSigningAddress === userAction.user.walletAddress && userAction.signature !== null) {
           isSignatureAlreadyTaken = true;
         }
-        sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
+        if (!!userAction.signature) {
+          sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
+        }
       }
       if (!isSignatureAlreadyTaken) {
         logger.info(`currentOwnerSigningAddress :: ${currentOwnerSigningAddress}`);
@@ -305,6 +307,7 @@ module.exports = define(
             token: { address: tokenAddress },
             amount,
           } = details;
+          // dont do in listing transaction page
           const tokenValueInUsd = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
           transactionOperation.tokenValueInUsd = tokenValueInUsd * amount;
         }
@@ -357,19 +360,15 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
+      // append pending users in user action object, dont do in listing
       const users = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
       for (const currentUser of users) {
         const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
-        if (currentUserAction.length) {
+        if (currentUserAction.length === 0) {
           userActions.push({
             signature: null,
-            action: 'PENDING',
-            user: {
-              walletAddress: currentUser.walletAddress,
-              name: currentUser.name,
-              email: currentUser.email,
-              id: currentUser.id,
-            },
+            action: TRANSACTION.USER_ACTION_STATUS.PENDING,
+            user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
           });
         }
       }
