@@ -128,7 +128,9 @@ module.exports = define(
           walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
           const accountId = createdAccount.id;
-          const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoByMap({ walletAddresses });
+          const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
+            walletAddresses,
+          });
           // Get all fresh rows to insert
           const userObj = _formUserArr({ owners, userMap, organisationId });
           const { userArr, alreadyCreatedUserArr } = userObj;

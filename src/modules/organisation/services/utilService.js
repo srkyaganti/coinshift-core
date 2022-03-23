@@ -20,12 +20,12 @@ module.exports = define('userAccountOrgUtilService', ({ userService }) => {
     };
   };
 
-  const getUserOrgAccountInfoByMap = async ({ walletAddresses }) => {
+  const getUserOrgAccountInfoMapByWalletAddress = async ({ walletAddresses }) => {
     const userAccountOrgDetails = await userService.findUserAccountOrgByWalletAddresses(walletAddresses);
     return _formUserAccountOrgMap({ userAccountOrgDetails });
   };
 
   return {
-    getUserOrgAccountInfoByMap,
+    getUserOrgAccountInfoMapByWalletAddress,
   };
 });
