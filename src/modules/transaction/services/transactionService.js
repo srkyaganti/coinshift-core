@@ -45,11 +45,12 @@ module.exports = define(
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-      return operations.map(({ type, to, amount, tokenAddress }) => ({
+      return operations.map(({ type, to, amount, tokenAddress, groupId }) => ({
         type,
         to,
         amount,
         token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal },
+        groupId,
       }));
     };
 
@@ -98,7 +99,7 @@ module.exports = define(
 
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '' },
+        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData },
         user: { id: loggedInUserId, walletAddress },
       } = data;
 
@@ -110,7 +111,7 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const operations = await decorateOperations({ networkId, operations: operationsInput });
-
+      console.log('operations :: ', operations);
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
         operations,
@@ -153,6 +154,7 @@ module.exports = define(
         notes: xss(notes),
         metadata,
         signingData,
+        feMetaData,
       };
 
       let transactionId = '';

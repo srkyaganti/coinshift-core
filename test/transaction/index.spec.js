@@ -59,8 +59,23 @@ describe('Core Transfer Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [{ type: 'TRANSFER', to: owner1.walletAddress, amount: 100, tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8` }],
+        operations: [
+          {
+            groupId: '11-12123',
+            type: 'TRANSFER',
+            to: owner1.walletAddress,
+            amount: 100,
+            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
+          },
+        ],
         notes: 'test notes',
+        feMetaData: {
+          groups: {
+            '11-12123': 'batch-1',
+            '11-123123': 'batch-1',
+            '124-12318': 'batch-1',
+          },
+        },
       },
     };
 
