@@ -472,6 +472,24 @@ module.exports = define(
           await deactiveUserAccountOrg(userOrganisationId, accountId);
           await accountService.captureThreshold({ accountId, threshold });
         })();
+      } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_OWNER) {
+        const { owner: walletAddress, threshold } = operation;
+        const user = await userService.findUserByWalletAddress(walletAddress);
+        await transaction(async () => {
+          await userService.deactiveUser(user.id);
+          const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
+          await deactiveUserAccountOrg(userOrganisationId, accountId);
+
+          const newUserCreated = await userService.findOrCreateUser({ walletAddress });
+          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: newUserCreated.id });
+          await _findOrCreateUserAccountOrganisation({
+            accountId,
+            organisationId,
+            userId: newUserCreated.id,
+            userOrganisationId: userOrg.id,
+          });
+          await accountService.captureThreshold({ accountId, threshold });
+        })();
       }
     };
 
