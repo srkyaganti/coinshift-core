@@ -9,6 +9,7 @@ module.exports = define(
     accountService,
     config,
     eventService,
+    userAccountOrgUtilService,
     tokenPricesService,
     entityTaggingService,
     transactionUserService,
@@ -106,7 +107,6 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const operations = await decorateOperations({ networkId, operations: operationsInput });
-      console.log('operations :: ', operations);
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
         operations,
@@ -281,7 +281,10 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      const { walletAddress } = user;
+      const {
+        walletAddress,
+        organisation: { id: organisationId },
+      } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       if (!transactionInfo) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
@@ -310,9 +313,9 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
-        return { transactionInfo, ...{} };
-      }
+      // if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
+      //   return { transactionInfo, ...{} };
+      // }
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
       const [otherApproveAction, otherRejectAction] = [[], []];
@@ -353,6 +356,22 @@ module.exports = define(
           signingData,
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
+      }
+      const users = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
+      for (const currentUser of users) {
+        const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
+        if (currentUserAction.length) {
+          userActions.push({
+            signature: null,
+            action: 'PENDING',
+            user: {
+              walletAddress: currentUser.walletAddress,
+              name: currentUser.name,
+              email: currentUser.email,
+              id: currentUser.id,
+            },
+          });
+        }
       }
       tags && tags.length && (transactionInfo.tags = tags);
       await transactionRepository.update({ signingData }, transactionId);

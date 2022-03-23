@@ -28,7 +28,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
-      attributes: ['id', 'origin', 'direction', 'executionStatus', 'signingData', 'metadata', 'feMetaData'],
+      attributes: ['id', 'origin', 'direction', 'executionStatus', 'signingData', 'accountId', 'metadata', 'feMetaData'],
       where: { id: transactionId },
       include: [
         {
