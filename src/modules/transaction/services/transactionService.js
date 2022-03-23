@@ -302,9 +302,10 @@ module.exports = define(
         if (type === TRANSACTION.OPERATIONS.TRANSFER) {
           const {
             token: { address: tokenAddress },
+            amount,
           } = details;
           const tokenValueInUsd = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
-          transactionOperation.tokenValueInUsd = tokenValueInUsd;
+          transactionOperation.tokenValueInUsd = tokenValueInUsd * amount;
         }
       }
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
