@@ -91,7 +91,10 @@ describe('Core Transfer Flow', () => {
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
     // second owner approve
-    const transaction = await transactionService.getTransactionDetails({ transactionId, user: { walletAddress: owner2.walletAddress, id: user2Id } });
+    const transaction = await transactionService.getTransactionDetails({
+      transactionId,
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
+    });
     const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
@@ -173,7 +176,10 @@ describe('Core Transfer Flow', () => {
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     });
 
-    const transaction = await transactionService.getTransactionDetails({ transactionId, user: { walletAddress: owner2.walletAddress, id: user2Id } });
+    const transaction = await transactionService.getTransactionDetails({
+      transactionId,
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
+    });
     const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
@@ -248,7 +254,10 @@ describe('Core Transfer Flow', () => {
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
     // second owner approve
-    const transaction = await transactionService.getTransactionDetails({ transactionId, user: { walletAddress: owner2.walletAddress, id: user2Id } });
+    const transaction = await transactionService.getTransactionDetails({
+      transactionId,
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
+    });
     const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.REJECT_EXECUTE;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(

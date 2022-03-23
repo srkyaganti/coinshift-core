@@ -12,6 +12,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: false,
       },
+      organisationId: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
       transactionHash: {
         type: DataTypes.STRING,
         allowNull: true,
@@ -80,6 +84,9 @@ module.exports = (sequelize, DataTypes) => {
   Transaction.associate = function (models) {
     Transaction.belongsTo(models.account, {
       foreignKey: 'accountId',
+    });
+    Transaction.belongsTo(models.organisation, {
+      foreignKey: 'organisationId',
     });
     Transaction.hasMany(models.transaction_user_action, {
       sourceKey: 'id',

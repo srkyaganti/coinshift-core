@@ -64,6 +64,11 @@ module.exports = {
       description: 'Show all organisation of users',
       isApplicationHeadersRequired: false,
     },
+    '/V1/users/organisations/transactions': {
+      module: MODULE,
+      actionName: 'LIST_ORGANISATION_TRANSACTIONS',
+      description: 'Show all transactions of users for given organisation',
+    },
     '/V1/users/organisations/exist': {
       schema: userExistForOganisation,
       module: MODULE,

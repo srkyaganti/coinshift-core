@@ -9,7 +9,7 @@ module.exports = () => {
     response: { Success },
     userContextMiddleware,
   } = container.cradle;
-  const { userOrganisationService, logger, authenticateMiddleware } = container.cradle;
+  const { userOrganisationService, transactionService, logger, authenticateMiddleware } = container.cradle;
 
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -108,6 +108,21 @@ module.exports = () => {
       } = req;
       let details = await userOrganisationService.getUserOrgDetails({ organisationSlug: slug, user });
       details = omit(['roleDetail'], details);
+      res.status(Status.OK).json(Success(details));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/transactions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Transaction listing by:: ${organisationId}`);
+      const details = await transactionService.findAllTransactionsBy({ organisationId });
       res.status(Status.OK).json(Success(details));
     } catch (e) {
       next(e);

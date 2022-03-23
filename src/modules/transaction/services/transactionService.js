@@ -96,7 +96,11 @@ module.exports = define(
     const createTransaction = async (data) => {
       const {
         body: { accountId, origin, operations: operationsInput, notes = '', feMetaData },
-        user: { id: loggedInUserId, walletAddress },
+        user: {
+          id: loggedInUserId,
+          walletAddress,
+          organisation: { id: organisationId },
+        },
       } = data;
 
       const accountDetails = await accountService.findAccountByAccountId(accountId);
@@ -150,6 +154,7 @@ module.exports = define(
         metadata,
         signingData,
         feMetaData,
+        organisationId,
       };
 
       let transactionId = '';
@@ -409,6 +414,7 @@ module.exports = define(
         [
           'id',
           'accountId',
+          'organisationId',
           'transactionHash',
           'transactionFee',
           'executionStatus',
@@ -436,6 +442,7 @@ module.exports = define(
         transactionDetail.account = accountMap.get(transactionDetail.accountId);
         delete transactionDetail.createdBy;
         delete transactionDetail.accountId;
+        delete transactionDetail.organisationId;
       }
       return transactionDetails;
     };

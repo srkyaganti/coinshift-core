@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const Status = require('http-status');
-const container = require('../../../container');
+const container = require('src/container');
 
 module.exports = () => {
   const router = Router();
@@ -51,9 +51,12 @@ module.exports = () => {
     try {
       const {
         params: { accountId },
+        user: {
+          organisation: { id: organisationId },
+        },
       } = req;
-      logger.info(`Get account transaction payload :: ${JSON.stringify(accountId)}`);
-      const details = await userAccountOrganisationService.getTransactionByAccountIdWithFilters({ accountId });
+      logger.info(`Transaction listing by:: ${accountId} and ${organisationId}`);
+      const details = await userAccountOrganisationService.getTransactionByAccountIdWithFilters({ accountId, organisationId });
       res.status(Status.CREATED).json(Success(details));
     } catch (e) {
       next(e);
