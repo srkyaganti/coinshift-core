@@ -16,6 +16,7 @@ module.exports = {
     FAILED: 'FAILED',
     INIT: 'INIT',
     SKIPPED: 'SKIPPED',
+    PENDING: 'PENDING',
   },
   PROVIDERS: {
     WEBSOCKET: 'WEBSOCKET',

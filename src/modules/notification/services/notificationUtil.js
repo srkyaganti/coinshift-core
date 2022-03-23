@@ -26,6 +26,7 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
     let value = '';
     const ast = expr.parse(variableConfig.valueExpr);
     value = getSanitizedValue(notiType, expr.eval(ast, data), variableConfig);
+    console.log('value', value);
     return value;
   };
 

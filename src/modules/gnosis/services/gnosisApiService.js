@@ -11,6 +11,8 @@ module.exports = define(
       gnosisApis,
     },
     httpClient,
+    web3,
+    config,
   }) => {
     const estimateGas = async ({ safeAddress, to, value, data, operation, networkId }) => {
       const baseGas = 100000;
@@ -63,9 +65,25 @@ module.exports = define(
       return Promise.all(requests);
     };
 
+    const getAddressFromENS = async ({ ens, networkId }) => {
+      if (ens && networkId) {
+        try {
+          const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+          const safeAddress = await web3RpcInstance.eth.ens.getAddress(ens);
+          return { safeAddress };
+        } catch (err) {
+          logger.error(`Something went wrong while fecthing address from ENS ${ens}`, err);
+          throw new Error(`Something went wrong while fecthing address from ENS ${ens}`);
+        }
+      }
+      logger.error(`ENS : ${ens} or networkId : ${networkId} is missing`);
+      throw new Error(`ENS : ${ens} or networkId : ${networkId} is missing`);
+    };
+
     return {
       getOwnerSafes,
       estimateGas,
+      getAddressFromENS,
     };
   }
 );

@@ -494,6 +494,11 @@ module.exports = define(
       }
     };
 
+    const findUsersByAccountIdOrgId = async (accountId, userOrganizationId) => {
+      const users = await userAccountOrganisationRepository.findAccountsByWalletAddress(accountId, userOrganizationId);
+      console.log('users', users);
+    };
+
     return {
       changeThresholdOrManageUsers: eventService.subscribeToAppEvent([events.OWNER_OPERATION], changeThresholdOrManageUsers),
       bulkCreateAccount,
@@ -505,6 +510,7 @@ module.exports = define(
       getNetworkTokensForSafe,
       importSafe,
       getTransactionByAccountIdWithFilters,
+      findUsersByAccountIdOrgId,
     };
   }
 );
