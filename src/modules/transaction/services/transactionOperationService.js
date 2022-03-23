@@ -9,8 +9,7 @@ module.exports = define('transactionOperationService', ({ transactionOperationRe
     return transactionOperationRepository.bulkCreate(data);
   };
 
-  const getOperationsByTransactionIds = async (transactionMap) => {
-    const transactionIds = Array.from(transactionMap.keys());
+  const getOperationsByTransactionIds = async (transactionIds) => {
     const transactionOperations = await transactionOperationRepository.findAllBy(['transactionId', 'type', 'details'], {
       transactionId: transactionIds,
     });

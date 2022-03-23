@@ -45,6 +45,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE, // date for submitting the transaction
         allowNull: true,
       },
+      transactionFee: {
+        type: DataTypes.DECIMAL(12, 8),
+        allowNull: true,
+      },
       metadata: {
         type: DataTypes.JSON,
         allowNull: false,

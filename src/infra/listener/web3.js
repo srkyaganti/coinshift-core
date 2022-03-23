@@ -9,13 +9,10 @@ module.exports = ({ logger }) => {
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
         } else if (receipt == null) {
-          logger.info(
-            `transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash} with receipt`,
-            receipt
-          );
+          logger.info(`transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash}`);
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
-          logger.info(`fetched transaction receipt for transactionHash: ${transactionHash} with receipt`, receipt);
+          logger.info(`fetched transaction receipt for transactionHash: ${transactionHash} with receipt :: ${JSON.stringify(receipt)}`);
           resolve(receipt);
         }
       });

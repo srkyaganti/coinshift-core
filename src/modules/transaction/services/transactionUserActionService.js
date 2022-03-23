@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('transactionUserService', ({ transactionUserActionRepository }) => {
+module.exports = define('transactionUserService', ({ transactionUserActionRepository, constants: { TRANSACTION } }) => {
   const createTransactionUser = async (data) => transactionUserActionRepository.create(data);
 
   const updateTransactionUser = async (data, userId, transactionId) => transactionUserActionRepository.update(data, userId, transactionId);
@@ -25,6 +25,9 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
       const transactionInitiator = transactionInitiatorMap.get(transactionUserAction.transactionId);
       const isInitiator = transactionInitiator === transactionUserAction.userId;
       transactionUserAction.initator = isInitiator;
+      transactionUserAction.executor = [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(
+        transactionUserAction.action
+      );
       if (!userActionMap.has(transactionUserAction.transactionId)) {
         userActionMap.set(transactionUserAction.transactionId, [transactionUserAction]);
       } else {

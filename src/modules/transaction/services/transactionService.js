@@ -8,20 +8,20 @@ module.exports = define(
   ({
     accountService,
     config,
+    eventService,
+    entityTaggingService,
     transactionUserService,
     transactionOperationService,
     transactionRepository,
     transactionDecorator: { transaction },
     gnosisService,
     CustomError,
-    entityTaggingService,
-    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, sequelizeSearch },
+    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, sequelizeSearch, events },
     logger,
     networkTokenService,
     web3Listener,
     web3,
     utils,
-    userService,
   }) => {
     const eligibleOwnerManagementOperations = [
       TRANSACTION.OPERATIONS.ADD_OWNER,
@@ -214,10 +214,22 @@ module.exports = define(
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash }, transactionId);
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
-          const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
-          logger.info(`Transfer event for accountId :: ${transactionDetails.accountId} is ${JSON.stringify(response)}`);
-          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, transactionHash };
+          const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+          logger.info(`Transaction event for accountId :: ${transactionDetails.accountId} is ${JSON.stringify(transactionReceipt)}`);
+          const { gasUsed, effectiveGasPrice } = transactionReceipt;
+          const gasPrice = parseInt(effectiveGasPrice, 10);
+          const gasUsedBn = web3.web3.utils.toBN(gasUsed);
+          const gasPriceBn = web3.web3.utils.toBN(gasPrice);
+          const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
+          const transactionFeesNumber = parseFloat(transactionFees);
+          const updateTransactionData = {
+            executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+            transactionHash,
+            transactionFee: transactionFeesNumber,
+          };
           await transactionRepository.update(updateTransactionData, transactionId);
+          // TODO: publish event for owner management
+          // await eventService.publishAppEvent([events.OWNER_OPERATION], captureTransactionAction);
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
@@ -365,17 +377,32 @@ module.exports = define(
     const findAllTransactionsBy = async (filters) => {
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
-        ['id', 'accountId', 'transactionHash', 'executionStatus', 'notes', 'executionPlatform', 'origin', 'metadata', 'createdBy'],
+        [
+          'id',
+          'accountId',
+          'transactionHash',
+          'transactionFee',
+          'executionStatus',
+          'notes',
+          'executionPlatform',
+          'origin',
+          'metadata',
+          'createdBy',
+          'createdAt',
+        ],
         sequelizeWhere
       );
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
       const transactionInitiatorMap = new Map(transactionObj);
       const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionInitiatorMap);
-      const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(transactionInitiatorMap);
+      const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(Array.from(transactionInitiatorMap.keys()));
+      const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
+        transactionDetail.tags = tagMap.get(transactionDetail.id);
+        delete transactionDetail.createdBy;
       }
       return transactionDetails;
     };

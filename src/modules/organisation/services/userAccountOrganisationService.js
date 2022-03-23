@@ -426,6 +426,7 @@ module.exports = define(
     };
 
     return {
+      // bulkCreateAccountHandler: eventService.subscribet
       bulkCreateAccount,
       createCallData,
       getAccountDetails,
