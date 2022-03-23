@@ -26,8 +26,20 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
       isActive: true,
     });
 
+  const getAccountMapByAccountIds = async (accountIds) => {
+    const accountMap = new Map();
+    const accounts = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+      id: accountIds,
+      isActive: true,
+    });
+    for (const account of accounts) {
+      accountMap.set(account.id, account);
+    }
+    return accountMap;
+  };
+
   const findAccountByAccountAddresses = async (accountAddresses) =>
-    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId'], {
+    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
       accountAddress: accountAddresses,
       isActive: true,
     });
@@ -94,5 +106,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     getGhostRecords,
     captureNonce,
     markAccountAddressesAsDeactive,
+    getAccountMapByAccountIds,
   };
 });

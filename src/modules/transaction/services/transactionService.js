@@ -342,9 +342,7 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
-      // filter
       tags && tags.length && (transactionInfo.tags = tags);
-      // update in transaction user action table
       await transactionRepository.update({ signingData }, transactionId);
       return { transactionInfo, signingData };
     };
@@ -393,16 +391,20 @@ module.exports = define(
         sequelizeWhere
       );
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
+      const accountIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.accountId);
       const transactionInitiatorMap = new Map(transactionObj);
       const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionInitiatorMap);
       const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(Array.from(transactionInitiatorMap.keys()));
+      const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id);
+        transactionDetail.account = accountMap.get(transactionDetail.accountId);
         delete transactionDetail.createdBy;
+        delete transactionDetail.accountId;
       }
       return transactionDetails;
     };

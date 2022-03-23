@@ -36,7 +36,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
           attributes: ['signature', 'action'],
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email', 'id'] },
         },
-        { model: transactionOperationModel, attributes: ['type'] },
+        { model: transactionOperationModel, attributes: ['type', 'details'] },
         { model: accountModel, attributes: ['threshold', 'networkId', 'accountAddress', 'nonce'] },
       ],
     });
