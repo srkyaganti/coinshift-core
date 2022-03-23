@@ -149,6 +149,12 @@ module.exports = define(
       return user;
     };
 
+    const deactiveUser = async (userId) => {
+      const user = await userRepository.findBy(['id'], { id: userId });
+      await userRepository.update({ isActive: false }, userId);
+      return user.get({ plain: true });
+    };
+
     return {
       createUser,
       updateUser,
@@ -161,6 +167,7 @@ module.exports = define(
       verifyToken,
       findUserByUserIds,
       findOrCreateUser,
+      deactiveUser,
     };
   }
 );

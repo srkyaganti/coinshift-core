@@ -157,6 +157,12 @@ module.exports = define(
       return userOrg;
     };
 
+    const deactiveUserOrg = async (userId, organisationId) => {
+      const userOrg = await userOrganisationRepository.findBy(['id'], { userId, organisationId });
+      await userOrganisationRepository.update({ isActive: false, role: USER_ROLES.MODERATOR }, organisationId, userId);
+      return userOrg.get({ plain: true });
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -170,6 +176,7 @@ module.exports = define(
       getUserOrgDetails,
       findUserOrgByUserIdOrgSlug,
       findOrCreateUserOrganisation,
+      deactiveUserOrg,
     };
   }
 );

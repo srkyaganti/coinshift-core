@@ -438,6 +438,12 @@ module.exports = define(
       await userAccountOrganisationRepository.update({ isActive: true }, accountId, userOrganisationId);
     };
 
+    const deactiveUserAccountOrg = async (userOrganisationId, accountId) => {
+      const userAccountOrg = await userAccountOrganisationRepository.findBy(['id'], { userOrganisationId, accountId });
+      await userAccountOrganisationRepository.update({ isActive: false }, accountId, userOrganisationId);
+      return userAccountOrg.get({ plain: true });
+    };
+
     const changeThresholdOrManageUsers = async ({ data }) => {
       const { operationType, operation, accountId, organisationId } = data;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
@@ -452,6 +458,18 @@ module.exports = define(
             userId: user.id,
             userOrganisationId: userOrg.id,
           });
+          await accountService.captureThreshold({ accountId, threshold });
+        })();
+      } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_THRESHOLD) {
+        const { threshold } = operation;
+        await accountService.captureThreshold({ accountId, threshold });
+      } else if (operationType === TRANSACTION.OPERATIONS.REMOVE_OWNER) {
+        const { owner: walletAddress, threshold } = operation;
+        const user = await userService.findUserByWalletAddress(walletAddress);
+        await transaction(async () => {
+          await userService.deactiveUser(user.id);
+          const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
+          await deactiveUserAccountOrg(userOrganisationId, accountId);
           await accountService.captureThreshold({ accountId, threshold });
         })();
       }

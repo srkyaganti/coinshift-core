@@ -107,8 +107,6 @@ describe('Core Owner Management Flow', () => {
     logger.info(`addOwner transaction hash :: ${transactionHash}`);
     // end of add owner
 
-    // verify threshold and owners after add owners
-    await delay(15000); // waiting 15 seconds
     // const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
 
     // const [newOwners, newThreshold] = await Promise.all([safeContract.methods.getOwners().call(), safeContract.methods.getThreshold().call()]);
@@ -204,7 +202,6 @@ describe('Core Owner Management Flow', () => {
 
     logger.info(`remove transaction hash :: ${removeOwnerTransactionHash}`);
     // end of remove owner
-    await delay(15000); // waiting 15 seconds
     // const [removeOwners, removedThreshold] = await Promise.all([safeContract.methods.getOwners().call(), safeContract.methods.getThreshold().call()]);
     // logger.info(`removeOwnersResult :: owners :: ${removeOwners.join(', ')}, threshold :: ${removedThreshold}`);
     // end of verify threshold and owners after add owners
