@@ -109,11 +109,13 @@ module.exports = define(
       }
       const cacheTokenInfoExist = await cache.hexist(cacheKeys.tokensInfo(networkId), tokenAddress);
       if (!cacheTokenInfoExist) {
-        const token = await findAllByFilters({ networkId, address: tokenAddress });
-        await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
-        token.address === tokenAddress && (tokenInfo = token.get({ plain: true }));
+        const tokens = await findAllByFilters({ networkId, address: tokenAddress });
+        for (const token of tokens) {
+          token.address === tokenAddress && (tokenInfo = token.get({ plain: true }));
+          await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
+        }
         logger.info(`Tokens return from database but hash key not exist  ${JSON.stringify(tokenInfo)}`);
-        return token;
+        return tokenInfo;
       }
       tokenInfo = await cache.hget(cacheKeys.tokensInfo(networkId), tokenAddress);
       logger.info(`Tokens return from cache ${JSON.stringify(tokenInfo)}`);

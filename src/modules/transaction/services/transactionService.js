@@ -170,6 +170,7 @@ module.exports = define(
           }));
         await accountService.captureNonce({ accountId, nonce });
       })();
+      // Get all users of that account and send notification
       return { accountId, transactionId, signingData };
     };
 
@@ -237,6 +238,7 @@ module.exports = define(
           await transactionRepository.update(updateTransactionData, transactionId);
         }
       }
+      // Send notification to user
     };
 
     const _generateSigninData = async (data) => {
@@ -298,7 +300,6 @@ module.exports = define(
       transactionInfo = omit(['signingData'], transactionInfo);
       for (const transactionOperation of transactionOperations) {
         const { details, type } = transactionOperation;
-        console.log(type);
         if (type === TRANSACTION.OPERATIONS.TRANSFER) {
           const {
             token: { address: tokenAddress },

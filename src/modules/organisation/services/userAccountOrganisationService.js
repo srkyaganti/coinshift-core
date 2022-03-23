@@ -332,7 +332,7 @@ module.exports = define(
         const [networkBalancesPromises, tokenPrice] = [[], []];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
-            logger.info(`Push balances to queue for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
+            logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
             tokenPrice.push(tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress }));
           }
