@@ -313,9 +313,9 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      // if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
-      //   return { transactionInfo, ...{} };
-      // }
+      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
+        return { transactionInfo, ...{} };
+      }
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
       const [otherApproveAction, otherRejectAction] = [[], []];
@@ -378,6 +378,7 @@ module.exports = define(
       return { transactionInfo, signingData };
     };
 
+    // used for gnosis, dont use this
     const getTransactions = async ({ accountId }) => {
       const transactionInfoList = await transactionRepository.findTransactionsByAccountId(accountId);
       if (!transactionInfoList) {
