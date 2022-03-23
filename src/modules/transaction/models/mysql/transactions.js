@@ -80,7 +80,7 @@ module.exports = (sequelize, DataTypes) => {
     Transaction.hasMany(models.transaction_user_action, {
       sourceKey: 'id',
     });
-    Transaction.hasOne(models.transaction_operation, {
+    Transaction.hasMany(models.transaction_operation, {
       sourceKey: 'id',
     });
   };

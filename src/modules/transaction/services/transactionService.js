@@ -9,6 +9,7 @@ module.exports = define(
     accountService,
     config,
     eventService,
+    tokenPricesService,
     entityTaggingService,
     transactionUserService,
     transactionOperationService,
@@ -291,16 +292,28 @@ module.exports = define(
         metadata,
         transaction_user_actions: userActions,
         account: { networkId, accountAddress },
+        transaction_operations: transactionOperations,
       } = transactionInfo;
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
-      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
-        return { transactionInfo, ...{} };
+      for (const transactionOperation of transactionOperations) {
+        const { details, type } = transactionOperation;
+        console.log(type);
+        if (type === TRANSACTION.OPERATIONS.TRANSFER) {
+          const {
+            token: { address: tokenAddress },
+          } = details;
+          const tokenValueInUsd = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
+          transactionOperation.tokenValueInUsd = tokenValueInUsd;
+        }
       }
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
+        return { transactionInfo, ...{} };
+      }
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
       const [otherApproveAction, otherRejectAction] = [[], []];
