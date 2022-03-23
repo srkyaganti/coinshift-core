@@ -65,6 +65,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: true,
       },
+      feMetaData: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
     },
     {
       underscored: true,
