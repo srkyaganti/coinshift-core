@@ -331,12 +331,20 @@ module.exports = define(
         //   continue;
         // }
         const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
-        const [networkBalancesPromises, tokenPrice] = [[], []];
+        const [networkBalancesPromises, tokenPrice] = [[], {}];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
             logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-            tokenPrice.push(tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress }));
+            // TODO :: remove async
+            const currentTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress });
+            if (!tokenPrice[networkId]) {
+              tokenPrice[networkId] = {
+                tokenAddress: currentTokenPrice,
+              };
+            } else {
+              tokenPrice[networkId][tokenAddress] = currentTokenPrice;
+            }
           }
         }
         if (networkBalancesPromises.length) {
@@ -344,10 +352,13 @@ module.exports = define(
           const accountBalanceInfo = resolvedPromises
             .filter((networkBalances) => networkBalances.status === 'fulfilled')
             .map((networkBalances) => {
+              const tokenObj = {};
               const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
-              sanitizedBalance.balance = tokensInfo[sanitizedBalance.address];
-              sanitizedBalance.tokenPrice = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
-              return sanitizedBalance;
+              tokenObj.tokenInfo = sanitizedBalance;
+              tokenObj.balance = tokensInfo[sanitizedBalance.address];
+              tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
+              tokenObj.fiatBalance = tokenObj.balance * tokenObj.fiatConversion;
+              return tokenObj;
             });
           accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
           await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);

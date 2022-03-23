@@ -61,22 +61,15 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
       });
   };
 
-  const getAllCoinPrices = async () => {
+  const getAllCoinPrices = async (ids) => {
     try {
-      const allCoins = await getAllCoins().catch((err) => {
-        logger.info(`Error while getting token prices`, err);
-        throw err;
-      });
-      const totalCoins = allCoins.length;
-      logger.info(`Total Coins length :: ${totalCoins}`);
-      const totalPages = Math.ceil(totalCoins / PAGE_SIZE);
+      const chunks = utils.chunk(ids, PAGE_SIZE);
       const requests = [];
-      for (let page = 1; page <= totalPages; page++) {
+      for (let page = 0; page < chunks.length; page++) {
         const params = {
           order: 'market_cap_desc',
           vs_currency: 'usd',
-          per_page: PAGE_SIZE,
-          page,
+          ids: chunks[page].join(','),
           sparkline: false,
           x_cg_pro_api_key: config.apiKeys.coinGecko,
         };

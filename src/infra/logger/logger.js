@@ -10,5 +10,5 @@ module.exports = () =>
       format.timestamp(),
       format.json()
     ),
-    transports: [new _transports.Console({ format: format.combine(format.colorize({ all: true }), format.simple()) })],
+    transports: [new _transports.Console({ level: 'debug', format: format.combine(format.colorize({ all: true }), format.simple()) })],
   });
