@@ -15,4 +15,13 @@ module.exports = {
     .required(),
   verify: Joi.object().keys({ walletAddress: Joi.string().required() }),
   safeBalance: Joi.object().keys({ accountAddress: Joi.string().required(), networkIds: Joi.array().items(Joi.number().optional()).required() }),
+  getSafeAddress: Joi.object().keys({ ens: Joi.string().required(), networkId: Joi.string().required() }).required(),
+  validateSafeAddress: Joi.object().keys({
+    safeAdressesToValidate: Joi.array()
+      .items({
+        networkId: Joi.number().required(),
+        safeAddress: Joi.string().required(),
+      })
+      .required(),
+  }),
 };

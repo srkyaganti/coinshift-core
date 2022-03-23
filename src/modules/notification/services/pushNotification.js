@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { clone } = require('ramda');
 
 module.exports = define('pushNotificationService', ({ logger, httpClient, constants: { notifications }, config, notificationLogsService }) => {
   const sendPushNotification = async (connectionId, notificationName, nConfig, notificationData, message = null) => {
@@ -6,29 +7,31 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
     let res = null;
     try {
       const wsServerBaseUrl = config.WSServerBaseUrl ? config.WSServerBaseUrl : `http://127.0.0.1:3000`;
-      const WSUrl = `${wsServerBaseUrl}/sendMessage/${connectionId}`;
-      const userId = nConfig?.variables?.userId;
+      const WSUrl = `${wsServerBaseUrl}/sendMessage`;
+      console.log(`wsServerBaseUrl ${wsServerBaseUrl}`);
+      const pushNotificationData = clone(notificationData);
+      delete pushNotificationData.notificationLogContext;
       const payload = {
-        action: 'sendMessage',
-        data: {
+        data: nConfig.variables,
+        template: {
           message,
-          userId,
+          title: nConfig.variables && nConfig.variables.title ? nConfig.variables.title : '',
         },
       };
       res = await httpClient.post({ url: WSUrl, data: payload });
-
       const updatedNotificationLogData = {
         message,
         provider: notifications.PROVIDERS.WEBSOCKET,
       };
-      if (res.status !== 200) {
-        updatedNotificationLogData.status = notifications.NOTIFICATION_STATUS.FAILED;
-        logger.error(`push notification failure response : ${connectionId} === res data = ${res.data}`);
-      }
       if (notificationData && notificationData.notificationTrackingId) {
+        logger.info(`push notification success response : ${connectionId} === res data = ${JSON.stringify(res.data)}`);
         updatedNotificationLogData.status = notifications.NOTIFICATION_STATUS.SENT;
-        notificationLogsService.createOrUpdateNotificationLog(updatedNotificationLogData, notificationData.notificationTrackingId);
       }
+      if (res.status !== 200 || res.data.statusCode !== 200) {
+        updatedNotificationLogData.status = notifications.NOTIFICATION_STATUS.PENDING;
+        logger.error(`push notification failue response : ${connectionId} === res data = ${JSON.stringify(res.data)}`);
+      }
+      notificationLogsService.createOrUpdateNotificationLog(updatedNotificationLogData, notificationData.notificationTrackingId);
       return { response: res };
     } catch (err) {
       logger.error('Error in sending push Notification', err);
