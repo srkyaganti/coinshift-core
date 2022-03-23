@@ -163,6 +163,14 @@ module.exports = define(
       return userOrg.get({ plain: true });
     };
 
+    const createUserAndOrganisation = async (data) => {
+      const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
+      const { organisationName, userId } = data;
+      const organisationCreated = await organisationService.createOrganization({ name: organisationName });
+      await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+      return { organisationId: organisationCreated.id, name: organisationName };
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -176,6 +184,7 @@ module.exports = define(
       getUserOrgDetails,
       findUserOrgByUserIdOrgSlug,
       findOrCreateUserOrganisation,
+      createUserAndOrganisation,
       deactiveUserOrg,
     };
   }

@@ -336,12 +336,10 @@ module.exports = define(
           if (balance > 0) {
             logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-            // TODO :: remove async
+            // TODO :: remove await
             const currentTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress });
             if (!tokenPrice[networkId]) {
-              tokenPrice[networkId] = {
-                tokenAddress: currentTokenPrice,
-              };
+              tokenPrice[networkId] = { tokenAddress: currentTokenPrice };
             } else {
               tokenPrice[networkId][tokenAddress] = currentTokenPrice;
             }

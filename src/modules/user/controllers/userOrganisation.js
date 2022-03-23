@@ -57,6 +57,20 @@ module.exports = () => {
     }
   });
 
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: { id: userId },
+        body,
+      } = req;
+      logger.info(`Create User Organization creation :: ${userId} ${JSON.stringify(body)}`);
+      const organisationDetails = await userOrganisationService.createUserAndOrganisation({ userId, ...body });
+      res.status(Status.CREATED).json(Success(organisationDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.patch('/invitation/send', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
