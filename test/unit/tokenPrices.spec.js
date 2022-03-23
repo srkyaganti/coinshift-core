@@ -7,4 +7,13 @@ describe('Token Prices', () => {
     const result = await tokenPricesService.getPrices();
     expect(result).to.be.an('array');
   });
+
+  it('Get users by accountId organisationId', async () => {
+    const userAccountOrgUtilService = services('userAccountOrgUtilService');
+    const result = await userAccountOrgUtilService.getUsersByOrgIdAccountId({
+      accountId: '8810e7aa-0c18-48aa-87ee-e736c78aaff7',
+      organisationId: '97e3b8a7-ac53-4ba9-8134-b7548cc7976e',
+    });
+    console.log(result);
+  });
 });

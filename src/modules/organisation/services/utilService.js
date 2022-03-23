@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userAccountOrgUtilService', ({ userService }) => {
+module.exports = define('userAccountOrgUtilService', ({ userService, userAccountOrganisationRepository }) => {
   const _formUserAccountOrgMap = ({ userAccountOrgDetails }) => {
     const [userMap, userOrgMap, userAccountOrgMap] = [new Map(), new Map(), new Map()];
     for (let user of userAccountOrgDetails) {
@@ -25,7 +25,23 @@ module.exports = define('userAccountOrgUtilService', ({ userService }) => {
     return _formUserAccountOrgMap({ userAccountOrgDetails });
   };
 
+  const getUserOrgAccountInfoMapByUserId = async ({ userIds }) => {
+    const userAccountOrgDetails = await userService.findUserByUserIds(userIds);
+    return _formUserAccountOrgMap({ userAccountOrgDetails });
+  };
+
+  const getUsersByOrgIdAccountId = async ({ accountId, organisationId }) => {
+    const users = await userAccountOrganisationRepository.findUsersByAccountIdOrganisationId(accountId, organisationId);
+    return users.map((user) => ({
+      ...user?.user_organisation?.user.get({ plain: true }),
+      organisation: user?.user_organisation?.get({ plain: true }),
+      account: user?.account?.get({ plain: true }),
+    }));
+  };
+
   return {
     getUserOrgAccountInfoMapByWalletAddress,
+    getUserOrgAccountInfoMapByUserId,
+    getUsersByOrgIdAccountId,
   };
 });

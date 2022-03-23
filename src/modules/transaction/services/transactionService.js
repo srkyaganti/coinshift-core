@@ -58,7 +58,6 @@ module.exports = define(
       if (operations.length === 0) {
         return [];
       }
-
       if (operations.length > 1) {
         throw new CustomError(
           RUNTIME_ERROR.code,
@@ -66,23 +65,19 @@ module.exports = define(
           `Only one of ${eligibleOwnerManagementOperations.join(', ')} can be done at a time`
         );
       }
-
       return operations;
     };
 
     const decorateOperations = async ({ networkId, operations }) => {
       operations = Array.isArray(operations) ? operations : [operations];
-
       const transferOperations = await decorateTransferOperations({
         networkId,
         operations: operations.filter(({ type }) => type === TRANSACTION.OPERATIONS.TRANSFER),
       });
-
       const ownerManagementOperations = await decorateOwnerManagementOperations({
         networkId,
         operations: operations.filter(({ type }) => eligibleOwnerManagementOperations.includes(type)),
       });
-
       const result = [...transferOperations, ...ownerManagementOperations];
       if (result.length < operations.length) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);

@@ -113,6 +113,39 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       },
     });
 
+  const findUsersByAccountIdOrganisationId = (accountId, organisationId) =>
+    userAccountOrganisationModel.findAll({
+      where: { accountId },
+      attributes: ['id', 'isSigner'],
+      include: [
+        {
+          attributes: ['id'],
+          where: { isActive: 1, organisationId },
+          model: userOrganisationModel,
+          required: true,
+          include: [
+            {
+              where: { isActive: 1 },
+              model: userModel,
+              required: true,
+              attributes: ['id', 'walletAddress', 'name', 'email'],
+            },
+            {
+              model: roleMasterModel,
+              required: true,
+              attributes: ['role'],
+            },
+          ],
+        },
+        {
+          attributes: ['id', 'threshold', 'networkId'],
+          where: { isActive: 1 },
+          model: accountModel,
+          required: true,
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
@@ -123,5 +156,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findAccountByUserIdOrgId,
     findUsersByAccountId,
     findUserAccountOrgByUserIdOrgId,
+    findUsersByAccountIdOrganisationId,
   };
 });
