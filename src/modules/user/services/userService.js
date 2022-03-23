@@ -135,6 +135,20 @@ module.exports = define(
       }
     };
 
+    const findOrCreateUser = async (data) => {
+      const { walletAddress } = data;
+      let user = await findUserByWalletAddress(walletAddress);
+      if (!user) {
+        user = await userRepository.create({ walletAddress, user_additional_info: { isVerified: 0, isAuthenticated: true } });
+      } else {
+        user = user.get({ plain: true });
+      }
+      if (!user.isActive) {
+        await userRepository.update({ isActive: true }, user.id);
+      }
+      return user;
+    };
+
     return {
       createUser,
       updateUser,
@@ -146,6 +160,7 @@ module.exports = define(
       login,
       verifyToken,
       findUserByUserIds,
+      findOrCreateUser,
     };
   }
 );

@@ -23,9 +23,9 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: search,
     });
 
-  const update = (data, userId, accountId, organisationId) =>
+  const update = (data, accountId, userOrganisationId) =>
     userAccountOrganisationModel.update(data, {
-      where: { userId, accountId, organisationId },
+      where: { accountId, userOrganisationId },
     });
 
   const findUserAccountOrgByUserIdOrgId = (userOrgId) =>

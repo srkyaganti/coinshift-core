@@ -14,7 +14,7 @@ module.exports = define(
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANISATION_STATUS, USER_ROLES, events, cacheKeys, CACHE_EXPIRY, ENTITY_NOT_FOUND },
+    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, ENTITY_NOT_FOUND },
     logger,
     cache,
     roleManagementService,
@@ -427,8 +427,38 @@ module.exports = define(
       return transactionDetails;
     };
 
+    const _findOrCreateUserAccountOrganisation = async (data) => {
+      const { accountId, userOrganisationId } = data;
+      let userAccountOrg = await userAccountOrganisationRepository.findBy(['id', 'isActive'], { userOrganisationId, accountId });
+      if (!userAccountOrg) {
+        await userAccountOrganisationRepository.create({ userOrganisationId, accountId, isSigner: true });
+      } else {
+        userAccountOrg = userAccountOrg.get({ plain: true });
+      }
+      await userAccountOrganisationRepository.update({ isActive: true }, accountId, userOrganisationId);
+    };
+
+    const changeThresholdOrManageUsers = async ({ data }) => {
+      const { operationType, operation, accountId, organisationId } = data;
+      if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
+        const { owner: walletAddress, threshold } = operation;
+        logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
+        await transaction(async () => {
+          const user = await userService.findOrCreateUser({ walletAddress });
+          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: user.id });
+          await _findOrCreateUserAccountOrganisation({
+            accountId,
+            organisationId,
+            userId: user.id,
+            userOrganisationId: userOrg.id,
+          });
+          await accountService.captureThreshold({ accountId, threshold });
+        })();
+      }
+    };
+
     return {
-      // bulkCreateAccountHandler: eventService.subscribet
+      changeThresholdOrManageUsers: eventService.subscribeToAppEvent([events.OWNER_OPERATION], changeThresholdOrManageUsers),
       bulkCreateAccount,
       createCallData,
       getAccountDetails,

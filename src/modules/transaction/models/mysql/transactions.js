@@ -71,7 +71,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       feMetaData: {
         type: DataTypes.JSON,
-        allowNull: false,
+        allowNull: true,
       },
     },
     {

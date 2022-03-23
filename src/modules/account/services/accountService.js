@@ -49,6 +49,11 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     await accountRepository.update({ transactionHash }, accountId);
   };
 
+  const captureThreshold = async (data) => {
+    const { accountId, threshold } = data;
+    await accountRepository.update({ threshold }, accountId);
+  };
+
   const addAccountAddress = async ({ accountAddress, transactionHash }) => accountRepository.updateBy({ accountAddress }, { transactionHash });
 
   const bulkCreateAccounts = async (accounts) => accountRepository.bulkCreate(accounts);
@@ -107,5 +112,6 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     captureNonce,
     markAccountAddressesAsDeactive,
     getAccountMapByAccountIds,
+    captureThreshold,
   };
 });

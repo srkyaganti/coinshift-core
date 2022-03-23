@@ -29,7 +29,9 @@ describe('Seed Data', async () => {
   });
 
   it('Seed Data', async () => {
+    const organisationService = services('organisationService');
     const roleManagementService = services('roleManagementService');
+    const { USER_ROLES } = constants;
     const userService = services('userService');
     const userOrganisationRepository = repositories('userOrganisationRepository');
     const userAdditionalInfoRepository = repositories('userAdditionalInfoRepository');
@@ -53,13 +55,18 @@ describe('Seed Data', async () => {
     if (!roleAdminInserted) {
       await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
     }
-    const userOrganisation = await userOrganisationService.createUserOrganisation({ organisationName: 'COINSHIFT', userId: adminUserId });
+    const organisation = await organisationService.createOrganization({ name: 'COINSHIFT' });
+    const userOrganisation = await userOrganisationService.createUserOrganisation({
+      organisationId: organisation.id,
+      userId: adminUserId,
+      role: USER_ROLES.ADMIN,
+    });
     const { organisationId } = userOrganisation;
     await userAccountOrganisationService.importSafe({
       body: {
         source: 'GNOSIS',
         accounts: [
-          { networkId: 4, accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324' },
+          // { networkId: 4, accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324' },
           { networkId: 4, accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' },
         ],
       },

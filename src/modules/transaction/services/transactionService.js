@@ -8,7 +8,6 @@ module.exports = define(
   ({
     accountService,
     config,
-    eventService,
     userAccountOrgUtilService,
     tokenPricesService,
     entityTaggingService,
@@ -19,7 +18,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch },
     logger,
     web3Listener,
     web3,
@@ -112,9 +111,10 @@ module.exports = define(
       const { action, signature, transactionHash } = body;
       const { id: loggedInUserId, walletAddress } = loggedInUser;
       // validations
-      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
-        id: transactionId,
-      });
+      let transactionDetails = await transactionRepository.findBy(
+        ['id', 'accountId', 'organisationId', 'executionStatus', 'signingData', 'metadata'],
+        { id: transactionId }
+      );
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
@@ -164,8 +164,8 @@ module.exports = define(
             transactionFee: transactionFeesNumber,
           };
           await transactionRepository.update(updateTransactionData, transactionId);
-          // TODO: publish event for owner management
-          // await eventService.publishAppEvent([events.OWNER_OPERATION], captureTransactionAction);
+          logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
+          await transactionOperationService.syncOwnerManagement(transactionDetails);
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };

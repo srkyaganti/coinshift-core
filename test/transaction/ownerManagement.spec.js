@@ -85,7 +85,10 @@ describe('Core Owner Management Flow', () => {
     });
 
     // second owner approve
-    const transaction = await transactionService.getTransactionDetails({ transactionId, user: { walletAddress: owner2.walletAddress, id: user2Id } });
+    const transaction = await transactionService.getTransactionDetails({
+      transactionId,
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
+    });
     const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0 },
@@ -106,10 +109,10 @@ describe('Core Owner Management Flow', () => {
 
     // verify threshold and owners after add owners
     await delay(15000); // waiting 15 seconds
-    const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
+    // const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
 
-    const [newOwners, newThreshold] = await Promise.all([safeContract.methods.getOwners().call(), safeContract.methods.getThreshold().call()]);
-    logger.info(`addOwnersResult :: owners :: ${newOwners.join(', ')}, threshold :: ${newThreshold}`);
+    // const [newOwners, newThreshold] = await Promise.all([safeContract.methods.getOwners().call(), safeContract.methods.getThreshold().call()]);
+    // logger.info(`addOwnersResult :: owners :: ${newOwners.join(', ')}, threshold :: ${newThreshold}`);
   });
 
   it('Remove owner', async () => {
@@ -178,7 +181,7 @@ describe('Core Owner Management Flow', () => {
     // second owner approve
     const removeOwnerTransaction = await transactionService.getTransactionDetails({
       transactionId: removeOwnerTransactionId,
-      user: { walletAddress: owner2.walletAddress, id: user2Id },
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
     });
     const {
       to: removeOwnerTo,
@@ -201,7 +204,6 @@ describe('Core Owner Management Flow', () => {
 
     logger.info(`remove transaction hash :: ${removeOwnerTransactionHash}`);
     // end of remove owner
-
     await delay(15000); // waiting 15 seconds
     // const [removeOwners, removedThreshold] = await Promise.all([safeContract.methods.getOwners().call(), safeContract.methods.getThreshold().call()]);
     // logger.info(`removeOwnersResult :: owners :: ${removeOwners.join(', ')}, threshold :: ${removedThreshold}`);
@@ -274,7 +276,7 @@ describe('Core Owner Management Flow', () => {
     // second owner approve
     const removeOwnerTransaction = await transactionService.getTransactionDetails({
       transactionId: removeOwnerTransactionId,
-      user: { walletAddress: owner2.walletAddress, id: user2Id },
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
     });
     const {
       to: removeOwnerTo,
@@ -295,7 +297,7 @@ describe('Core Owner Management Flow', () => {
     //   loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     // });
 
-    logger.info(`remove transaction hash :: ${removeOwnerTransactionHash}`);
+    logger.info(`replace transaction hash :: ${removeOwnerTransactionHash}`);
     // end of remove owner
   });
 
@@ -360,7 +362,7 @@ describe('Core Owner Management Flow', () => {
     // second owner approve
     const removeOwnerTransaction = await transactionService.getTransactionDetails({
       transactionId: removeOwnerTransactionId,
-      user: { walletAddress: owner2.walletAddress, id: user2Id },
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
     });
     const {
       to: removeOwnerTo,
@@ -381,7 +383,7 @@ describe('Core Owner Management Flow', () => {
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
     });
 
-    logger.info(`remove transaction hash :: ${removeOwnerTransactionHash}`);
+    logger.info(`change threshold transaction hash :: ${removeOwnerTransactionHash}`);
     // end of remove owner
   });
 });

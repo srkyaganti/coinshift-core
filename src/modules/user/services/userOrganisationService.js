@@ -115,11 +115,10 @@ module.exports = define(
     };
 
     const createUserOrganisation = async (data) => {
-      const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
-      const { organisationName, userId } = data;
-      const organisationCreated = await organisationService.createOrganization({ name: organisationName });
-      await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
-      return { organisationId: organisationCreated.id, name: organisationName };
+      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.role);
+      const { organisationId, userId } = data;
+      const userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+      return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
     };
 
     const sendInvitation = async (data) => {
@@ -129,7 +128,7 @@ module.exports = define(
     };
 
     const findUserOrgByUserIdOrgId = (userId, organisationId) =>
-      userOrganisationRepository.findBy(['id'], { userId, organisationId, isActive: true });
+      userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId, isActive: true });
 
     const findUserOrgByUserIdOrgSlug = (userId, slug) => userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
 
@@ -146,6 +145,18 @@ module.exports = define(
       return { organisationDetail, roleDetail };
     };
 
+    const findOrCreateUserOrganisation = async (data) => {
+      const { organisationId, userId } = data;
+      let userOrg = await userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId });
+      if (!userOrg) {
+        userOrg = await createUserOrganisation({ userId, organisationId, role: USER_ROLES.MODERATOR });
+      } else {
+        userOrg = userOrg.get({ plain: true });
+      }
+      await userOrganisationRepository.update({ isActive: true, role: USER_ROLES.MODERATOR }, organisationId, userId);
+      return userOrg;
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -158,6 +169,7 @@ module.exports = define(
       findUserOrgByUserIdOrgId,
       getUserOrgDetails,
       findUserOrgByUserIdOrgSlug,
+      findOrCreateUserOrganisation,
     };
   }
 );

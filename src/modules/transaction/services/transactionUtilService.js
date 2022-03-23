@@ -2,15 +2,13 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionUtilService',
-  ({ transactionRepository, gnosisService, CustomError, constants: { RUNTIME_ERROR, TRANSACTION, networkTypes }, networkTokenService }) => {
-    const eligibleOwnerManagementOperations = [
-      TRANSACTION.OPERATIONS.ADD_OWNER,
-      TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD,
-      TRANSACTION.OPERATIONS.REMOVE_OWNER,
-      TRANSACTION.OPERATIONS.REPLACE_OWNER,
-      TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
-    ];
-
+  ({
+    transactionRepository,
+    gnosisService,
+    CustomError,
+    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS },
+    networkTokenService,
+  }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       if (operations.length === 0) {
         return [];
@@ -41,7 +39,7 @@ module.exports = define(
         throw new CustomError(
           RUNTIME_ERROR.code,
           RUNTIME_ERROR.status,
-          `Only one of ${eligibleOwnerManagementOperations.join(', ')} can be done at a time`
+          `Only one of ${ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.join(', ')} can be done at a time`
         );
       }
       return operations;
@@ -55,7 +53,7 @@ module.exports = define(
       });
       const ownerManagementOperations = await decorateOwnerManagementOperations({
         networkId,
-        operations: operations.filter(({ type }) => eligibleOwnerManagementOperations.includes(type)),
+        operations: operations.filter(({ type }) => ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.includes(type)),
       });
       const result = [...transferOperations, ...ownerManagementOperations];
       if (result.length < operations.length) {

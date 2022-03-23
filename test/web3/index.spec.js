@@ -26,19 +26,17 @@ describe('Verification Step', () => {
     }
   });
 
-  it('Generate Owner Three auth token', async () => {
+  it('Generate auth token', async () => {
+    const web3 = infra('web3');
     const userService = services('userService');
-    const organisationService = services('organisationService');
-    const userOrganisationService = services('userOrganisationService');
+    const userVerificationService = services('userVerificationService');
     const walletAddress = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';
-    let user = await userService.findUserByWalletAddress(walletAddress);
-    user = user.get({ plain: true });
-    const userId = user?.id;
-    const userInfo = await userService.findUserByUserId(userId);
-    const org = await organisationService.findAllOrgByName(['COINSHIFT']);
-    const organisationSlug = org[0]?.slug;
-    const orgToken = await userOrganisationService.getUserOrgDetails({ user: { id: userId, userId, ...userInfo }, organisationSlug });
-    logger.info(`Organisation Token :: ${JSON.stringify(orgToken)}`);
+    const uniqueString = await userVerificationService.generateRandomStringForVerification();
+    // Generate new signing key from FE using wallet address
+    const signature = web3.sign(uniqueString, 'REDACTED');
+    logger.info(`signature :: ${JSON.stringify(signature)} for walletAddress :: ${walletAddress}`);
+    const token = await userService.login({ walletAddress, signature: signature.signature, signinKey: uniqueString });
+    logger.info(`User Token :: ${token}`);
   });
 });
 
