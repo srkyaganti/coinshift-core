@@ -323,11 +323,11 @@ module.exports = define(
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalance = [];
       for (const networkId of networkIds) {
-        const safeCacheBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
-        if (safeCacheBalance) {
-          safeBalance.push({ networkId, balance: JSON.parse(safeCacheBalance) });
-          continue;
-        }
+        // const safeCacheBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
+        // if (safeCacheBalance) {
+        //   safeBalance.push({ networkId, balance: JSON.parse(safeCacheBalance) });
+        //   continue;
+        // }
         const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
         const [networkBalancesPromises, tokenPrice] = [[], []];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
