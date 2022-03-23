@@ -45,7 +45,6 @@ module.exports = define(
         TRANSACTION.OPERATIONS.REPLACE_OWNER,
         TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
       ];
-      console.log(transactionOperations, ownerOperations);
       for (const transactionOperation of transactionOperations) {
         if (ownerOperations.includes(transactionOperation.type)) {
           const data = { operationType: transactionOperation.type, operation: transactionOperation.details, accountId, organisationId };

@@ -6,7 +6,7 @@ const symbolResourceFile = require('resources/network-tokens/symbols.json');
 module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logger, constants: { URLS }, httpClient }) => {
   const PAGE_SIZE = 250;
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
-  const TIMEOUT = 10000;
+  const TIMEOUT = 20000;
 
   const getAllCoins = async () => {
     if (config.env === 'development' && READ_FILE) {
@@ -68,6 +68,7 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
         throw err;
       });
       const totalCoins = allCoins.length;
+      logger.info(`Total Coins length :: ${totalCoins}`);
       const totalPages = Math.ceil(totalCoins / PAGE_SIZE);
       const requests = [];
       for (let page = 1; page <= totalPages; page++) {
@@ -103,13 +104,13 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
             for (const coin of coins) {
               coin?.data && coinData.push(...(coin?.data ?? []));
             }
-            logger.info(`Coins length :: ${coinData.length}`);
+            logger.info(`Coin Prices length :: ${coinData.length}`);
           }
           return coinData;
         })
       );
-      logger.info(`batchCoins length :: ${batchCoins.flat(2).length}`);
-      return batchCoins;
+      logger.info(`batchCoins Prices length :: ${batchCoins.flat(2).length}`);
+      return batchCoins.flat(2) ?? [];
     } catch (error) {
       logger.error(`Error while getting all coingecko prices`, error);
       throw error;

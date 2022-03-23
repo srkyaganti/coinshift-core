@@ -476,10 +476,11 @@ module.exports = define(
         const { owner: walletAddress, threshold } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
+          // deactive
           await userService.deactiveUser(user.id);
           const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
           await deactiveUserAccountOrg(userOrganisationId, accountId);
-
+          // create new user
           const newUserCreated = await userService.findOrCreateUser({ walletAddress });
           const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: newUserCreated.id });
           await _findOrCreateUserAccountOrganisation({
