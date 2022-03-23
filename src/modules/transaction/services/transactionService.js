@@ -18,81 +18,13 @@ module.exports = define(
     transactionDecorator: { transaction },
     gnosisService,
     CustomError,
-    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, sequelizeSearch, events },
+    transactionUtilService,
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events },
     logger,
-    networkTokenService,
     web3Listener,
     web3,
     utils,
   }) => {
-    const eligibleOwnerManagementOperations = [
-      TRANSACTION.OPERATIONS.ADD_OWNER,
-      TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD,
-      TRANSACTION.OPERATIONS.REMOVE_OWNER,
-      TRANSACTION.OPERATIONS.REPLACE_OWNER,
-      TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
-    ];
-
-    const decorateTransferOperations = async ({ networkId, operations }) => {
-      if (operations.length === 0) {
-        return [];
-      }
-      const tokenAddresses = operations.map(({ tokenAddress }) => tokenAddress);
-      // TODO: validate if tokens exist in our database;
-      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
-      const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
-
-      if (tokens.length < tokenAddresses.length) {
-        const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
-      }
-      return operations.map(({ type, to, amount, tokenAddress, groupId }) => ({
-        type,
-        to,
-        amount,
-        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal },
-        groupId,
-      }));
-    };
-
-    const decorateOwnerManagementOperations = async ({ operations }) => {
-      if (operations.length === 0) {
-        return [];
-      }
-      if (operations.length > 1) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          `Only one of ${eligibleOwnerManagementOperations.join(', ')} can be done at a time`
-        );
-      }
-      return operations;
-    };
-
-    const decorateOperations = async ({ networkId, operations }) => {
-      operations = Array.isArray(operations) ? operations : [operations];
-      const transferOperations = await decorateTransferOperations({
-        networkId,
-        operations: operations.filter(({ type }) => type === TRANSACTION.OPERATIONS.TRANSFER),
-      });
-      const ownerManagementOperations = await decorateOwnerManagementOperations({
-        networkId,
-        operations: operations.filter(({ type }) => eligibleOwnerManagementOperations.includes(type)),
-      });
-      const result = [...transferOperations, ...ownerManagementOperations];
-      if (result.length < operations.length) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
-      }
-      return result;
-    };
-
-    const getTransactionNonce = async ({ account, networkId }) => {
-      const { id, accountAddress } = account;
-      const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id);
-      const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
-      return count + nonce;
-    };
-
     const createTransaction = async (data) => {
       const {
         body: { accountId, origin, operations: operationsInput, notes = '', feMetaData },
@@ -110,7 +42,7 @@ module.exports = define(
       const { networkId, accountAddress } = accountDetails;
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
-      const operations = await decorateOperations({ networkId, operations: operationsInput });
+      const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
         operations,
@@ -452,7 +384,6 @@ module.exports = define(
       getTransactionDetails,
       captureUserAction,
       getTransactions,
-      getTransactionNonce,
       isTransactionExecutable,
       findAllTransactionsBy,
     };

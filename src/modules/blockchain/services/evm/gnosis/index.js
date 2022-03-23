@@ -173,7 +173,7 @@ module.exports = define(
     };
 
     const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
-      const { transactionService } = container.cradle;
+      const { transactionUtilService } = container.cradle;
       const dataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
 
       const numberNetworkId = parseInt(networkId, 10);
@@ -188,7 +188,7 @@ module.exports = define(
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
-      const nonce = await transactionService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
+      const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       /**
        * TODO: add nonce logic :: Vikram
        * 1. get nonce: bcNonce from blockchain

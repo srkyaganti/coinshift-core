@@ -88,7 +88,7 @@ describe('Safe Address operations', () => {
   });
 
   it('get max nonce', async () => {
-    const transactionService = services('transactionService');
+    const transactionUtilService = services('transactionUtilService');
     const data = {
       account: {
         id: '7b5b4e17-b78e-4f1f-9727-23ac5de67444',
@@ -96,7 +96,7 @@ describe('Safe Address operations', () => {
       },
       networkId: 4,
     };
-    const transactionNonce = await transactionService.getTransactionNonce(data);
+    const transactionNonce = await transactionUtilService.getTransactionNonce(data);
     logger.info(transactionNonce);
   });
 });
