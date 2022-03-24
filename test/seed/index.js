@@ -13,6 +13,25 @@ describe('Seed Data', async () => {
 
     await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN });
     await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
+    const notificationConfigRepository = repositories('notificationConfigRepository');
+    await notificationConfigRepository.createNotificationConfig({
+      name: 'createTransaction',
+      config: {
+        toExpr: 'user.mobile',
+        variables: [
+          { key: 'userId', valueExpr: 'user_id' },
+          { key: 'title', valueExpr: "'payment initiated'" },
+          { key: 'render_type', valueExpr: "'bell'" },
+          { key: 'connectionId', valueExpr: 'connection_id' },
+          { key: 'organisationId', valueExpr: 'organisation_id' },
+        ],
+        toDialCodeExpr: 'dial_code',
+      },
+      rule: 1,
+      notificationType: 'push',
+      template: '<%=  userId %> is Starting Now.!! ',
+      templateType: 'TEXT',
+    });
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
       networkId: '4',

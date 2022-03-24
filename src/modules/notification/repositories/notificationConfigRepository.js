@@ -7,9 +7,8 @@ module.exports = define('notificationConfigRepository', ({ sequelize }) => {
 
   const updateNotificationConfig = (notificationConfig) => notificationConfigModel.update(notificationConfig, { id: notificationConfig.id }, true);
 
-  const getNotificationConfigForNameType = (notificationName, notificationType) => {
-    return notificationConfigModel.findAll({ where: { name: notificationName, notificationType: notificationType, recordStatus: 1 } });
-  };
+  const getNotificationConfigForNameType = (notificationName, notificationType) =>
+    notificationConfigModel.findAll({ where: { name: notificationName, notificationType, recordStatus: 1 } });
 
   return {
     createNotificationConfig,

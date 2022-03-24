@@ -91,7 +91,7 @@ const ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS = [
 ];
 
 const NOTIFICATION_LIST = {
-  CREATE_TRANSACTION: 'CREATE_TRANSACTION',
+  CREATE_TRANSACTION: 'createTransaction',
 };
 
 module.exports = {
