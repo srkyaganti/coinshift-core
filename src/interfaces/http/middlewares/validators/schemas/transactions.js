@@ -35,7 +35,7 @@ module.exports = {
         .required(),
       notes: Joi.string().optional(),
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
-      operations: Joi.array().required().items(_transferSchema, _ownerSchema),
+      operations: Joi.array().items(_transferSchema),
       feMetaData: Joi.object().optional(),
     }),
 

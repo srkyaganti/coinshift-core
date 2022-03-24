@@ -22,8 +22,8 @@ module.exports = () => {
     try {
       const { user, body } = req;
       logger.info(`Initiate transaction`);
-      await transactionService.createTransaction({ user, body });
-      res.status(Status.CREATED).json(Success('Transaction initiated'));
+      const { transactionId } = await transactionService.createTransaction({ user, body });
+      res.status(Status.CREATED).json(Success(transactionId));
     } catch (e) {
       next(e);
     }
