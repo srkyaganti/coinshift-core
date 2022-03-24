@@ -32,7 +32,7 @@ module.exports = {
     coinGecko: {
       networkNameToIdMapping: {
         ethereum: 1,
-        // 'polygon-pos': 137,
+        'polygon-pos': 137,
         // 'binance-smart-chain': 56,
         // avalanche: 43114,
         // 'arbitrum-one': 42161,

@@ -25,6 +25,7 @@ module.exports = define(
     CustomError,
     transactionService,
     tokenPricesService,
+    bigNumber,
   }) => {
     const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
@@ -355,7 +356,7 @@ module.exports = define(
               tokenObj.tokenInfo = sanitizedBalance;
               tokenObj.balance = tokensInfo[sanitizedBalance.address];
               tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
-              tokenObj.fiatBalance = tokenObj.balance * tokenObj.fiatConversion;
+              tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).toString();
               return tokenObj;
             });
           accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
