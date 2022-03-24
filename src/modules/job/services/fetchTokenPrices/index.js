@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 // const { groupBy } = require('ramda');
 
 // const groupByNetworkType = groupBy((token) => token.networkType);
-const EXPIRY_IN_MILLIS = 10 * 60 * 1000; // 10 minutes
+const EXPIRY_IN_MILLIS = 24 * 60 * 60 * 1000; // 1 day
 
 module.exports = define('syncTokenPricesJob', ({ cache, networkTokenService, constants, logger, evmSyncTokenPrices }) => {
   const getNetworkTypeTokenPrices = async (networkType, tokens) => {
