@@ -1,7 +1,6 @@
 const { define } = require('src/containerHelper');
-const logger = require('../../../infra/logger');
 
-module.exports = define('tokenPricesService', ({ cache, constants, syncTokenPricesJob }) => {
+module.exports = define('tokenPricesService', ({ cache, logger, constants, syncTokenPricesJob }) => {
   const getPricesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
     let result = await cache.get(constants.cacheKeys.tokenPrices());
     result = JSON.parse(result);

@@ -18,10 +18,11 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST },
     logger,
     web3Listener,
     web3,
+    transactionNotificationService,
     utils,
   }) => {
     const createTransaction = async (data) => {
@@ -104,6 +105,13 @@ module.exports = define(
         await accountService.captureNonce({ accountId, nonce });
       })();
       // Get all users of that account and send notification
+      await transactionNotificationService.sendTransactionNotification({
+        accountId,
+        organisationId,
+        notificationName: NOTIFICATION_LIST.CREATE_TRANSACTION,
+        notificationType: 'push',
+      });
+      // send notification to all users of given account
       return { accountId, transactionId, signingData };
     };
 
