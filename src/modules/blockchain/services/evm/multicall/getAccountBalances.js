@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
 
-module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, abis }) => {
+module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, config, web3, abis }) => {
   const getAccountBalances = async (accounts, tokens) => {
     try {
       const { erc20 } = abis.evm;
@@ -45,13 +45,16 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, 
       const multiCallResponse = await Promise.all(multiCallPromises);
 
       const result = {};
-      const { BN } = web3.web3.utils;
 
       multiCallResponse.flat(2).forEach(({ uniqueIdentifier, balance, decimals }) => {
         const [account, networkId, token] = uniqueIdentifier.split('#');
-        const balanceBn = new BN(balance);
-        const decimalsBn = new BN(decimals);
-        const transformedBalance = decimals > 0 ? balanceBn.div(new BN(10).pow(decimalsBn)).toString() : balanceBn.toString();
+        const transformedBalance =
+          decimals > 0
+            ? bigNumber
+                .div(balance, 10 ** decimals)
+                .decimalPlaces(5)
+                .toNumber()
+            : bigNumber.wrap(balance).decimalPlaces(5).toNumber();
         if (Object.prototype.hasOwnProperty.call(result, account)) {
           if (!Object.prototype.hasOwnProperty.call(result[account], networkId)) {
             result[account][networkId] = {};

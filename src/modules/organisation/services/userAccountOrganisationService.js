@@ -356,7 +356,7 @@ module.exports = define(
               tokenObj.tokenInfo = sanitizedBalance;
               tokenObj.balance = tokensInfo[sanitizedBalance.address];
               tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
-              tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).toString();
+              tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
               return tokenObj;
             });
           accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
