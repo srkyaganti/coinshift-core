@@ -43,9 +43,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
         multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
       }
       const multiCallResponse = await Promise.all(multiCallPromises);
-
       const result = {};
-
       multiCallResponse.flat(2).forEach(({ uniqueIdentifier, balance, decimals }) => {
         const [account, networkId, token] = uniqueIdentifier.split('#');
         const transformedBalance =
@@ -55,8 +53,8 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
                 .decimalPlaces(5)
                 .toNumber()
             : bigNumber.wrap(balance).decimalPlaces(5).toNumber();
-        if (Object.prototype.hasOwnProperty.call(result, account)) {
-          if (!Object.prototype.hasOwnProperty.call(result[account], networkId)) {
+        if (result?.[account]) {
+          if (!result?.[account]?.[networkId]) {
             result[account][networkId] = {};
           }
           result[account][networkId][token] = transformedBalance;
@@ -66,7 +64,6 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
           };
         }
       });
-
       return result;
     } catch (error) {
       logger.error(`Error while getting balance of ${JSON.stringify(accounts)}`, error);
