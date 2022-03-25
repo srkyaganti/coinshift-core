@@ -56,6 +56,17 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findPastTransactionsByAccountId = (accountId, dateTime) =>
+    transactionModel.count({
+      where: {
+        accountId,
+        executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED],
+        createdAt: {
+          $lt: dateTime,
+        },
+      },
+    });
+
   return {
     create,
     findAllBy,
@@ -65,5 +76,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionsByAccountId,
     findNonSubmittedTransactionByAccountId,
     findAndCountAll,
+    findPastTransactionsByAccountId,
   };
 });

@@ -344,11 +344,14 @@ module.exports = define(
         account: { accountAddress, networkId, nonce: coinshiftNonce },
       } = transactionInfo;
       const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
-      const isExecutable = blockChainNonce > coinshiftNonce;
-      if (!isExecutable) {
+      const isExecutable = blockChainNonce <= coinshiftNonce;
+      let doPastTransactionExist = false;
+      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
+      if (isExecutable) {
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
       }
-      return { isExecutable };
+      pastTransactionCount > 0 && (doPastTransactionExist = true);
+      return { isExecutable, doPastTransactionExist };
     };
 
     const findAllTransactionsBy = async (filters) => {
