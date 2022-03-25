@@ -310,9 +310,11 @@ module.exports = define(
       for (const currentUser of users) {
         const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
         if (currentUserAction.length === 0) {
+          const initiator = currentUser.id === transactionInfo.createdBy;
           userActions.push({
             signature: null,
             action: TRANSACTION.USER_ACTION_STATUS.PENDING,
+            initiator,
             user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
           });
         }
