@@ -282,8 +282,10 @@ module.exports = define(
           delete signingData.defaultSigningStrategy.APPROVE;
         }
       }
+      // get past transactions
+      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
       // append approve execute object in signin data only once
-      if (otherApproveAction.length + 1 >= threshold) {
+      if (pastTransactionCount === 0 && otherApproveAction.length + 1 >= threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -295,7 +297,7 @@ module.exports = define(
         });
       }
       // append reject execute object in signin data only once
-      if (otherRejectAction.length + 1 >= threshold) {
+      if (pastTransactionCount === 0 && otherRejectAction.length + 1 >= threshold) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
