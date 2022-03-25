@@ -11,13 +11,6 @@ const _transferSchema = Joi.object()
     to: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     tokenAddress: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     amount: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    groupId: Joi.string().optional(),
-  });
-
-const _ownerSchema = Joi.object()
-  .required()
-  .keys({
-    type: Joi.string().valid().required(ownerOperations),
     ownerAddress: Joi.when('type', { is: Joi.valid(ownerOperations), then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     threshold: Joi.when('type', { is: Joi.valid(ownerOperations), then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
@@ -35,7 +28,7 @@ module.exports = {
         .required(),
       notes: Joi.string().optional(),
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
-      operations: Joi.array().items(_transferSchema),
+      operations: Joi.array().required().items(_transferSchema),
       feMetaData: Joi.object().optional(),
     }),
 

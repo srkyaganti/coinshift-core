@@ -13,11 +13,9 @@ module.exports = define(
       if (operations.length === 0) {
         return [];
       }
-      const tokenAddresses = operations.map(({ tokenAddress }) => tokenAddress);
-      // TODO: validate if tokens exist in our database;
+      const tokenAddresses = Array.from(new Set(...operations.map(({ tokenAddress }) => tokenAddress)));
       const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
-
       if (tokens.length < tokenAddresses.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
