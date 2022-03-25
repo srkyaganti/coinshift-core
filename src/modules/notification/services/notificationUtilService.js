@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const expr = require('expression-eval');
+const ejs = require('ejs');
 const { clone } = require('ramda');
 
 module.exports = define('notificationUtilService', ({ logger, configMasterService }) => {
@@ -26,6 +27,9 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
     let value = '';
     const ast = expr.parse(variableConfig.valueExpr);
     value = getSanitizedValue(notiType, expr.eval(ast, data), variableConfig);
+    if (variableConfig.isEjs) {
+      value = ejs.render(value, data);
+    }
     return value;
   };
 
@@ -85,7 +89,7 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
   };
 
   const parseTemplateVariables = async (notificationConfig, nconfig, data) => {
-    const { notificationType, templateType, name: notificationName } = notificationConfig;
+    const { notificationType, name: notificationName } = notificationConfig;
     try {
       const configVariables = nconfig.variables;
       const response = {};
@@ -93,7 +97,7 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
         for (const i in configVariables) {
           const v = configVariables[i];
           const key = getKeyName(notificationType, v);
-          response[key] = await getValue(v, data, notificationType, notificationName, templateType);
+          response[key] = await getValue(v, data, notificationType);
         }
       }
       return response;
@@ -165,8 +169,31 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
     return response;
   };
 
+  const parseActionConfig = async (actionConfig, data, notificationName, notificationType) => {
+    try {
+      const response = {};
+      if (actionConfig.actionVariables) {
+        const { actionVariables } = actionConfig;
+        if (actionVariables) {
+          for (const i in actionVariables) {
+            const v = actionVariables[i];
+            const key = getKeyName(notificationType, v);
+            response[key] = await getValue(v, data, notificationType);
+          }
+        }
+        return response;
+      }
+      logger.info(`Notification name:${notificationName}, type:${notificationType} ==== actionConfig missing `);
+      return null;
+    } catch (err) {
+      logger.error(`Notification name:${notificationName}, type:${notificationType} ==== error in parseActionConfig====== `, err);
+      return [];
+    }
+  };
+
   return {
     getProviderConfig,
     parseConfig,
+    parseActionConfig,
   };
 });

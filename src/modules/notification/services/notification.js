@@ -20,8 +20,17 @@ module.exports = define(
 
     // Method to send push notitification
     const sendPushNotification = async (notificationName, notificationType, notificationConfig, notificationData) => {
+      let actionObject;
       logger.info(`Sending push notification. Notification name : ${notificationName} : notification Type : ${notificationType}`);
       const nConfig = await notificationUtilService.parseConfig(notificationConfig, notificationData);
+      if (notificationConfig.actionConfig) {
+        actionObject = await notificationUtilService.parseActionConfig(
+          notificationConfig.actionConfig,
+          notificationData,
+          notificationName,
+          notificationType
+        );
+      }
       let message = '';
       let nconfigVariables;
       if (nConfig.variables && notificationConfig && notificationConfig.template) {
@@ -38,7 +47,7 @@ module.exports = define(
       // check for connection Id in the notification data if it is not there than we wont be able to send push notifications.
       if (nconfigVariables && nconfigVariables.userId) {
         const { connectionId } = nconfigVariables;
-        await pushNotificationService.sendPushNotification(connectionId, notificationName, nConfig, notificationData, message);
+        await pushNotificationService.sendPushNotification(connectionId, notificationName, nConfig, notificationData, actionObject, message);
       } else {
         logger.error(`Push notification was not sent beacuse userId was not available`);
       }

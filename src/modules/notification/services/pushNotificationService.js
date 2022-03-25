@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 const { clone } = require('ramda');
 
 module.exports = define('pushNotificationService', ({ logger, httpClient, constants: { notifications }, config, notificationLogsService }) => {
-  const sendPushNotification = async (connectionId, notificationName, nConfig, notificationData, message = null) => {
+  const sendPushNotification = async (connectionId, notificationName, nConfig, notificationData, actionObject = {}, message = null) => {
     logger.info(`SEND_PUSH_NOTIFICATION : Connection Id : ${connectionId}} : Notification Name : ${notificationName} : message : ${message}`);
     let res = null;
     try {
@@ -16,6 +16,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
           message,
           title: nConfig.variables && nConfig.variables.title ? nConfig.variables.title : '',
         },
+        action: actionObject,
       };
       res = await httpClient.post({ url: WSUrl, data: payload });
       const updatedNotificationLogData = {

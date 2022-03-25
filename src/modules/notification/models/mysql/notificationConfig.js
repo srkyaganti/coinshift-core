@@ -14,6 +14,9 @@ module.exports = (sequelize, DataTypes) => {
       config: {
         type: DataTypes.JSON, // email or sms config like { subject: from: , to_expr: }
       },
+      actionConfig: {
+        type: DataTypes.JSON, // email or sms config like { subject: from: , to_expr: }
+      },
       rule: {
         type: DataTypes.STRING, // class.type == 30
       },
