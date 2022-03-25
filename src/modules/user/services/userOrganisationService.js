@@ -10,6 +10,7 @@ module.exports = define(
     constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR },
     CustomError,
     roleManagementService,
+    userService,
   }) => {
     const findAllOrganisationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
@@ -171,6 +172,15 @@ module.exports = define(
       return { organisationId: organisationCreated.id, name: organisationName };
     };
 
+    // TODO : Kamlesh
+    const createUserWithUserOrganisation = async (data) => {
+      const { id: userId } = await userService.create(data);
+      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.roleId);
+      const { organisationId } = data;
+      const userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+      return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -186,6 +196,7 @@ module.exports = define(
       findOrCreateUserOrganisation,
       createUserAndOrganisation,
       deactiveUserOrg,
+      createUserWithUserOrganisation,
     };
   }
 );
