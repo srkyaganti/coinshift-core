@@ -13,7 +13,7 @@ module.exports = define(
       if (operations.length === 0) {
         return [];
       }
-      const tokenAddresses = Array.from(new Set(...operations.map(({ tokenAddress }) => tokenAddress)));
+      const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
       const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
       if (tokens.length < tokenAddresses.length) {
