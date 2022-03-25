@@ -14,4 +14,5 @@ module.exports = {
   HEADER_NOT_FOUND: { code: 'HEADER_NOT_FOUND', status: BAD_REQUEST },
   TRANSACTION_PROHIBIT: { code: 'TRANSACTION_PROHIBIT', status: BAD_REQUEST },
   OWNER_NOT_EXIST: { code: 'OWNER_NOT_EXIST', status: BAD_REQUEST },
+  DUPLICATE_FOUND: { code: 'DUPLICATE_FOUND', status: BAD_REQUEST },
 };

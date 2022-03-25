@@ -11,7 +11,7 @@ module.exports = define(
     utils,
     logger,
     eventService,
-    constants: { events, sequelizeSearch, ENTITY_NOT_FOUND },
+    constants: { events, sequelizeSearch, ENTITY_NOT_FOUND, DUPLICATE_FOUND },
   }) => {
     const addContactsInBulk = async ({ body: contactsBody, organisationId }) => {
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
@@ -47,18 +47,21 @@ module.exports = define(
     };
 
     const addContact = async (body) => {
-      const { tagIds, tagNames, networkIds, address } = body;
+      const { tagIds, tagNames, networkIds, address, organisationId } = body;
       const contactBody = omit(['tagIds', 'tagNames'], body);
       let contactInserted;
       let contactId;
-      let contact = await contactRepository.findBy(['id'], { address, isActive: true });
+      let contact = await contactRepository.findBy(['id', 'isActive'], { address, organisationId });
       if (!contact) {
         contactInserted = await contactRepository.create(contactBody);
         contactId = contactInserted.id;
       } else {
         contact = contact.get({ plain: true });
+        if (contact.isActive) {
+          throw new CustomError(DUPLICATE_FOUND.code, DUPLICATE_FOUND.status, 'Duplicate record');
+        }
         contactId = contact.id;
-        await contactRepository.update(contactBody, contact.id);
+        await contactRepository.update({ ...contactBody, isActive: true }, contact.id);
       }
 
       if (networkIds && networkIds.length) {

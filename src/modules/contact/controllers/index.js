@@ -37,7 +37,7 @@ module.exports = () => {
       } = req;
       logger.info(`Contact creation for payload: ${JSON.stringify(body)}`);
       await contactService.addContact({ ...body, organisationId });
-      res.status(Status.CREATED).json(Success('Bulk contacts created successfully'));
+      res.status(Status.CREATED).json(Success('Contacts created successfully'));
     } catch (e) {
       next(e);
     }
