@@ -22,12 +22,12 @@ module.exports =
         );
       }
       if (err.name === 'SequelizeUniqueConstraintError') {
-        logger.error(err.message, err);
+        console.log(err.parent.sqlMessage);
         return res.status(BAD_REQUEST).send(
           Fail({
             code: err.errors[0].type.split(' ').join('_'),
-            description: err.errors[0].message,
-            field: err.errors[0].path,
+            description: err.parent.sqlMessage,
+            field: err.errors.map((err) => err.path),
             ...((config.env === 'development' || config.env === 'staging' || config.env === 'test') && {
               message: err.message,
               stack: err.stack,
