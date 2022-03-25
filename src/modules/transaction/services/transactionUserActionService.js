@@ -23,8 +23,8 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
     for (let transactionUserAction of transactionUserActions) {
       transactionUserAction = transactionUserAction.get({ plain: true });
       const transactionInitiator = transactionInitiatorMap.get(transactionUserAction.transactionId);
-      const isInitiator = transactionInitiator === transactionUserAction.userId;
-      transactionUserAction.initator = isInitiator;
+      const isInitiator = transactionInitiator.userId === transactionUserAction.userId;
+      transactionUserAction.initiator = isInitiator;
       transactionUserAction.executor = [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(
         transactionUserAction.action
       );
