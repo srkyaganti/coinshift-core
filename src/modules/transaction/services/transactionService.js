@@ -14,6 +14,7 @@ module.exports = define(
     transactionUserService,
     transactionOperationService,
     transactionRepository,
+    userService,
     transactionDecorator: { transaction },
     gnosisService,
     CustomError,
@@ -370,18 +371,21 @@ module.exports = define(
         sequelizeWhere
       );
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
+      const transactionInitiatorIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.createdBy);
       const accountIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.accountId);
       const transactionInitiatorMap = new Map(transactionObj);
       const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionInitiatorMap);
       const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(Array.from(transactionInitiatorMap.keys()));
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
+      const userMap = await userService.getUserMapByUserIds(transactionInitiatorIds);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id);
         transactionDetail.account = accountMap.get(transactionDetail.accountId);
+        transactionDetail.initiator = userMap.get(transactionDetail.createdBy);
         delete transactionDetail.createdBy;
         delete transactionDetail.accountId;
         delete transactionDetail.organisationId;

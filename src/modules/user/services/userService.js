@@ -91,6 +91,15 @@ module.exports = define(
       return users;
     };
 
+    const getUserMapByUserIds = async (userIds) => {
+      const userMap = new Map();
+      const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
+      for (const user of users) {
+        userMap.set(user.id, user);
+      }
+      return userMap;
+    };
+
     const findUserByWalletAddresses = async (walletAddress) => {
       const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
       return users;
@@ -168,6 +177,7 @@ module.exports = define(
       findUserByUserIds,
       findOrCreateUser,
       deactiveUser,
+      getUserMapByUserIds,
     };
   }
 );
