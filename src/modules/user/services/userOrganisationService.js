@@ -175,8 +175,11 @@ module.exports = define(
     // Method to create user as well as it's mapping with logged in user's organisation Id
     const createUserWithUserOrganisation = async (data) => {
       let userOrgCreated;
-      const { id: userId } = await userService.createUser(data);
-      if (!userId) {
+      let userId;
+      try {
+        const { id } = await userService.createUserWithoutVerification(data);
+        userId = id;
+      } catch (error) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Something went wrong while creating user');
       }
       const { id: roleId } = await roleManagementService.getRoleByRoleName(data.roleName);

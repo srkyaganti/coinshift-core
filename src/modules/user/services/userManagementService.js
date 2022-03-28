@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'userManagementService',
@@ -7,7 +8,7 @@ module.exports = define(
       userDetails.map((userDetail) => ({
         id: userDetail.id,
         role: userDetail.user_organisations[0].role_master.role,
-        status: userDetail.user_organisations[0].status, // ask VIKRAM
+        status: userDetail.user_organisations[0].status,
         walletAddress: userDetail.walletAddress,
         name: userDetail.name,
         email: userDetail.email,
@@ -16,14 +17,20 @@ module.exports = define(
     const searchUsers = async ({ organisationId, searchParams }) => {
       let result = {};
       const { userSearch, userSearchWithStaus } = sequelizeSearch;
-      console.log('searchParams', searchParams);
       searchParams.organisationId = organisationId;
-      const allUsersList = await userRepository.genericFindAllBy(utils.generateSequelizeWhereObj(searchParams, userSearch));
-      let filteredUsersByStatus;
+      const sequelizeSearchObj = utils.generateSequelizeWhereObj(searchParams, userSearch);
+      if (searchParams.status) {
+        sequelizeSearchObj['$user_organisations.status$'] = { [Op.ne]: searchParams.status };
+      }
+      const allUsersList = await userRepository.genericFindAllBy(sequelizeSearchObj);
+      let filteredUsersByStatus = [];
       if (searchParams.status) {
         filteredUsersByStatus = await userRepository.genericFindAllBy(utils.generateSequelizeWhereObj(searchParams, userSearchWithStaus));
       }
-      result = { allUsers: _transformer(allUsersList), statusFiltered: _transformer(filteredUsersByStatus) };
+      result = {
+        allUsers: (allUsersList.length && _transformer(allUsersList)) ?? [],
+        statusFiltered: (filteredUsersByStatus.length && _transformer(filteredUsersByStatus)) ?? [],
+      };
       return result;
     };
 

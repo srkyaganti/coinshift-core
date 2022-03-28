@@ -92,7 +92,7 @@ module.exports = () => {
     }
   });
 
-  router.post('/safes/addresses/validate', async (req, res, next) => {
+  router.post('/safes/addresses/validate', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       const accountDetails = await gnosisService.validateSafeAddress(body);
@@ -102,7 +102,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/safes/address', async (req, res, next) => {
+  router.get('/safes/address', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { query } = req;
       const accountDetails = await gnosisApiService.getAddressFromENS(query);
@@ -112,17 +112,7 @@ module.exports = () => {
     }
   });
 
-  router.post('/sent/transaction/notification', async (req, res, next) => {
-    try {
-      const { body } = req;
-      const accountDetails = await transactionNotificationService.sendTransactionNotification(body);
-      res.status(Status.OK).json(Success(accountDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.post('/create-with-organisation', async (req, res, next) => {
+  router.post('/user_organisation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: {

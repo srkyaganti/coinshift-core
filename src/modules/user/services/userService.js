@@ -158,6 +158,11 @@ module.exports = define(
       return user;
     };
 
+    const createUserWithoutVerification = async (data) => {
+      const { walletAddress, name, email, title } = data;
+      return userRepository.create({ walletAddress, email, name, user_additional_info: { title, isVerified: 0, isAuthenticated: true } });
+    };
+
     const deactiveUser = async (userId) => {
       const user = await userRepository.findBy(['id'], { id: userId });
       await userRepository.update({ isActive: false }, userId);
@@ -178,6 +183,7 @@ module.exports = define(
       findOrCreateUser,
       deactiveUser,
       getUserMapByUserIds,
+      createUserWithoutVerification,
     };
   }
 );

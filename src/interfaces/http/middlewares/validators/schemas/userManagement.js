@@ -5,5 +5,6 @@ module.exports = {
     name: Joi.string().optional(),
     email: Joi.string().optional(),
     role: Joi.string().optional(),
+    status: Joi.string().optional(),
   }),
 };
