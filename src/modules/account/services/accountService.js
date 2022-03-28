@@ -66,7 +66,7 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   };
 
   const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
-    let account = await findAccountByAccountAddress(accountAddress);
+    let account = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], { accountAddress });
     if (!account) {
       account = await createAccount({ networkId, accountAddress, threshold, source, isImported });
     }
