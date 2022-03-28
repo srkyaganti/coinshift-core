@@ -408,6 +408,8 @@ module.exports = define(
       }
     };
 
+    const getSubmittedTransactions = () => transactionRepository.getSubmittedTransaction();
+
     return {
       createTransaction,
       getTransactionDetails,
@@ -416,6 +418,7 @@ module.exports = define(
       isTransactionExecutable,
       findAllTransactionsBy,
       updateTransaction,
+      getSubmittedTransactions,
     };
   }
 );

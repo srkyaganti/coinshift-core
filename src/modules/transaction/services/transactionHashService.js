@@ -46,7 +46,7 @@ module.exports = define(
     };
 
     const captureTransactionHash = async ({ data }) => {
-      const { entityId: transactionId, transactionHash, networkId } = data;
+      const { transactionId, transactionHash, networkId } = data;
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
       logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(response)}`);

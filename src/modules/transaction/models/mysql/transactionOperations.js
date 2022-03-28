@@ -41,6 +41,14 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      fiatValue: {
+        type: DataTypes.DECIMAL(10, 6),
+        allowNull: true,
+      },
+      fiatBalance: {
+        type: DataTypes.DECIMAL(10, 6),
+        allowNull: true,
+      },
       details: {
         type: DataTypes.JSON,
         allowNull: true,

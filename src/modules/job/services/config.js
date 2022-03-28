@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPricesJob, accountJob }) => ({
+module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPricesJob, transactionJob, accountJob }) => ({
   config: [
     {
       jobName: 'networkTokenJob',
@@ -26,13 +26,13 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
       },
       isActive: true,
     },
-    // {
-    //   jobName: 'accountJob',
-    //   pattern: '* */2 * * * *',
-    //   fn: async () => {
-    //     accountJob.syncAccountTokenBalance();
-    //   },
-    //   isActive: true,
-    // },
+    {
+      jobName: 'transactionJob',
+      pattern: '* */2 * * * *',
+      fn: async () => {
+        transactionJob.updateStaleTransactions();
+      },
+      isActive: true,
+    },
   ],
 }));

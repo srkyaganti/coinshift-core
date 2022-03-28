@@ -67,6 +67,18 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       },
     });
 
+  const getSubmittedTransaction = () =>
+    transactionModel.findAll({
+      attributes: ['transactionHash', 'id'],
+      where: { executionStatus: 'SUBMITTED' },
+      include: [
+        {
+          model: accountModel,
+          attributes: ['networkId'],
+        },
+      ],
+    });
+
   return {
     create,
     findAllBy,
@@ -77,5 +89,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findNonSubmittedTransactionByAccountId,
     findAndCountAll,
     findPastTransactionsByAccountId,
+    getSubmittedTransaction,
   };
 });
