@@ -69,8 +69,9 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     let account = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], { accountAddress });
     if (!account) {
       account = await createAccount({ networkId, accountAddress, threshold, source, isImported });
+    } else {
+      account = account.get({ plain: true });
     }
-    account = account.get({ plain: true });
     return account;
   };
 
