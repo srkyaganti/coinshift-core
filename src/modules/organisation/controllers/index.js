@@ -23,13 +23,9 @@ module.exports = () => {
 
   router.get('/users', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const {
-        user: {
-          organisation: { id: organisationId },
-        },
-        query: searchParams,
-      } = req;
-      logger.info(`Get all users ${organisationId}`);
+      const { query: searchParams } = req;
+      const organisationId = 'dd236d1d-ed0e-4fbf-ae80-7dcfc401b4b7';
+      console.log('searchParams', searchParams);
       const userDetails = await userManagementService.searchUsers({ organisationId, searchParams });
       res.status(Status.OK).json(Success(userDetails));
     } catch (e) {

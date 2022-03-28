@@ -7,7 +7,7 @@ module.exports = define(
     organisationService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR },
+    constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR, ROLE_NOT_FOUND },
     CustomError,
     roleManagementService,
     userService,
@@ -172,13 +172,24 @@ module.exports = define(
       return { organisationId: organisationCreated.id, name: organisationName };
     };
 
-    // TODO : Kamlesh
+    // Method to create user as well as it's mapping with logged in user's organisation Id
     const createUserWithUserOrganisation = async (data) => {
-      const { id: userId } = await userService.create(data);
-      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.roleId);
+      let userOrgCreated;
+      const { id: userId } = await userService.createUser(data);
+      if (!userId) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Something went wrong while creating user');
+      }
+      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.roleName);
+      if (!roleId) {
+        throw new CustomError(ROLE_NOT_FOUND.code, ROLE_NOT_FOUND.status, `No role found with the requested ${data.roleName}`);
+      }
       const { organisationId } = data;
-      const userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.CREATED });
-      return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
+      try {
+        userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+        return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
+      } catch (err) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Some thing went wrong while creating organisation for user ${userId}`);
+      }
     };
 
     return {

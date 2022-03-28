@@ -15,4 +15,5 @@ module.exports = {
   TRANSACTION_PROHIBIT: { code: 'TRANSACTION_PROHIBIT', status: BAD_REQUEST },
   OWNER_NOT_EXIST: { code: 'OWNER_NOT_EXIST', status: BAD_REQUEST },
   DUPLICATE_FOUND: { code: 'DUPLICATE_FOUND', status: BAD_REQUEST },
+  ROLE_NOT_FOUND: { code: 'ROLE_NOT_FOUND', status: BAD_REQUEST },
 };

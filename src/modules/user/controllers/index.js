@@ -17,6 +17,7 @@ module.exports = () => {
     logger,
     gnosisApiService,
     transactionNotificationService,
+    userOrganisationService,
   } = container.cradle;
 
   router.post('/register', userContextMiddleware, async (req, res, next) => {
@@ -115,6 +116,21 @@ module.exports = () => {
     try {
       const { body } = req;
       const accountDetails = await transactionNotificationService.sendTransactionNotification(body);
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/create-with-organisation', async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+        body,
+      } = req;
+      const accountDetails = await userOrganisationService.createUserWithUserOrganisation({ ...body, organisationId });
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

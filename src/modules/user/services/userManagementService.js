@@ -7,18 +7,24 @@ module.exports = define(
       userDetails.map((userDetail) => ({
         id: userDetail.id,
         role: userDetail.user_organisations[0].role_master.role,
-        status: userDetail.user_organisations.status,
+        status: userDetail.user_organisations[0].status, // ask VIKRAM
         walletAddress: userDetail.walletAddress,
         name: userDetail.name,
         email: userDetail.email,
       }));
 
     const searchUsers = async ({ organisationId, searchParams }) => {
-      const { userSearch } = sequelizeSearch;
+      let result = {};
+      const { userSearch, userSearchWithStaus } = sequelizeSearch;
+      console.log('searchParams', searchParams);
       searchParams.organisationId = organisationId;
-      const sequelizeSearchParams = utils.generateSequelizeWhereObj(searchParams, userSearch);
-      const userList = await userRepository.genericFindAllBy(sequelizeSearchParams);
-      return _transformer(userList);
+      const allUsersList = await userRepository.genericFindAllBy(utils.generateSequelizeWhereObj(searchParams, userSearch));
+      let filteredUsersByStatus;
+      if (searchParams.status) {
+        filteredUsersByStatus = await userRepository.genericFindAllBy(utils.generateSequelizeWhereObj(searchParams, userSearchWithStaus));
+      }
+      result = { allUsers: _transformer(allUsersList), statusFiltered: _transformer(filteredUsersByStatus) };
+      return result;
     };
 
     const updateRole = async (data) => {

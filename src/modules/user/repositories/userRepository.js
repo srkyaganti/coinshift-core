@@ -71,7 +71,11 @@ module.exports = define('userRepository', ({ sequelize }) => {
       order: [['created_at', 'DESC']],
       include: [
         { model: userAdditionalInfoModel, attributes: ['title'] },
-        { model: userOrganisationModel, attributes: ['id', 'status', 'roleId'], include: [{ model: roleMasterModel, attributes: ['role'] }] },
+        {
+          model: userOrganisationModel,
+          attributes: ['id', 'status', 'roleId'],
+          include: [{ model: roleMasterModel, attributes: ['role'] }],
+        },
       ],
     });
 
