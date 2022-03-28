@@ -6,6 +6,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
   const userOrganisationModel = sequelize.user_organisation;
   const accountModel = sequelize.account;
   const roleMasterModel = sequelize.role_master;
+  const organisationModel = sequelize.organisation;
 
   const create = (data) => userAccountOrganisationModel.create(data);
 
@@ -100,14 +101,21 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       attributes: ['id', 'isSigner'],
       include: {
         attributes: ['id'],
-        where: { isActive: 1 },
+        where: { isActive: true },
         model: userOrganisationModel,
-        required: false,
+        required: true,
         include: [
           {
-            where: { isActive: 1 },
+            where: { isActive: true },
             model: userModel,
+            required: true,
             attributes: ['id', 'walletAddress', 'name', 'email'],
+          },
+          {
+            where: { isActive: true },
+            model: organisationModel,
+            required: true,
+            attributes: ['id', 'logo', 'name', 'slug'],
           },
         ],
       },

@@ -55,11 +55,11 @@ module.exports = (sequelize, DataTypes) => {
       },
       metadata: {
         type: DataTypes.JSON,
-        allowNull: false,
+        allowNull: true,
       },
       signingData: {
         type: DataTypes.JSON,
-        allowNull: false,
+        allowNull: true,
       },
       createdBy: {
         type: DataTypes.UUID,

@@ -259,6 +259,13 @@ module.exports = define(
       }));
     };
 
+    const findAllOrganisationsByAccountId = async (accountId) => {
+      const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountId);
+      return userOrgAccountInstances.map((userOrgAccountInstance) => ({
+        user: userOrgAccountInstance.user_organisation.organisation.get({ plain: true }),
+      }));
+    };
+
     const getSafeOwnersByWalletAddress = async (walletAddress) => {
       const safes = await cache.get(cacheKeys.safeOwnersBlockchain(walletAddress));
       if (safes) {
@@ -303,8 +310,7 @@ module.exports = define(
       const result = await Promise.all(
         formattGnosisResponse.map(async (item) => {
           const { accountAddress, networkId } = item;
-          const safeExistList = accounts.map((account) => account.accountAddress);
-          item.exist = safeExistList.includes(accountAddress);
+          item.exist = accounts.includes(accountAddress);
           const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
           const formOwnerResponse = [];
           for (const owner of owners) {
@@ -513,6 +519,7 @@ module.exports = define(
       getNetworkTokensForSafe,
       importSafe,
       getTransactionByAccountIdWithFilters,
+      findAllOrganisationsByAccountId,
     };
   }
 );

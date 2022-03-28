@@ -126,7 +126,6 @@ describe('Seed Data', async () => {
   it('Get Past transaction history', async () => {
     const transactionHistoryService = services('transactionHistoryService');
     const accountAddress = '0x727441776C76e65070fF79CAe797C4449C16085c';
-    const networkId = '137';
-    const transactionHistory = await transactionHistoryService.pullTransactionHistoryBySafeAddress(accountAddress, networkId);
+    const transactionHistory = await transactionHistoryService.pullTransactionHistoryBySafeAddress(accountAddress);
   });
 });

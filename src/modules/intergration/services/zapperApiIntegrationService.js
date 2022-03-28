@@ -2,7 +2,8 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('zapperApiIntegrationService', ({ config, logger, constants: { URLS, TRANSACTION }, httpClient }) => {
   const networkEnum = {
-    '137': 'polygon',
+    137: 'polygon',
+    1: 'ethereum',
   };
   const getTransactionHistory = async (accountAddress, networkId) => {
     const apiKey = config.apiKeys.zapper;
