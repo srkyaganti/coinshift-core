@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const Status = require('http-status');
-const { omit } = require('ramda');
+const { omit, filter } = require('ramda');
 const container = require('../../../container');
 
 module.exports = () => {
@@ -120,9 +120,10 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
+        query: filters,
       } = req;
       logger.info(`Transaction listing by:: ${organisationId}`);
-      const details = await transactionService.findAllTransactionsBy({ organisationId });
+      const details = await transactionService.findAllTransactionsBy({ ...filters, organisationId });
       res.status(Status.OK).json(Success(details));
     } catch (e) {
       next(e);

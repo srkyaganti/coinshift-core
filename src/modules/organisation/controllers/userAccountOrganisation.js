@@ -47,16 +47,16 @@ module.exports = () => {
     }
   });
 
-  router.get('/:accountId/transactions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/transactions', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        params: { accountId },
+        query: filters,
         user: {
           organisation: { id: organisationId },
         },
       } = req;
-      logger.info(`Transaction listing by:: ${accountId} and ${organisationId}`);
-      const details = await userAccountOrganisationService.getTransactionByAccountIdWithFilters({ accountId, organisationId });
+      logger.info(`Transaction listing for ${organisationId}`);
+      const details = await userAccountOrganisationService.getTransactionByAccountIdWithFilters({ ...filters, organisationId });
       res.status(Status.CREATED).json(Success(details));
     } catch (e) {
       next(e);

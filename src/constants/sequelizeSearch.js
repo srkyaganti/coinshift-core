@@ -21,6 +21,7 @@ const contactSearch = {
 const transactionSearch = {
   accountId: { where: 'accountId' },
   organisationId: { where: 'organisationId' },
+  status: { where: 'execution_status' },
 };
 
 module.exports = {

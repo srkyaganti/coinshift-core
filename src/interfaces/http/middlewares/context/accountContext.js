@@ -1,4 +1,4 @@
-const { createAccounts, importAccounts } = require('../validators/schemas/accounts');
+const { createAccounts, importAccounts, transactionAccountFilter } = require('../validators/schemas/accounts');
 
 const MODULE = 'ACCOUNT';
 
@@ -24,7 +24,8 @@ module.exports = {
       description: 'List accounts by organisation id',
       isApplicationHeadersRequired: false,
     },
-    '/V1/users/organisations/accounts/:accountId/transactions': {
+    '/V1/users/organisations/accounts/transactions': {
+      schema: transactionAccountFilter,
       module: MODULE,
       actionName: 'LIST_ACCOUNT_TRANSACTIONS',
       description: 'List account transactions by account id',

@@ -426,15 +426,14 @@ module.exports = define(
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
-      const { accountId } = filters;
-      const fetchedAccountId = await accountService.findAccountByAccountId(accountId);
-      if (!fetchedAccountId) {
-        throw new CustomError(ENTITY_NOT_FOUND.code, ENTITY_NOT_FOUND.status, 'Account Id not exist');
-      }
+      const accountAddresses = filters?.accountAddresses;
+      const fetchedAccounts = await accountService.findAccountByAccountAddresses(accountAddresses);
       // get transaction details
-      filters.accountId = [accountId];
-      const transactionDetails = await transactionService.findAllTransactionsBy(filters);
-      return transactionDetails;
+      filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.id);
+      if (filters.accountId.length) {
+        return transactionService.findAllTransactionsBy(filters);
+      }
+      return { count: 0, rows: [] };
     };
 
     const _findOrCreateUserAccountOrganisation = async (data) => {

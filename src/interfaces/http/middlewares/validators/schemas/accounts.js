@@ -27,4 +27,8 @@ module.exports = {
         .required(),
     })
     .required(),
+
+  transactionAccountFilter: Joi.object().keys({
+    accountAddresses: Joi.array().required().items(Joi.string().optional()),
+  }),
 };
