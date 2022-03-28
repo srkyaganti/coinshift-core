@@ -29,7 +29,6 @@ module.exports = define(
       const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList);
       for (const transactionItem of transactionHistory) {
-        console.log(transactionItem);
         for (const organisation of organisations) {
           if (transactionHashes.includes(transactionItem.transactionHash)) {
             logger.info(`Transaction Hash already captured :: ${transactionItem.transactionHash}`);
@@ -37,14 +36,20 @@ module.exports = define(
           }
           transactionItem.accountId = accountId;
           transactionItem.organisationId = organisation.id;
-          let transactionOperations = omit(['transactionOperations'], transactionItem);
+          let { transactionOperations } = transactionItem;
+          const transactionObj = omit(['transactionOperations'], transactionItem);
+          console.log(transactionObj);
           await transaction(async () => {
-            const transactionCreated = await transactionRepository.create(transactionItem);
-            transactionOperations = transactionOperations.map((transactionOperation) => ({
-              ...transactionOperation,
-              transactionId: transactionCreated.id,
-            }));
-            await transactionOperationRepository.bulkCreate(transactionOperations);
+            try {
+              const transactionCreated = await transactionRepository.create(transactionObj);
+              transactionOperations = transactionOperations.map((transactionOperation) => ({
+                ...transactionOperation,
+                transactionId: transactionCreated.id,
+              }));
+              await transactionOperationRepository.bulkCreate(transactionOperations);
+            } catch (error) {
+              console.log(error);
+            }
           })();
         }
       }

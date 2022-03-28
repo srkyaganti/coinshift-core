@@ -121,6 +121,20 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       },
     });
 
+  const findAccountsByOrganisationId = (organisationId) =>
+    userAccountOrganisationModel.findAll({
+      where: { '$user_organisation.organisation_id$': organisationId, isActive: true },
+      attributes: ['accountId'],
+      raw: true,
+      group: ['accountId'],
+      include: {
+        attributes: ['organisation_id'],
+        where: { isActive: true, organisationId },
+        model: userOrganisationModel,
+        required: true,
+      },
+    });
+
   const findUsersByAccountIdOrganisationId = (accountId, organisationId) =>
     userAccountOrganisationModel.findAll({
       where: { accountId },
@@ -165,5 +179,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findUsersByAccountId,
     findUserAccountOrgByUserIdOrgId,
     findUsersByAccountIdOrganisationId,
+    findAccountsByOrganisationId,
   };
 });

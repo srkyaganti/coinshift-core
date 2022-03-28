@@ -425,6 +425,19 @@ module.exports = define(
       return { count: 0, rows: [] };
     };
 
+    const getTransactionsByOrgIdWithFilters = async (filters) => {
+      const accountAddresses = filters?.organisationId;
+      const fetchedAccounts = await userAccountOrganisationRepository.findAccountsByOrganisationId(accountAddresses);
+      // get transaction details
+      filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.accountId);
+      console.log(filters);
+      delete filters.organisationId;
+      if (filters.accountId.length) {
+        return transactionService.findAllTransactionsBy(filters);
+      }
+      return { count: 0, rows: [] };
+    };
+
     const _findOrCreateUserAccountOrganisation = async (data) => {
       const { accountId, userOrganisationId } = data;
       let userAccountOrg = await userAccountOrganisationRepository.findBy(['id', 'isActive'], { userOrganisationId, accountId });
@@ -504,6 +517,7 @@ module.exports = define(
       importSafe,
       getTransactionByAccountIdWithFilters,
       findAllOrganisationsByAccountId,
+      getTransactionsByOrgIdWithFilters,
     };
   }
 );

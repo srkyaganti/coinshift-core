@@ -87,7 +87,6 @@ module.exports = define(
         metadata,
         signingData,
         feMetaData,
-        organisationId,
       };
 
       let transactionId = '';
@@ -119,10 +118,9 @@ module.exports = define(
       const { action, signature, transactionHash } = body;
       const { id: loggedInUserId, walletAddress } = loggedInUser;
       // validations
-      let transactionDetails = await transactionRepository.findBy(
-        ['id', 'accountId', 'organisationId', 'executionStatus', 'signingData', 'metadata'],
-        { id: transactionId }
-      );
+      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
+        id: transactionId,
+      });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
@@ -361,7 +359,6 @@ module.exports = define(
         [
           'id',
           'accountId',
-          'organisationId',
           'transactionHash',
           'transactionFee',
           'executionStatus',
@@ -392,7 +389,6 @@ module.exports = define(
         transactionDetail.initiator = userMap.get(transactionDetail.createdBy);
         delete transactionDetail.createdBy;
         delete transactionDetail.accountId;
-        delete transactionDetail.organisationId;
       }
       return transactionDetails;
     };

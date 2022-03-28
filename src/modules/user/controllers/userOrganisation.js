@@ -9,7 +9,7 @@ module.exports = () => {
     response: { Success },
     userContextMiddleware,
   } = container.cradle;
-  const { userOrganisationService, transactionService, logger, authenticateMiddleware } = container.cradle;
+  const { userOrganisationService, userAccountOrganisationService, logger, authenticateMiddleware } = container.cradle;
 
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -123,7 +123,7 @@ module.exports = () => {
         query: filters,
       } = req;
       logger.info(`Transaction listing by:: ${organisationId}`);
-      const details = await transactionService.findAllTransactionsBy({ ...filters, organisationId });
+      const details = await userAccountOrganisationService.getTransactionsByOrgIdWithFilters({ ...filters, organisationId });
       res.status(Status.OK).json(Success(details));
     } catch (e) {
       next(e);
