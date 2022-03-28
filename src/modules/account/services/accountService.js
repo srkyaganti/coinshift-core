@@ -2,12 +2,14 @@ const { define } = require('src/containerHelper');
 const { Op } = require('sequelize');
 
 module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, transactionEntityActionLogService }) => {
-  const createAccount = async (data) => {
+  const createOrActiveAccount = async (data) => {
     const { accountAddress } = data;
     let account = await accountRepository.findBy(['id'], { accountAddress });
     if (account) {
-      logger.info(`Account exist for given ${accountAddress} :: ${JSON.stringify(account)}`);
-      throw new CustomError(constants.RUNTIME_ERROR.code, constants.RUNTIME_ERROR.status, 'safe already created');
+      logger.info(`Account marked as activate for given ${accountAddress} :: ${JSON.stringify(account)}`);
+      const accountObj = { isActive: true, ...data };
+      await accountRepository.update(accountObj, account.id);
+      return account;
     }
     const accountObj = { isActive: true, ...data };
     account = await accountRepository.create(accountObj);
@@ -66,12 +68,13 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   };
 
   const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
-    let account = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], { accountAddress });
+    let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], {
+      accountAddress,
+    });
     if (!account) {
-      account = await createAccount({ networkId, accountAddress, threshold, source, isImported });
-    } else {
-      account = account.get({ plain: true });
+      account = await createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
     }
+    account = account.get({ plain: true });
     return account;
   };
 
@@ -100,7 +103,7 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
     Promise.all(accountAddresses.map((accountAddress) => accountRepository.updateBy({ isActive: false }, { accountAddress })));
 
   return {
-    createAccount,
+    createOrActiveAccount,
     bulkCreateAccounts,
     findAccountByAccountAddress,
     findAccountByAccountAddresses,
