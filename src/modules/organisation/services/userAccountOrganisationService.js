@@ -307,21 +307,21 @@ module.exports = define(
         }
       }
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
-      const result = await Promise.all(
-        formattGnosisResponse.map(async (item) => {
-          const { accountAddress, networkId } = item;
-          item.exist = accounts.includes(accountAddress);
-          const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
-          const formOwnerResponse = [];
+      const result = formattGnosisResponse.map((item) => {
+        const { accountAddress, networkId } = item;
+        item.exist = accounts.includes(accountAddress);
+        const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
+        const formOwnerResponse = [];
+        if (owners) {
           for (const owner of owners) {
             formOwnerResponse.push({ walletAddress: owner, isSigner: true });
           }
-          item.owners.push(...formOwnerResponse);
-          item.threshold = threshold;
-          item.watchedSafe = !owners.includes(walletAddress);
-          return item;
-        })
-      );
+        }
+        item.owners.push(...formOwnerResponse);
+        item.threshold = threshold;
+        item.watchedSafe = owners && !owners.includes(walletAddress);
+        return item;
+      });
       await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
       return result;
     };
