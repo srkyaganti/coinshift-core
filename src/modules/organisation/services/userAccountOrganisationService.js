@@ -430,7 +430,6 @@ module.exports = define(
       const fetchedAccounts = await userAccountOrganisationRepository.findAccountsByOrganisationId(accountAddresses);
       // get transaction details
       filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.accountId);
-      console.log(filters);
       delete filters.organisationId;
       if (filters.accountId.length) {
         return transactionService.findAllTransactionsBy(filters);
