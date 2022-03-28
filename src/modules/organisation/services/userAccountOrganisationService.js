@@ -306,7 +306,7 @@ module.exports = define(
         item.watchedSafe = owners && !owners.includes(walletAddress);
         return item;
       });
-      await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
+      // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
       return result;
     };
 
