@@ -1,4 +1,4 @@
-const { create: createTransaction, captureUserAction, captureTransactionHash } = require('../validators/schemas/transactions');
+const { create: createTransaction, captureUserAction, captureTransactionHash, updateTransaction } = require('../validators/schemas/transactions');
 
 const MODULE = 'TRANSACTION';
 
@@ -33,6 +33,14 @@ module.exports = {
       module: MODULE,
       actionName: 'CHECK_TRANSACTION_EXECUTABLE',
       description: 'Check if transaction is executable or not',
+    },
+  },
+  put: {
+    '/V1/transactions/:transactionId': {
+      schema: updateTransaction,
+      module: MODULE,
+      actionName: 'UPDATE_TRANSACTION',
+      description: 'Update trasaction details of transaction id',
     },
   },
 };

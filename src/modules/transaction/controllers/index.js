@@ -82,5 +82,20 @@ module.exports = () => {
     }
   });
 
+  router.put('/:transactionId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+        body,
+        user: loggedInUser,
+      } = req;
+      logger.info(`Update transaction`);
+      await transactionService.updateTransaction({ transactionId, body, loggedInUser });
+      res.status(Status.CREATED).json(Success('Transaction updated successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

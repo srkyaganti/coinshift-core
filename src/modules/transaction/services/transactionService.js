@@ -19,7 +19,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST, events },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST, events, TAG_TYPES },
     logger,
     web3Listener,
     web3,
@@ -397,6 +397,21 @@ module.exports = define(
       return transactionDetails;
     };
 
+    const updateTransaction = async (data) => {
+      const {
+        body: { addedTagNames = [], deletedTagIds = [], notes = '' },
+        transactionId,
+      } = data;
+      console.log('addedTagNames, deletedTagIds', addedTagNames, deletedTagIds, notes, transactionId);
+      await transactionRepository.update({ notes }, transactionId);
+      if (addedTagNames) {
+        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, addedTagNames });
+      }
+      if (deletedTagIds) {
+        await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
+      }
+    };
+
     return {
       createTransaction,
       getTransactionDetails,
@@ -404,6 +419,7 @@ module.exports = define(
       getTransactions,
       isTransactionExecutable,
       findAllTransactionsBy,
+      updateTransaction,
     };
   }
 );
