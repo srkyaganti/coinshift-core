@@ -1,10 +1,10 @@
 const { define } = require('src/containerHelper');
 const { Op } = require('sequelize');
 
-module.exports = define('accountService', ({ accountRepository, CustomError, constants, logger, transactionEntityActionLogService }) => {
+module.exports = define('accountService', ({ accountRepository, logger, transactionEntityActionLogService }) => {
   const createOrActiveAccount = async (data) => {
     const { accountAddress } = data;
-    let account = await accountRepository.findBy(['id'], { accountAddress });
+    let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'isActive'], { accountAddress });
     if (account) {
       logger.info(`Account marked as activate for given ${accountAddress} :: ${JSON.stringify(account)}`);
       const accountObj = { isActive: true, ...data };
@@ -68,13 +68,7 @@ module.exports = define('accountService', ({ accountRepository, CustomError, con
   };
 
   const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
-    let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], {
-      accountAddress,
-    });
-    if (!account) {
-      account = await createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
-    }
-    account = account.get({ plain: true });
+    const account = await createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
     return account;
   };
 
