@@ -1,4 +1,3 @@
-/* eslint-disable no-useless-catch */
 const axios = require('axios');
 const http = require('http');
 const https = require('https');
@@ -17,15 +16,16 @@ module.exports = ({ logger }) => {
   };
 
   const base = async ({ url, method, params = {}, data = {}, headers = defaultHeaders, options = defaultOptions }) => {
-    try {
-      return axios({ url, method, params, data, headers, ...options });
-    } catch (error) {
-      logger.error(
-        `Error while calling url: ${url}, method: ${method}, params: ${params}, data: ${data}, headers: ${headers}, options: ${options}`,
-        error
-      );
-      throw error;
+    const axiosConfig = { url, method, params, data, headers, ...options };
+    if (Object.keys(axiosConfig.data).length === 0) {
+      delete axiosConfig.data;
     }
+    return axios(axiosConfig)
+      .then((res) => res)
+      .catch((err) => {
+        logger.error(`Error while calling ${url}`, err);
+        throw err;
+      });
   };
 
   const get = async ({ url, data = {}, headers, options = {} }) => base({ url, method: 'GET', params: data, headers, options });

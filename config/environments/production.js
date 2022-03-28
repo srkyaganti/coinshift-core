@@ -58,6 +58,7 @@ module.exports = {
   },
   apiKeys: {
     coinGecko: process.env.COINGECKO_API_KEY,
+    zapper: process.env.ZAPPER_API_KEY,
   },
   // all network related config should be defined here
   networks: {
