@@ -67,9 +67,19 @@ module.exports = define(
       return count + nonce;
     };
 
+    const getAllTransactionHash = async (transactionHashes) => {
+      const transactionhashList = [];
+      const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
+      for (const transactionHash of createdTransactionHashes) {
+        transactionhashList.push(transactionHash.get({ plain: true }));
+      }
+      return transactionhashList;
+    };
+
     return {
       decorateOperations,
       getTransactionNonce,
+      getAllTransactionHash,
     };
   }
 );

@@ -7,7 +7,7 @@ const allCronJobs = {};
 module.exports = define('cronService', ({ config, logger, lock, utils, cronConfigDef }) => {
   const runJobs = async () => {
     for (const cronConfig of cronConfigDef.config) {
-      const jobLock = lock.constructRedisLock();
+      const jobLock = await lock.constructRedisLock();
       try {
         if (!cronConfig.isActive) {
           continue;

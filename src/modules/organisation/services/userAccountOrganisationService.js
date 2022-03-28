@@ -410,9 +410,8 @@ module.exports = define(
         organisationId,
       } = data;
 
-      const [accountList, safeAddressNetworkArr] = [[], []];
+      const accountList = [];
       for (const account of accounts) {
-        safeAddressNetworkArr.push({ safeAddress: account.accountAddress, networkId: account.networkId });
         accountList.push({
           owners: account.owners,
           isImported: false,

@@ -81,6 +81,7 @@ describe('Seed Data', async () => {
       role: USER_ROLES.ADMIN,
     });
     const { organisationId } = userOrganisation;
+    // import safe
     await userAccountOrganisationService.importSafe({
       body: {
         source: 'GNOSIS',
@@ -123,10 +124,9 @@ describe('Seed Data', async () => {
   });
 
   it('Get Past transaction history', async () => {
-    const zapperApiIntegrationService = services('zapperApiIntegrationService');
+    const transactionHistoryService = services('transactionHistoryService');
     const accountAddress = '0x727441776C76e65070fF79CAe797C4449C16085c';
     const networkId = '137';
-    const transactionHistory = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId);
-    console.log(transactionHistory);
+    const transactionHistory = await transactionHistoryService.pullTransactionHistoryBySafeAddress(accountAddress, networkId);
   });
 });

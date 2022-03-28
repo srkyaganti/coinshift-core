@@ -112,7 +112,6 @@ module.exports = define(
         notificationName: NOTIFICATION_LIST.CREATE_TRANSACTION,
         notificationType: 'push',
       });
-      // send notification to all users of given account
       return { accountId, transactionId, signingData };
     };
 
@@ -173,6 +172,7 @@ module.exports = define(
             transactionFee: transactionFeesNumber,
           };
           await transactionRepository.update(updateTransactionData, transactionId);
+          // store fiatValue and fiatBalance
           logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
           await transactionOperationService.syncOwnerManagement(transactionDetails);
         } catch (error) {
@@ -181,7 +181,6 @@ module.exports = define(
           await transactionRepository.update(updateTransactionData, transactionId);
         }
       }
-      // Send notification to user
     };
 
     const _generateSigninData = async (data) => {

@@ -67,6 +67,13 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       },
     });
 
+  const createWithOperations = async (data) =>
+    transactionModel.create(data, {
+      include: {
+        model: transactionOperationModel,
+      },
+    });
+
   return {
     create,
     findAllBy,
@@ -77,5 +84,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findNonSubmittedTransactionByAccountId,
     findAndCountAll,
     findPastTransactionsByAccountId,
+    createWithOperations,
   };
 });

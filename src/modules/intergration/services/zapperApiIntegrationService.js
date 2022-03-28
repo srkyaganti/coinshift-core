@@ -11,36 +11,37 @@ module.exports = define('zapperApiIntegrationService', ({ config, logger, consta
     const axiosConfig = { url, params: {}, data: {}, headers: {} };
     const transactionHistory = await httpClient.get(axiosConfig);
     logger.info(`URL is ${url}`);
-    const transactionTransformerList = [];
+    const [transactionTransformerList, tokenAddresses] = [[], []];
     if (transactionHistory.status === 200) {
       const transactionList = transactionHistory?.data?.data;
       for (const transactionData of transactionList) {
-        const transactionObj = {
-          accountId: '',
-          origin: 'ZAPPER',
-          transactionHash: transactionData.hash,
-          executionPlatform: 'GNOSIS', // what will be execution platform
-          direction: transactionData.direction,
-          executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
-          transactionOperations: [],
-        };
-        for (const subTransaction of transactionData.subTransactions) {
-          const operation = ['incoming', 'outgoing'].includes(subTransaction.type);
-          if (operation) {
-            transactionObj.transactionOperations.push({
-              transactionId: '',
-              type: TRANSACTION.OPERATIONS.TRANSER,
-              details: {
-                amount: subTransaction.amount,
-                token: { address: subTransaction.address },
-              },
-            });
+        if (transactionData.name.toUpperCase() === 'SEND' || transactionData.name.toUpperCase() === 'RECEIVE') {
+          const transactionObj = {
+            origin: 'ZAPPER',
+            transactionHash: transactionData.hash,
+            executionPlatform: 'GNOSIS', // what will be execution platform
+            direction: transactionData.direction.toUpperCase(), // values are incoming/outgoing
+            executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
+            transactionOperations: [],
+          };
+          for (const subTransaction of transactionData.subTransactions) {
+            const operation = ['incoming', 'outgoing'].includes(subTransaction.type);
+            if (operation) {
+              tokenAddresses.push(subTransaction.address);
+              transactionObj.transactionOperations.push({
+                type: TRANSACTION.OPERATIONS.TRANSFER,
+                details: {
+                  amount: subTransaction.amount,
+                  token: { address: subTransaction.address },
+                },
+              });
+            }
           }
+          transactionTransformerList.push(transactionObj);
         }
-        transactionTransformerList.push(transactionObj);
       }
     }
-    return transactionTransformerList;
+    return { transactionTransformerList, tokenAddresses };
   };
 
   return {
