@@ -1,8 +1,18 @@
+const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionHistoryService',
-  ({ accountService, transactionRepository, userAccountOrganisationService, logger, zapperApiIntegrationService, transactionUtilService }) => {
+  ({
+    accountService,
+    transactionDecorator: { transaction },
+    transactionRepository,
+    userAccountOrganisationService,
+    transactionOperationRepository,
+    logger,
+    zapperApiIntegrationService,
+    transactionUtilService,
+  }) => {
     const pullTransactionHistoryBySafeAddress = async (safeAddress) => {
       const account = await accountService.findAccountByAccountAddress(safeAddress);
       if (!account) {
@@ -16,18 +26,26 @@ module.exports = define(
         return;
       }
       const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(safeAddress, networkId);
-      const hashList = transactionHistory.map((transaction) => transaction.transactionHash);
+      const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList);
-      for (const transaction of transactionHistory) {
+      for (const transactionItem of transactionHistory) {
+        console.log(transactionItem);
         for (const organisation of organisations) {
-          if (transactionHashes.includes(transaction.transactionHash)) {
-            logger.info(`Transaction Hash already captured :: ${transaction.transactionHash}`);
+          if (transactionHashes.includes(transactionItem.transactionHash)) {
+            logger.info(`Transaction Hash already captured :: ${transactionItem.transactionHash}`);
             continue;
           }
-          transaction.accountId = accountId;
-          transaction.organisationId = organisation.id;
-          await transactionRepository.createWithOperations(transaction);
-          console.log(JSON.stringify(transaction));
+          transactionItem.accountId = accountId;
+          transactionItem.organisationId = organisation.id;
+          let transactionOperations = omit(['transactionOperations'], transactionItem);
+          await transaction(async () => {
+            const transactionCreated = await transactionRepository.create(transactionItem);
+            transactionOperations = transactionOperations.map((transactionOperation) => ({
+              ...transactionOperation,
+              transactionId: transactionCreated.id,
+            }));
+            await transactionOperationRepository.bulkCreate(transactionOperations);
+          })();
         }
       }
     };

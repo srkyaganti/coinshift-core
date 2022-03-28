@@ -261,9 +261,7 @@ module.exports = define(
 
     const findAllOrganisationsByAccountId = async (accountId) => {
       const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountId);
-      return userOrgAccountInstances.map((userOrgAccountInstance) => ({
-        user: userOrgAccountInstance.user_organisation.organisation.get({ plain: true }),
-      }));
+      return userOrgAccountInstances.map((userOrgAccountInstance) => userOrgAccountInstance.user_organisation.organisation.get({ plain: true }));
     };
 
     const getSafeOwnersByWalletAddress = async (walletAddress) => {
@@ -272,6 +270,10 @@ module.exports = define(
         return JSON.parse(safes);
       }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
+      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
+      for (const coinshiftSafe of coinshiftSafes) {
+        safeMap.set(coinshiftSafe.account.accountAddress, true);
+      }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
       for (const accounts of accountDetails) {
         if (accounts.safes) {
@@ -282,34 +284,16 @@ module.exports = define(
               threshold: 0,
               owners: [],
               tokens: [],
-              exist: false,
+              exist: safeMap.has(account),
               watchedSafe: false,
             });
             gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
-            safeMap.set(account, true);
           }
-        }
-      }
-      const accounts = [];
-      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
-      for (const coinshiftSafe of coinshiftSafes) {
-        accounts.push(coinshiftSafe?.account?.accountAddress);
-        if (!safeMap.has(coinshiftSafe.account.accountAddress)) {
-          formattGnosisResponse.push({
-            accountAddress: coinshiftSafe?.account?.accountAddress,
-            networkId: coinshiftSafe?.account?.networkId,
-            threshold: coinshiftSafe?.account?.threshold,
-            owners: [],
-            tokens: [],
-            exist: true,
-            watchedSafe: false,
-          });
         }
       }
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
       const result = formattGnosisResponse.map((item) => {
         const { accountAddress, networkId } = item;
-        item.exist = accounts.includes(accountAddress);
         const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
         const formOwnerResponse = [];
         if (owners) {
