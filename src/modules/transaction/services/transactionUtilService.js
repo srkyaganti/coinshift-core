@@ -76,12 +76,13 @@ module.exports = define(
       return transactionhashList;
     };
 
-    const getIncomingOutgoingTransaction = async (accountIds) => {};
+    const getIncomingAndOutgoingTransactions = async (accountIds) => transactionRepository.findAllIncomingOutgoingTransactions(accountIds);
 
     return {
       decorateOperations,
       getTransactionNonce,
       getAllTransactionHash,
+      getIncomingAndOutgoingTransactions,
     };
   }
 );

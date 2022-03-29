@@ -79,6 +79,24 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findAllIncomingOutgoingTransactions = (accountIds) =>
+    transactionModel.findAll({
+      attributes: ['id', 'accountId'],
+      where: { accountId: accountIds, direction: Object.values(TRANSACTION.DIRECTION) },
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['details'],
+          where: { type: TRANSACTION.OPERATIONS.TRANSFER },
+        },
+        {
+          model: accountModel,
+          attributes: ['accountAddress', 'networkId'],
+          required: true,
+        },
+      ],
+    });
+
   return {
     create,
     findAllBy,
@@ -90,5 +108,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findAndCountAll,
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
+    findAllIncomingOutgoingTransactions,
   };
 });

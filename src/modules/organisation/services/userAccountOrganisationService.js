@@ -25,6 +25,7 @@ module.exports = define(
     transactionService,
     tokenPricesService,
     bigNumber,
+    transactionUtilService,
   }) => {
     const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
       const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
@@ -511,26 +512,42 @@ module.exports = define(
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = userOrgAccount.map((account) => account.accountId);
       const accounts = await accountService.findAccountByAccountIds(accountIds);
-      const accountAddressNetworkObj = {};
-      for (const account of accounts) {
-        if (accountAddressNetworkObj[account.accountAddress]) {
-          const networkIds = [...accountAddressNetworkObj[account.accountAddress], account.networkId];
-          accountAddressNetworkObj[account.accountAddress].push(networkIds);
-        } else {
-          accountAddressNetworkObj[account.accountAddress] = [account.networkId];
-        }
-      }
       const response = [];
-      for (const [accountAddress, networkIds] of Object.entries(accountAddressNetworkObj)) {
-        const tokenBalance = await getNetworkTokensForSafe({ accountAddress, networkIds });
+      for (const { accountAddress, networkId } of accounts) {
+        const tokenBalance = await getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] });
         response.push(...tokenBalance);
       }
       return response;
     };
 
-    const getIncomingOutGoingBalanceOfOrganisation = async (organisationId) => {
+    const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = userOrgAccount.map((account) => account.accountId);
+      const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds);
+      const finalResponse = [];
+      for (const incomingOutgoingTransaction of incomingOutgoingTransactions) {
+        const {
+          account: { networkId },
+          transaction_operations: transactionOperations,
+        } = incomingOutgoingTransaction;
+        for (const transactionOperation of transactionOperations) {
+          const {
+            details: {
+              amount,
+              token: { address: tokenAddress },
+            },
+          } = transactionOperation;
+          const fiatConversion = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
+          finalResponse.push({
+            tokenAddress,
+            tokenAmount: amount,
+            fiatConversion,
+            fiatBalance: bigNumber.multiply(amount, fiatConversion).decimalPlaces(5).toNumber(),
+            networkId,
+          });
+        }
+      }
+      return finalResponse;
     };
 
     return {

@@ -36,6 +36,21 @@ module.exports = () => {
     }
   });
 
+  router.get('/direction/accounting', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Get token balance for organisation ${organisationId}`);
+      const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({ organisationId });
+      res.status(Status.OK).json(Success(balances));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/users', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

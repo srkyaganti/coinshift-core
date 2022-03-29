@@ -13,7 +13,6 @@ module.exports = define('coinGeckoEvmSyncTokenPrices', ({ coinGeckoApiIntegratio
         }
       });
       const responses = await coinGeckoApiIntegrationService.getAllCoinPrices(Array.from(Object.keys(sourceIdTokenIdMapping)));
-
       const tokenIdPriceMapping = {};
       responses.forEach(({ id, current_price: currentPrice }) => {
         // logger.debug(`coingecko sourceId :: ${id} response :: ${JSON.stringify({ id, currentPrice })}`);

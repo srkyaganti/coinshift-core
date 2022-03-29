@@ -39,9 +39,9 @@ describe('Seed Data', async () => {
       symbol: 'DAI',
       name: 'DAI',
       source: 'COIN_GECKO',
-      sourceId: '',
+      sourceId: 'dai',
       priceSource: 'COIN_GECKO',
-      priceSourceId: '',
+      priceSourceId: 'dai',
       logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
       decimal: 18,
     });
