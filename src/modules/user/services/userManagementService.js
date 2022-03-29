@@ -20,7 +20,8 @@ module.exports = define(
       searchParams.organisationId = organisationId;
       const sequelizeSearchObj = utils.generateSequelizeWhereObj(searchParams, userSearch);
       if (searchParams.status) {
-        sequelizeSearchObj['$user_organisations.status$'] = { [Op.ne]: searchParams.status };
+        searchParams.status = searchParams.status.split(',');
+        sequelizeSearchObj['$user_organisations.status$'] = { [Op.notIn]: searchParams.status };
       }
       const allUsersList = await userRepository.genericFindAllBy(sequelizeSearchObj);
       let filteredUsersByStatus = [];
