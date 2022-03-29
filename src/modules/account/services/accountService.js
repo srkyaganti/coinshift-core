@@ -28,6 +28,12 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
       isActive: true,
     });
 
+  const findAccountByAccountIds = async (accountIds) =>
+    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+      id: accountIds,
+      isActive: true,
+    });
+
   const getAccountMapByAccountIds = async (accountIds) => {
     const accountMap = new Map();
     const accounts = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
@@ -111,5 +117,6 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     markAccountAddressesAsDeactive,
     getAccountMapByAccountIds,
     captureThreshold,
+    findAccountByAccountIds,
   };
 });

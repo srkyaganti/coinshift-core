@@ -21,6 +21,20 @@ module.exports = () => {
     }
   });
 
+  router.get('/balance', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation(organisationId);
+      res.status(Status.OK).json(Success(balances));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/users', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

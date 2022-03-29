@@ -127,12 +127,14 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       attributes: ['accountId'],
       raw: true,
       group: ['accountId'],
-      include: {
-        attributes: ['organisation_id'],
-        where: { isActive: true, organisationId },
-        model: userOrganisationModel,
-        required: true,
-      },
+      include: [
+        {
+          attributes: ['organisation_id'],
+          where: { isActive: true, organisationId },
+          model: userOrganisationModel,
+          required: true,
+        },
+      ],
     });
 
   const findUsersByAccountIdOrganisationId = (accountId, organisationId) =>

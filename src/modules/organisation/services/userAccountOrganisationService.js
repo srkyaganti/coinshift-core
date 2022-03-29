@@ -507,6 +507,32 @@ module.exports = define(
       }
     };
 
+    const getAggregateBalanceOfOrganisation = async (organisationId) => {
+      const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
+      const accountIds = userOrgAccount.map((account) => account.accountId);
+      const accounts = await accountService.findAccountByAccountIds(accountIds);
+      const accountAddressNetworkObj = {};
+      for (const account of accounts) {
+        if (accountAddressNetworkObj[account.accountAddress]) {
+          const networkIds = [...accountAddressNetworkObj[account.accountAddress], account.networkId];
+          accountAddressNetworkObj[account.accountAddress].push(networkIds);
+        } else {
+          accountAddressNetworkObj[account.accountAddress] = [account.networkId];
+        }
+      }
+      const response = [];
+      for (const [accountAddress, networkIds] of Object.entries(accountAddressNetworkObj)) {
+        const tokenBalance = await getNetworkTokensForSafe({ accountAddress, networkIds });
+        response.push(...tokenBalance);
+      }
+      return response;
+    };
+
+    const getIncomingOutGoingBalanceOfOrganisation = async (organisationId) => {
+      const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
+      const accountIds = userOrgAccount.map((account) => account.accountId);
+    };
+
     return {
       changeThresholdOrManageUsers: eventService.subscribeToAppEvent([events.OWNER_OPERATION], changeThresholdOrManageUsers),
       bulkCreateAccount,
@@ -520,6 +546,8 @@ module.exports = define(
       getTransactionByAccountIdWithFilters,
       findAllOrganisationsByAccountId,
       getTransactionsByOrgIdWithFilters,
+      getAggregateBalanceOfOrganisation,
+      getIncomingOutGoingBalanceOfOrganisation,
     };
   }
 );

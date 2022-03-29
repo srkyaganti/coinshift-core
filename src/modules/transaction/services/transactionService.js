@@ -385,8 +385,8 @@ module.exports = define(
         transactionDetail = transactionDetail.get({ plain: true });
         // transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
-        transactionDetail.tags = tagMap.get(transactionDetail.id);
-        transactionDetail.account = accountMap.get(transactionDetail.accountId);
+        transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
+        transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
         transactionDetail.initiator = userMap.get(transactionDetail.createdBy) ?? {};
         delete transactionDetail.createdBy;
         delete transactionDetail.accountId;
