@@ -127,5 +127,18 @@ module.exports = () => {
     }
   });
 
+  router.get('/safes/:safeAddress/details', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { safeAddress },
+        query: { networkId },
+      } = req;
+      const accountDetails = await gnosisService.getSafeOwners({ requests: { safeAddress, networkId } });
+      res.status(Status.OK).json(Success(accountDetails[safeAddress][networkId]));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

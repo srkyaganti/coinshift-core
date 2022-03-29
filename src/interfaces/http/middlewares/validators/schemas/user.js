@@ -24,4 +24,7 @@ module.exports = {
       })
       .required(),
   }),
+  getSafeAddressDetail: Joi.object().keys({
+    networkId: Joi.string().required(),
+  }),
 };
