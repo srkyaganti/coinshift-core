@@ -258,9 +258,9 @@ module.exports = define(
 
     const validateSafeAddress = async (reqBody) => {
       const result = [];
-      const { safeAdressesToValidate } = reqBody;
-      if (safeAdressesToValidate && Array.isArray(safeAdressesToValidate)) {
-        for (const safeAddressObj of safeAdressesToValidate) {
+      const { safeAddressesToValidate } = reqBody;
+      if (safeAddressesToValidate && Array.isArray(safeAddressesToValidate)) {
+        for (const safeAddressObj of safeAddressesToValidate) {
           const { safeAddress, networkId } = safeAddressObj;
           if (safeAddress && networkId) {
             try {
@@ -273,6 +273,7 @@ module.exports = define(
                 }
                 result.push({ safeAddress, networkId, isValid: false });
               }
+              result.push({ safeAddress, networkId, isValid: false });
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
               result.push({ safeAddress, networkId, isValid: false });
