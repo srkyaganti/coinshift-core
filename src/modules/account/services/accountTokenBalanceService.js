@@ -47,7 +47,7 @@ module.exports = define(
         const { accountAddress } = await accountService.findAccountByAccountId(accountId);
         const networkObj = await networkTokenService.findAllByFilters({ id: networkTokenId });
         const { networkType } = networkObj[0];
-        await eventService.publishAppEvent([events.CAPTURE_ACCOUNT_TOKEN_BALANCE], { accounts: [accountAddress], networkType });
+        await eventService.publishAppEvent([events.PULL_ACCOUNT_TOKEN_BALANCE], { accounts: [accountAddress], networkType });
       }
     };
 

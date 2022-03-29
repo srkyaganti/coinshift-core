@@ -11,16 +11,19 @@ module.exports = define(
     logger,
     zapperApiIntegrationService,
     transactionUtilService,
+    eventService,
+    constants: { events },
   }) => {
-    const pullTransactionHistoryBySafeAddress = async (safeAddress) => {
-      const account = await accountService.findAccountByAccountAddress(safeAddress);
+    const pullTransactionHistoryBySafeAddress = async (accountAddress) => {
+      const account = await accountService.findAccountByAccountAddress(accountAddress);
       if (!account) {
         logger.error('Account not found');
         return;
       }
       const { networkId, id: accountId } = account.get({ plain: true });
-      const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(safeAddress, networkId);
+      const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId);
       const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
+      logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress}`);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList);
       for (const transactionItem of transactionHistory) {
         if (transactionHashes.includes(transactionItem.transactionHash)) {
@@ -41,6 +44,18 @@ module.exports = define(
       }
     };
 
-    return { pullTransactionHistoryBySafeAddress };
+    const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
+      const { accountAddress } = data;
+      logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress}`);
+      await pullTransactionHistoryBySafeAddress(accountAddress);
+    };
+
+    return {
+      pullTransactionHistoryBySafeAddress,
+      pullTransactionHistoryBySafeAddressEventHandler: eventService.subscribeToAppEvent(
+        [events.PULL_PAST_TRANSACTIONS],
+        pullTransactionHistoryBySafeAddressEventHandler
+      ),
+    };
   }
 );

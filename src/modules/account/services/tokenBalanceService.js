@@ -46,7 +46,7 @@ module.exports = define(
 
     return {
       getAccountBalances,
-      getAccountBalancesEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_ACCOUNT_TOKEN_BALANCE], getAccountBalancesEventHandler),
+      getAccountBalancesEventHandler: eventService.subscribeToAppEvent([events.PULL_ACCOUNT_TOKEN_BALANCE], getAccountBalancesEventHandler),
     };
   }
 );

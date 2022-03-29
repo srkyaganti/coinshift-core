@@ -14,7 +14,7 @@ module.exports = define(
     transactionEntityActionLogService,
     transactionRepository,
   }) => {
-    const captureTransactionAction = async ({ data }) => {
+    const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId } = data;
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
@@ -41,7 +41,7 @@ module.exports = define(
       // Exceptional use cases
       if (entityType === 'ACCOUNT') {
         const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
-        await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+        await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
       }
     };
 
@@ -55,8 +55,11 @@ module.exports = define(
     };
 
     return {
-      captureTransactionAction,
-      captureTransactionActionEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_ACCOUNT_TRANSACTION_HASH], captureTransactionAction),
+      captureTransactionAccountAddress,
+      captureTransactionActionEventHandler: eventService.subscribeToAppEvent(
+        [events.CAPTURE_ACCOUNT_TRANSACTION_HASH],
+        captureTransactionAccountAddress
+      ),
       captureReceiptByTransactionHash: captureReceiptByTransactionHashHandler,
       captureReceiptByTransactionHashHandler: eventService.subscribeToAppEvent(
         [events.CAPTURE_ACCOUNT_ADDRESS],

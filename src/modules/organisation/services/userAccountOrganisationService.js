@@ -167,7 +167,10 @@ module.exports = define(
             callDataPromisesArr[accountId] = callDataPromise;
           } else if (!!accountAddress) {
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
-            await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+            // pull token balance
+            await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+            // pull past transactions
+            await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress });
           }
         }
         if (Object.keys(callDataPromisesArr).length) {
@@ -180,6 +183,7 @@ module.exports = define(
             response.push({ entityId: accountId, ...callData });
           }
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
+          // add contact
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
           return response;
         }
