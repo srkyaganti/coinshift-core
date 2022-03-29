@@ -400,10 +400,10 @@ module.exports = define(
         transactionId,
       } = data;
       await transactionRepository.update({ notes }, transactionId);
-      if (addedTagNames) {
-        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, addedTagNames });
+      if (addedTagNames && addedTagNames.length) {
+        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
       }
-      if (deletedTagIds) {
+      if (deletedTagIds && deletedTagIds.length) {
         await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
       }
     };
