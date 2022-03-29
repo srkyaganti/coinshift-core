@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { organisationService, userManagementService, userAccountOrganisationService, logger } = container.cradle;
+  const { organisationService, userManagementService, date, userAccountOrganisationService, logger } = container.cradle;
 
   router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -36,15 +36,20 @@ module.exports = () => {
     }
   });
 
-  router.get('/direction/accounting', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/direction/balance', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: {
           organisation: { id: organisationId },
         },
+        query: {
+          startDate = date.formatDate(date.currentMomentDateTime(), 'YYYY-MM-DD'),
+          endDate = date.formatDate(date.addDaysToCurrentDate(date.currentMomentDateTime(), 30), 'YYYY-MM-DD'),
+        },
       } = req;
+      console.log('req.query :: ', req.query);
       logger.info(`Get token balance for organisation ${organisationId}`);
-      const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({ organisationId });
+      const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({ organisationId, startDate, endDate });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {
       next(e);

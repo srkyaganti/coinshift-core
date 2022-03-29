@@ -63,6 +63,12 @@ module.exports = {
       actionName: 'ORGANISATION_BALANCE',
       description: 'Show token balances of organisation',
     },
+    '/V1/users/organisations/direction/balance': {
+      schema: organisationBalance,
+      module: MODULE,
+      actionName: 'ORGANISATION_INCOMING_OUTGOING_BALANCE',
+      description: 'Show incoing/outgoing balance of organisation',
+    },
     '/V1/users/organisations': {
       module: MODULE,
       actionName: 'LIST_ORGANISATION',

@@ -113,10 +113,10 @@ module.exports = define(
             if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
               result[safeAddress][networkId] = {};
             }
-            result[safeAddress][networkId] = { owners, threshold: parseInt(threshold, 10) };
+            result[safeAddress][networkId] = { owners: owners ?? [], threshold: parseInt(threshold ?? 0, 10) };
           } else {
             result[safeAddress] = {
-              [networkId]: { owners, threshold: parseInt(threshold, 10) },
+              [networkId]: { owners: owners ?? [], threshold: parseInt(threshold ?? 0, 10) },
             };
           }
         });

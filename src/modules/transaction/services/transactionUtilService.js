@@ -76,7 +76,8 @@ module.exports = define(
       return transactionhashList;
     };
 
-    const getIncomingAndOutgoingTransactions = async (accountIds) => transactionRepository.findAllIncomingOutgoingTransactions(accountIds);
+    const getIncomingAndOutgoingTransactions = async (accountIds, startDate, endDate) =>
+      transactionRepository.findAllIncomingOutgoingTransactions(accountIds, startDate, endDate);
 
     return {
       decorateOperations,

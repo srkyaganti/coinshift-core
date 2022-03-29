@@ -56,11 +56,7 @@ module.exports =
                     (error) => ({
                       message: error.message.replace(/['"]/g, ''),
                       field:
-                        error.path && error.path.length
-                          ? error.path[0].replace(/['"]/g, '')
-                          : error.context && error.context.peers
-                          ? error.context.peers
-                          : '',
+                        error.path && error.path.length ? error?.path?.[0]?.replace(/['"]/g, '') : error?.context?.peers ? error.context.peers : '',
                     }),
                     error.details
                   ),

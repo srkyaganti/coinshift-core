@@ -9,5 +9,7 @@ module.exports = () => {
 
   const addDaysToCurrentDate = (days) => moment().add(days, 'days');
 
-  return { addSecondsToCurrentTime, currentMomentDateTime, isAfter, addDaysToCurrentDate };
+  const formatDate = (momentDate, format) => momentDate.format(format);
+
+  return { addSecondsToCurrentTime, currentMomentDateTime, isAfter, addDaysToCurrentDate, formatDate };
 };

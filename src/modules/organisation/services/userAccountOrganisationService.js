@@ -520,10 +520,11 @@ module.exports = define(
       return response;
     };
 
-    const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId }) => {
+    const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate }) => {
+      console.log(startDate, endDate);
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = userOrgAccount.map((account) => account.accountId);
-      const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds);
+      const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);
       const finalResponse = [];
       for (const incomingOutgoingTransaction of incomingOutgoingTransactions) {
         const {

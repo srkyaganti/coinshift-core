@@ -79,7 +79,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
-  const findAllIncomingOutgoingTransactions = (accountIds) =>
+  const findAllIncomingOutgoingTransactions = (accountIds, startDate, endDate) =>
     transactionModel.findAll({
       attributes: ['id', 'accountId'],
       where: { accountId: accountIds, direction: Object.values(TRANSACTION.DIRECTION) },
