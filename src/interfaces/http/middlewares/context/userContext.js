@@ -36,6 +36,14 @@ module.exports = {
       description: 'User login',
       isApplicationHeadersRequired: false,
     },
+    '/V1/users/safes/details': {
+      schema: getSafeAddressDetail,
+      module: MODULE,
+      actionName: 'GET_SAFE_ADDRESS_DETAIL',
+      authRequired: false,
+      description: 'Get safe address detail',
+      isApplicationHeadersRequired: false,
+    },
   },
   get: {
     '/V1/users/generate/signin-key': {
@@ -74,14 +82,6 @@ module.exports = {
       actionName: 'GET_SAFE_ADDRESS_FROM_ENS',
       authRequired: false,
       description: 'Get safe address from ens',
-      isApplicationHeadersRequired: false,
-    },
-    '/V1/users/safes/:safeAddress/details': {
-      schema: getSafeAddressDetail,
-      module: MODULE,
-      actionName: 'GET_SAFE_ADDRESS_DETAIL',
-      authRequired: false,
-      description: 'Get safe address detail',
       isApplicationHeadersRequired: false,
     },
   },

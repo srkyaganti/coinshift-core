@@ -290,6 +290,36 @@ module.exports = define(
       throw new Error('safeAddresses to validate is not a valid aaray');
     };
 
+    const getSafeDetails = async (requests) => {
+      const result = [];
+      if (requests && Array.isArray(requests) && requests.length) {
+        for (const safeAddressObj of requests) {
+          const { safeAddress, networkId } = safeAddressObj;
+          if (safeAddress && networkId) {
+            try {
+              const ownerResult = await getSafeOwners({ requests: { safeAddress: safeAddressObj.safeAddress, networkId: safeAddressObj.networkId } });
+              if (ownerResult && ownerResult[safeAddress] && ownerResult[safeAddress][networkId]) {
+                const { owners, threshold } = ownerResult[safeAddress][networkId];
+                result.push({ safeAddress, networkId, owners, threshold });
+              } else {
+                result.push({ safeAddress, networkId, owners: [], threshold: 0 });
+              }
+            } catch (err) {
+              logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
+              result.push({ safeAddress, networkId, owners: [], threshold: 0 });
+              continue;
+            }
+          } else {
+            logger.error(`safeAddress: ${safeAddress} or networkId: ${networkId} any one of the required parameter is misssing`);
+            continue;
+          }
+        }
+        return result;
+      }
+      logger.error(`requests to get safe details is not a valid array or length is 0`);
+      throw new Error('requests to safe details is not a valid array or length is 0');
+    };
+
     return {
       createSafeCallData,
       getSafeOwners,
@@ -297,6 +327,7 @@ module.exports = define(
       encodeExecTransactionCallData,
       getTransactionNonce,
       validateSafeAddress,
+      getSafeDetails,
     };
   }
 );
