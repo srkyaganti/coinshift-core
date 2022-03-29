@@ -36,6 +36,7 @@
     "@babel/preset-env": "^7.16.4",
     "@babel/register": "^7.16.0",
     "@faker-js/faker": "^6.0.0-alpha.5",
+    "@joi/date": "^2.1.0",
     "awilix": "^6.0.0",
     "awilix-express": "^6.0.0",
     "aws-sdk": "^2.1048.0",

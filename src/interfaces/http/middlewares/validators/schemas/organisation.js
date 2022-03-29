@@ -1,4 +1,5 @@
-const Joi = require('joi');
+const Joi = require('joi').extend(require('@joi/date'));
+const date = require('src/infra/support/date')();
 
 module.exports = {
   createBulkOrg: Joi.object()
@@ -20,4 +21,8 @@ module.exports = {
     })
     .required(),
   userExistForOganisation: Joi.object().keys({ slug: Joi.string().required() }),
+  // organisationBalance: Joi.object().keys({
+  //   startDate: Joi.date().format('YYYY-MM-DD').default('now'),
+  //   endDate: Joi.date().format('YYYY-MM-DD').max(date.addDaysToCurrentDate(30)).min('now').default(date.addDaysToCurrentDate(30)),
+  // }),
 };

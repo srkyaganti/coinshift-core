@@ -29,6 +29,8 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
 
   const update = async (data, id) => operationsModel.update(data, { where: { id } });
 
+  const sumOfIncomingOutgoingTransactions = async () => {};
+
   return {
     create,
     bulkCreate,

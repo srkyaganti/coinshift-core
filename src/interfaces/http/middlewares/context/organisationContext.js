@@ -5,6 +5,7 @@ const {
   sendInvitation,
   changeRole,
   userExistForOganisation,
+  organisationBalance,
 } = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANISATION';
@@ -57,6 +58,11 @@ module.exports = {
     },
   },
   get: {
+    '/V1/users/organisations/balance': {
+      module: MODULE,
+      actionName: 'ORGANISATION_BALANCE',
+      description: 'Show token balances of organisation',
+    },
     '/V1/users/organisations': {
       module: MODULE,
       actionName: 'LIST_ORGANISATION',

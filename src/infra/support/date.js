@@ -7,5 +7,7 @@ module.exports = () => {
 
   const isAfter = (afterDate, beforeDate) => moment(afterDate).isAfter(beforeDate);
 
-  return { addSecondsToCurrentTime, currentMomentDateTime, isAfter };
+  const addDaysToCurrentDate = (days) => moment().add(days, 'days');
+
+  return { addSecondsToCurrentTime, currentMomentDateTime, isAfter, addDaysToCurrentDate };
 };

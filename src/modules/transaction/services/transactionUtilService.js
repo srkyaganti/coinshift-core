@@ -76,6 +76,8 @@ module.exports = define(
       return transactionhashList;
     };
 
+    const getIncomingOutgoingTransaction = async (accountIds) => {};
+
     return {
       decorateOperations,
       getTransactionNonce,

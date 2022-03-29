@@ -507,7 +507,7 @@ module.exports = define(
       }
     };
 
-    const getAggregateBalanceOfOrganisation = async (organisationId) => {
+    const getAggregateBalanceOfOrganisation = async ({ organisationId }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = userOrgAccount.map((account) => account.accountId);
       const accounts = await accountService.findAccountByAccountIds(accountIds);

@@ -28,7 +28,8 @@ module.exports = () => {
           organisation: { id: organisationId },
         },
       } = req;
-      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation(organisationId);
+      logger.info(`Get token balance for organisation ${organisationId}`);
+      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation({ organisationId });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {
       next(e);
