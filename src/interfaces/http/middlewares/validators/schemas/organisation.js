@@ -22,7 +22,10 @@ module.exports = {
     .required(),
   userExistForOganisation: Joi.object().keys({ slug: Joi.string().required() }),
   organisationBalance: Joi.object().keys({
-    startDate: Joi.date().format('YYYY-MM-DD'),
-    endDate: Joi.date().format('YYYY-MM-DD').max(date.addDaysToCurrentDate(30)).min('now'),
+    startDate: Joi.date().utc(),
+    endDate: Joi.date()
+      .utc()
+      .min(date.formatDate(date.currentMomentDateTime(), 'YYYY-MM-DD'))
+      .max(date.formatDate(date.addDaysToCurrentDate(30), 'YYYY-MM-DD')),
   }),
 };

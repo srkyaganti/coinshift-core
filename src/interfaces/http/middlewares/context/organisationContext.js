@@ -58,12 +58,12 @@ module.exports = {
     },
   },
   get: {
-    '/V1/users/organisations/balance': {
+    '/V1/organisations/balance': {
       module: MODULE,
       actionName: 'ORGANISATION_BALANCE',
       description: 'Show token balances of organisation',
     },
-    '/V1/users/organisations/direction/balance': {
+    '/V1/organisations/direction/balance': {
       schema: organisationBalance,
       module: MODULE,
       actionName: 'ORGANISATION_INCOMING_OUTGOING_BALANCE',

@@ -521,7 +521,6 @@ module.exports = define(
     };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate }) => {
-      console.log(startDate, endDate);
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = userOrgAccount.map((account) => account.accountId);
       const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);

@@ -44,10 +44,9 @@ module.exports = () => {
         },
         query: {
           startDate = date.formatDate(date.currentMomentDateTime(), 'YYYY-MM-DD'),
-          endDate = date.formatDate(date.addDaysToCurrentDate(date.currentMomentDateTime(), 30), 'YYYY-MM-DD'),
+          endDate = date.formatDate(date.addDaysToCurrentDate(30), 'YYYY-MM-DD'),
         },
       } = req;
-      console.log('req.query :: ', req.query);
       logger.info(`Get token balance for organisation ${organisationId}`);
       const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({ organisationId, startDate, endDate });
       res.status(Status.OK).json(Success(balances));

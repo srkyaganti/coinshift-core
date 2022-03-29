@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION } }) => {
   const transactionModel = sequelize.transaction;
@@ -82,7 +83,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const findAllIncomingOutgoingTransactions = (accountIds, startDate, endDate) =>
     transactionModel.findAll({
       attributes: ['id', 'accountId'],
-      where: { accountId: accountIds, direction: Object.values(TRANSACTION.DIRECTION) },
+      where: { accountId: accountIds, direction: Object.values(TRANSACTION.DIRECTION), createdAt: { [Op.between]: [startDate, endDate] } },
       include: [
         {
           model: transactionOperationModel,
