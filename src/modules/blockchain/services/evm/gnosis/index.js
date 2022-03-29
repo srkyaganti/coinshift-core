@@ -272,8 +272,9 @@ module.exports = define(
                   continue;
                 }
                 result.push({ safeAddress, networkId, isValid: false });
+              } else {
+                result.push({ safeAddress, networkId, isValid: false });
               }
-              result.push({ safeAddress, networkId, isValid: false });
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
               result.push({ safeAddress, networkId, isValid: false });
