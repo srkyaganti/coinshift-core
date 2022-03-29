@@ -127,5 +127,17 @@ module.exports = () => {
     }
   });
 
+  router.post('/safes/details', async (req, res, next) => {
+    try {
+      const {
+        body: { requests },
+      } = req;
+      const accountDetails = await gnosisService.getSafeDetails(requests);
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

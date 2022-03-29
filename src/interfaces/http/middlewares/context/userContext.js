@@ -1,4 +1,12 @@
-const { create: createUser, login, verify, safeBalance, getSafeAddress, validateSafeAddress } = require('../validators/schemas/user');
+const {
+  create: createUser,
+  login,
+  verify,
+  safeBalance,
+  getSafeAddress,
+  validateSafeAddress,
+  getSafeAddressDetail,
+} = require('../validators/schemas/user');
 
 const MODULE = 'USER';
 
@@ -26,6 +34,14 @@ module.exports = {
       actionName: 'LOGIN',
       authRequired: false,
       description: 'User login',
+      isApplicationHeadersRequired: false,
+    },
+    '/V1/users/safes/details': {
+      schema: getSafeAddressDetail,
+      module: MODULE,
+      actionName: 'GET_SAFE_ADDRESS_DETAIL',
+      authRequired: false,
+      description: 'Get safe address detail',
       isApplicationHeadersRequired: false,
     },
   },
