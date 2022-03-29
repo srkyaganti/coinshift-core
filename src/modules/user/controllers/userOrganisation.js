@@ -41,13 +41,11 @@ module.exports = () => {
     }
   });
 
-  router.patch('/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organisationId/invitation/accept', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: {
-          id: userId,
-          organisation: { id: organisationId },
-        },
+        user: { id: userId },
+        params: { organisationId },
       } = req;
       logger.info(`Organization Accept invitation by ${userId} for organisation ${organisationId}`);
       await userOrganisationService.acceptInvitation(userId, organisationId);

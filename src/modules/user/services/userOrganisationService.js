@@ -109,10 +109,10 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
-      if (userOrg.status === ORGANISATION_STATUS.ACCEPTED) {
+      if (userOrg.status === ORGANISATION_STATUS.CREATED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Invitation is already accepted for the organisation');
       }
-      await userOrganisationRepository.update({ status: ORGANISATION_STATUS.ACCEPTED }, organisationId, userId);
+      await userOrganisationRepository.update({ status: ORGANISATION_STATUS.CREATED }, organisationId, userId);
     };
 
     const createUserOrganisation = async (data) => {
@@ -124,6 +124,7 @@ module.exports = define(
 
     const sendInvitation = async (data) => {
       const { organisationId, userIds } = data;
+      // TODO: Include pending status Kamlesh
       const bulkSendInviteArr = userIds.map((userId) => ({ organisationId, userId, status: ORGANISATION_STATUS.INVITED }));
       await userOrganisationRepository.bulkUpdate(bulkSendInviteArr);
     };
@@ -188,7 +189,7 @@ module.exports = define(
       }
       const { organisationId } = data;
       try {
-        userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+        userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.PENDING });
         return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
       } catch (err) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Some thing went wrong while creating organisation for user ${userId}`);

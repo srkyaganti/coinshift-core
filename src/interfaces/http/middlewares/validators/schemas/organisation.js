@@ -6,10 +6,8 @@ module.exports = {
     .required(),
   createOrg: Joi.object().keys({ organisationName: Joi.string().trim().required() }).required(),
   sendInvitation: Joi.object().keys({
-    organisationId: Joi.string().trim().required(),
     invitees: Joi.array().items(Joi.string().required()).required(),
   }),
-  orgDetail: Joi.object().keys({ organisationId: Joi.string().required() }).required(),
   changeRole: Joi.object().keys({ userId: Joi.string().required(), newRole: Joi.string().required() }).required(),
   changeOrgName: Joi.object()
     .keys({

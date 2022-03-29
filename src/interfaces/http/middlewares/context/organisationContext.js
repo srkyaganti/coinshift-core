@@ -3,7 +3,6 @@ const {
   createBulkOrg,
   changeOrgName,
   sendInvitation,
-  orgDetail,
   changeRole,
   userExistForOganisation,
 } = require('../validators/schemas/organisation');
@@ -28,11 +27,11 @@ module.exports = {
     },
   },
   patch: {
-    '/V1/users/organisations/invitation/accept': {
-      schema: orgDetail,
+    '/V1/users/organisations/:organisationId/invitation/accept': {
       module: MODULE,
       actionName: 'ACCEPT_ORGANISATION_INVITATION',
       description: 'Accept organisation invitation',
+      isApplicationHeadersRequired: false,
     },
     '/V1/users/organisations/invitation/send': {
       schema: sendInvitation,
