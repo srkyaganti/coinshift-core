@@ -12,6 +12,8 @@ module.exports = ({ logger }) => {
 
   const verify = (message, signature) => web3.eth.accounts.recover(message, signature);
 
+  const ensResolver = (ens) => web3.eth.ens.getAddress(ens);
+
   const checkSum = (address) => web3.utils.toChecksumAddress(address);
 
   return {
@@ -21,5 +23,6 @@ module.exports = ({ logger }) => {
     getRpcWeb3Instance,
     getWsWeb3Instance,
     checkSum,
+    ensResolver,
   };
 };
