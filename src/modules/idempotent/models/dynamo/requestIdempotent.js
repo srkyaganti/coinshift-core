@@ -7,8 +7,8 @@ module.exports = (dynamo, dataTypes) => {
     schema: {
       requestId: dynamo.types.uuid(),
       payload: dataTypes.string(),
+      expiration: dataTypes.date(),
     },
-    // timetoLiveAttribute: true,
   });
 
   return RequestIdempotent;
