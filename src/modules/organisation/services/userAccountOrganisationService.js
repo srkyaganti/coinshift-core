@@ -332,6 +332,7 @@ module.exports = define(
         });
         gnosisOwnersList.push({ safeAddress: accountAddress, networkId: coinshiftSafe?.account?.networkId });
       }
+      // get owners and threshold from gnosis
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
       const result = formattGnosisResponse.map((item) => {
         const { accountAddress, networkId } = item;
@@ -344,9 +345,7 @@ module.exports = define(
         }
         item.owners.push(...formOwnerResponse);
         item.threshold = threshold;
-        if (item.owners.length === 0) {
-          item.watchedSafe = owners && !owners.includes(walletAddress);
-        }
+        item.watchedSafe = owners && !owners.includes(walletAddress);
         return item;
       });
       // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
