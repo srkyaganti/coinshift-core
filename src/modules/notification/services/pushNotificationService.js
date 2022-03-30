@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { clone } = require('ramda');
 
-module.exports = define('pushNotificationService', ({ logger, httpClient, constants: { notifications }, config, notificationLogsService }) => {
+module.exports = define('pushNotificationService', ({ logger, httpClient, constants: { notifications }, config, notificationLogService }) => {
   const sendPushNotification = async (connectionId, notificationName, nConfig, notificationData, actionObject = {}, message = null) => {
     logger.info(`SEND_PUSH_NOTIFICATION : Connection Id : ${connectionId}} : Notification Name : ${notificationName} : message : ${message}`);
     let res = null;
@@ -22,6 +22,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
       const updatedNotificationLogData = {
         message,
         provider: notifications.PROVIDERS.WEBSOCKET,
+        payload,
       };
       if (notificationData && notificationData.notificationTrackingId) {
         logger.info(`push notification success response : ${connectionId} === res data = ${JSON.stringify(res.data)}`);
@@ -31,7 +32,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
         updatedNotificationLogData.status = notifications.NOTIFICATION_STATUS.PENDING;
         logger.error(`push notification failue response : ${connectionId} === res data = ${JSON.stringify(res.data)}`);
       }
-      notificationLogsService.createOrUpdateNotificationLog(updatedNotificationLogData, notificationData.notificationTrackingId);
+      notificationLogService.createOrUpdateNotificationLog(updatedNotificationLogData, notificationData.notificationTrackingId);
       return { response: res };
     } catch (err) {
       logger.error('Error in sending push Notification', err);

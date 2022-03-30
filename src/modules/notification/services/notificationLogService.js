@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('notificationLogsService', ({ notificationLogsRepository, logger }) => {
+module.exports = define('notificationLogService', ({ notificationLogsRepository, logger }) => {
   const createNotificationLog = (notificationLog) => {
     const result = notificationLogsRepository.createNotificationLog(notificationLog);
     return result;
@@ -21,15 +21,14 @@ module.exports = define('notificationLogsService', ({ notificationLogsRepository
   const createOrUpdateNotificationLog = async (data, notificationTrackingId, notificationLogContext) => {
     if (!notificationTrackingId) {
       if (notificationLogContext.organisationId && notificationLogContext.receiverId) {
-        const result = notificationLogsRepository.createNotificationLog(data);
+        notificationLogsRepository.createNotificationLog(data);
       }
     }
-    const result = await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
-    return result;
+    await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
   };
 
-  const getNotificationLogsUserIdOrgId = async (userId, organisationId) => {
-    const result = await notificationLogsRepository.getNotificationLogsUserIdOrgId(userId, organisationId);
+  const getNotificationLogsUserIdOrgId = async ({ userId, organisationId, notificationType }) => {
+    const result = await notificationLogsRepository.getNotificationLogsUserIdOrgId(userId, organisationId, notificationType);
     return result;
   };
 

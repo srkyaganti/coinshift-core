@@ -21,6 +21,9 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: false,
       },
+      payload: {
+        type: DataTypes.JSON,
+      },
       organisationId: {
         type: DataTypes.UUID,
         allowNull: false,

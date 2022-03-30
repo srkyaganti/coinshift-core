@@ -16,4 +16,5 @@ module.exports = {
   OWNER_NOT_EXIST: { code: 'OWNER_NOT_EXIST', status: BAD_REQUEST },
   DUPLICATE_FOUND: { code: 'DUPLICATE_FOUND', status: BAD_REQUEST },
   ROLE_NOT_FOUND: { code: 'ROLE_NOT_FOUND', status: BAD_REQUEST },
+  ENS_NOT_FOUND: { code: 'ENS_NOT_FOUND', status: BAD_REQUEST },
 };

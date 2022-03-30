@@ -5,14 +5,7 @@ const { clone } = require('ramda');
 
 module.exports = define(
   'notificationService',
-  ({
-    pushNotificationService,
-    notificationConfigService,
-    logger,
-    constants: { notifications },
-    notificationLogsService,
-    notificationUtilService,
-  }) => {
+  ({ pushNotificationService, notificationConfigService, logger, constants: { notifications }, notificationLogService, notificationUtilService }) => {
     const sendEmail = async (notificationName, notificationType, notificationData) => {};
     const sendSMS = async (notificationName, notificationConfig, notificationData) => {};
     const sendWhatsapp = async (notificationName, notificationType, notificationData) => {};
@@ -92,7 +85,7 @@ module.exports = define(
         notificationLogContext.status = notifications.NOTIFICATION_STATUS.SKIPPED;
         notificationLogContext.subStatus = notifications.NOTIFICATION_SUB_STATUS.NO_CONFIG_FOUND;
         notificationLogContext.reason = notifications.REASONS.NO_CONFIG_FOUND;
-        await notificationLogsService.createNotificationLog(notificationLogContext);
+        await notificationLogService.createNotificationLog(notificationLogContext);
         return;
       }
 
@@ -104,7 +97,7 @@ module.exports = define(
       try {
         notificationData.notificationLogContext = notificationLogContext;
         const notificationDataInitPayload = { ...notificationLogContext, status: notifications.NOTIFICATION_STATUS.INIT };
-        const notificationLogCreated = await notificationLogsService.createNotificationLog(notificationDataInitPayload);
+        const notificationLogCreated = await notificationLogService.createNotificationLog(notificationDataInitPayload);
         if (notificationLogCreated) {
           notificationTrackingId = notificationLogCreated.id;
           notificationData.notificationTrackingId = notificationTrackingId;
@@ -128,7 +121,7 @@ module.exports = define(
           subStatus: notifications.NOTIFICATION_SUB_STATUS.NO_ELIGIBLE_RULE,
           reason: notifications.REASONS.NO_ELIGIBLE_RULE,
         };
-        notificationLogsService.updateNotificationLogById(updatedNotificationLogData, notificationTrackingId);
+        notificationLogService.updateNotificationLogById(updatedNotificationLogData, notificationTrackingId);
       }
     };
 

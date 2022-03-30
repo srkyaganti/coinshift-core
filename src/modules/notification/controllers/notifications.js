@@ -7,7 +7,7 @@ module.exports = () => {
   const {
     response: { Success },
   } = container.cradle;
-  const { userContextMiddleware, notificationService } = container.cradle;
+  const { authenticateMiddleware, userContextMiddleware, notificationService, notificationLogService } = container.cradle;
 
   // router.use(userContextMiddleware);
 
@@ -15,6 +15,22 @@ module.exports = () => {
     try {
       const { notificationName, notificationType, notificationData } = req.body;
       const result = await notificationService.sendNotification(notificationName, notificationType, notificationData);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          id: loggedInUserId,
+          organisation: { id: organisationId },
+        },
+        query: { notificationType },
+      } = req;
+      const result = await notificationLogService.getNotificationLogsUserIdOrgId({ loggedInUserId, organisationId, notificationType });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

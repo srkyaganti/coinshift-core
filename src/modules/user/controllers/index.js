@@ -102,7 +102,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/safes/address', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/ens/address', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { query } = req;
       const accountDetails = await gnosisApiService.getAddressFromENS(query);

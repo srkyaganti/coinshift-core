@@ -8,6 +8,7 @@ module.exports = define(
     constants: {
       networkTypes: { EVM },
       RUNTIME_ERROR,
+      ENS_NOT_FOUND,
       networkIds: supportedNetworkIds,
       gnosisApis,
     },
@@ -71,10 +72,11 @@ module.exports = define(
       try {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         const safeAddress = await web3RpcInstance.eth.ens.getAddress(ens);
-        return { safeAddress };
+        return { address: safeAddress };
       } catch (err) {
+        const message = err.message ? err.message : `Something went wrong while fecthing address from ENS :: ${ens}`;
         logger.error(`Something went wrong while fecthing address from ENS ${ens}`, err);
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.code.status, `Something went wrong while fecthing address from ENS :: ${ens}`);
+        throw new CustomError(ENS_NOT_FOUND.code, ENS_NOT_FOUND.code.status, message);
       }
     };
 
