@@ -3,7 +3,7 @@ const {
   login,
   verify,
   safeBalance,
-  getSafeAddress,
+  ensResolver,
   validateSafeAddress,
   getSafeAddressDetail,
 } = require('../validators/schemas/user');
@@ -76,8 +76,8 @@ module.exports = {
       description: 'Get safe owners balance',
       isApplicationHeadersRequired: false,
     },
-    '/V1/users/safes/address': {
-      schema: getSafeAddress,
+    '/V1/users/ens/address': {
+      schema: ensResolver,
       module: MODULE,
       actionName: 'GET_SAFE_ADDRESS_FROM_ENS',
       authRequired: false,
