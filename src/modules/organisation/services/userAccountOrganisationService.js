@@ -318,25 +318,19 @@ module.exports = define(
           }
         }
       }
-      const accountIds = Array.from(safeMap.values()).map((account) => account.accountId);
-      const allAccountSafesMap = await findAllUsersByAccountIds(accountIds);
       // add watchlisted safes to the list
       for (const [accountAddress, coinshiftSafe] of safeMap.entries()) {
         const coinshiftWalletAddresses = [];
-        allAccountSafesMap.get(coinshiftSafe?.accountId).forEach((user) => {
-          if (user.isSigner === 0) {
-            coinshiftWalletAddresses.push(user.walletAddress);
-          }
-        });
         formattGnosisResponse.push({
           accountAddress,
           networkId: coinshiftSafe?.account?.networkId,
           threshold: coinshiftSafe?.account?.threshold,
-          owners: allAccountSafesMap.get(coinshiftSafe?.accountId),
+          owners: [],
           tokens: [],
           exist: true,
           watchedSafe: coinshiftWalletAddresses.includes(walletAddress),
         });
+        gnosisOwnersList.push({ safeAddress: accountAddress, networkId: coinshiftSafe?.account?.networkId });
       }
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
       const result = formattGnosisResponse.map((item) => {
