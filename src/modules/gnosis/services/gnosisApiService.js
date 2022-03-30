@@ -8,6 +8,7 @@ module.exports = define(
     constants: {
       networkTypes: { EVM },
       RUNTIME_ERROR,
+      ENS_NOT_FOUND,
       networkIds: supportedNetworkIds,
       gnosisApis,
     },
@@ -75,7 +76,7 @@ module.exports = define(
       } catch (err) {
         const message = err.message ? err.message : `Something went wrong while fecthing address from ENS :: ${ens}`;
         logger.error(`Something went wrong while fecthing address from ENS ${ens}`, err);
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.code.status, message);
+        throw new CustomError(ENS_NOT_FOUND.code, ENS_NOT_FOUND.code.status, message);
       }
     };
 
