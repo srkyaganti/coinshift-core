@@ -22,6 +22,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
       const updatedNotificationLogData = {
         message,
         provider: notifications.PROVIDERS.WEBSOCKET,
+        payload,
       };
       if (notificationData && notificationData.notificationTrackingId) {
         logger.info(`push notification success response : ${connectionId} === res data = ${JSON.stringify(res.data)}`);
