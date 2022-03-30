@@ -16,7 +16,7 @@ module.exports = {
   verify: Joi.object().keys({ walletAddress: Joi.string().required() }),
   safeBalance: Joi.object().keys({ accountAddress: Joi.string().required(), networkIds: Joi.array().items(Joi.number().optional()).required() }),
   getSafeAddress: Joi.object()
-    .keys({ ens: Joi.string().required(), networkId: Joi.string().default(1).required() })
+    .keys({ ens: Joi.string().required(), networkId: Joi.string().default(1).optional() })
     .required(),
   validateSafeAddress: Joi.object().keys({
     safeAddressesToValidate: Joi.array()
