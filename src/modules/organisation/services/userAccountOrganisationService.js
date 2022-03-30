@@ -336,7 +336,7 @@ module.exports = define(
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
       const result = formattGnosisResponse.map((item) => {
         const { accountAddress, networkId } = item;
-        const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || {};
+        const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || [];
         const formOwnerResponse = [];
         if (owners) {
           for (const owner of owners) {
@@ -345,7 +345,7 @@ module.exports = define(
         }
         item.owners.push(...formOwnerResponse);
         item.threshold = threshold;
-        item.watchedSafe = owners && owners.includes(walletAddress);
+        item.watchedSafe = !owners.includes(walletAddress);
         return item;
       });
       // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
