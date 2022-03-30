@@ -45,7 +45,9 @@ module.exports = define(
       // create new fresh list of user organisations which are not created
       for (const identifier of userOrgMap.keys()) {
         const userId = identifier.split('#')[0];
-        alreadyUserOrganisationArr.push({ id: userOrgMap.get(`${userId}#${organisationId}`).id });
+        if (userOrgMap.get(`${userId}#${organisationId}`)?.id) {
+          alreadyUserOrganisationArr.push({ id: userOrgMap.get(`${userId}#${organisationId}`).id });
+        }
       }
       return { userOrganisationArr, alreadyUserOrganisationArr };
     };
