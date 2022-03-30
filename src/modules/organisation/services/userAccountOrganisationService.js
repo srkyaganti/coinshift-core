@@ -345,7 +345,7 @@ module.exports = define(
         }
         item.owners.push(...formOwnerResponse);
         item.threshold = threshold;
-        item.watchedSafe = owners && !owners.includes(walletAddress);
+        item.watchedSafe = owners && owners.includes(walletAddress);
         return item;
       });
       // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
