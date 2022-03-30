@@ -379,7 +379,7 @@ module.exports = define(
             // TODO :: remove await
             const currentTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress });
             if (!tokenPrice[networkId]) {
-              tokenPrice[networkId] = { tokenAddress: currentTokenPrice };
+              tokenPrice[networkId] = { [tokenAddress]: currentTokenPrice };
             } else {
               tokenPrice[networkId][tokenAddress] = currentTokenPrice;
             }
@@ -558,11 +558,17 @@ module.exports = define(
       const accountIds = userOrgAccount.map((account) => account.accountId);
       const accounts = await accountService.findAccountByAccountIds(accountIds);
       const response = [];
+      let aggregateBalance = bigNumber.wrap(0);
       for (const { accountAddress, networkId } of accounts) {
         const tokenBalance = await getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] });
+        for (const networkToken of tokenBalance) {
+          for (const tokenItem of networkToken.balance) {
+            aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance);
+          }
+        }
         response.push(...tokenBalance);
       }
-      return response;
+      return { tokens: response, aggregateBalance: aggregateBalance.toNumber() };
     };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate }) => {
@@ -570,8 +576,10 @@ module.exports = define(
       const accountIds = userOrgAccount.map((account) => account.accountId);
       const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);
       const finalResponse = [];
+      let [incomingFiatValue, outGoingFiatValue] = [bigNumber.wrap(0), bigNumber.wrap(0)];
       for (const incomingOutgoingTransaction of incomingOutgoingTransactions) {
         const {
+          direction,
           account: { networkId },
           transaction_operations: transactionOperations,
         } = incomingOutgoingTransaction;
@@ -583,16 +591,13 @@ module.exports = define(
             },
           } = transactionOperation;
           const fiatConversion = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
-          finalResponse.push({
-            tokenAddress,
-            tokenAmount: amount,
-            fiatConversion,
-            fiatBalance: bigNumber.multiply(amount, fiatConversion).decimalPlaces(5).toNumber(),
-            networkId,
-          });
+          const fiatBalance = bigNumber.multiply(amount, fiatConversion).decimalPlaces(5).toNumber();
+          direction === TRANSACTION.DIRECTION.OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance));
+          direction === TRANSACTION.DIRECTION.INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance));
+          finalResponse.push({ direction, tokenAddress, tokenAmount: amount, fiatConversion, fiatBalance, networkId });
         }
       }
-      return finalResponse;
+      return { balanceInfo: finalResponse, outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
     };
 
     return {
