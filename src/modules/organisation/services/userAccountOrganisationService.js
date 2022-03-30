@@ -126,7 +126,7 @@ module.exports = define(
           accountAddress && (accountAddress = web3.checkSum(accountAddress));
           const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
-          walletAddresses.push(creatorWalletAddress);
+          // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
           const accountId = createdAccount.id;
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
@@ -137,6 +137,7 @@ module.exports = define(
           const { userArr, alreadyCreatedUserArr } = userObj;
           contactArr.push(...userObj.contactArr);
           await transaction(async () => {
+            // owners flow
             const createdUsers = await userService.bulkCreateUsers(userArr);
             // Get all fresh rows to insert
             const { userOrganisationArr, alreadyUserOrganisationArr } = _formUserOrganisationArr({
@@ -157,6 +158,12 @@ module.exports = define(
               isImported,
             });
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
+
+            // creator flow
+            const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ userId, organisationId });
+            await userAccountOrganisationRepository.bulkCreate([
+              { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
+            ]);
           })();
           if (!isImported) {
             const callDataPromise = gnosisService.createSafeCallData({
