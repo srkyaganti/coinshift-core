@@ -98,7 +98,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
   const findUsersByAccountId = (accountId) =>
     userAccountOrganisationModel.findAll({
       where: { accountId },
-      attributes: ['id', 'isSigner'],
+      attributes: ['id', 'isSigner', 'accountId'],
       include: {
         attributes: ['id'],
         where: { isActive: true },

@@ -263,22 +263,42 @@ module.exports = define(
       }));
     };
 
+    const findAllUsersByAccountIds = async (accountIds) => {
+      const accountUserMap = new Map();
+      const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountIds);
+      userOrgAccountInstances.forEach((userOrgAccountInstance) => {
+        userOrgAccountInstance = userOrgAccountInstance.get({ plain: true });
+        if (!accountUserMap.has(userOrgAccountInstance.accountId)) {
+          accountUserMap.set(userOrgAccountInstance.accountId, [
+            { walletAddress: userOrgAccountInstance.user_organisation.user.walletAddress, isSigner: userOrgAccountInstance.isSigner },
+          ]);
+        } else {
+          accountUserMap.set(userOrgAccountInstance.accountId, [
+            ...accountUserMap.get(userOrgAccountInstance.accountId),
+            { walletAddress: userOrgAccountInstance.user_organisation.user.walletAddress, isSigner: userOrgAccountInstance.isSigner },
+          ]);
+        }
+      });
+      return accountUserMap;
+    };
+
     const findAllOrganisationsByAccountId = async (accountId) => {
       const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountId);
       return userOrgAccountInstances.map((userOrgAccountInstance) => userOrgAccountInstance.user_organisation.organisation.get({ plain: true }));
     };
 
     const getSafeOwnersByWalletAddress = async (walletAddress) => {
-      const safes = await cache.get(cacheKeys.safeOwnersBlockchain(walletAddress));
-      if (safes) {
-        return JSON.parse(safes);
-      }
+      // const safes = await cache.get(cacheKeys.safeOwnersBlockchain(walletAddress));
+      // if (safes) {
+      //   return JSON.parse(safes);
+      // }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
       const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
       for (const coinshiftSafe of coinshiftSafes) {
-        safeMap.set(coinshiftSafe.account.accountAddress, true);
+        safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
       }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
+      // add gnosis safes to list
       for (const accounts of accountDetails) {
         if (accounts.safes) {
           for (const account of accounts.safes) {
@@ -291,9 +311,32 @@ module.exports = define(
               exist: safeMap.has(account),
               watchedSafe: false,
             });
+            if (safeMap.has(account)) {
+              safeMap.delete(account);
+            }
             gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
           }
         }
+      }
+      const accountIds = Array.from(safeMap.values()).map((account) => account.accountId);
+      const allAccountSafesMap = await findAllUsersByAccountIds(accountIds);
+      // add watchlisted safes to the list
+      for (const [accountAddress, coinshiftSafe] of safeMap.entries()) {
+        const coinshiftWalletAddresses = [];
+        allAccountSafesMap.get(coinshiftSafe?.accountId).forEach((user) => {
+          if (user.isSigner === 0) {
+            coinshiftWalletAddresses.push(user.walletAddress);
+          }
+        });
+        formattGnosisResponse.push({
+          accountAddress,
+          networkId: coinshiftSafe?.account?.networkId,
+          threshold: coinshiftSafe?.account?.threshold,
+          owners: allAccountSafesMap.get(coinshiftSafe?.accountId),
+          tokens: [],
+          exist: true,
+          watchedSafe: coinshiftWalletAddresses.includes(walletAddress),
+        });
       }
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
       const result = formattGnosisResponse.map((item) => {
@@ -307,7 +350,9 @@ module.exports = define(
         }
         item.owners.push(...formOwnerResponse);
         item.threshold = threshold;
-        item.watchedSafe = owners && !owners.includes(walletAddress);
+        if (item.owners.length === 0) {
+          item.watchedSafe = owners && !owners.includes(walletAddress);
+        }
         return item;
       });
       // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);

@@ -49,6 +49,9 @@ module.exports = (sequelize, DataTypes) => {
     User.hasMany(models.user_organisation, {
       sourceKey: 'id',
     });
+    User.hasMany(models.user_organisation, {
+      sourceKey: 'id',
+    });
   };
   return User;
 };
