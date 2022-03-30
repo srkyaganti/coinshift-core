@@ -33,13 +33,13 @@ module.exports = define(
       createdUsers.forEach((user) => {
         user = user.get({ plain: true });
         if (!userOrgMap.has(`${user.id}#${organisationId}`)) {
-          userOrganisationArr.push({ userId: user.id, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.CREATED });
+          userOrganisationArr.push({ userId: user.id, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.PENDING });
         }
       });
       // create user organisation with those users who are not associated with any org
       alreadyCreatedUsers.forEach((user) => {
         if (!userOrgMap.has(`${user.userId}#${organisationId}`)) {
-          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.CREATED });
+          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.PENDING });
         }
       });
       // create new fresh list of user organisations which are not created
