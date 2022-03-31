@@ -90,6 +90,12 @@ describe('Core Transfer Flow', () => {
       body: { action: 'APPROVE', signature: owner1Signature.signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
     });
+    const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner2.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'APPROVE', signature: owner2Signature.signature },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+    });
     // second owner approve
     const transaction = await transactionService.getTransactionDetails({
       transactionId,

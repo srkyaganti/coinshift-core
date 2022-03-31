@@ -51,6 +51,9 @@ module.exports = define(
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
       });
+      if (!transactionDetails) {
+        logger.error(`Transaction not exist for given ${transactionId}`);
+      }
       transactionDetails = transactionDetails.get({ plain: true });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
         logger.error(`Transaction is marked as complete, Someone is spoofing`);
