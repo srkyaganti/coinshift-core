@@ -329,18 +329,20 @@ module.exports = define(
         }
       }
       // add watchlisted safes to the list
-      for (const [accountAddress, coinshiftSafe] of safeMap.entries()) {
-        const coinshiftWalletAddresses = [];
-        formattGnosisResponse.push({
-          accountAddress,
-          networkId: coinshiftSafe?.account?.networkId,
-          threshold: coinshiftSafe?.account?.threshold,
-          owners: [],
-          tokens: [],
-          exist: true,
-          watchedSafe: coinshiftWalletAddresses.includes(walletAddress),
-        });
-        gnosisOwnersList.push({ safeAddress: accountAddress, networkId: coinshiftSafe?.account?.networkId });
+      if (safeMap.size) {
+        for (const [accountAddress, coinshiftSafe] of safeMap.entries()) {
+          const coinshiftWalletAddresses = [];
+          formattGnosisResponse.push({
+            accountAddress,
+            networkId: coinshiftSafe?.account?.networkId,
+            threshold: coinshiftSafe?.account?.threshold,
+            owners: [],
+            tokens: [],
+            exist: true,
+            watchedSafe: coinshiftWalletAddresses.includes(walletAddress),
+          });
+          gnosisOwnersList.push({ safeAddress: accountAddress, networkId: coinshiftSafe?.account?.networkId });
+        }
       }
       // get owners and threshold from gnosis
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
