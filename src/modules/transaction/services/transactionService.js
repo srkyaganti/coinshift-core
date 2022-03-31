@@ -400,6 +400,20 @@ module.exports = define(
         body: { addedTagNames = [], deletedTagIds = [], notes = '' },
         transactionId,
       } = data;
+      let transactionDetails = await transactionRepository.findBy(['id', 'executionStatus'], {
+        id: transactionId,
+      });
+      if (!transactionDetails) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      transactionDetails = transactionDetails.get({ plain: true });
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          `Transaction can't be updated as status is  ${TRANSACTION.EXECUTION_STATUS.SUCCESSFUL}`
+        );
+      }
       await transactionRepository.update({ notes }, transactionId);
       if (addedTagNames && addedTagNames.length) {
         await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
