@@ -45,6 +45,19 @@ describe('Seed Data', async () => {
       logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
       decimal: 18,
     });
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: '4',
+      networkType: 'evm',
+      symbol: 'ETH',
+      name: 'ETH',
+      source: 'COIN_GECKO',
+      sourceId: 'weth',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'weth',
+      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      decimal: 18,
+    });
   });
 
   it('Seed Data', async () => {
