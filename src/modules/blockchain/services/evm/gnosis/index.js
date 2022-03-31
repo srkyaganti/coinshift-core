@@ -221,7 +221,7 @@ module.exports = define(
       const { owners } = safeOwnersResult[safeAddress][networkId];
 
       const {
-        input: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver },
+        input: { to, value, data, operation, gasToken, refundReceiver },
       } = transaction.metadata;
       const signatureBytes = `0x${transactionUserActions
         .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
@@ -239,7 +239,7 @@ module.exports = define(
         throw new Error('Not implemented');
       } else {
         const calldata = proxyContract.methods
-          .execTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
+          .execTransaction(to, value, data, operation, 0, 0, 0, gasToken, refundReceiver, signatureBytes)
           .encodeABI();
 
         // TODO: add gasLimit by estimating txn :: Vikram
