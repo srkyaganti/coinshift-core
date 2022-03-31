@@ -14,7 +14,8 @@ module.exports = define(
     userAccountOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
-    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY },
+    CustomError,
+    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR },
     logger,
     cache,
     roleManagementService,
@@ -453,6 +454,12 @@ module.exports = define(
 
       const accountList = [];
       for (const account of accounts) {
+        const ownersWalletAddress = account.owners.map((owner) => owner.walletAddress);
+        const uniqueWalletAddress = new Set(ownersWalletAddress);
+        console.log(ownersWalletAddress, uniqueWalletAddress);
+        if (ownersWalletAddress.length > uniqueWalletAddress.size) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Wallet addresses should be unique');
+        }
         accountList.push({
           owners: account.owners,
           isImported: false,

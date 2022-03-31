@@ -60,7 +60,7 @@ describe('Seed Data', async () => {
     const userAccountOrganisationService = services('userAccountOrganisationService');
     const users = [
       {
-        walletAddress: web3.checkSum('0x3F4b530459CCeFDb26E37e8fc6338e1DCbdDc447'),
+        walletAddress: web3.checkSum('0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f'),
         name: 'Vikram',
         user_additional_info: { isAuthenticated: 1, isVerified: 0 },
       },
