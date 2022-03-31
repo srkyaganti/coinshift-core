@@ -21,7 +21,6 @@ module.exports = define(
     transactionUtilService,
     constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST, events, TAG_TYPES },
     logger,
-    web3Listener,
     web3,
     eventService,
     utils,
@@ -262,6 +261,20 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      // append pending users in user action object, dont do in listing
+      const users = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
+      for (const currentUser of users) {
+        const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
+        if (currentUserAction.length === 0) {
+          const initiator = currentUser.id === transactionInfo.createdBy;
+          userActions.push({
+            signature: null,
+            action: TRANSACTION.USER_ACTION_STATUS.PENDING,
+            initiator,
+            user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
+          });
+        }
+      }
       if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
         return { transactionInfo, ...{} };
       }
@@ -307,20 +320,6 @@ module.exports = define(
           signingData,
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
-      }
-      // append pending users in user action object, dont do in listing
-      const users = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
-      for (const currentUser of users) {
-        const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
-        if (currentUserAction.length === 0) {
-          const initiator = currentUser.id === transactionInfo.createdBy;
-          userActions.push({
-            signature: null,
-            action: TRANSACTION.USER_ACTION_STATUS.PENDING,
-            initiator,
-            user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
-          });
-        }
       }
       tags && tags.length && (transactionInfo.tags = tags);
       // await transactionRepository.update({ signingData }, transactionId);
