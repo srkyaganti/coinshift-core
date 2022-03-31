@@ -8,7 +8,7 @@ Sequelize.useCLS(namespace);
 module.exports = ({ config, modelLoader, logger }) => {
   const sequelize = new Sequelize(config.dbConfig.database, config.dbConfig.username, config.dbConfig.password, {
     ...config.dbConfig,
-    logging: (msg) => logger.info(msg),
+    logging: (msg, executionTime) => logger.info(`${msg} ExecutionTime: ${executionTime} ms`),
   });
   const models = modelLoader.loadSequelizeModels(sequelize, DataTypes);
   const authenticate = () => {

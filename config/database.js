@@ -15,6 +15,8 @@ module.exports = {
       freezeTableName: true,
       underscored: true,
     },
+    logQueryParameters: true,
+    benchmark: true,
     dialectOptions: {
       // useUTC: true // -->Add this line. for reading from database
     },
@@ -43,6 +45,7 @@ module.exports = {
     dialectOptions: {
       // useUTC: true // -->Add this line. for reading from database
     },
+    logQueryParameters: true,
     replication: {
       read: { host: process.env.READ_REPLICA_DATABASE_HOST },
       write: { host: process.env.DATABASE_HOST },
@@ -65,6 +68,7 @@ module.exports = {
       freezeTableName: true,
       underscored: true,
     },
+    logQueryParameters: true,
     dialectOptions: {
       // useUTC: true // -->Add this line. for reading from database
     },
@@ -90,6 +94,7 @@ module.exports = {
       freezeTableName: true,
       underscored: true,
     },
+    logQueryParameters: true,
     dialectOptions: {
       // useUTC: true // -->Add this line. for reading from database
     },
