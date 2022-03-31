@@ -115,7 +115,9 @@ module.exports = define(
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, signature, transactionHash } = body;
+      const { action, transactionHash } = body;
+      let { signature } = body;
+      const originalSignature = signature;
       const { id: loggedInUserId, walletAddress } = loggedInUser;
       // validations
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
@@ -125,6 +127,21 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
+      // sgianture verification
+      const { signingData } = transactionDetails;
+      const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
+      if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
+        try {
+          // for simple signin strategy
+          signature = utils.addPaddingToSignature(signature);
+          const address = web3.verify(safeTransactionHash, originalSignature);
+          if (!(address.toLowerCase() === walletAddress.toLowerCase())) {
+            throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
+          }
+        } catch (error) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
+        }
+      }
       const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');

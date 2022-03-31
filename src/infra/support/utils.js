@@ -137,6 +137,14 @@ module.exports = ({ logger }) => {
     return uri;
   };
 
+  const addPaddingToSignature = (signature) => {
+    let sigV = parseInt(signature.slice(-2), 16);
+    (sigV === 0 || sigV === 1) && (sigV += 31);
+    (sigV === 27 || sigV === 28) && (sigV += 4);
+    const finalSignature = signature.slice(0, -2) + sigV.toString(16);
+    return finalSignature;
+  };
+
   return {
     chunk,
     getUUID,
@@ -160,5 +168,6 @@ module.exports = ({ logger }) => {
     getPlainObjects,
     parseToJSON,
     generateURIStringFromObject,
+    addPaddingToSignature,
   };
 };
