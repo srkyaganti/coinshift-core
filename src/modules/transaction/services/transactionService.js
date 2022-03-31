@@ -171,26 +171,11 @@ module.exports = define(
       }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash }, transactionId);
-        const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
-          const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
-          logger.info(`Transaction event for accountId :: ${transactionDetails.accountId} is ${JSON.stringify(transactionReceipt)}`);
-          const { gasUsed, effectiveGasPrice } = transactionReceipt;
-          const gasPrice = parseInt(effectiveGasPrice, 10);
-          const gasUsedBn = web3.web3.utils.toBN(gasUsed);
-          const gasPriceBn = web3.web3.utils.toBN(gasPrice);
-          const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
-          const transactionFeesNumber = parseFloat(transactionFees);
-          const updateTransactionData = {
-            executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-            transactionHash,
-            transactionFee: transactionFeesNumber,
-          };
-          await transactionRepository.update(updateTransactionData, transactionId);
+          // capture transaction hash and mar status as complete
+          await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, { transactionId, transactionHash, networkId });
           // store fiatValue and fiatBalance
           logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
-          await transactionOperationService.syncOwnerManagement(transactionDetails);
-          await transactionOperationService.syncTransactionOperations(transactionDetails);
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
