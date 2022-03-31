@@ -323,7 +323,7 @@ module.exports = define(
         }
       }
       tags && tags.length && (transactionInfo.tags = tags);
-      await transactionRepository.update({ signingData }, transactionId);
+      // await transactionRepository.update({ signingData }, transactionId);
       return { transactionInfo, signingData };
     };
 
