@@ -14,7 +14,8 @@ module.exports = define(
     eventService,
     constants: { events },
   }) => {
-    const pullTransactionHistoryBySafeAddress = async (accountAddress) => {
+    const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
+      const { accountAddress } = data;
       const account = await accountService.findAccountByAccountAddress(accountAddress);
       if (!account) {
         logger.error('Account not found');
@@ -44,18 +45,17 @@ module.exports = define(
       }
     };
 
-    const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
-      const { accountAddress } = data;
+    const pullTransactionHistoryBySafeAddress = async ({ accountAddress }) => {
       logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress}`);
-      await pullTransactionHistoryBySafeAddress(accountAddress);
+      await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress });
     };
 
     return {
-      pullTransactionHistoryBySafeAddress,
       pullTransactionHistoryBySafeAddressEventHandler: eventService.subscribeToAppEvent(
         [events.PULL_PAST_TRANSACTIONS],
         pullTransactionHistoryBySafeAddressEventHandler
       ),
+      pullTransactionHistoryBySafeAddress,
     };
   }
 );

@@ -26,6 +26,7 @@ module.exports = define(
         amount,
         token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal },
         groupId,
+        networkId,
       }));
     };
 

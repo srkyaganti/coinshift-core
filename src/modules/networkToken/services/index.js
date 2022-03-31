@@ -76,7 +76,7 @@ module.exports = define(
 
     const findAllByNetworkId = (networkId) =>
       networkTokenRepository.findAllBy(
-        ['id', 'isActive', 'symbol', 'name', 'networkType', 'decimal', 'networkId', 'source', 'networkType', 'address', 'logoUrl'],
+        ['id', 'isActive', 'symbol', 'name', 'networkType', 'decimal', 'networkId', 'source', 'sourceId', 'networkType', 'address', 'logoUrl'],
         { networkId }
       );
 

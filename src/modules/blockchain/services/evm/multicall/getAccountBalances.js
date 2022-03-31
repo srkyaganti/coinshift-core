@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
+const { isNil } = require('ramda');
 
 module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, config, web3, abis }) => {
   const getAccountBalances = async (accounts, tokens) => {
@@ -16,14 +17,12 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
           rpcWeb3Instance = networkWeb3Mapping[networkId];
         } else {
           rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-
           networkWeb3Mapping[networkId] = rpcWeb3Instance;
           const multiCallContractAddress = config.networks[networkId].multiCallContract;
           networkMultiCallMapping[networkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
         }
 
         const ecr20Contract = new rpcWeb3Instance.eth.Contract(erc20, address);
-
         const requests = accounts.map((account) => ({
           balance: ecr20Contract.methods.balanceOf(account),
           decimals: ecr20Contract.methods.decimals(),
@@ -44,8 +43,16 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
       }
       const multiCallResponse = await Promise.all(multiCallPromises);
       const result = {};
-      multiCallResponse.flat(2).forEach(({ uniqueIdentifier, balance, decimals }) => {
+      const accountBalances = multiCallResponse.flat(2);
+      for (const accountBalance of accountBalances) {
+        const { uniqueIdentifier } = accountBalance;
+        let { balance, decimals } = accountBalance;
         const [account, networkId, token] = uniqueIdentifier.split('#');
+        if (isNil(decimals) && isNil(balance)) {
+          const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+          balance = await rpcWeb3Instance.eth.getBalance(account);
+          decimals = 18;
+        }
         const transformedBalance =
           decimals > 0
             ? bigNumber
@@ -63,7 +70,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
             [networkId]: { [token]: transformedBalance },
           };
         }
-      });
+      }
       return result;
     } catch (error) {
       logger.error(`Error while getting balance of ${JSON.stringify(accounts)}`, error);

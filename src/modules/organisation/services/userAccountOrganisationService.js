@@ -9,6 +9,7 @@ module.exports = define(
     web3,
     networkTokenService,
     getAccountBalancesMultiCall,
+    transactionHistoryService,
     userService,
     userOrganisationService,
     userAccountOrganisationRepository,
@@ -180,7 +181,7 @@ module.exports = define(
             // pull token balance
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
-            await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress });
+            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
           }
         }
         if (Object.keys(callDataPromisesArr).length) {
@@ -458,7 +459,6 @@ module.exports = define(
       for (const account of accounts) {
         const ownersWalletAddress = account.owners.map((owner) => owner.walletAddress);
         const uniqueWalletAddress = new Set(ownersWalletAddress);
-        console.log(ownersWalletAddress, uniqueWalletAddress);
         if (ownersWalletAddress.length > uniqueWalletAddress.size) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Wallet addresses should be unique');
         }

@@ -173,6 +173,7 @@ module.exports = define(
           // store fiatValue and fiatBalance
           logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
           await transactionOperationService.syncOwnerManagement(transactionDetails);
+          await transactionOperationService.syncTransactionOperations(transactionDetails);
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };

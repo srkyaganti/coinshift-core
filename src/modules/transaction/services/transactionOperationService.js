@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionOperationService',
-  ({ logger, eventService, transactionOperationRepository, constants: { events, TRANSACTION } }) => {
+  ({ logger, eventService, transactionOperationRepository, tokenPricesService, constants: { events, TRANSACTION } }) => {
     const createTransactionOperation = async (data) => transactionOperationRepository.create(data);
 
     const createTransactionOperations = async ({ transactionId, operations }) => {
@@ -58,6 +58,42 @@ module.exports = define(
       }
     };
 
-    return { createTransactionOperation, createTransactionOperations, getOperationsByTransactionIds, syncOwnerManagement };
+    const syncTransactionOperations = async ({ id: transactionId }) => {
+      const transactionOperations = await transactionOperationRepository.findAllBy(['id', 'transactionId', 'type', 'details'], { transactionId });
+      for (const transactionOperation of transactionOperations) {
+        if ([TRANSACTION.OPERATIONS.TRANSFER].includes(transactionOperation.type)) {
+          const data = { operation: transactionOperation.details, transactionOperationId: transactionOperation.id };
+          logger.info(
+            `Capture fiatValue ${JSON.stringify(data)} for transactionId :: ${transactionId} with transactionOperationId :: ${
+              transactionOperation.id
+            }`
+          );
+          await eventService.publishAppEvent([events.TRANSFER_OPERATION], data);
+        }
+      }
+    };
+
+    const captureTransactionMetadataEventHandler = async ({ data }) => {
+      const { operation, transactionOperationId } = data;
+      const {
+        token: { address },
+        amount,
+        networkId,
+      } = operation;
+      const fiatConvertionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: address });
+      const fiatBalance = fiatConvertionRate * amount;
+      operation.fiatConvertion = fiatConvertionRate;
+      operation.fiatBalance = fiatBalance;
+      await transactionOperationRepository.update({ details: operation }, transactionOperationId);
+    };
+
+    return {
+      captureTransactionMetadataEventHandler: eventService.subscribeToAppEvent([events.TRANSFER_OPERATION], captureTransactionMetadataEventHandler),
+      createTransactionOperation,
+      createTransactionOperations,
+      getOperationsByTransactionIds,
+      syncOwnerManagement,
+      syncTransactionOperations,
+    };
   }
 );
