@@ -48,9 +48,13 @@ module.exports = define(
 
     const captureTransactionHash = async ({ data }) => {
       const { transactionId, transactionHash, networkId } = data;
-      const transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
+      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
       });
+      transactionDetails = transactionDetails.get({ plain: true });
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
+        logger.error(`Transaction is marked as complete, Someone is spoofing`);
+      }
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       try {
         const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
