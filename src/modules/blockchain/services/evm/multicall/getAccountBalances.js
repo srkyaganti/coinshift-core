@@ -49,7 +49,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
         let { balance, decimals } = accountBalance;
         const [account, networkId, token] = uniqueIdentifier.split('#');
         if (isNil(decimals) && isNil(balance)) {
-          const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+          const rpcWeb3Instance = networkWeb3Mapping[networkId];
           balance = await rpcWeb3Instance.eth.getBalance(account);
           decimals = 18;
         }
