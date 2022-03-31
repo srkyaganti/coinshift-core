@@ -127,8 +127,6 @@ module.exports = define(
       }
     };
 
-    getSafeOwners();
-
     const createSafeCallData = async ({ threshold: stringThreshold = '1', networkId: stringNetworkId, ownerAddresses }) => {
       const networkId = parseInt(stringNetworkId, 10);
       const threshold = parseInt(stringThreshold, 10);
