@@ -273,15 +273,18 @@ module.exports = define(
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       for (const transactionOperation of transactionOperations) {
-        const { details, type } = transactionOperation;
-        if (type === TRANSACTION.OPERATIONS.TRANSFER) {
-          const {
-            token: { address: tokenAddress },
-            amount,
-          } = details;
-          // dont do in listing transaction page
-          const tokenValueInUsd = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
-          transactionOperation.tokenValueInUsd = tokenValueInUsd * amount;
+        if (!(transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL)) {
+          const { details, type } = transactionOperation;
+          if (type === TRANSACTION.OPERATIONS.TRANSFER) {
+            const {
+              token: { address: tokenAddress },
+              amount,
+            } = details;
+            // dont do in listing transaction page
+            const fiatConversion = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
+            transactionOperation.fiatConversion = fiatConversion;
+            transactionOperation.fiatBalance = fiatConversion * amount;
+          }
         }
       }
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);

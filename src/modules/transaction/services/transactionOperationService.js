@@ -80,9 +80,9 @@ module.exports = define(
         amount,
         networkId,
       } = operation;
-      const fiatConvertionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: address });
-      const fiatBalance = fiatConvertionRate * amount;
-      operation.fiatConvertion = fiatConvertionRate;
+      const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: address });
+      const fiatBalance = fiatConversionRate * amount;
+      operation.fiatConvertion = fiatConversionRate;
       operation.fiatBalance = fiatBalance;
       await transactionOperationRepository.update({ details: operation }, transactionOperationId);
     };
