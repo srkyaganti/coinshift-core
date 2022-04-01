@@ -117,7 +117,11 @@ module.exports = define(
       const { action, transactionHash } = body;
       let { signature } = body;
       const originalSignature = signature;
-      const { id: loggedInUserId, walletAddress } = loggedInUser;
+      const {
+        id: loggedInUserId,
+        walletAddress,
+        organisation: { id: organisationId },
+      } = loggedInUser;
       // validations
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
@@ -126,7 +130,17 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      // sgianture verification
+      // user should be signer
+      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
+        loggedInUserId,
+        transactionDetails.accountId,
+        organisationId
+      );
+      const isSigner = userAccountOrg?.isSigner;
+      if (!isSigner) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
+      }
+      // signature verification
       const { signingData } = transactionDetails;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {

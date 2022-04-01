@@ -35,9 +35,13 @@ module.exports = define('userAccountOrgUtilService', ({ userService, userAccount
     }));
   };
 
+  const getUserAccountOrgByUserIdAccountIdOrgId = (userId, accountId, organisationId) =>
+    userAccountOrganisationRepository.findUsersByUserIdAccountIdOrganisationId(userId, accountId, organisationId);
+
   return {
     getUserOrgAccountInfoMapByWalletAddress,
     getUserOrgAccountInfoMapByUserId,
     getUsersByOrgIdAccountId,
+    getUserAccountOrgByUserIdAccountIdOrgId,
   };
 });

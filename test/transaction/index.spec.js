@@ -88,13 +88,13 @@ describe('Core Transfer Flow', () => {
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature.signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner2.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner2Signature.signature },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
     // second owner approve
     const transaction = await transactionService.getTransactionDetails({
@@ -114,7 +114,7 @@ describe('Core Transfer Flow', () => {
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE_EXECUTE', transactionHash },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
     // backend
@@ -173,13 +173,13 @@ describe('Core Transfer Flow', () => {
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     // second owner approve
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner2Signature },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
     const transaction = await transactionService.getTransactionDetails({
@@ -202,7 +202,7 @@ describe('Core Transfer Flow', () => {
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE_EXECUTE', transactionHash },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
   });
 
@@ -257,7 +257,7 @@ describe('Core Transfer Flow', () => {
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'REJECT', signature: owner1Signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     // second owner approve
     const transaction = await transactionService.getTransactionDetails({
@@ -277,7 +277,7 @@ describe('Core Transfer Flow', () => {
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'REJECT_EXECUTE', transactionHash },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
     // backend
