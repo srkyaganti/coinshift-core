@@ -50,11 +50,8 @@ module.exports = define(
         safeAddress: accountDetails.accountAddress,
         accountId,
       });
-
       const { metadata } = encodeTransactionActionsSignatureDataResponse;
-      const {
-        input: { nonce },
-      } = metadata;
+      const nonce = metadata?.input?.APPROVE?.nonce;
       let { signingData } = encodeTransactionActionsSignatureDataResponse;
       let autoApprovedSignature;
 
