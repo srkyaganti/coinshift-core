@@ -9,6 +9,7 @@ module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
     transactionUserActionsModel.findAll({
       attributes: attributesArr,
       where: search,
+      order: [['created_at', 'ASC']],
     });
 
   const findBy = async (attributesArr, search) =>

@@ -24,6 +24,7 @@ module.exports = define(
     web3,
     eventService,
     utils,
+    networkTokenService,
   }) => {
     const createTransaction = async (data) => {
       const {
@@ -91,7 +92,15 @@ module.exports = define(
         signingData,
         feMetaData,
       };
-
+      console.log('operations :: ', operations);
+      // store icon, symbol
+      for (const operation of operations) {
+        if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+          const tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(operation.networkId, operation.token.address);
+          operation.token.symbol = tokenInfo.symbol;
+          operation.token.logoUrl = tokenInfo.logoUrl;
+        }
+      }
       let transactionId = '';
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
@@ -404,7 +413,6 @@ module.exports = define(
           'notes',
           'executionPlatform',
           'origin',
-          'metadata',
           'createdBy',
           'createdAt',
         ],
@@ -414,14 +422,17 @@ module.exports = define(
       const transactionInitiatorIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.createdBy);
       const accountIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.accountId);
       const transactionInitiatorMap = new Map(transactionObj);
-      // const transactionUserActionsMap = await transactionUserService.getUserActionMapByTransactionIds(transactionInitiatorMap);
+      // const transactionUserActionsMap = await transactionUserService.getUserActionCountByTransactionIds(transactionInitiatorMap);
       const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(Array.from(transactionInitiatorMap.keys()));
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
       const userMap = await userService.getUserMapByUserIds(transactionInitiatorIds);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
-        // transactionDetail.userActions = transactionUserActionsMap.get(transactionDetail.id);
+        // transactionDetail.actionsCount = {
+        //   approvedCount: Array.from(transactionUserActionsMap[transactionDetail.id]?.approvedCount ?? []) ?? 0,
+        //   rejectedCount: Array.from(transactionUserActionsMap[transactionDetail.id]?.rejectedCount ?? []) ?? 0,
+        // };
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};

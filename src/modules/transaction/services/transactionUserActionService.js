@@ -15,7 +15,7 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
       action,
     });
 
-  const getUserActionMapByTransactionIds = async (transactionInitiatorMap) => {
+  const getUserActionCountByTransactionIds = async (transactionInitiatorMap) => {
     const transactionIds = Array.from(transactionInitiatorMap.keys());
     const transactionUserActions = await transactionUserActionRepository.findAllBy(
       ['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'],
@@ -23,28 +23,48 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
         transactionId: transactionIds,
       }
     );
-    const userActionMap = new Map();
+    const transactionMap = {};
     for (let transactionUserAction of transactionUserActions) {
       transactionUserAction = transactionUserAction.get({ plain: true });
-      const transactionInitiator = transactionInitiatorMap.get(transactionUserAction.transactionId);
-      const isInitiator = transactionInitiator.userId === transactionUserAction.userId;
-      transactionUserAction.initiator = isInitiator;
       transactionUserAction.executor = [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(
         transactionUserAction.action
       );
-      if (!userActionMap.has(transactionUserAction.transactionId)) {
-        userActionMap.set(transactionUserAction.transactionId, [transactionUserAction]);
-      } else {
-        userActionMap.set(transactionUserAction.transactionId, [...userActionMap.get(transactionUserAction.transactionId), transactionUserAction]);
+      const isApproved = [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.APPROVE].includes(
+        transactionUserAction.action
+      );
+      const isRejected = [TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(
+        transactionUserAction.action
+      );
+      if (isApproved) {
+        if (transactionMap[transactionUserAction.transactionId]) {
+          if (!transactionMap[transactionUserAction.transactionId]?.approvedCount) {
+            transactionMap[transactionUserAction.transactionId] = { approvedCount: new Set([transactionUserAction.userId]) };
+          } else {
+            transactionMap[transactionUserAction.transactionId].approvedCount.add(transactionUserAction.userId);
+          }
+        } else {
+          transactionMap[transactionUserAction.transactionId] = { approvedCount: new Set([transactionUserAction.userId]) };
+        }
+      }
+      if (isRejected) {
+        if (transactionMap[transactionUserAction.transactionId]) {
+          if (!transactionMap[transactionUserAction.transactionId]?.rejectedCount) {
+            transactionMap[transactionUserAction.transactionId] = { rejectedCount: new Set([transactionUserAction.userId]) };
+          } else {
+            transactionMap[transactionUserAction.transactionId].rejectedCount.add(transactionUserAction.userId);
+          }
+        } else {
+          transactionMap[transactionUserAction.transactionId] = { rejectedCount: new Set([transactionUserAction.userId]) };
+        }
       }
     }
-    return userActionMap;
+    return transactionMap;
   };
 
   return {
     createTransactionUser,
     updateTransactionUser,
-    getUserActionMapByTransactionIds,
+    getUserActionCountByTransactionIds,
     getUserActionsForTransactionId,
     getUserActionByUserIdTransactionIdAction,
   };
