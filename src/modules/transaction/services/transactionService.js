@@ -34,7 +34,14 @@ module.exports = define(
           organisation: { id: organisationId },
         },
       } = data;
-
+      // user should be signer
+      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
+      const isSigner = userAccountOrg?.isSigner;
+      let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
+      // create proposal if not signer
+      if (isSigner === 0) {
+        executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
+      }
       const accountDetails = await accountService.findAccountByAccountId(accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
@@ -78,7 +85,7 @@ module.exports = define(
         origin,
         executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
         direction: TRANSACTION.DIRECTION.OUTGOING,
-        executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED,
+        executionStatus,
         notes: xss(notes),
         metadata,
         signingData,
@@ -127,6 +134,11 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
+      // proposal change
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
+        await transactionUserService.updateTransactionUser({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, loggedInUserId, transactionId);
+        return;
+      }
       // user should be signer
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
@@ -176,6 +188,7 @@ module.exports = define(
           userId: loggedInUserId,
           signingAddress: walletAddress,
           action,
+          isSigner: true,
           signature,
         };
         await transactionUserService.createTransactionUser(transactionUserAction);
@@ -283,6 +296,7 @@ module.exports = define(
           const initiator = currentUser.id === transactionInfo.createdBy;
           userActions.push({
             signature: null,
+            isSigner: currentUser.isSigner,
             action: TRANSACTION.USER_ACTION_STATUS.PENDING,
             initiator,
             user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
