@@ -189,13 +189,6 @@ module.exports = define(
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
-      /**
-       * TODO: add nonce logic :: Vikram
-       * 1. get nonce: bcNonce from blockchain
-       * 2. get latest pending transactions from coinshift-core database and get it's nonce: coinshiftNonce = []
-       * 3. txns.length === 0 ? bcNonce : (bcNonce > coinshiftNonce ? bcNonce : coinshiftNonce + 1)
-       * 3. bcNonce > coinshiftNonce ? bcNonce : coinshiftNonce + 1
-       */
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
       const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data, operation, networkId });
