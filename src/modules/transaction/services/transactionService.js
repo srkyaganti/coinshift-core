@@ -105,7 +105,7 @@ module.exports = define(
             action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
             autoApprovedSignature,
           }));
-        await accountService.captureNonce({ accountId, nonce });
+        executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
       // Get all users of that account and send notification
       await eventService.publishAppEvent(events.SEND_NOTIFICATION, {
@@ -180,7 +180,7 @@ module.exports = define(
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
       }
-      const currentUserAction = await transactionUserService.getUserActionByUserIdTransactionId(loggedInUserId, transactionDetails.id);
+      const currentUserAction = await transactionUserService.getUserActionByUserIdTransactionIdAction(loggedInUserId, transactionDetails.id, action);
       if (!currentUserAction) {
         // store transaction user action
         const transactionUserAction = {
@@ -193,7 +193,7 @@ module.exports = define(
         };
         await transactionUserService.createTransactionUser(transactionUserAction);
       } else {
-        await transactionUserService.updateTransactionUser({ action, signature }, loggedInUserId, transactionId);
+        await transactionUserService.updateTransactionUser({ action, signature }, loggedInUserId, transactionId, action);
       }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash }, transactionId);
@@ -211,15 +211,18 @@ module.exports = define(
     };
 
     const _generateSigninData = async (data) => {
-      const { userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
+      const { action, userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
       let isSignatureAlreadyTaken = false;
       const sanitizedUserActions = [];
+      const userActionMap = new Map();
       for (const userAction of userActions) {
-        if (currentOwnerSigningAddress === userAction.user.walletAddress && userAction.signature !== null) {
+        if (currentOwnerSigningAddress === userAction.user.walletAddress && userAction.action === action && userAction.signature !== null) {
           isSignatureAlreadyTaken = true;
         }
-        if (!!userAction.signature) {
+        if (!!userAction.signature && userAction.action === action && !userActionMap.has(`${userAction.user.walletAddress}`)) {
           sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
+        } else {
+          userActionMap.set(`${userAction.user.walletAddress}`, true);
         }
       }
       if (!isSignatureAlreadyTaken) {
@@ -337,6 +340,7 @@ module.exports = define(
           accountAddress,
           metadata,
           signingData,
+          action: TRANSACTION.USER_ACTION_STATUS.APPROVE,
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
         });
       }
@@ -349,6 +353,7 @@ module.exports = define(
           accountAddress,
           metadata,
           signingData,
+          action: TRANSACTION.USER_ACTION_STATUS.REJECT,
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }

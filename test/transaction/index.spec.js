@@ -84,10 +84,16 @@ describe('Core Transfer Flow', () => {
     const { defaultSigningStrategy } = signingData;
 
     // first owner approve
-    const owner1Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    let owner1Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature.signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    });
+    owner1Signature = web3.sign(defaultSigningStrategy.REJECT.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'REJECT', signature: owner1Signature.signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner2.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);

@@ -8,8 +8,12 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
   const getUserActionsForTransactionId = async (transactionId) =>
     transactionUserActionRepository.findAllBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'], { transactionId });
 
-  const getUserActionByUserIdTransactionId = async (userId, transactionId) =>
-    transactionUserActionRepository.findBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'], { transactionId, userId });
+  const getUserActionByUserIdTransactionIdAction = async (userId, transactionId, action) =>
+    transactionUserActionRepository.findBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'], {
+      transactionId,
+      userId,
+      action,
+    });
 
   const getUserActionMapByTransactionIds = async (transactionInitiatorMap) => {
     const transactionIds = Array.from(transactionInitiatorMap.keys());
@@ -42,6 +46,6 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
     updateTransactionUser,
     getUserActionMapByTransactionIds,
     getUserActionsForTransactionId,
-    getUserActionByUserIdTransactionId,
+    getUserActionByUserIdTransactionIdAction,
   };
 });

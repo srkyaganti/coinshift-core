@@ -11,12 +11,12 @@ module.exports = (sequelize, DataTypes) => {
       transactionId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: 'transaction_user',
+        unique: 'transaction_user_action',
       },
       userId: {
         type: DataTypes.UUID,
         allowNull: false,
-        unique: 'transaction_user',
+        unique: 'transaction_user_action',
       },
       signingAddress: {
         type: DataTypes.STRING,
@@ -39,6 +39,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.ENUM,
         values: ['APPROVE', 'REJECT', 'APPROVE_EXECUTE', 'REJECT_EXECUTE'],
         allowNull: false,
+        unique: 'transaction_user_action',
       },
     },
     {
