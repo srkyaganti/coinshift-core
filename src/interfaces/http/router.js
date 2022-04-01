@@ -49,14 +49,13 @@ module.exports = ({
   apiRouter.use(`/api/V1/accounts`, controller('account', 'index'));
   apiRouter.use(`/api/V1/networkFee`, controller('networkFee', 'index'));
   apiRouter.use(`/api/V1/tokens`, controller('networkToken', 'index'));
-  apiRouter.use(`/api/V1/labels`, controller('label', 'index'));
   apiRouter.use(`/api/V1/tokenPrices`, controller('tokenPrice', 'index'));
   apiRouter.use(`/api/V1/snapshot`, controller('snapshot', 'index'));
   apiRouter.use(`/api/V1/contacts`, controller('contact', 'index'));
   apiRouter.use(`/api/V1/tags`, controller('tag', 'index'));
   apiRouter.use(`/api/V1/transactions`, controller('transaction', 'index'));
   apiRouter.use(`/api/V1/notifications`, controller('notification', 'notifications'));
-  apiRouter.use(`/api/V1/notificationLogs`, controller('notification', 'notificationLogs'));
+  apiRouter.use(`/api/V1/notification/logs`, controller('notification', 'notificationLogs'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
   process.env.NODE_ENV && process.env.NODE_ENV !== 'production' && router.use('/docs', swaggerUi.serve, swaggerUi.setup(generateSwaggerDoc(router)));
