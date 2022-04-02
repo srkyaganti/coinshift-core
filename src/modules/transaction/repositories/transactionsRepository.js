@@ -71,7 +71,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const getSubmittedTransaction = () =>
     transactionModel.findAll({
       attributes: ['transactionHash', 'id'],
-      where: { executionStatus: 'SUBMITTED' },
+      where: { executionStatus: 'SUBMITTED', transactionHash: { [Op.ne]: null } },
       include: [
         {
           model: accountModel,

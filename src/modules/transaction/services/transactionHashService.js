@@ -58,30 +58,33 @@ module.exports = define(
       transactionDetails = transactionDetails.get({ plain: true });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
         logger.error(`Transaction is marked as complete, Someone is spoofing`);
+        return;
       }
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-      try {
-        const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
-        logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionReceipt)}`);
-        const { gasUsed, effectiveGasPrice } = transactionReceipt;
-        const gasPrice = parseInt(effectiveGasPrice, 10);
-        const gasUsedBn = web3.web3.utils.toBN(gasUsed);
-        const gasPriceBn = web3.web3.utils.toBN(gasPrice);
-        const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
-        const transactionFeesNumber = parseFloat(transactionFees);
-        const updateTransactionData = {
-          executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-          transactionHash,
-          transactionFee: transactionFeesNumber,
-        };
-        await transactionRepository.update(updateTransactionData, transactionId);
-        // TODO: sync owner management operations, put condition here for owner management
-        await transactionOperationService.syncOwnerManagement(transactionDetails);
-        // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
-      } catch (error) {
-        logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
-        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
-        await transactionRepository.update(updateTransactionData, transactionId);
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
+        const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        try {
+          const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+          logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionReceipt)}`);
+          const { gasUsed, effectiveGasPrice } = transactionReceipt;
+          const gasPrice = parseInt(effectiveGasPrice, 10);
+          const gasUsedBn = web3.web3.utils.toBN(gasUsed);
+          const gasPriceBn = web3.web3.utils.toBN(gasPrice);
+          const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
+          const transactionFeesNumber = parseFloat(transactionFees);
+          const updateTransactionData = {
+            executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+            transactionHash,
+            transactionFee: transactionFeesNumber,
+          };
+          await transactionRepository.update(updateTransactionData, transactionId);
+          // TODO: sync owner management operations, put condition here for owner management
+          await transactionOperationService.syncOwnerManagement(transactionDetails);
+          // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
+        } catch (error) {
+          logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
+          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
+          await transactionRepository.update(updateTransactionData, transactionId);
+        }
       }
     };
 
