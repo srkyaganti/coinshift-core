@@ -92,13 +92,17 @@ module.exports = define(
         signingData,
         feMetaData,
       };
-      console.log('operations :: ', operations);
-      // store icon, symbol
       for (const operation of operations) {
         if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+          // store icon, symbol
           const tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(operation.networkId, operation.token.address);
           operation.token.symbol = tokenInfo.symbol;
           operation.token.logoUrl = tokenInfo.logoUrl;
+          // store token amount and fiatBalance
+          const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: operation.token.address });
+          const fiatBalance = fiatConversionRate * operation.amount;
+          operation.fiatConvertion = fiatConversionRate;
+          operation.fiatBalance = fiatBalance;
         }
       }
       let transactionId = '';

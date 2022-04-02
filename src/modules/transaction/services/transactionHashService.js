@@ -53,6 +53,7 @@ module.exports = define(
       });
       if (!transactionDetails) {
         logger.error(`Transaction not exist for given ${transactionId}`);
+        return;
       }
       transactionDetails = transactionDetails.get({ plain: true });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
@@ -77,7 +78,6 @@ module.exports = define(
         // TODO: sync owner management operations, put condition here for owner management
         await transactionOperationService.syncOwnerManagement(transactionDetails);
         // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
-        await transactionOperationService.syncTransactionOperations(transactionDetails);
       } catch (error) {
         logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
         const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
