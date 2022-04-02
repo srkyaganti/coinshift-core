@@ -418,21 +418,23 @@ module.exports = define(
         ],
         sequelizeWhere
       );
+      const [transactionInitiatorMap, accountIds, transactionInitiatorIds] = [new Map(), [], []];
+      let userActionCountObj = {};
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
-      const transactionInitiatorIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.createdBy);
-      const accountIds = transactionDetails.rows.map((transactionDetail) => transactionDetail.accountId);
-      const transactionInitiatorMap = new Map(transactionObj);
-      // const transactionUserActionsMap = await transactionUserService.getUserActionCountByTransactionIds(transactionInitiatorMap);
+      for (const transactionDetail of transactionDetails.rows) {
+        transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
+        accountIds.push(transactionDetail.accountId);
+        transactionInitiatorIds.push(transactionDetail.createdBy);
+        userActionCountObj[transactionDetail.id] = { approvedCount: 0, rejectedCount: 0 };
+      }
+      userActionCountObj = await transactionUserService.getUserActionCountByTransactionIds(userActionCountObj);
       const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(Array.from(transactionInitiatorMap.keys()));
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
       const userMap = await userService.getUserMapByUserIds(transactionInitiatorIds);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
-        // transactionDetail.actionsCount = {
-        //   approvedCount: Array.from(transactionUserActionsMap[transactionDetail.id]?.approvedCount ?? []) ?? 0,
-        //   rejectedCount: Array.from(transactionUserActionsMap[transactionDetail.id]?.rejectedCount ?? []) ?? 0,
-        // };
+        transactionDetail.actionsCount = userActionCountObj[transactionDetail.id];
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
