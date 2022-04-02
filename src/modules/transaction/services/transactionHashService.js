@@ -33,6 +33,15 @@ module.exports = define(
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
       const { entityType, entityId, transactionHash, callData } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
+      const accountInfo = await accountService.findAccountByAccountId(entityId);
+      if (!accountInfo) {
+        logger.error(`Account not exist for given ${entityId}`);
+        return;
+      }
+      if (!!accountInfo.accountAddress) {
+        logger.error(`Account address already captured for ${entityId}`);
+        return;
+      }
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[callData.defaultSigningStrategy.defaultAction.networkId].networkRpcUrl);
       const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
@@ -85,6 +94,8 @@ module.exports = define(
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
         }
+      } else {
+        logger.error(`Transaction is marked as ${transactionDetails.executionStatus}`);
       }
     };
 
