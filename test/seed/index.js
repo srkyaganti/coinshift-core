@@ -58,6 +58,19 @@ describe('Seed Data', async () => {
       logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
       decimal: 18,
     });
+    await networkTokenService.createNetworkToken({
+      address: '0xD9BA894E0097f8cC2BBc9D24D308b98e36dc6D02',
+      networkId: '4',
+      networkType: 'evm',
+      symbol: 'USDT',
+      name: 'USDT',
+      source: 'COIN_GECKO',
+      sourceId: 'tether',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'tether',
+      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      decimal: 18,
+    });
   });
 
   it('Seed Data', async () => {
