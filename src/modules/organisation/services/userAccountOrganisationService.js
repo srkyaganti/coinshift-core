@@ -272,25 +272,6 @@ module.exports = define(
       }));
     };
 
-    const findAllUsersByAccountIds = async (accountIds) => {
-      const accountUserMap = new Map();
-      const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountIds);
-      userOrgAccountInstances.forEach((userOrgAccountInstance) => {
-        userOrgAccountInstance = userOrgAccountInstance.get({ plain: true });
-        if (!accountUserMap.has(userOrgAccountInstance.accountId)) {
-          accountUserMap.set(userOrgAccountInstance.accountId, [
-            { walletAddress: userOrgAccountInstance.user_organisation.user.walletAddress, isSigner: userOrgAccountInstance.isSigner },
-          ]);
-        } else {
-          accountUserMap.set(userOrgAccountInstance.accountId, [
-            ...accountUserMap.get(userOrgAccountInstance.accountId),
-            { walletAddress: userOrgAccountInstance.user_organisation.user.walletAddress, isSigner: userOrgAccountInstance.isSigner },
-          ]);
-        }
-      });
-      return accountUserMap;
-    };
-
     const findAllOrganisationsByAccountId = async (accountId) => {
       const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountId);
       return userOrgAccountInstances.map((userOrgAccountInstance) => userOrgAccountInstance.user_organisation.organisation.get({ plain: true }));
