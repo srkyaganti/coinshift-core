@@ -29,7 +29,7 @@ module.exports = define(
   }) => {
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType },
+        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -40,8 +40,8 @@ module.exports = define(
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
       const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
-      // create proposal if not signer or user is admin
-      if (isSigner === 0) {
+      // create proposal if not signer
+      if (isSigner === 0 && isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
       const accountDetails = await accountService.findAccountByAccountId(accountId);

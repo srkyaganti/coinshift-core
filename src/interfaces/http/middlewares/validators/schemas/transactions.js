@@ -60,4 +60,14 @@ module.exports = {
     deletedTagIds: Joi.array().items().optional(),
     notes: Joi.string().required(),
   }),
+
+  captureProposalUserAction: Joi.object()
+    .required()
+    .keys({
+      action: Joi.string()
+        .valid(...Object.values(TRANSACTION.PROPOSAL_USER_ACTION_STATUS))
+        .required(),
+      signature: Joi.string().optional(),
+      notes: Joi.string().optional(),
+    }),
 };
