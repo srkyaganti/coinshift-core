@@ -1,5 +1,5 @@
 const { sequelize, services, logger, infra, config, gnosisAssets } = require('test/factory');
-const { web3 } = require('../factory');
+const { web3 } = require('../../factory');
 
 describe('Safe Creation CallData', () => {
   it('Create safe ', async () => {
