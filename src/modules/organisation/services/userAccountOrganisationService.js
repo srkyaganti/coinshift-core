@@ -416,7 +416,7 @@ module.exports = define(
           });
         }
       }
-      await eventService.publishAppEvent([events.BULK_ACCOUNT_IMPORT], {
+      await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
         body: { accounts: accountList },
         userId,
         walletAddress,
@@ -434,7 +434,7 @@ module.exports = define(
         safeAddresses,
       } = data;
       const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
-      const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress);
+      const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress) ?? [];
       const diffAddresses = difference(allSafesAddresses, safeAddresses);
       logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
       await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });

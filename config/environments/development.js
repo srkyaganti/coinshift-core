@@ -71,6 +71,7 @@ module.exports = {
     1: {
       networkName: 'mainnet',
       networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      wsUrl: `wss://mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
     },

@@ -57,7 +57,7 @@ describe('Seed Data', async () => {
       sourceId: 'weth',
       priceSource: 'COIN_GECKO',
       priceSourceId: 'weth',
-      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      logoUrl: 'https://assets.coingecko.com/coins/images/2518/large/weth.png?1628852295',
       decimal: 18,
     });
     // USDT
@@ -71,7 +71,7 @@ describe('Seed Data', async () => {
       sourceId: 'tether',
       priceSource: 'COIN_GECKO',
       priceSourceId: 'tether',
-      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      logoUrl: 'https://assets.coingecko.com/coins/images/325/large/Tether-logo.png?1598003707',
       decimal: 18,
     });
     // USDC
@@ -85,7 +85,7 @@ describe('Seed Data', async () => {
       sourceId: 'usd-coin',
       priceSource: 'COIN_GECKO',
       priceSourceId: 'usd-coin',
-      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      logoUrl: 'https://assets.coingecko.com/coins/images/6319/large/USD_Coin_icon.png?1547042389',
       decimal: 18,
     });
   });
