@@ -97,5 +97,20 @@ module.exports = () => {
     }
   });
 
+  router.post('/:transactionId/proposal/confirmation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+        body,
+        user: loggedInUser,
+      } = req;
+      logger.info(`Confirm  propsal`);
+      await transactionService.transactionProposalService({ transactionId, body, loggedInUser });
+      res.status(Status.CREATED).json(Success('Transaction cofirmed successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };
