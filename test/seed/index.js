@@ -165,10 +165,4 @@ describe('Seed Data', async () => {
     const syncTokenPricesJob = services('syncTokenPricesJob');
     await syncTokenPricesJob.init();
   });
-
-  it('Get Past transaction history', async () => {
-    const transactionHistoryService = services('transactionHistoryService');
-    const accountAddress = '0x727441776C76e65070fF79CAe797C4449C16085c';
-    const transactionHistory = await transactionHistoryService.pullTransactionHistoryBySafeAddress(accountAddress);
-  });
 });
