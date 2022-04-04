@@ -405,6 +405,14 @@ module.exports = define(
     };
 
     const findAllTransactionsBy = async (filters) => {
+      const statusEnum = {
+        QUEUED: ['CREATED', 'SUBMITTED'],
+        HISTORY: ['SUCCESSFUL', 'FAILED'],
+      };
+      if (filters.status) {
+        const statuses = statusEnum[filters.status.toUpperCase()];
+        filters.status = statuses;
+      }
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
         [

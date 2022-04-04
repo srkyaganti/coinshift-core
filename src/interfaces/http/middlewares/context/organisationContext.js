@@ -6,6 +6,7 @@ const {
   changeRole,
   userExistForOganisation,
   organisationBalance,
+  transactionListinSchema,
 } = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANISATION';
@@ -76,6 +77,7 @@ module.exports = {
       isApplicationHeadersRequired: false,
     },
     '/V1/users/organisations/transactions': {
+      schema: transactionListinSchema,
       module: MODULE,
       actionName: 'LIST_ORGANISATION_TRANSACTIONS',
       description: 'Show all transactions of users for given organisation',
