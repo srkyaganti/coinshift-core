@@ -11,6 +11,10 @@ module.exports = define(
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
       for (const [accountAddress, accountNetworkTokens] of Object.entries(allTokenInfo)) {
         const accountInfo = await accountService.findAccountByAccountAddress(accountAddress);
+        if (!accountInfo) {
+          logger.error(`Account not found for ${accountAddress}`);
+          continue;
+        }
         const accountBalanceInfo = { accountAddress: accountInfo.accountAddress, accountId: accountInfo?.id, balances: [] };
         for (const [networkId, networkToken] of Object.entries(accountNetworkTokens)) {
           const networkBalancesPromises = [];

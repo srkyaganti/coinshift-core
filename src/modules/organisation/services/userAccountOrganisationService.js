@@ -125,9 +125,7 @@ module.exports = define(
         contactArr.push({ organisationId, address: creatorWalletAddress });
         creatorUserOrg = creatorUserOrg.get({ plain: true });
         for (const account of accounts) {
-          const { owners, isImported, threshold, networkId, source } = account;
-          let { accountAddress } = account;
-          accountAddress && (accountAddress = web3.checkSum(accountAddress));
+          const { owners, isImported, threshold, networkId, source, accountAddress } = account;
           const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
           // walletAddresses.push(creatorWalletAddress);
@@ -428,7 +426,7 @@ module.exports = define(
       for (const [safeAddress, networkObj] of Object.entries(list)) {
         for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
           accountList.push({
-            accountAddress: safeAddress,
+            accountAddress: web3.checkSum(safeAddress),
             owners: owners.map((owner) => ({ walletAddress: owner })),
             isImported: true,
             threshold,
@@ -437,6 +435,23 @@ module.exports = define(
           });
         }
       }
+      await eventService.publishAppEvent([events.BULK_ACCOUNT_IMPORT], {
+        body: { accounts: accountList },
+        userId,
+        walletAddress,
+        organisationId,
+        safeAddresses,
+      });
+    };
+
+    const bulkCreateAccountEventHandler = async ({ data }) => {
+      const {
+        body: { accounts: accountList },
+        userId,
+        walletAddress,
+        organisationId,
+        safeAddresses,
+      } = data;
       const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
       const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress);
       const diffAddresses = difference(allSafesAddresses, safeAddresses);
@@ -626,6 +641,7 @@ module.exports = define(
       getTransactionsByOrgIdWithFilters,
       getAggregateBalanceOfOrganisation,
       getIncomingOutGoingBalanceOfOrganisation,
+      bulkCreateAccountEventHandler: eventService.subscribeToAppEvent([events.BULK_ACCOUNT_IMPORT], bulkCreateAccountEventHandler),
     };
   }
 );
