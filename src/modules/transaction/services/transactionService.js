@@ -25,6 +25,7 @@ module.exports = define(
     eventService,
     utils,
     networkTokenService,
+    transactionHashLogService,
   }) => {
     const createTransaction = async (data) => {
       const {
@@ -162,6 +163,11 @@ module.exports = define(
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
       }
+      // account existence
+      const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
+      if (!accountDetails) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
+      }
       // signature verification
       const { signingData } = transactionDetails;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
@@ -180,12 +186,9 @@ module.exports = define(
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
         }
       }
-      const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
-      if (!accountDetails) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
-      }
 
       const { accountAddress, networkId } = accountDetails;
+      // fetch owners from blockchain
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === walletAddress);
@@ -209,17 +212,14 @@ module.exports = define(
         await transactionUserService.updateTransactionUser({ action, signature }, loggedInUserId, transactionId, action);
       }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
-        await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED, transactionHash }, transactionId);
-        try {
-          // capture transaction hash and mar status as complete
-          await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, { transactionId, transactionHash, networkId });
-          // store fiatValue and fiatBalance
-          logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
-        } catch (error) {
-          logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
-          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
-          await transactionRepository.update(updateTransactionData, transactionId);
-        }
+        // capture transaction hash in log table
+        await transaction(async () => {
+          await transactionHashLogService.createTransactionHashLog({ transactionHash, transactionId });
+          await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED }, transactionId);
+        })();
+        // capture transaction hash and mark status as complete
+        await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, { transactionId, transactionHash, networkId });
+        logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
       }
     };
 

@@ -7,6 +7,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const transactionOperationModel = sequelize.transaction_operation;
   const accountModel = sequelize.account;
   const userModel = sequelize.user;
+  const transactionHashLogModel = sequelize.transaction_hash_log;
 
   const create = async (data) => transactionModel.create(data);
 
@@ -71,11 +72,15 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const getSubmittedTransaction = () =>
     transactionModel.findAll({
       attributes: ['transactionHash', 'id'],
-      where: { executionStatus: 'SUBMITTED', transactionHash: { [Op.ne]: null } },
+      where: { executionStatus: 'SUBMITTED' },
       include: [
         {
           model: accountModel,
           attributes: ['networkId'],
+        },
+        {
+          model: transactionHashLogModel,
+          attributes: ['transactionHash'],
         },
       ],
     });

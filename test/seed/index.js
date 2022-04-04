@@ -32,6 +32,7 @@ describe('Seed Data', async () => {
       template: '<%=  userId %> is Starting Now.!! ',
       templateType: 'TEXT',
     });
+    // DAI
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
       networkId: '4',
@@ -45,6 +46,7 @@ describe('Seed Data', async () => {
       logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
       decimal: 18,
     });
+    // ETH
     await networkTokenService.createNetworkToken({
       address: '0x0000000000000000000000000000000000000000',
       networkId: '4',
@@ -58,6 +60,7 @@ describe('Seed Data', async () => {
       logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
       decimal: 18,
     });
+    // USDT
     await networkTokenService.createNetworkToken({
       address: '0xD9BA894E0097f8cC2BBc9D24D308b98e36dc6D02',
       networkId: '4',
@@ -68,6 +71,20 @@ describe('Seed Data', async () => {
       sourceId: 'tether',
       priceSource: 'COIN_GECKO',
       priceSourceId: 'tether',
+      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      decimal: 18,
+    });
+    // USDC
+    await networkTokenService.createNetworkToken({
+      address: '0xeb8f08a975Ab53E34D8a0330E0D34de942C95926',
+      networkId: '4',
+      networkType: 'evm',
+      symbol: 'USDT',
+      name: 'USDT',
+      source: 'COIN_GECKO',
+      sourceId: 'usd-coin',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'usd-coin',
       logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
       decimal: 18,
     });

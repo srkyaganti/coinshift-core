@@ -1,0 +1,17 @@
+const { define } = require('src/containerHelper');
+
+module.exports = define('transactionHashLogRepository', ({ sequelize }) => {
+  const transactionLogsModel = sequelize.transaction_hash_log;
+
+  const create = async (data) => transactionLogsModel.create(data);
+
+  const findAllBy = async (attributesArr, search) => transactionLogsModel.findAll({ attributes: attributesArr, where: search });
+
+  const findBy = async (attributesArr, search) => transactionLogsModel.findOne({ attributes: attributesArr, where: search });
+
+  return {
+    create,
+    findAllBy,
+    findBy,
+  };
+});

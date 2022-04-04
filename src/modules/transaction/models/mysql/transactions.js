@@ -90,6 +90,9 @@ module.exports = (sequelize, DataTypes) => {
     Transaction.hasMany(models.transaction_operation, {
       sourceKey: 'id',
     });
+    Transaction.hasMany(models.transaction_hash_log, {
+      sourceKey: 'id',
+    });
   };
 
   return Transaction;
