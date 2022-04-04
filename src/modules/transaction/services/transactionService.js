@@ -29,7 +29,7 @@ module.exports = define(
   }) => {
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData },
+        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -92,6 +92,7 @@ module.exports = define(
         metadata,
         signingData,
         feMetaData,
+        transactionType,
       };
       for (const operation of operations) {
         if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
@@ -419,6 +420,7 @@ module.exports = define(
           'id',
           'accountId',
           'transactionHash',
+          'transactionType',
           'transactionFee',
           'executionStatus',
           'direction',

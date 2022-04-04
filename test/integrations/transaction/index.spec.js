@@ -69,6 +69,7 @@ describe('Core Transfer Flow', () => {
           },
         ],
         notes: 'test notes',
+        transactionType: 'MASS_PAYOUT',
         feMetaData: {
           groups: {
             '11-12123': 'batch-1',

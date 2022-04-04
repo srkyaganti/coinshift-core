@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => {
   const userAccountOrganisationModel = sequelize.user_account_organisation;
@@ -62,6 +63,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: { '$user_organisation.user.wallet_address$': walletAddress, isActive: 1 },
       include: [
         {
+          where: { accountAddress: { [Op.ne]: null } },
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
           required: true,
           model: accountModel,
