@@ -97,4 +97,18 @@ describe('Safe Address operations', () => {
     const transactionNonce = await transactionUtilService.getTransactionNonce(data);
     logger.info(transactionNonce);
   });
+
+  it('get pending transactions', async () => {
+    const web3 = infra('web3');
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+    console.log(
+      await web3RpcInstance.eth
+        .subscribe('pendingTransactions', (error, result) => {
+          if (!error) console.log(result);
+        })
+        .on('data', (transaction) => {
+          console.log(transaction);
+        })
+    );
+  });
 });

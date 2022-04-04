@@ -422,7 +422,7 @@ module.exports = define(
         ],
         sequelizeWhere
       );
-      const [transactionInitiatorMap, accountIds, transactionInitiatorIds] = [new Map(), [], []];
+      const [transactionInitiatorMap, accountIds, transactionInitiatorIds, transactionFiatBalanceMap] = [new Map(), [], [], new Map()];
       let userActionCountObj = {};
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
       for (const transactionDetail of transactionDetails.rows) {
@@ -430,9 +430,13 @@ module.exports = define(
         accountIds.push(transactionDetail.accountId);
         transactionInitiatorIds.push(transactionDetail.createdBy);
         userActionCountObj[transactionDetail.id] = { approvedCount: 0, rejectedCount: 0 };
+        transactionFiatBalanceMap.set(transactionDetail.id, 0);
       }
       userActionCountObj = await transactionUserService.getUserActionCountByTransactionIds(userActionCountObj);
-      const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(Array.from(transactionInitiatorMap.keys()));
+      const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(
+        Array.from(transactionInitiatorMap.keys()),
+        transactionFiatBalanceMap
+      );
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
       const userMap = await userService.getUserMapByUserIds(transactionInitiatorIds);
@@ -440,6 +444,7 @@ module.exports = define(
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.actionsCount = userActionCountObj[transactionDetail.id];
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
+        transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
         transactionDetail.initiator = userMap.get(transactionDetail.createdBy) ?? {};

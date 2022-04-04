@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionOperationService',
-  ({ logger, eventService, transactionOperationRepository, tokenPricesService, constants: { events, TRANSACTION } }) => {
+  ({ logger, eventService, transactionOperationRepository, tokenPricesService, bigNumber, constants: { events, TRANSACTION } }) => {
     const createTransactionOperation = async (data) => transactionOperationRepository.create(data);
 
     const createTransactionOperations = async ({ transactionId, operations }) => {
@@ -16,7 +16,7 @@ module.exports = define(
       return transactionOperationRepository.bulkCreate(data);
     };
 
-    const getOperationsByTransactionIds = async (transactionIds) => {
+    const getOperationsByTransactionIds = async (transactionIds, transactionFiatBalanceMap) => {
       const transactionOperations = await transactionOperationRepository.findAllBy(['transactionId', 'type', 'details'], {
         transactionId: transactionIds,
       });
@@ -24,6 +24,15 @@ module.exports = define(
       transactionOperations.forEach((transactionOperation) => {
         transactionOperation = transactionOperation.get({ plain: true });
         const attributes = omit(['transactionId', 'createdBy', 'updatedBy', 'isActive'], transactionOperation);
+        if (transactionOperation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+          const fiatBalance = transactionOperation?.details?.fiatBalance ?? 0;
+          if (transactionFiatBalanceMap.has(transactionOperation.transactionId)) {
+            const totalFiatBalance = bigNumber.add(transactionFiatBalanceMap.get(transactionOperation.transactionId), fiatBalance).toNumber();
+            transactionFiatBalanceMap.set(transactionOperation.transactionId, totalFiatBalance);
+          } else {
+            transactionFiatBalanceMap.set(transactionOperation.transactionId, bigNumber.wrap(fiatBalance).toNumber());
+          }
+        }
         if (!transactionOperationsMap.has(transactionOperation.transactionId)) {
           transactionOperationsMap.set(transactionOperation.transactionId, [attributes]);
         } else {
