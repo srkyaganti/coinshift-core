@@ -198,16 +198,18 @@ module.exports = define(
         }
         console.log('callDataPromisesArr', callDataPromisesArr);
         if (Object.keys(callDataPromisesArr).length) {
-          const callDataObj = await Promise.all(
-            Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
-          ).then(Object.values);
+          const callDataObj = await Promise.all(Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData]))
+            .then(Object.values)
+            .catch((err) => {
+              console.log(err.message); // some coding error in handling happened
+            });
+          console.log('callDataObj------', callDataObj);
           const [transactionActionArr, response] = [[], []];
-          console.log('callDataPromisesArr', callDataObj);
           for (const [accountId, callData] of callDataObj) {
             transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
             response.push({ entityId: accountId, ...callData });
           }
-          console.log('transactionActionArr', transactionActionArr);
+          console.log('transactionActionArr', transactionActionArr``);
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           // add contact
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
