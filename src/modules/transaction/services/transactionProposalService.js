@@ -6,11 +6,13 @@ module.exports = define(
   ({ transactionUserService, transactionRepository, CustomError, constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST }, logger }) => {
     const _proposalApprove = async (data) => {
       await transactionUserService.createTransactionUser(data);
+      console.log('data', data);
       await transactionUserService.updateTransactionUser({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, data.userId, data.transactionId);
     };
 
     const _proposalReject = async (data) => {
       await transactionUserService.createTransactionUser(data);
+      await transactionUserService.updateTransactionUser({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.userId, data.transactionId);
     };
     const _actionStrategy = (strategyName) => {
       console.log('strategyName', strategyName);
@@ -21,8 +23,8 @@ module.exports = define(
       const strategy = find(propEq('name', strategyName.toLowerCase()))(stategies);
       if (isNil(strategy)) {
         logger.error(`Please define the strategy as approve or reject`);
+        throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, 'Please define the strategy as PROPOSAL_APPROVE or PROPOSAL_REJECT');
       }
-      console.log('strategy', strategy);
       return strategy;
     };
 
@@ -41,7 +43,6 @@ module.exports = define(
         userId: loggedInUserId,
         signingAddress: walletAddress,
         action,
-        isSigner: false,
         signature,
         notes,
       };
