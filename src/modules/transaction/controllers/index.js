@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { transactionService, transactionHashService, logger } = container.cradle;
+  const { transactionService, transactionHashService, logger, transactionProposalService } = container.cradle;
 
   // TODO: implement methods below
   // create transaction
@@ -105,7 +105,7 @@ module.exports = () => {
         user: loggedInUser,
       } = req;
       logger.info(`Confirm  propsal`);
-      await transactionService.transactionProposalService({ transactionId, body, loggedInUser });
+      await transactionProposalService.createProposalUserAction({ transactionId, body, loggedInUser });
       res.status(Status.CREATED).json(Success('Transaction cofirmed successfully'));
     } catch (e) {
       next(e);

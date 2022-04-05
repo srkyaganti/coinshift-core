@@ -37,7 +37,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       action: {
         type: DataTypes.ENUM,
-        values: ['APPROVE', 'REJECT', 'APPROVE_EXECUTE', 'REJECT_EXECUTE'],
+        values: ['APPROVE', 'REJECT', 'APPROVE_EXECUTE', 'REJECT_EXECUTE', 'PROPPSAL_APPROVE', 'PROPOSAL_REJECT'],
         allowNull: false,
         unique: 'transaction_user_action',
       },

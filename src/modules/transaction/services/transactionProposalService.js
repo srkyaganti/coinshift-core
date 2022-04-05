@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionProposalService',
-  ({ transactionUserService, transactionRepository, CustomError, constants: { RUNTIME_ERROR, TRANSACTION }, logger }) => {
+  ({ transactionUserService, transactionRepository, CustomError, constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST }, logger }) => {
     const _proposalApprove = async (data) => {
       await transactionUserService.createTransactionUser(data);
       await transactionUserService.updateTransactionUser({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, data.userId, data.transactionId);
@@ -13,6 +13,7 @@ module.exports = define(
       await transactionUserService.createTransactionUser(data);
     };
     const _actionStrategy = (strategyName) => {
+      console.log('strategyName', strategyName);
       const stategies = [
         { name: 'proposal_approve', strategy: _proposalApprove },
         { name: 'proposal_reject', strategy: _proposalReject },
@@ -21,6 +22,7 @@ module.exports = define(
       if (isNil(strategy)) {
         logger.error(`Please define the strategy as approve or reject`);
       }
+      console.log('strategy', strategy);
       return strategy;
     };
 
@@ -44,8 +46,13 @@ module.exports = define(
         notes,
       };
       const strategyService = _actionStrategy(action);
-      const result = strategyService.strategy(transactionUserAction);
-      console.log('result', result);
+      try {
+        const result = strategyService.strategy(transactionUserAction);
+        return result;
+      } catch (err) {
+        logger.error(`Something went wrong `, err.stack);
+        throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, err.message);
+      }
     };
 
     return {
