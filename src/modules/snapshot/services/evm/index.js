@@ -30,7 +30,7 @@ module.exports = define('evmSnapShotService', ({ tokenBalanceService, tokenPrice
     const tokenPrices = await tokenPricesService.getPrices();
     const tokenBalances = await tokenBalanceService.getAccountBalances({
       accounts: address,
-      networkType,
+      tokenDef,
     });
     const result = await _transformer({
       tokenBalances,

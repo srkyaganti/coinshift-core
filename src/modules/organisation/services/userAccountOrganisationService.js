@@ -123,6 +123,10 @@ module.exports = define(
         // create accounts
         let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
         contactArr.push({ organisationId, address: creatorWalletAddress });
+        if (!creatorUserOrg) {
+          // edge case
+          return null;
+        }
         creatorUserOrg = creatorUserOrg.get({ plain: true });
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
@@ -349,7 +353,7 @@ module.exports = define(
 
     const getNetworkTokensForSafe = async ({ accountAddress, networkIds }) => {
       const networkType = 'evm';
-      const tokens = await networkTokenService.findAllByFilters({ networkType });
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalance = [];
       for (const networkId of networkIds) {
