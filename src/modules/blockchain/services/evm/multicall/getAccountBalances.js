@@ -25,6 +25,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
         let requests = [];
         try {
           const ecr20Contract = new rpcWeb3Instance.eth.Contract(erc20, address);
+          // Why are we creating balance requests for an account which will only be present in one network, wasting a lot of calls
           requests = accounts.map((account) => ({
             balance: ecr20Contract.methods.balanceOf(account),
             decimals: ecr20Contract.methods.decimals(),
