@@ -82,11 +82,9 @@ module.exports = define(
     };
 
     const _formUserArr = ({ owners, userMap, organisationId }) => {
-      console.log('_formUserArr', owners, userMap, organisationId);
       const contactArr = [];
       const [userArr, alreadyCreatedUserArr] = [[], []];
       owners.forEach((owner) => {
-        console.log('walletAddress', owner.walletAddress);
         // New users
         if (!userMap.has(owner.walletAddress)) {
           userArr.push({
@@ -97,7 +95,6 @@ module.exports = define(
           contactArr.push({ address: owner.walletAddress, organisationId });
         }
       });
-      console.log('userMap ----> 123', userMap);
       for (const user of userMap.values()) {
         alreadyCreatedUserArr.push({ userId: user.id });
       }
@@ -178,7 +175,6 @@ module.exports = define(
             });
             callDataPromisesArr[accountId] = callDataPromise;
           } else if (!!accountAddress) {
-            console.log('accountAddress', accountAddress);
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
             // pull token balance
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
