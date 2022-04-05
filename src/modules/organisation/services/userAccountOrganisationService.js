@@ -29,19 +29,19 @@ module.exports = define(
     bigNumber,
     transactionUtilService,
   }) => {
-    const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, moderatorRole }) => {
+    const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, memberRole }) => {
       const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
       // create new user organisation
       createdUsers.forEach((user) => {
         user = user.get({ plain: true });
         if (!userOrgMap.has(`${user.id}#${organisationId}`)) {
-          userOrganisationArr.push({ userId: user.id, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.PENDING });
+          userOrganisationArr.push({ userId: user.id, organisationId, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING });
         }
       });
       // create user organisation with those users who are not associated with any org
       alreadyCreatedUsers.forEach((user) => {
         if (!userOrgMap.has(`${user.userId}#${organisationId}`)) {
-          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: moderatorRole?.id, status: ORGANISATION_STATUS.PENDING });
+          userOrganisationArr.push({ userId: user.userId, organisationId, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING });
         }
       });
       // create new fresh list of user organisations which are not created
@@ -118,7 +118,7 @@ module.exports = define(
         organisationId,
       } = data;
       try {
-        const moderatorRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MODERATOR);
+        const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
         const [contactArr, callDataPromisesArr] = [[], {}];
         // create accounts
         let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
@@ -147,7 +147,7 @@ module.exports = define(
               alreadyCreatedUsers: alreadyCreatedUserArr,
               userOrgMap,
               organisationId,
-              moderatorRole,
+              memberRole,
             });
             const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
             // Get all fresh rows to insert
