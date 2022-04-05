@@ -127,23 +127,18 @@ module.exports = define(
         let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
         contactArr.push({ organisationId, address: creatorWalletAddress });
         creatorUserOrg = creatorUserOrg.get({ plain: true });
-        console.log('creatorUserOrg--->', creatorUserOrg);
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
-          console.log('account-->', account);
           const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
           // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
-          console.log('createdAccount---->', createdAccount);
           const accountId = createdAccount.id;
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
             walletAddresses,
           });
-          console.log('userMap---->', userMap);
           // Get all fresh rows to insert
           const userObj = _formUserArr({ owners, userMap, organisationId });
-          console.log('userObj---->', userObj);
           const { userArr, alreadyCreatedUserArr } = userObj;
           contactArr.push(...userObj.contactArr);
           await transaction(async () => {
@@ -157,7 +152,6 @@ module.exports = define(
               organisationId,
               moderatorRole,
             });
-            console.log('createdUsers---->', createdUsers);
             const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
             // Get all fresh rows to insert
             const userAccountOrganisationArr = _formUserAccountOrganisationArr({
@@ -168,19 +162,15 @@ module.exports = define(
               creatorUserOrg,
               isImported,
             });
-            console.log('userAccountOrganisationArr---->', userAccountOrganisationArr);
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
 
             // creator flow
             const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ userId, organisationId });
-            console.log('userOrg---->12444455', userOrg);
             await userAccountOrganisationRepository.bulkCreate([
               { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
             ]);
-            console.log('userOrg---->1244456574455 -- here');
           })();
           if (!isImported) {
-            console.log('isImported', isImported);
             const callDataPromise = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
@@ -196,20 +186,18 @@ module.exports = define(
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
           }
         }
-        console.log('callDataPromisesArr', callDataPromisesArr);
         if (Object.keys(callDataPromisesArr).length) {
           const callDataObj = await Promise.all(Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData]))
             .then(Object.values)
             .catch((err) => {
-              console.log(err.message); // some coding error in handling happened
+              logger.info(`Error while creating callData`, err.message);
+              throw err;
             });
-          console.log('callDataObj------', callDataObj);
           const [transactionActionArr, response] = [[], []];
           for (const [accountId, callData] of callDataObj) {
             transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
             response.push({ entityId: accountId, ...callData });
           }
-          console.log('transactionActionArr', transactionActionArr``);
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           // add contact
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
