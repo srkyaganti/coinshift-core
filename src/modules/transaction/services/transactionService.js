@@ -36,10 +36,15 @@ module.exports = define(
           organisation: { id: organisationId },
         },
       } = data;
+      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
+      const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
       // create proposal if not signer
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
+      }
+      if (isSigner === 0 && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
       const accountDetails = await accountService.findAccountByAccountId(accountId);
       if (!accountDetails) {
