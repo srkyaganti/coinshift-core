@@ -22,13 +22,18 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
           networkMultiCallMapping[networkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
         }
 
-        const ecr20Contract = new rpcWeb3Instance.eth.Contract(erc20, address);
-        const requests = accounts.map((account) => ({
-          balance: ecr20Contract.methods.balanceOf(account),
-          decimals: ecr20Contract.methods.decimals(),
-          uniqueIdentifier: `${account}#${networkId}#${address}`,
-          symbol,
-        }));
+        let requests = [];
+        try {
+          const ecr20Contract = new rpcWeb3Instance.eth.Contract(erc20, address);
+          requests = accounts.map((account) => ({
+            balance: ecr20Contract.methods.balanceOf(account),
+            decimals: ecr20Contract.methods.decimals(),
+            uniqueIdentifier: `${account}#${networkId}#${address}`,
+            symbol,
+          }));
+        } catch (error) {
+          logger.error(error);
+        }
 
         if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, networkId)) {
           networkMultiCallRequestMapping[networkId].push(...requests);
