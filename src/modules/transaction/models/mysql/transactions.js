@@ -57,6 +57,14 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.JSON,
         allowNull: true,
       },
+      initiatedBy: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      initiatedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,

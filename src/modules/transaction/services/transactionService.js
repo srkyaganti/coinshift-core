@@ -91,6 +91,11 @@ module.exports = define(
         feMetaData,
         transactionType,
       };
+      if (executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+        transactionPayload.initiatedBy = loggedInUserId;
+        transactionPayload.initiatedAt = Date.now();
+      }
+
       for (const operation of operations) {
         if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
           // store icon, symbol

@@ -13,7 +13,10 @@ module.exports = define(
   }) => {
     const _proposalApprove = async (data) => {
       await transactionUserService.createTransactionUser(data);
-      await transactionService.updateTransactionStatus({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, data.transactionId);
+      await transactionService.updateTransactionStatus(
+        { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, initiatedBy: data.userId, initiatedAt: Date.now() },
+        data.transactionId
+      );
     };
 
     const _proposalReject = async (data) => {
@@ -28,7 +31,11 @@ module.exports = define(
       const strategy = find(propEq('name', strategyName.toLowerCase()))(stategies);
       if (isNil(strategy)) {
         logger.error(`Please define the strategy as approve or reject`);
-        throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, 'Please define the strategy as PROPOSAL_APPROVE or PROPOSAL_REJECT');
+        throw new CustomError(
+          INVALID_REQUEST.code,
+          INVALID_REQUEST.status,
+          `Please define the strategy as PROPOSAL_APPROVE or PROPOSAL_REJECT. Recieved strategy name - ${strategyName}`
+        );
       }
       return strategy;
     };
