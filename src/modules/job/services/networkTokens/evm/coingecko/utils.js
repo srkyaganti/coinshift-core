@@ -62,7 +62,7 @@ module.exports = define(
           promisesArr.push(networkTokenDecimalAbiService.getTokenDecimals(networkId, a));
         }
         const decimalPromises = await Promise.all(promisesArr).catch((err) => {
-          throw err;
+          logger.error(`Error while collecting decimal for networkId ${networkId}`, err);
         });
         const decimals = decimalPromises && decimalPromises.flat();
         decimals && mergeDeepLeft(decimalInfoMap, decimals);
