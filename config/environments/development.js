@@ -91,7 +91,7 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/NHH_CjeJmxUl5Kc-WJNjh_LnqfblfPA-`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
     },
     100: {
