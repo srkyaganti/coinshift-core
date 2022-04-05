@@ -88,6 +88,106 @@ describe('Seed Data', async () => {
       logoUrl: 'https://assets.coingecko.com/coins/images/6319/large/USD_Coin_icon.png?1547042389',
       decimal: 18,
     });
+
+    // Adding native tokens on production chains
+    // Mainnet ETH
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: '1',
+      networkType: 'evm',
+      symbol: 'ETH',
+      name: 'Ethereum',
+      source: 'COIN_GECKO',
+      sourceId: 'weth',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'weth',
+      logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+      decimal: 18,
+    });
+    // Polygon MATIC
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: '1',
+      networkType: 'evm',
+      symbol: 'MATIC',
+      name: 'Polygon',
+      source: 'COIN_GECKO',
+      sourceId: 'matic',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'matic',
+      logoUrl: 'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png?1624446912',
+      decimal: 18,
+    });
+    // BSC BNB
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: '56',
+      networkType: 'evm',
+      symbol: 'ETH',
+      name: 'Ethereum',
+      source: 'COIN_GECKO',
+      sourceId: 'wbnb',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'wbnb',
+      logoUrl: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png?1644979850',
+      decimal: 18,
+    });
+    // Avalanche AVAX
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: 'Avalanche',
+      networkType: 'evm',
+      symbol: 'AVAX',
+      name: 'Avalanche',
+      source: 'COIN_GECKO',
+      sourceId: 'avalanche-2',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'avalanche-2',
+      logoUrl: 'https://assets.coingecko.com/coins/images/12559/small/coin-round-red.png',
+      decimal: 18,
+    });
+    // Arbitrum AETH
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: 'Avalanche',
+      networkType: 'evm',
+      symbol: 'AETH',
+      name: 'Ethereum',
+      source: 'COIN_GECKO',
+      sourceId: 'weth',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'weth',
+      logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+      decimal: 18,
+    });
+    // xDAI XDAI
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: 'Avalanche',
+      networkType: 'evm',
+      symbol: 'XDAI',
+      name: 'XDAI',
+      source: 'COIN_GECKO',
+      sourceId: 'xdai',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'xdai',
+      logoUrl: 'https://assets.coingecko.com/coins/images/11062/small/Identity-Primary-DarkBG.png?1638372986',
+      decimal: 18,
+    });
+    // Optimism OETH
+    await networkTokenService.createNetworkToken({
+      address: '0x0000000000000000000000000000000000000000',
+      networkId: 'Avalanche',
+      networkType: 'evm',
+      symbol: 'OETH',
+      name: 'Ethereum',
+      source: 'COIN_GECKO',
+      sourceId: 'weth',
+      priceSource: 'COIN_GECKO',
+      priceSourceId: 'weth',
+      logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+      decimal: 18,
+    });
   });
 
   it('Seed Data', async () => {
