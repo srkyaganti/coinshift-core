@@ -34,7 +34,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       executionStatus: {
         type: DataTypes.ENUM,
-        values: ['CREATED', 'SUBMITTED', 'SUCCESSFUL', 'FAILED', 'NOT_EXECUTABLE'],
+        values: ['CREATED', 'SUBMITTED', 'SUCCESSFUL', 'FAILED', 'NOT_EXECUTABLE', 'PROPOSAL'],
         allowNull: false,
       },
       notes: {

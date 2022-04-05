@@ -3,19 +3,24 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionProposalService',
-  ({ transactionUserService, transactionRepository, CustomError, constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST }, logger }) => {
+  ({
+    transactionUserService,
+    transactionService,
+    transactionRepository,
+    CustomError,
+    constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
+    logger,
+  }) => {
     const _proposalApprove = async (data) => {
       await transactionUserService.createTransactionUser(data);
-      console.log('data', data);
-      await transactionUserService.updateTransactionUser({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, data.userId, data.transactionId);
+      await transactionService.updateTransactionStatus({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, data.transactionId);
     };
 
     const _proposalReject = async (data) => {
       await transactionUserService.createTransactionUser(data);
-      await transactionUserService.updateTransactionUser({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.userId, data.transactionId);
+      await transactionService.updateTransactionStatus({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
     };
     const _actionStrategy = (strategyName) => {
-      console.log('strategyName', strategyName);
       const stategies = [
         { name: 'proposal_approve', strategy: _proposalApprove },
         { name: 'proposal_reject', strategy: _proposalReject },

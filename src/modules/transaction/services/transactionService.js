@@ -36,12 +36,9 @@ module.exports = define(
           organisation: { id: organisationId },
         },
       } = data;
-      // user should be signer
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
-      const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
       // create proposal if not signer
-      if (isSigner === 0 && isProposal) {
+      if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
       const accountDetails = await accountService.findAccountByAccountId(accountId);
@@ -200,7 +197,6 @@ module.exports = define(
           userId: loggedInUserId,
           signingAddress: walletAddress,
           action,
-          isSigner: true,
           signature,
         };
         await transactionUserService.createTransactionUser(transactionUserAction);
@@ -311,7 +307,6 @@ module.exports = define(
           const initiator = currentUser.id === transactionInfo.createdBy;
           userActions.push({
             signature: null,
-            isSigner: currentUser.isSigner,
             action: TRANSACTION.USER_ACTION_STATUS.PENDING,
             initiator,
             user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
@@ -487,6 +482,8 @@ module.exports = define(
       }
     };
 
+    const updateTransactionStatus = (executionStatus, transactionId) => transactionRepository.update(executionStatus, transactionId);
+
     const getSubmittedTransactions = () => transactionRepository.getSubmittedTransaction();
 
     return {
@@ -498,6 +495,7 @@ module.exports = define(
       findAllTransactionsBy,
       updateTransaction,
       getSubmittedTransactions,
+      updateTransactionStatus,
     };
   }
 );
