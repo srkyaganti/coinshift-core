@@ -418,6 +418,8 @@ module.exports = define(
           'transactionType',
           'transactionFee',
           'executionStatus',
+          'initiatedAt',
+          'initiatedBy',
           'direction',
           'notes',
           'executionPlatform',
@@ -447,12 +449,18 @@ module.exports = define(
       const userMap = await userService.getUserMapByUserIds(transactionInitiatorIds);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
+
         transactionDetail.actionsCount = userActionCountObj[transactionDetail.id];
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
-        transactionDetail.initiator = userMap.get(transactionDetail.createdBy) ?? {};
+        if (transactionDetail.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
+          transactionDetail.proposedBy = transactionDetail.createdBy;
+          transactionDetail.proposedAt = transactionDetail.createdAt;
+        }
+        transactionDetail.initiator = userMap.get(transactionDetail.initiatedBy) ?? {};
+        transactionDetail.initiatedAt = userMap.get(transactionDetail.initiatedAt) ?? {};
         delete transactionDetail.createdBy;
         delete transactionDetail.accountId;
       }
