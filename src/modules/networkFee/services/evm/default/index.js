@@ -15,9 +15,9 @@ module.exports = define('defaultEvmNetworkFeeService', ({ web3, config, CustomEr
       const web3Instance = web3.getRpcWeb3Instance(rpcUrl.networkRpcUrl);
       const gasPrice = await web3Instance.eth.getGasPrice();
       return {
-        standard: gasPrice,
-        fast: gasPrice,
-        rapid: gasPrice,
+        standard: gasPrice * 1.5,
+        fast: gasPrice * 1.5,
+        rapid: gasPrice * 1.5,
       };
     } catch (error) {
       throw new Error(error);
