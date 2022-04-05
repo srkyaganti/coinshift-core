@@ -82,22 +82,27 @@ module.exports = {
     56: {
       networkName: 'binance-smart-chain',
       networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet`,
+      multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
     },
     43114: {
       networkName: 'avalanche',
       networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet`,
+      multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
     },
     42161: {
       networkName: 'arbitrum',
       networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
     },
     100: {
       networkName: 'xdai',
       networkRpcUrl: `https://rpc.xdaichain.com/`,
+      multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
     },
     10: {
       networkName: 'optimism',
       networkRpcUrl: `https://optimism-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
     },
   },
 };
