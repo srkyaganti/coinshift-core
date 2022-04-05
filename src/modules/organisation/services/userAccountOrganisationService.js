@@ -86,7 +86,7 @@ module.exports = define(
       const contactArr = [];
       const [userArr, alreadyCreatedUserArr] = [[], []];
       owners.forEach((owner) => {
-        console.log('walletAddress', owner.walletAddres);
+        console.log('walletAddress', owner.walletAddress);
         // New users
         if (!userMap.has(owner.walletAddress)) {
           userArr.push({
@@ -130,6 +130,7 @@ module.exports = define(
         console.log('creatorUserOrg--->', creatorUserOrg);
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
+          console.log('account-->', account);
           const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
           // walletAddresses.push(creatorWalletAddress);
@@ -167,15 +168,19 @@ module.exports = define(
               creatorUserOrg,
               isImported,
             });
+            console.log('userAccountOrganisationArr---->', userAccountOrganisationArr);
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
 
             // creator flow
             const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ userId, organisationId });
+            console.log('userOrg---->12444455', userOrg);
             await userAccountOrganisationRepository.bulkCreate([
               { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
             ]);
+            console.log('userOrg---->1244456574455 -- here');
           })();
           if (!isImported) {
+            console.log('isImported', isImported);
             const callDataPromise = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
@@ -183,6 +188,7 @@ module.exports = define(
             });
             callDataPromisesArr[accountId] = callDataPromise;
           } else if (!!accountAddress) {
+            console.log('accountAddress', accountAddress);
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
             // pull token balance
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
@@ -190,15 +196,18 @@ module.exports = define(
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
           }
         }
+        console.log('callDataPromisesArr', callDataPromisesArr);
         if (Object.keys(callDataPromisesArr).length) {
           const callDataObj = await Promise.all(
             Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData])
           ).then(Object.values);
           const [transactionActionArr, response] = [[], []];
+          console.log('callDataPromisesArr', callDataObj);
           for (const [accountId, callData] of callDataObj) {
             transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
             response.push({ entityId: accountId, ...callData });
           }
+          console.log('transactionActionArr', transactionActionArr);
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           // add contact
           await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
