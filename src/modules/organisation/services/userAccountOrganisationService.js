@@ -394,6 +394,12 @@ module.exports = define(
           await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
         }
       }
+
+      networkIds.forEach((networkId) => {
+        logger.info(networkId);
+        // TODO: add native token balance here
+      });
+
       return safeBalance;
     };
 
