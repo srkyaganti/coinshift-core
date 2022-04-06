@@ -24,7 +24,7 @@ module.exports = define(
         type,
         to,
         amount,
-        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal ?? 18 }, // 18 for native token
+        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress]?.decimal ?? 18 }, // 18 for native token
         groupId,
         networkId,
       }));
