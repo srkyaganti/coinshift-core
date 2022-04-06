@@ -10,14 +10,13 @@ module.exports = define(
     networkTokenService,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
-      if (operations.length === 0) {
-        return [];
-      }
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
+
       const nonNativeTokenAddress = tokenAddresses.filter((e) => e !== ZERO_ADDRESS);
+
       const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: nonNativeTokenAddress });
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
-      if (tokens.length < tokenAddresses.length) {
+      if (tokens.length < nonNativeTokenAddress.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
