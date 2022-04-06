@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('nativeTokenUtilService', () => {
   const getNativeTokenInfo = (networkId) => {
-    switch (networkId) {
+    switch (parseInt(networkId, 10)) {
       case 1:
         return {
           id: '1_0x0000000000000000000000000000000000000000',
@@ -72,7 +72,7 @@ module.exports = define('nativeTokenUtilService', () => {
           source: 'COIN_GECKO',
           priceSource: 'COIN_GECKO',
           priceSourceId: 'wbnb',
-          nativeTokenPriceNetworkId: '57',
+          nativeTokenPriceNetworkId: '56',
           nativeTokenPriceTokenAddress: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
         };
       case 137:
