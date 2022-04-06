@@ -6,7 +6,7 @@ module.exports = define(
     transactionRepository,
     gnosisService,
     CustomError,
-    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS },
+    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
@@ -14,7 +14,8 @@ module.exports = define(
         return [];
       }
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
-      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: tokenAddresses });
+      const nonNativeTokenAddress = tokenAddresses.filter((e) => e !== ZERO_ADDRESS);
+      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: nonNativeTokenAddress });
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
       if (tokens.length < tokenAddresses.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
@@ -24,7 +25,7 @@ module.exports = define(
         type,
         to,
         amount,
-        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal },
+        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress].decimal ?? 18 }, // 18 for native token
         groupId,
         networkId,
       }));
