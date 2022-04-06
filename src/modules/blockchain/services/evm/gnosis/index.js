@@ -190,7 +190,19 @@ module.exports = define(
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
-      const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
+
+      let safeTxGas;
+      let baseGas;
+      if ([1, 4, 137].includes(networkId)) {
+        // const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
+        const gasEstimate = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
+        safeTxGas = gasEstimate.safeTxGas;
+        baseGas = gasEstimate.baseGas;
+      } else {
+        // Temp implementation to unblock testing
+        safeTxGas = 21000_0; // 10 ERC20 transfers
+        baseGas = 0;
+      }
 
       const approveTransactionHash = await proxyContract.methods
         .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
