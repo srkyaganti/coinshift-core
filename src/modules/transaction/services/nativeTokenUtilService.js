@@ -1,0 +1,156 @@
+const { define } = require('src/containerHelper');
+
+module.exports = define('nativeTokenUtilService', () => {
+  const getNativeTokenInfo = (networkId) => {
+    switch (networkId) {
+      case 1:
+        return {
+          id: '1_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'ETH',
+          name: 'Ethereum',
+          decimal: 18,
+          networkId: '1',
+          sourceId: 'weth',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'weth',
+          nativeTokenPriceNetworkId: '1',
+          nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+        };
+      case 4:
+        return {
+          id: '4_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'ETH',
+          name: 'Ethereum',
+          decimal: 18,
+          networkId: '4',
+          sourceId: 'weth',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'weth',
+          nativeTokenPriceNetworkId: '1',
+          nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+        };
+      case 10:
+        return {
+          id: '10_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'OETH',
+          name: 'Ethereum',
+          decimal: 18,
+          networkId: '10',
+          sourceId: 'weth',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'weth',
+          nativeTokenPriceNetworkId: '1',
+          nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+        };
+      case 56:
+        return {
+          id: '56_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'BNB',
+          name: 'BNB',
+          decimal: 18,
+          networkId: '56',
+          sourceId: 'wbnb',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png?1644979850',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'wbnb',
+          nativeTokenPriceNetworkId: '57',
+          nativeTokenPriceTokenAddress: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
+        };
+      case 137:
+        return {
+          id: '137_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'MATIC',
+          name: 'Polygon',
+          decimal: 18,
+          networkId: '137',
+          sourceId: 'matic',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png?1624446912',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'matic',
+          nativeTokenPriceNetworkId: '137',
+          nativeTokenPriceTokenAddress: '0x0000000000000000000000000000000000001010',
+        };
+      case 43114:
+        return {
+          id: '43114_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'AVAX',
+          name: 'Avalanche',
+          decimal: 18,
+          networkId: '43114',
+          sourceId: 'avalanche-2',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/12559/small/coin-round-red.png',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'avalanche-2',
+          nativeTokenPriceNetworkId: '137',
+          nativeTokenPriceTokenAddress: '0x2c89bbc92bd86f8075d1decc58c7f4e0107f286b',
+        };
+      case 42161:
+        return {
+          id: '42161_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'AETH',
+          name: 'Ethereum',
+          decimal: 18,
+          networkId: '42161',
+          sourceId: 'weth',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'weth',
+          nativeTokenPriceNetworkId: '1',
+          nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+        };
+      case 100:
+        return {
+          id: '100_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'XDAI',
+          name: 'XDAI',
+          decimal: 18,
+          networkId: '100',
+          sourceId: 'xdai',
+          address: '0x0000000000000000000000000000000000000000',
+          logoUrl: 'https://assets.coingecko.com/coins/images/11062/small/Identity-Primary-DarkBG.png?1638372986',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'xdai',
+        };
+      default:
+        throw new Error(`Unsupported networkId`);
+    }
+  };
+
+  return {
+    getNativeTokenInfo,
+  };
+});

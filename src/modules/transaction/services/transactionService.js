@@ -19,13 +19,14 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST, events, TAG_TYPES },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST, events, TAG_TYPES, ZERO_ADDRESS },
     logger,
     web3,
     eventService,
     utils,
     networkTokenService,
     transactionHashLogService,
+    nativeTokenUtilService,
   }) => {
     const createTransaction = async (data) => {
       const {
@@ -104,7 +105,13 @@ module.exports = define(
       for (const operation of operations) {
         if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
           // store icon, symbol
-          const tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(operation.networkId, operation.token.address);
+          let tokenInfo;
+          if (operation?.token?.address === ZERO_ADDRESS) {
+            tokenInfo = nativeTokenUtilService.getNativeTokenInfo(operation.networkId);
+          } else {
+            tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(operation.networkId, operation.token.address);
+          }
+
           operation.token.symbol = tokenInfo.symbol;
           operation.token.logoUrl = tokenInfo.logoUrl;
           // store token amount and fiatBalance
@@ -411,6 +418,10 @@ module.exports = define(
         HISTORY: ['SUCCESSFUL', 'FAILED'],
       };
       if (filters.status) {
+        // TODO: remove this temp implementation
+        if (filters.status.toUpperCase() === 'CREATED') {
+          filters.status = 'QUEUED';
+        }
         const statuses = statusEnum[filters.status.toUpperCase()];
         filters.status = statuses;
       }

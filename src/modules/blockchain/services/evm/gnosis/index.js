@@ -22,7 +22,6 @@ module.exports = define(
     const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
     const SIMPLE_SIGN = 'simpleSign';
     const SIGN = 'sign';
-    const REJECTION_CALLDATA = '0x0';
 
     const getOwnersAbi = [
       {
@@ -250,7 +249,7 @@ module.exports = define(
         .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
-      const isSingleOwner = owners.length === 1;
+      // const isSingleOwner = owners.length === 1;
       logger.info('signatureBytes :: ', signatureBytes);
       owner = owners.find((e) => e === owner);
       if (!owner) {
@@ -258,40 +257,30 @@ module.exports = define(
       }
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
-      if (isSingleOwner) {
-        throw new Error('Not implemented');
-      } else {
-        const approveCalldata = proxyContract.methods
-          .execTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
-          .encodeABI();
+      // TODO: fix this after proposals section
+      // if (isSingleOwner) {
+      //   throw new Error('Not implemented');
+      // } else {
+      const approveCalldata = proxyContract.methods
+        .execTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
+        .encodeABI();
 
-        const rejectCalldata = proxyContract.methods
-          .execTransaction(
-            rejectTo,
-            value,
-            rejectionDataHash,
-            rejectOperation,
-            safeTxGas,
-            baseGas,
-            gasPrice,
-            gasToken,
-            refundReceiver,
-            signatureBytes
-          )
-          .encodeABI();
+      const rejectCalldata = proxyContract.methods
+        .execTransaction(rejectTo, value, rejectionDataHash, rejectOperation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
+        .encodeABI();
 
-        // TODO: add gasLimit by estimating txn :: Vikram
-        const gasLimit = 1000000;
+      // TODO: add gasLimit by estimating txn :: Vikram
+      const gasLimit = 1000000;
 
-        return {
-          signingData: {
-            defaultSigningStrategy: {
-              [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
-              [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
-            },
+      return {
+        signingData: {
+          defaultSigningStrategy: {
+            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
+            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },
-        };
-      }
+        },
+      };
+      // }
     };
 
     const validateSafeAddress = async (reqBody) => {

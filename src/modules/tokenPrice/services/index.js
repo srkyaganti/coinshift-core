@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'tokenPricesService',
-  ({ cache, logger, constants, networkTokenService, syncTokenPricesJob, coinGeckoEvmSyncTokenPrices, constants: { CACHE_EXPIRY } }) => {
+  ({ cache, logger, constants, networkTokenService, syncTokenPricesJob, coinGeckoEvmSyncTokenPrices, nativeTokenUtilService }) => {
     const getPricesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
       let result = await cache.get(constants.cacheKeys.tokenPrices());
       result = JSON.parse(result);
@@ -10,7 +10,13 @@ module.exports = define(
       logger.info(`Fiat Price for ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
       if (!currentPrice) {
         // make it api agnostic
-        const tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
+        let tokenInfo;
+        if (tokenAddress === constants.ZERO_ADDRESS) {
+          tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+        } else {
+          tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
+        }
+
         const tokenPriceMap = await coinGeckoEvmSyncTokenPrices.getTokenPrices([tokenInfo]);
         currentPrice = tokenPriceMap?.[networkId]?.[tokenAddress]?.currentPrice;
         // TODO : vikram store in cache, use hashmap
