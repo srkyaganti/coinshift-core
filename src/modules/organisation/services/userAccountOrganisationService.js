@@ -370,7 +370,7 @@ module.exports = define(
             priceSource: 'COIN_GECKO',
             priceSourceId: 'weth',
             nativeTokenPriceNetworkId: '1',
-            nativeTokenPriceTokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+            nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
           };
         case 4:
           return {
@@ -388,7 +388,7 @@ module.exports = define(
             priceSource: 'COIN_GECKO',
             priceSourceId: 'weth',
             nativeTokenPriceNetworkId: '1',
-            nativeTokenPriceTokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+            nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
           };
         case 10:
           return {
@@ -406,7 +406,7 @@ module.exports = define(
             priceSource: 'COIN_GECKO',
             priceSourceId: 'weth',
             nativeTokenPriceNetworkId: '1',
-            nativeTokenPriceTokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+            nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
           };
         case 56:
           return {
@@ -478,7 +478,7 @@ module.exports = define(
             priceSource: 'COIN_GECKO',
             priceSourceId: 'weth',
             nativeTokenPriceNetworkId: '1',
-            nativeTokenPriceTokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+            nativeTokenPriceTokenAddress: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
           };
         case 100:
           return {
