@@ -13,6 +13,7 @@ describe('Seed Data', async () => {
 
     await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN });
     await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
+    await roleManagementService.addRole({ role: constants.USER_ROLES.MEMBER });
     const notificationConfigRepository = repositories('notificationConfigRepository');
     await notificationConfigRepository.createNotificationConfig({
       name: 'createTransaction',
