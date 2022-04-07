@@ -228,6 +228,7 @@ module.exports = define(
               isSigner: userAccDetail.isSigner,
             });
           } else {
+            console.log('userAccDetail--->',userAccDetail)
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [
