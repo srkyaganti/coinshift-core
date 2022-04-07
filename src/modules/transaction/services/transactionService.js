@@ -418,10 +418,6 @@ module.exports = define(
         HISTORY: ['SUCCESSFUL', 'FAILED'],
       };
       if (filters.status) {
-        // TODO: remove this temp implementation
-        if (filters.status.toUpperCase() === 'CREATED') {
-          filters.status = 'QUEUED';
-        }
         const statuses = statusEnum[filters.status.toUpperCase()];
         filters.status = statuses;
       }
