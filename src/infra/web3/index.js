@@ -14,7 +14,9 @@ module.exports = ({ logger }) => {
 
   const ensResolver = (ens) => web3.eth.ens.getAddress(ens);
 
-  const checkSum = (address) => web3.utils.toChecksumAddress(address);
+  const toCheckSum = (address) => web3.utils.toChecksumAddress(address);
+
+  const checkCheckSum = (address) => web3.utils.checkAddressChecksum(address);
 
   return {
     web3,
@@ -22,7 +24,8 @@ module.exports = ({ logger }) => {
     verify,
     getRpcWeb3Instance,
     getWsWeb3Instance,
-    checkSum,
+    toCheckSum,
+    checkCheckSum,
     ensResolver,
   };
 };

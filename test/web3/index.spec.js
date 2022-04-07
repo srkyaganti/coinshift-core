@@ -82,7 +82,7 @@ describe('Safe Address operations', () => {
   it('Wallet Address Checksum', async () => {
     const web3 = infra('web3');
     const walletAddress = '0x5222318905891ae154c3fa5437830caa86be5499';
-    logger.info(web3.checkSum(walletAddress));
+    logger.info(web3.toCheckSum(walletAddress));
   });
 
   it('get max nonce', async () => {

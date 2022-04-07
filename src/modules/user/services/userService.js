@@ -26,7 +26,7 @@ module.exports = define(
     const createUser = async (data) => {
       const { signature, signinKey, title, name, email } = data;
       let { walletAddress } = data;
-      walletAddress = web3.checkSum(walletAddress);
+      walletAddress = web3.toCheckSum(walletAddress);
       let createdUser;
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });

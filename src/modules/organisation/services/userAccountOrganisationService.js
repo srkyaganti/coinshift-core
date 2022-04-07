@@ -132,7 +132,7 @@ module.exports = define(
         creatorUserOrg = creatorUserOrg.get({ plain: true });
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
-          const walletAddresses = owners.map((owner) => web3.checkSum(owner.walletAddress));
+          const walletAddresses = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
           const callDataWalletAddress = Object.assign([], walletAddresses);
           // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
@@ -354,7 +354,7 @@ module.exports = define(
     };
 
     const getNetworkTokensForSafe = async ({ accountAddress, networkIds }) => {
-      accountAddress = web3.checkSum(accountAddress);
+      accountAddress = web3.toCheckSum(accountAddress);
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
@@ -444,7 +444,7 @@ module.exports = define(
       for (const [safeAddress, networkObj] of Object.entries(list)) {
         for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
           accountList.push({
-            accountAddress: web3.checkSum(safeAddress),
+            accountAddress: web3.toCheckSum(safeAddress),
             owners: owners.map((owner) => ({ walletAddress: owner })),
             isImported: true,
             threshold,
