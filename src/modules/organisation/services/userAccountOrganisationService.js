@@ -354,6 +354,7 @@ module.exports = define(
     };
 
     const getNetworkTokensForSafe = async ({ accountAddress, networkIds }) => {
+      accountAddress = web3.checkSum(accountAddress);
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
