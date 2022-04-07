@@ -380,45 +380,48 @@ module.exports = define(
             }
           }
         }
-        if (networkBalancesPromises.length) {
-          const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
-          const accountBalanceInfo = resolvedPromises
-            .filter((networkBalances) => networkBalances.status === 'fulfilled')
-            .map((networkBalances) => {
-              const tokenObj = {};
-              const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
-              tokenObj.tokenInfo = sanitizedBalance;
-              tokenObj.balance = tokensInfo[sanitizedBalance.address];
-              tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
-              tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
-              return tokenObj;
-            });
 
-          // Temp implementation to get native token balance
-          const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-          const balance = rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress));
+        // Temp implementation to get native token balance
+        const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        const balance = rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress));
 
-          const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+        const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
 
-          const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
-          let nativeTokenPrice = 0;
-          if (nativeTokenPriceNetworkId && nativeTokenPriceTokenAddress) {
-            nativeTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
-              networkId: nativeTokenPriceNetworkId,
-              tokenAddress: nativeTokenPriceTokenAddress,
-            });
-          }
+        const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
+        let nativeTokenPrice = 0;
+        if (nativeTokenPriceNetworkId && nativeTokenPriceTokenAddress) {
+          nativeTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
+            networkId: nativeTokenPriceNetworkId,
+            tokenAddress: nativeTokenPriceTokenAddress,
+          });
+        }
 
-          accountBalanceInfo.push({
-            tokenInfo: nativeTokenInfo,
-            balance,
-            fiatConversion: nativeTokenPrice,
-            fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
+        const nativeBalance = {
+          tokenInfo: nativeTokenInfo,
+          balance,
+          fiatConversion: nativeTokenPrice,
+          fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
+        };
+
+        const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
+        const accountBalanceInfo = resolvedPromises
+          .filter((networkBalances) => networkBalances.status === 'fulfilled')
+          .map((networkBalances) => {
+            const tokenObj = {};
+            const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
+            tokenObj.tokenInfo = sanitizedBalance;
+            tokenObj.balance = tokensInfo[sanitizedBalance.address];
+            tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
+            tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
+            return tokenObj;
           });
 
-          accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
-          await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
-        }
+        safeBalance.push({ networkId, balance: [...accountBalanceInfo, nativeBalance] });
+        await cache.set(
+          cacheKeys.safeBalance(accountAddress, networkId),
+          JSON.stringify([...accountBalanceInfo, nativeBalance]),
+          CACHE_EXPIRY.SAFE_BALANCE
+        );
       }
 
       return safeBalance;

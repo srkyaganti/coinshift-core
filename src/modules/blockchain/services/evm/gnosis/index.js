@@ -192,7 +192,7 @@ module.exports = define(
 
       let safeTxGas;
       let baseGas;
-      if ([1, 4, 137].includes(networkId)) {
+      if ([1, 4].includes(networkId)) {
         // const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
         const gasEstimate = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
         safeTxGas = gasEstimate.safeTxGas;
