@@ -62,7 +62,7 @@ module.exports = {
     .keys({
       addedTagNames: Joi.array().items().optional(),
       deletedTagIds: Joi.array().items().optional(),
-      notes: Joi.string().allow('').required(),
+      notes: Joi.string().allow('').optional(),
     }),
 
   captureProposalUserAction: Joi.object()
