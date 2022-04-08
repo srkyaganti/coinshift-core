@@ -30,7 +30,7 @@ module.exports = define(
   }) => {
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal },
+        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, addedTagNames, deletedTagIds },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -125,6 +125,12 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
+        if (transactionId && addedTagNames && addedTagNames.length) {
+          await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
+        }
+        if (transactionId && deletedTagIds && deletedTagIds.length) {
+          await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
+        }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
         owners.length === 1 &&
           (await transactionUserService.createTransactionUser({
@@ -498,7 +504,7 @@ module.exports = define(
           `Transaction can't be updated as status is  ${TRANSACTION.EXECUTION_STATUS.SUCCESSFUL}`
         );
       }
-      await transactionRepository.update({ notes }, transactionId);
+      await transactionRepository.update({ notes: xss(notes) }, transactionId);
       if (addedTagNames && addedTagNames.length) {
         await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
       }
