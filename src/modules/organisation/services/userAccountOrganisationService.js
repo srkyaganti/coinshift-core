@@ -365,7 +365,7 @@ module.exports = define(
         //   safeBalance.push({ networkId, balance: JSON.parse(safeCacheBalance) });
         //   continue;
         // }
-        const tokensInfo = allTokenInfo[accountAddress][networkId] ?? {};
+        const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
         const [networkBalancesPromises, tokenPrice] = [[], {}];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
