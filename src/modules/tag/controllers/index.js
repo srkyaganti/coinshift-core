@@ -43,6 +43,20 @@ module.exports = () => {
     }
   });
 
+  router.put('/:tagId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        params: { tagId },
+      } = req;
+      logger.info(`Update tag ${JSON.stringify(body)}`);
+      await tagService.updateTag(body, tagId);
+      res.status(Status.CREATED).json(Success('Tag updated successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
@@ -53,6 +67,22 @@ module.exports = () => {
       } = req;
       logger.info(`Get all tags by organisation id`);
       const tags = await tagService.getAllTags({ organisationId, entityType });
+      res.status(Status.OK).json(Success(tags));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/list', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+        query: { entityType, tagStatus },
+      } = req;
+      logger.info(`Get all tags by organisation id`);
+      const tags = await tagService.listAllTags({ organisationId, entityType, tagStatus });
       res.status(Status.OK).json(Success(tags));
     } catch (e) {
       next(e);

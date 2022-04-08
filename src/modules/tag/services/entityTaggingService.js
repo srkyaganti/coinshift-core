@@ -52,12 +52,14 @@ module.exports = define(
       const entityTags = await entityTaggingRepository.findAllWithTagsBy({ entityId: ids, isActive: true });
       for (let entityTag of entityTags) {
         entityTag = entityTag.get({ plain: true });
-        const tagObj = {
-          label: entityTag.tag.name,
-          value: entityTag.tag.id,
-          colorCode: entityTag.tag.colorCode,
-        };
-        tagsMap.has(entityTag.entityId) ? tagsMap.get(entityTag.entityId).push(tagObj) : tagsMap.set(entityTag.entityId, [tagObj]);
+        if (entityTag.tag) {
+          const tagObj = {
+            label: entityTag.tag.name,
+            value: entityTag.tag.id,
+            colorCode: entityTag.tag.colorCode,
+          };
+          tagsMap.has(entityTag.entityId) ? tagsMap.get(entityTag.entityId).push(tagObj) : tagsMap.set(entityTag.entityId, [tagObj]);
+        }
       }
       return tagsMap;
     };

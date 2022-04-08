@@ -2,6 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('tagRepository', ({ sequelize }) => {
   const tagModel = sequelize.tag;
+  const userModel = sequelize.user;
 
   const create = (data) => tagModel.create(data);
 
@@ -11,7 +12,19 @@ module.exports = define('tagRepository', ({ sequelize }) => {
 
   const findBy = (attributesArr, search) => tagModel.findOne({ attributes: attributesArr, where: search });
 
-  const update = (data, contactId) => tagModel.update(data, { where: { id: contactId } });
+  const update = (data, tagId) => tagModel.update(data, { where: { id: tagId } });
 
-  return { create, bulkCreate, findAllBy, update, findBy };
+  const findAllTags = (attributesArr, search) =>
+    tagModel.findAll({
+      attributes: attributesArr,
+      where: search,
+      include: [
+        {
+          model: userModel,
+          attributes: ['walletAddress', 'name'],
+        },
+      ],
+    });
+
+  return { create, bulkCreate, findAllBy, update, findBy, findAllTags };
 });

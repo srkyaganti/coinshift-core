@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('tagService', ({ tagRepository }) => {
+module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_ENUM } }) => {
   const createTags = (data, organisationId) => {
     const { tags, entityType, colorCode } = data;
     const tagArr = [];
@@ -15,14 +15,40 @@ module.exports = define('tagService', ({ tagRepository }) => {
     return tagRepository.create({ ...data, organisationId });
   };
 
+  const updateTag = async (data, tagId) => {
+    data.tag && (data.name = data.tag);
+    console.log(data, tagId);
+    await tagRepository.update(data, tagId);
+    console.log('kamleshs mahaan h');
+  };
+
   const getAllTags = async ({ organisationId, entityType }) => {
-    const tagsInstances = await tagRepository.findAllBy(['id', 'name', 'colorCode'], { organisationId, entityType });
+    const tagsInstances = await tagRepository.findAllBy(['id', 'name', 'colorCode', 'isActive'], { organisationId, entityType });
     return tagsInstances.map((tag) => {
       tag = tag.get({ plain: true });
       return {
         label: tag.name,
         value: tag.id,
         colorCode: tag.colorCode,
+        tagId: tag.id,
+        isActive: tag.isActive,
+      };
+    });
+  };
+
+  const listAllTags = async ({ organisationId, entityType, tagStatus }) => {
+    const isActive = TAG_STATUS_ENUM?.[tagStatus]?.value ?? 0;
+    const tagsInstances = await tagRepository.findAllTags(['id', 'name', 'colorCode'], { organisationId, entityType, isActive });
+    return tagsInstances.map((tag) => {
+      tag = tag.get({ plain: true });
+      return {
+        name: tag.name,
+        colorCode: tag.colorCode,
+        tagId: tag.id,
+        user: {
+          walletAddress: tag.user.walletAddress,
+          name: tag.user.name,
+        },
       };
     });
   };
@@ -43,5 +69,7 @@ module.exports = define('tagService', ({ tagRepository }) => {
     getEntityTagIdByIds,
     getTagByNameAndOrganisationId,
     createTag,
+    updateTag,
+    listAllTags,
   };
 });

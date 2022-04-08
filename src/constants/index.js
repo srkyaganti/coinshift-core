@@ -107,6 +107,11 @@ const NOTIFICATION_LIST = {
   CREATE_TRANSACTION: 'createTransaction',
 };
 
+const TAG_STATUS_ENUM = {
+  ACTIVE: { name: 'ACTIVE', value: 1 },
+  ARCHIVE: { name: 'ARCHIVE', value: 0 },
+};
+
 module.exports = {
   ORGANISATION_STATUS,
   USER_ROLES,
@@ -130,4 +135,5 @@ module.exports = {
   notifications,
   ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS,
   NOTIFICATION_LIST,
+  TAG_STATUS_ENUM,
 };

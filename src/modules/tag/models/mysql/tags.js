@@ -1,5 +1,5 @@
-module.exports = (sequelize, DataTypes) =>
-  sequelize.define(
+module.exports = (sequelize, DataTypes) => {
+  const Tag = sequelize.define(
     'tag',
     {
       id: {
@@ -27,6 +27,11 @@ module.exports = (sequelize, DataTypes) =>
         type: DataTypes.STRING,
         allowNull: true,
       },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: true,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,
@@ -42,3 +47,11 @@ module.exports = (sequelize, DataTypes) =>
       timestamps: true,
     }
   );
+
+  Tag.associate = function (models) {
+    Tag.belongsTo(models.user, {
+      foreignKey: 'createdBy',
+    });
+  };
+  return Tag;
+};

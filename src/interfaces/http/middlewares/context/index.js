@@ -14,7 +14,7 @@ const { get: networkFeeGetContext } = require('./networkFeeContext');
 const { get: snapshotGetContext } = require('./snapshotContext');
 const { get: healthCheckGetContext } = require('./healthCheckContext');
 const { post: contactPostContext, put: contactPutContext, get: contactGetContext, delete: contactDeleteContext } = require('./contactContext');
-const { get: tagGetContext, post: tagPostContext, delete: tagDeleteContext } = require('./tagContext');
+const { get: tagGetContext, post: tagPostContext, delete: tagDeleteContext, put: tagPutContext } = require('./tagContext');
 const { post: transactionPostContext, get: transactionGetContext, put: transactionPutContext } = require('./transactionContext');
 const { post: notificationPostContext, get: notificationGetContext, put: notificationPutContext } = require('./notificationContext');
 
@@ -48,7 +48,7 @@ module.exports = {
     ...transactionGetContext,
     ...notificationGetContext,
   },
-  put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext, ...notificationPutContext, ...transactionPutContext },
+  put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext, ...notificationPutContext, ...transactionPutContext, ...tagPutContext },
   patch: { ...organisationPatchContext },
   delete: { ...organisationDeleteContext, ...contactDeleteContext, ...tagDeleteContext },
 };
