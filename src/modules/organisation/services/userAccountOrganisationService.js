@@ -416,12 +416,13 @@ module.exports = define(
             return tokenObj;
           });
 
-        safeBalance.push({ networkId, balance: [...accountBalanceInfo, nativeBalance] });
-        await cache.set(
-          cacheKeys.safeBalance(accountAddress, networkId),
-          JSON.stringify([...accountBalanceInfo, nativeBalance]),
-          CACHE_EXPIRY.SAFE_BALANCE
-        );
+        if (parseInt(nativeBalance.balance, 10) > 0) {
+          accountBalanceInfo.push(nativeBalance);
+        }
+
+        accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
+
+        await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
       }
 
       return safeBalance;
