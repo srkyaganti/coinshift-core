@@ -27,9 +27,10 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
+        query: { safeAddresses },
       } = req;
       logger.info(`Get token balance for organisation ${organisationId}`);
-      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation({ organisationId });
+      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation({ organisationId, safeAddresses });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {
       next(e);
@@ -45,10 +46,16 @@ module.exports = () => {
         query: {
           startDate = date.formatDate(date.currentMomentDateTime(), 'YYYY-MM-DD'),
           endDate = date.formatDate(date.addDaysToCurrentDate(30), 'YYYY-MM-DD'),
+          safeAddresses,
         },
       } = req;
       logger.info(`Get token balance for organisation ${organisationId}`);
-      const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({ organisationId, startDate, endDate });
+      const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({
+        organisationId,
+        startDate,
+        endDate,
+        safeAddresses,
+      });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {
       next(e);

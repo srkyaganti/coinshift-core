@@ -228,7 +228,6 @@ module.exports = define(
               isSigner: userAccDetail.isSigner,
             });
           } else {
-            console.log('userAccDetail--->',userAccDetail)
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [
@@ -598,9 +597,9 @@ module.exports = define(
       }
     };
 
-    const getAggregateBalanceOfOrganisation = async ({ organisationId }) => {
+    const getAggregateBalanceOfOrganisation = async ({ organisationId, accountAddresses }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
-      const accountIds = userOrgAccount.map((account) => account.accountId);
+      const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
       const accounts = await accountService.findAccountByAccountIds(accountIds);
       const response = [];
       let aggregateBalance = bigNumber.wrap(0);
@@ -616,9 +615,9 @@ module.exports = define(
       return { tokens: response, aggregateBalance: aggregateBalance.toNumber() };
     };
 
-    const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate }) => {
+    const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate, accountAddresses }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
-      const accountIds = userOrgAccount.map((account) => account.accountId);
+      const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
       const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);
       const finalResponse = [];
       let [incomingFiatValue, outGoingFiatValue] = [bigNumber.wrap(0), bigNumber.wrap(0)];
@@ -633,10 +632,10 @@ module.exports = define(
             details: {
               amount,
               token: { address: tokenAddress },
+              fiatConversion,
+              fiatBalance,
             },
           } = transactionOperation;
-          const fiatConversion = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
-          const fiatBalance = bigNumber.multiply(amount, fiatConversion).decimalPlaces(5).toNumber();
           direction === TRANSACTION.DIRECTION.OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance));
           direction === TRANSACTION.DIRECTION.INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance));
           finalResponse.push({ direction, tokenAddress, tokenAmount: amount, fiatConversion, fiatBalance, networkId });

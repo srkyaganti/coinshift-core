@@ -100,14 +100,18 @@ describe('Safe Address operations', () => {
 
   it('get pending transactions', async () => {
     const web3 = infra('web3');
-    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
+    const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
+    const web3RpcInstance = web3.getWsWeb3Instance(config.networks[4].wsUrl);
     console.log(
       await web3RpcInstance.eth
-        .subscribe('pendingTransactions', (error, result) => {
-          if (!error) console.log(result);
+        .subscribe('pendingTransactions', (error) => {
+          if (error) console.log(error);
         })
-        .on('data', (transaction) => {
-          console.log(transaction);
+        .on('data', async (transaction) => {
+          const results = await web3RpcInstance.eth.getTransaction(transaction);
+          if (results.to === safeAddress) {
+            logger.info(`results :: ${JSON.stringify(results)}`);
+          }
         })
     );
   });

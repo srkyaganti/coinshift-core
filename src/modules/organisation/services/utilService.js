@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('userAccountOrgUtilService', ({ userService, userAccountOrganisationRepository }) => {
+module.exports = define('userAccountOrgUtilService', ({ userService, accountService, userAccountOrganisationRepository }) => {
   const _formUserAccountOrgMap = ({ userAccountOrgDetails }) => {
     const [userMap, userOrgMap, userAccountOrgMap] = [new Map(), new Map(), new Map()];
     for (let user of userAccountOrgDetails) {
@@ -38,8 +38,22 @@ module.exports = define('userAccountOrgUtilService', ({ userService, userAccount
   const getUserAccountOrgByUserIdAccountIdOrgId = (userId, accountId, organisationId) =>
     userAccountOrganisationRepository.findUsersByUserIdAccountIdOrganisationId(userId, accountId, organisationId);
 
+  const portfolioFilter = async ({ userOrgAccount, accountAddresses }) => {
+    let filterAccountIds = [];
+    let accountIds = [];
+    if (accountAddresses) {
+      const filterAccounts = await accountService.findAccountByAccountAddresses(accountAddresses);
+      filterAccountIds = filterAccounts.map((filterAccount) => filterAccount.id);
+      accountIds = userOrgAccount.filter((account) => filterAccountIds.includes(account.accountId)).map((account) => account.accountId);
+    } else {
+      accountIds = userOrgAccount.map((account) => account.accountId);
+    }
+    return accountIds;
+  };
+
   return {
     getUserOrgAccountInfoMapByWalletAddress,
+    portfolioFilter,
     getUserOrgAccountInfoMapByUserId,
     getUsersByOrgIdAccountId,
     getUserAccountOrgByUserIdAccountIdOrgId,

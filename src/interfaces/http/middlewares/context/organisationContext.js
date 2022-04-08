@@ -7,6 +7,7 @@ const {
   userExistForOganisation,
   organisationBalance,
   transactionListinSchema,
+  balanceSchema,
 } = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANISATION';
@@ -60,6 +61,7 @@ module.exports = {
   },
   get: {
     '/V1/organisations/balance': {
+      schema: balanceSchema,
       module: MODULE,
       actionName: 'ORGANISATION_BALANCE',
       description: 'Show token balances of organisation',

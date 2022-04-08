@@ -37,8 +37,8 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: { userOrganisationId: userOrgId, isActive: true },
       include: [
         {
+          where: { accountAddress: { [Op.ne]: null }, isActive: true },
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
-          where: { isActive: true },
           required: true,
           model: accountModel,
         },
@@ -133,6 +133,12 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           attributes: ['organisation_id'],
           where: { isActive: true, organisationId },
           model: userOrganisationModel,
+          required: true,
+        },
+        {
+          attributes: ['id'],
+          where: { isActive: true, accountAddress: { [Op.ne]: null } },
+          model: accountModel,
           required: true,
         },
       ],

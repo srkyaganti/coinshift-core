@@ -23,9 +23,13 @@ module.exports = {
   userExistForOganisation: Joi.object().keys({ slug: Joi.string().required() }),
   organisationBalance: Joi.object().keys({
     startDate: Joi.date().utc(),
+    accountAddresses: Joi.array().items(Joi.string().optional()).optional(),
     endDate: Joi.date()
       .utc()
       .min(date.formatDate(date.currentMomentDateTime(), 'YYYY-MM-DD'))
       .max(date.formatDate(date.addDaysToCurrentDate(30), 'YYYY-MM-DD')),
+  }),
+  balanceSchema: Joi.object().keys({
+    accountAddresses: Joi.array().items(Joi.string().optional()).optional(),
   }),
 };

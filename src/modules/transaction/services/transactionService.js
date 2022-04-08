@@ -379,7 +379,6 @@ module.exports = define(
         });
       }
       tags && tags.length && (transactionInfo.tags = tags);
-      // await transactionRepository.update({ signingData }, transactionId);
       return { transactionInfo, signingData };
     };
 
@@ -420,6 +419,10 @@ module.exports = define(
       if (filters.status) {
         const statuses = statusEnum[filters.status.toUpperCase()];
         filters.status = statuses;
+      }
+      if (filters.accountAddresses) {
+        const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
+        filters.accountId = accounts.map((account) => account.id);
       }
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(

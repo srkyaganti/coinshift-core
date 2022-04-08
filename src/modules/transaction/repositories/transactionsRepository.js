@@ -90,7 +90,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       attributes: ['id', 'accountId', 'direction'],
       where: {
         accountId: accountIds,
-        executionStatus: TRANSACTION.EXECUTION_STATUS.COMPLETE,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
         direction: Object.values(TRANSACTION.DIRECTION),
         createdAt: { [Op.between]: [startDate, endDate] },
       },
