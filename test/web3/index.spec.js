@@ -109,7 +109,7 @@ describe('Safe Address operations', () => {
         })
         .on('data', async (transaction) => {
           const results = await web3RpcInstance.eth.getTransaction(transaction);
-          if (results.to === safeAddress) {
+          if (results.from === '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9' || results.to === '0xc3dbf84abb494ce5199d5d4d815b10ec29529ff8') {
             logger.info(`results :: ${JSON.stringify(results)}`);
           }
         })

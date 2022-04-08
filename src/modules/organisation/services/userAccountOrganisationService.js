@@ -383,7 +383,7 @@ module.exports = define(
 
         // Temp implementation to get native token balance
         const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-        const balance = rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress));
+        const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
 
         const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
 
@@ -416,7 +416,7 @@ module.exports = define(
             return tokenObj;
           });
 
-        if (parseInt(nativeBalance.balance, 10) > 0) {
+        if (nativeBalance.balance > 0) {
           accountBalanceInfo.push(nativeBalance);
         }
 
