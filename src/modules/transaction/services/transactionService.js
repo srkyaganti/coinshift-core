@@ -336,7 +336,7 @@ module.exports = define(
           });
         }
       }
-      transactionInfo.tags = Array.from(...tags.values());
+      transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
         return { transactionInfo, ...{} };
       }
