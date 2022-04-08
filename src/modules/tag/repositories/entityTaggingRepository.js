@@ -18,7 +18,7 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
       where: search,
       include: {
         model: tagModel,
-        attributes: ['id', 'name'],
+        attributes: ['id', 'name', 'colorCode'],
       },
     });
 

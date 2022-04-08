@@ -55,6 +55,7 @@ module.exports = define(
         const tagObj = {
           label: entityTag.tag.name,
           value: entityTag.tag.id,
+          colorCode: entityTag.tag.colorCode,
         };
         tagsMap.has(entityTag.entityId) ? tagsMap.get(entityTag.entityId).push(tagObj) : tagsMap.set(entityTag.entityId, [tagObj]);
       }

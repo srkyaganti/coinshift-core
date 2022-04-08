@@ -336,6 +336,7 @@ module.exports = define(
           });
         }
       }
+      transactionInfo.tags = Array.from(...tags.values());
       if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
         return { transactionInfo, ...{} };
       }
@@ -384,7 +385,6 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
-      tags && tags.length && (transactionInfo.tags = tags);
       return { transactionInfo, signingData };
     };
 
@@ -520,6 +520,8 @@ module.exports = define(
 
     const getSubmittedTransactions = () => transactionRepository.getSubmittedTransaction();
 
+    const findTransactionById = (transactionId) => transactionRepository.findBy({ id: transactionId });
+
     return {
       createTransaction,
       getTransactionDetails,
@@ -530,6 +532,7 @@ module.exports = define(
       updateTransaction,
       getSubmittedTransactions,
       updateTransactionStatus,
+      findTransactionById,
     };
   }
 );
