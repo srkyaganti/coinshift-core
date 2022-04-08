@@ -26,7 +26,7 @@ module.exports = {
       origin: Joi.string()
         .valid(...Object.values(TRANSACTION.ORIGIN))
         .required(),
-      notes: Joi.string().optional(),
+      notes: Joi.string().allow('').optional(),
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
       operations: Joi.array().required().items(_transferSchema),
       feMetaData: Joi.object().optional(),
@@ -57,11 +57,13 @@ module.exports = {
     entityId: Joi.string().required(),
     transactionHash: Joi.string().required(),
   }),
-  updateTransaction: Joi.object().required().keys({
-    addedTagNames: Joi.array().items().optional(),
-    deletedTagIds: Joi.array().items().optional(),
-    notes: Joi.string().required(),
-  }),
+  updateTransaction: Joi.object()
+    .required()
+    .keys({
+      addedTagNames: Joi.array().items().optional(),
+      deletedTagIds: Joi.array().items().optional(),
+      notes: Joi.string().allow('').required(),
+    }),
 
   captureProposalUserAction: Joi.object()
     .required()

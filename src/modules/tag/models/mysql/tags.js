@@ -23,6 +23,10 @@ module.exports = (sequelize, DataTypes) =>
         unique: 'tag_organisation_entity_type',
         allowNull: false,
       },
+      colorCode: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,

@@ -11,6 +11,16 @@ module.exports = {
         .required(),
     }),
 
+  createTag: Joi.object()
+    .required()
+    .keys({
+      tag: Joi.string().required(),
+      colorCode: Joi.string().optional(),
+      entityType: Joi.string()
+        .valid(...Object.values(TAG_TYPES))
+        .required(),
+    }),
+
   getTags: Joi.object().keys({
     entityType: Joi.string()
       .valid(...Object.values(TAG_TYPES))

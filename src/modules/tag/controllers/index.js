@@ -27,6 +27,22 @@ module.exports = () => {
     }
   });
 
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Create tag ${JSON.stringify(body)}`);
+      const tag = await tagService.createTag(body, organisationId);
+      res.status(Status.CREATED).json(Success(tag));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
