@@ -232,7 +232,7 @@ describe('Seed Data', async () => {
         source: 'GNOSIS',
         accounts: [
           // { networkId: 4, accountAddress: '0x62C236eDf6310a0298e54CCA8D6fa6a0cBF9B324' },
-          { networkId: 1, accountAddress: '0x727441776C76e65070fF79CAe797C4449C16085c' },
+          { networkId: 1, accountAddress: '0x68A99f89E475a078645f4BAC491360aFe255Dff1' },
           // { networkId: 4, accountAddress: '0x957Dadca4Dd27AFefD51D4f3630C7c232FF6c843' },
           // { networkId: 4, accountAddress: '0x7639CCfc7d2A133f3c659046734FC4EBfC3CdC82' },
           // { networkId: 4, accountAddress: '0xECD20be702d16A500CaD985cbD53b71c7D55D60e' },

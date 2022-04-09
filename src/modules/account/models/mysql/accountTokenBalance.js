@@ -19,7 +19,7 @@ module.exports = (sequelize, DataTypes) => {
         unique: 'account_network_token',
       },
       balance: {
-        type: DataTypes.DECIMAL(12, 4),
+        type: DataTypes.DECIMAL(18, 4),
         allowNull: false,
       },
       isActive: {
