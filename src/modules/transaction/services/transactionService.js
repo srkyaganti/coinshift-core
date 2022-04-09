@@ -117,7 +117,7 @@ module.exports = define(
           // store token amount and fiatBalance
           const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: operation.token.address });
           const fiatBalance = fiatConversionRate * operation.amount;
-          operation.fiatConvertion = fiatConversionRate;
+          operation.fiatConversion = fiatConversionRate;
           operation.fiatBalance = fiatBalance;
         }
       }
