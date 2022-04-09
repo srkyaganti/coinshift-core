@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxService',
-  ({ config, utils, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
+  ({ config, utils, web3, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {

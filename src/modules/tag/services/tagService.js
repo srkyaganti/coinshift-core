@@ -17,9 +17,7 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
 
   const updateTag = async (data, tagId) => {
     data.tag && (data.name = data.tag);
-    console.log(data, tagId);
     await tagRepository.update(data, tagId);
-    console.log('kamleshs mahaan h');
   };
 
   const getAllTags = async ({ organisationId, entityType }) => {

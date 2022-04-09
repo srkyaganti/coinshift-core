@@ -386,7 +386,6 @@ module.exports = define(
         const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
 
         const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
-
         const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
         let nativeTokenPrice = 0;
         if (nativeTokenPriceNetworkId && nativeTokenPriceTokenAddress) {
@@ -395,7 +394,6 @@ module.exports = define(
             tokenAddress: nativeTokenPriceTokenAddress,
           });
         }
-
         const nativeBalance = {
           tokenInfo: nativeTokenInfo,
           balance,

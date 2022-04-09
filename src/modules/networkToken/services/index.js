@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'networkTokenService',
-  ({ networkTokenRepository, CustomError, constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys }, cache, logger, utils }) => {
+  ({ networkTokenRepository, web3, CustomError, constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys }, cache, logger, utils }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
       let networkToken = await networkTokenRepository.findBy(['id'], {
@@ -96,25 +96,31 @@ module.exports = define(
     const setOrGetCacheByNetworkIdTokenAddress = async (networkId, tokenAddress) => {
       const cacheTokenFamilyExist = await cache.exist(cacheKeys.tokensInfo(networkId));
       let tokenInfo;
+      tokenAddress = web3.toCheckSum(tokenAddress);
       if (!cacheTokenFamilyExist) {
         const tokens = await findAllByNetworkId(networkId);
         const promises = [];
-        for (const token of tokens) {
+        for (let token of tokens) {
+          token = token.get({ plain: true });
+          token.address = web3.toCheckSum(token.address);
+          console.log(token, tokenAddress, token.address, token.address === tokenAddress);
           promises.push(cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN));
-          token.address === tokenAddress && (tokenInfo = token.get({ plain: true }));
+          token.address === tokenAddress && (tokenInfo = token);
         }
         await Promise.all(promises);
-        logger.info(`Tokens return from database ${JSON.stringify(tokenInfo)}`);
+        logger.info(`Token return from database ${JSON.stringify(tokenInfo)}`);
         return tokenInfo;
       }
       const cacheTokenInfoExist = await cache.hexist(cacheKeys.tokensInfo(networkId), tokenAddress);
       if (!cacheTokenInfoExist) {
         const tokens = await findAllByFilters({ networkId, address: tokenAddress });
-        for (const token of tokens) {
-          token.address === tokenAddress && (tokenInfo = token.get({ plain: true }));
+        for (let token of tokens) {
+          token = token.get({ plain: true });
+          token.address = web3.toCheckSum(token.address);
+          token.address === tokenAddress && (tokenInfo = token);
           await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
         }
-        logger.info(`Tokens return from database but hash key not exist  ${JSON.stringify(tokenInfo)}`);
+        logger.info(`Token return from database but hash key not exist  ${JSON.stringify(tokenInfo)}`);
         return tokenInfo;
       }
       tokenInfo = await cache.hget(cacheKeys.tokensInfo(networkId), tokenAddress);

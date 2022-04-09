@@ -12,10 +12,6 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
       const networkMultiCallRequestMapping = {};
 
       tokens.forEach(({ networkId, address, symbol }) => {
-        if (!web3.checkCheckSum(address)) {
-          return;
-        }
-
         address = web3.toCheckSum(address);
         let rpcWeb3Instance;
         if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, networkId)) {
@@ -30,7 +26,6 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
         let requests = [];
         try {
           const ecr20Contract = new rpcWeb3Instance.eth.Contract(erc20, address);
-          // Why are we creating balance requests for an account which will only be present in one network, wasting a lot of calls
           requests = accounts.map((account) => ({
             balance: ecr20Contract.methods.balanceOf(account),
             decimals: ecr20Contract.methods.decimals(),
