@@ -11,7 +11,7 @@ module.exports = ({ logger, config }) => {
     originalTransaction,
   }) => {
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
-      const transactionCount = await web3RpcInstance.eth.getTransactionCount(blockNumber);
+      const transactionCount = await web3RpcInstance.eth.getTransactionCount(exectorAddress, blockNumber);
 
       if (transactionCount === nonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
