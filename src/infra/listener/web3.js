@@ -1,35 +1,65 @@
 /* eslint-disable */
-const Web3 = require('web3');
+const { includes } = require('ramda');
 
-module.exports = ({ logger }) => {
-  const getTransactionReceipt = async ({ transactionHash, web3RpcInstance, exectorAddress, internalTransaction }) => {
-    const { nonce } = await web3RpcInstance.eth.getTransaction(transactionHash);
+module.exports = ({ logger, config }) => {
+  const getTransactionFromBlockIfExists = async ({
+    startBlockNumber,
+    endBlockNumber,
+    exectorAddress,
+    nonce,
+    web3RpcInstance,
+    originalTransaction,
+  }) => {
+    for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
+      const transactionCount = await web3RpcInstance.eth.getTransactionCount(exectorAddress, blockNumber);
 
+      if (transactionCount === nonce + 1) {
+        const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
+        if (includes(originalTransaction.hash, block.transactions)) {
+          const transactionReceipt = web3RpcInstance.eth.getTransactionReceipt(originalTransaction.hash);
+
+          return {
+            transactionReceipt,
+            transactionStatus: 'ORIGINAL',
+          };
+        } else {
+          const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
+
+          const minedTransaction = blockWithTransactions.transactions.find((transaction) => transaction.from === exectorAddress && nonce === nonce);
+
+          const transactionReceipt = web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
+          const transactionStatus =
+            minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
+          return {
+            transactionReceipt,
+            transactionStatus,
+          };
+        }
+      }
+    }
+  };
+
+  const getTransactionReceipt = async ({ networkId, transactionHash, startBlockNumber, web3RpcInstance, exectorAddress, internalTransaction }) => {
+    const transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+    const timeout = config.transactionReceipt.pollTimeInMs[networkId];
     const transactionReceiptAsync = (resolve, reject) => {
-      web3RpcInstance.eth.getTransactionCount(exectorAddress, 'latest', (error, count) => {
+      web3RpcInstance.eth.getTransactionCount(exectorAddress, 'latest', async (error, count) => {
         if (error) {
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
-        } else if (count < nonce + 1) {
+        } else if (count < transaction.nonce + 1) {
           logger.info(`transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash}`);
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
-          logger.info(`fetched transaction receipt for transactionHash: ${transactionHash} with receipt :: ${JSON.stringify(receipt)}`);
-          //getting a transactionReceipt for a given exectorAddress at a given nonce
-          const receipt = { transactionHash: '' };
-
-          if (receipt.transactionHash === transactionHash) {
-          } else {
-            if (receipt.to === internalTransaction.safeAddress && receipt.calldata === internalTransaction.calldata) {
-              //get receipt.transactionHash & save it to database
-              //verify calldata to make sure this is the same txn with higher gas price
-              //price bump up happened
-            } else {
-              //programmatically submitted a competing txn
-              //our txn got out competed -> failure gas insufficient, out competed
-            }
-          }
-
+          const endBlockNumber = await web3RpcInstance.eth.getBlockNumber();
+          const receipt = await getTransactionFromBlockIfExists({
+            startBlockNumber,
+            endBlockNumber,
+            exectorAddress,
+            nonce: transaction.nonce,
+            web3RpcInstance,
+            originalTransaction: transaction,
+          });
           resolve(receipt);
         }
       });
@@ -57,5 +87,5 @@ module.exports = ({ logger }) => {
     return new Promise(transactionReceiptAsync);
   };
 
-  return { getTransactionReceiptMined };
+  return { getTransactionReceiptMined, getTransactionReceipt };
 };
