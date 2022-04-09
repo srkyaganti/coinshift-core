@@ -1,8 +1,9 @@
+const { trim } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxService',
-  ({ config, utils, web3, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
+  ({ config, utils, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {
@@ -27,7 +28,7 @@ module.exports = define(
                   networkId,
                   name,
                   symbol: symbol.toUpperCase(),
-                  address,
+                  address: trim(address),
                   source: SOURCE,
                   sourceId: id,
                   priceSource: SOURCE,

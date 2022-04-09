@@ -22,5 +22,7 @@ module.exports = () => {
 
   const wrap = (num1) => new BigNumber(num1);
 
-  return { multiply, wrap, div, add };
+  const toFixed = (num1) => (BigNumber.isBigNumber(num1) ? num1.toFixed() : new BigNumber(num1).toFixed());
+
+  return { multiply, wrap, div, add, toFixed };
 };

@@ -6,6 +6,8 @@ module.exports = define(
     config,
     nativeTokenUtilService,
     logger,
+    bigNumber,
+    web3,
     networkTokenService,
     tokenPricesService,
     constants: { URLS, ZERO_ADDRESS, TRANSACTION },
@@ -25,6 +27,12 @@ module.exports = define(
         if (transactionHistory.status === 200) {
           const transactionList = transactionHistory?.data?.data;
           for (const transactionData of transactionList) {
+            let { gas, gasPrice } = transactionData;
+            gasPrice = bigNumber.wrap(gasPrice);
+            gas = bigNumber.wrap(gas);
+            const transactionFees = web3.web3.utils.fromWei(gasPrice.mul(gas), 'ether');
+            const transactionFeesNumber = bigNumber.wrap(transactionFees).toFixed();
+
             if (transactionData.name.toUpperCase() === 'SEND' || transactionData.name.toUpperCase() === 'RECEIVE') {
               const transactionObj = {
                 origin: 'ZAPPER',
@@ -33,6 +41,7 @@ module.exports = define(
                 direction: transactionData.direction.toUpperCase(), // values are incoming/outgoing
                 executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
                 transactionOperations: [],
+                transactionFee: transactionFeesNumber,
               };
               for (const subTransaction of transactionData.subTransactions) {
                 const operation = ['incoming', 'outgoing'].includes(subTransaction.type);

@@ -5,8 +5,8 @@ module.exports = define(
   'tokenBalanceService',
   ({ getAccountBalancesMultiCall, networkTokenService, logger, accountService, eventService, constants: { events } }) => {
     const getAccountBalances = async (data) => {
-      const { accounts, networkType } = data;
-      const tokens = await networkTokenService.findAllByFilters({ networkType });
+      const { accounts, networkType, networkId } = data;
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId });
       const accountBalances = [];
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
       for (const [accountAddress, accountNetworkTokens] of Object.entries(allTokenInfo)) {
@@ -16,6 +16,7 @@ module.exports = define(
           continue;
         }
         const accountBalanceInfo = { accountAddress: accountInfo.accountAddress, accountId: accountInfo?.id, balances: [] };
+        // eslint-disable-next-line no-shadow
         for (const [networkId, networkToken] of Object.entries(accountNetworkTokens)) {
           const networkBalancesPromises = [];
           for (const [tokenAddress, balance] of Object.entries(networkToken)) {

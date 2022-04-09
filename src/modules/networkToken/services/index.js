@@ -103,7 +103,6 @@ module.exports = define(
         for (let token of tokens) {
           token = token.get({ plain: true });
           token.address = web3.toCheckSum(token.address);
-          console.log(token, tokenAddress, token.address, token.address === tokenAddress);
           promises.push(cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN));
           token.address === tokenAddress && (tokenInfo = token);
         }

@@ -181,7 +181,7 @@ module.exports = define(
             });
             callDataPromisesArr[accountId] = callDataPromise;
           } else if (!!accountAddress) {
-            const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
+            const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
             // pull token balance
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
