@@ -31,6 +31,19 @@ module.exports = {
   WSServerBaseUrl: process.env.WS_BASE_URL,
   WSServerHealthCheckUrl: process.env.WS_HELATH_CHECK_URL,
 
+  transactionReceipt: {
+    pollTimeInMs: {
+      1: 5000,
+      4: 1000,
+      137: 1000,
+      56: 1000,
+      43114: 1000,
+      42161: 1000,
+      100: 1000,
+      10: 1000,
+    },
+  },
+
   // token definitions
   networkTokens: {
     coinGecko: {
