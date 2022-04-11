@@ -31,7 +31,7 @@ module.exports = {
     },
   },
   patch: {
-    '/V1/users/organisations/:organisationId/invitation/confirmation': {
+    '/V1/users/organisations/:organisationSlug/invitation/confirmation': {
       module: MODULE,
       schema: invitationConfirmationSchema,
       actionName: 'ACCEPT_OR_REJECT_ORGANISATION_INVITATION',
