@@ -103,7 +103,12 @@ module.exports = define(
 
     const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
 
-    const acceptOrRejectInvitation = async (userId, organisationId, action) => {
+    const acceptOrRejectInvitation = async (userId, organisationSlug, action) => {
+      const org = organisationService.findOrgBySlug(organisationSlug);
+      if (!org) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Org not found organisationSlug : ${organisationSlug}`);
+      }
+      const organisationId = org.id;
       let userOrg = await userOrganisationRepository.findBy(['id', 'status'], { userId, organisationId });
       if (!userOrg) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');

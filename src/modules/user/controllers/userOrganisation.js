@@ -41,19 +41,16 @@ module.exports = () => {
     }
   });
 
-  router.patch('/invitation/confirmation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/:organisationSlug/invitation/confirmation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: {
-          id: userId,
-          organisation: { id: organisationId },
-        },
-
+        user: { id: userId },
+        params: { organisationSlug },
         body: { action },
       } = req;
       const actionProvided = action.toUpperCase();
-      logger.info(`Organization confirmation invitation by ${userId} for organisation ${organisationId} : action : ${action}`);
-      await userOrganisationService.acceptOrRejectInvitation(userId, organisationId, actionProvided);
+      logger.info(`Organization confirmation invitation by ${userId} for organisation ${organisationSlug} : action : ${action}`);
+      await userOrganisationService.acceptOrRejectInvitation(userId, organisationSlug, actionProvided);
       res.status(Status.OK).json(Success('Invitation is accepted'));
     } catch (e) {
       next(e);
