@@ -43,10 +43,8 @@ describe('Core Transfer Flow', () => {
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
     let user1Id;
-    let user2Id;
     for (const walletAddress of walletAddresses) {
       walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
-      walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
     const { id: accountId } = accountObj[0];
     const { id: organisationId } = organisationObj[0];
@@ -79,11 +77,11 @@ describe('Core Transfer Flow', () => {
     };
 
     // backend - create transaction whole metadata and signindata
-    const { transactionId, signingData } = await transactionService.createTransaction(transactionRequestBody);
+    const { transactionId } = await transactionService.createTransaction(transactionRequestBody);
     await transactionProposalService.createProposalUserAction({
       transactionId,
       body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay' },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
   });
 
