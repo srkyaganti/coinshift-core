@@ -112,7 +112,7 @@ module.exports = define(
       if (userOrg.status === action) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${action} Invitation is already taken for the organisation`);
       }
-      await userOrganisationRepository.update({ status: action}, organisationId, userId);
+      await userOrganisationRepository.update({ status: action }, organisationId, userId);
     };
 
     const createUserOrganisation = async (data) => {
