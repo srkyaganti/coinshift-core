@@ -147,7 +147,7 @@ module.exports = define(
     };
 
     const addContactEventHandler = async ({ data }) => {
-      logger.info(`Add Contact Handler`);
+      logger.info(`Add Contact Handler of length ${data.length}`);
       if (!Array.isArray(data)) {
         contactRepository.create(data);
       } else {

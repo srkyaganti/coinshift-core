@@ -201,10 +201,10 @@ module.exports = define(
             response.push({ entityId: accountId, ...callData });
           }
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
-          // add contact
-          await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
           return response;
         }
+        // add contact
+        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
         return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
