@@ -93,9 +93,6 @@ module.exports = (sequelize, DataTypes) => {
     Transaction.belongsTo(models.account, {
       foreignKey: 'accountId',
     });
-    Transaction.belongsTo(models.organisation, {
-      foreignKey: 'organisationId',
-    });
     Transaction.hasMany(models.transaction_user_action, {
       sourceKey: 'id',
     });
