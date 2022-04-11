@@ -14,6 +14,6 @@ module.exports = {
       title: Joi.string().allow('').optional(),
       email: Joi.string().allow('').optional(),
       name: Joi.string().optional(),
-      roleName: Joi.string().required(),
+      role: Joi.string().required(),
     }),
 };
