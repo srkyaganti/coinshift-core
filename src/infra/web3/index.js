@@ -14,9 +14,21 @@ module.exports = ({ logger }) => {
 
   const ensResolver = (ens) => web3.eth.ens.getAddress(ens);
 
-  const toCheckSum = (address) => web3.utils.toChecksumAddress(address);
+  const toCheckSum = (address) => {
+    try {
+      return web3.utils.toChecksumAddress(address);
+    } catch (error) {
+      return false;
+    }
+  };
 
-  const checkCheckSum = (address) => web3.utils.checkAddressChecksum(address);
+  const checkCheckSum = (address) => {
+    try {
+      return web3.utils.checkAddressChecksum(address);
+    } catch (error) {
+      return false;
+    }
+  };
 
   return {
     web3,

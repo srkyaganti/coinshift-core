@@ -1,9 +1,8 @@
-const { trim } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxService',
-  ({ config, utils, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
+  ({ config, utils, web3, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {
@@ -18,9 +17,9 @@ module.exports = define(
           .forEach(({ id, symbol, name, platforms }) => {
             for (const networkName in platforms) {
               const networkId = networkNameToIdMapping[networkName];
-              const address = platforms[networkName];
-
-              if (!networkId || !address) continue;
+              let address = platforms[networkName]?.trim();
+              address = web3.toCheckSum(address);
+              if (!networkId || !address || !address) continue;
               const uniqueId = `${networkId}_${address}_${SOURCE}`;
               if (!networkList[uniqueId]) {
                 const payload = networkTokenJobUtilService.getNetworkTokenObj({
@@ -28,7 +27,7 @@ module.exports = define(
                   networkId,
                   name,
                   symbol: symbol.toUpperCase(),
-                  address: trim(address),
+                  address,
                   source: SOURCE,
                   sourceId: id,
                   priceSource: SOURCE,
