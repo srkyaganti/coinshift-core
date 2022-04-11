@@ -118,10 +118,10 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${action} Invitation is already taken for the organisation`);
       }
       let status = '';
+      status = action;
       if (action === 'ACCEPT') {
         status = 'CREATED';
       }
-      status = action;
       await userOrganisationRepository.update({ status }, organisationId, userId);
     };
 
