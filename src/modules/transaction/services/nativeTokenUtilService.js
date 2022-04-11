@@ -75,24 +75,24 @@ module.exports = define('nativeTokenUtilService', ({ web3 }) => {
           nativeTokenPriceNetworkId: '56',
           nativeTokenPriceTokenAddress: web3.toCheckSum('0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c'),
         };
-      // case 137:
-      //   return {
-      //     id: '137_0x0000000000000000000000000000000000000000',
-      //     isActive: 1,
-      //     symbol: 'MATIC',
-      //     name: 'Polygon',
-      //     decimal: 18,
-      //     networkId: '137',
-      //     sourceId: 'matic',
-      //     address: web3.toCheckSum('0x0000000000000000000000000000000000000000'),
-      //     logoUrl: 'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png?1624446912',
-      //     networkType: 'evm',
-      //     source: 'COIN_GECKO',
-      //     priceSource: 'COIN_GECKO',
-      //     priceSourceId: 'matic',
-      //     nativeTokenPriceNetworkId: '137',
-      //     nativeTokenPriceTokenAddress: web3.toCheckSum('0x0000000000000000000000000000000000001010'),
-      //   };
+      case 137:
+        return {
+          id: '137_0x0000000000000000000000000000000000000000',
+          isActive: 1,
+          symbol: 'MATIC',
+          name: 'Polygon',
+          decimal: 18,
+          networkId: '137',
+          sourceId: 'matic',
+          address: web3.toCheckSum('0x0000000000000000000000000000000000000000'),
+          logoUrl: 'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png?1624446912',
+          networkType: 'evm',
+          source: 'COIN_GECKO',
+          priceSource: 'COIN_GECKO',
+          priceSourceId: 'matic',
+          nativeTokenPriceNetworkId: '137',
+          nativeTokenPriceTokenAddress: web3.toCheckSum('0x0000000000000000000000000000000000001010'),
+        };
       case 43114:
         return {
           id: '43114_0x0000000000000000000000000000000000000000',
