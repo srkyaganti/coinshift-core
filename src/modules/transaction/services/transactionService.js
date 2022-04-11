@@ -167,17 +167,7 @@ module.exports = define(
       } = loggedInUser;
       // validations
       let transactionDetails = await transactionRepository.findBy(
-        [
-          'id',
-          'accountId',
-          'executionStatus',
-          'signingData',
-          'metadata',
-          'initiatedAt',
-          'initiatedBy',
-          'executedAt',
-          'executedBy'
-        ],
+        ['id', 'accountId', 'executionStatus', 'signingData', 'metadata', 'initiatedAt', 'initiatedBy', 'executedAt', 'executedBy'],
         {
           id: transactionId,
         }
@@ -342,6 +332,7 @@ module.exports = define(
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       for (const transactionOperation of transactionOperations) {
+        // TODO: don't have to calcuate this price everytime, we can stop doing it after txn submission
         if (!(transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL)) {
           const { details, type } = transactionOperation;
           if (type === TRANSACTION.OPERATIONS.TRANSFER) {
