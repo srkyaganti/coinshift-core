@@ -600,17 +600,19 @@ module.exports = define(
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
       const accounts = await accountService.findAccountByAccountIds(accountIds);
-      const response = [];
+      const promises = [];
+      let response = [];
       let aggregateBalance = bigNumber.wrap(0);
       for (const { accountAddress, networkId } of accounts) {
-        const tokenBalance = await getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] });
-        for (const networkToken of tokenBalance) {
-          for (const tokenItem of networkToken.balance) {
-            aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance);
-          }
-        }
-        response.push(...tokenBalance);
+        promises.push(await getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] }));
       }
+      response = await Promise.all(promises);
+      response = response?.flat() ?? [];
+      response.forEach((tokenBalance) => {
+        tokenBalance.balance.forEach((tokenItem) => {
+          aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance);
+        });
+      });
       return { tokens: response, aggregateBalance: aggregateBalance.toNumber() };
     };
 
