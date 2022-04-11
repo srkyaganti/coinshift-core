@@ -15,7 +15,7 @@ module.exports = define(
     const _proposalApprove = async (data) => {
       await transactionUserService.createTransactionUser(data);
       await transactionService.updateTransactionStatus(
-        { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, initiatedBy: data.userId, initiatedAt: Date.now() },
+        { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, createdBy: data.userId, createdAt: Date.now() },
         data.transactionId
       );
     };
@@ -52,7 +52,7 @@ module.exports = define(
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
       const isSigner = userAccountOrg?.isSigner;
       if (isSigner === 0) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take aaproval or reject action on transaction`);
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }
       const transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,

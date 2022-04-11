@@ -57,6 +57,14 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.JSON,
         allowNull: true,
       },
+      proposedBy: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      proposedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
       initiatedBy: {
         type: DataTypes.UUID,
         allowNull: true,
@@ -65,11 +73,19 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE,
         allowNull: true,
       },
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,
       },
-      updatedBy: {
+      executedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      executedBy: {
         type: DataTypes.UUID,
         allowNull: true,
       },
@@ -85,7 +101,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       underscored: true,
       underscoredAll: true,
-      timestamps: true,
+      timestamps: false,
     }
   );
 

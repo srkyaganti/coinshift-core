@@ -98,8 +98,12 @@ module.exports = define(
         transactionType,
       };
       if (executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
-        transactionPayload.initiatedBy = loggedInUserId;
-        transactionPayload.initiatedAt = Date.now();
+        transactionPayload.createdBy = loggedInUserId;
+        transactionPayload.createdAt = Date.now();
+      }
+      if (executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
+        transactionPayload.proposedBy = loggedInUserId;
+        transactionPayload.proposedAt = Date.now();
       }
 
       for (const operation of operations) {
@@ -162,9 +166,22 @@ module.exports = define(
         organisation: { id: organisationId },
       } = loggedInUser;
       // validations
-      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
-        id: transactionId,
-      });
+      let transactionDetails = await transactionRepository.findBy(
+        [
+          'id',
+          'accountId',
+          'executionStatus',
+          'signingData',
+          'metadata',
+          'initiatedAt',
+          'initiatedBy',
+          'executedAt',
+          'executedBy'
+        ],
+        {
+          id: transactionId,
+        }
+      );
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
@@ -175,6 +192,25 @@ module.exports = define(
         transactionDetails.accountId,
         organisationId
       );
+      const transactionObject = {};
+      if (
+        !transactionDetails.initiatedBy &&
+        !transactionDetails.initiatedAt &&
+        [TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)
+      ) {
+        transactionObject.initiatedBy = loggedInUserId;
+        transactionObject.initiatedAt = Date.now();
+      }
+
+      if (
+        !transactionDetails.executedBy &&
+        !transactionDetails.executedAt &&
+        [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(action)
+      ) {
+        transactionObject.executedBy = loggedInUserId;
+        transactionObject.executedAt = Date.now();
+      }
+
       const isSigner = userAccountOrg?.isSigner;
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
@@ -230,11 +266,13 @@ module.exports = define(
         // capture transaction hash in log table
         await transaction(async () => {
           await transactionHashLogService.createTransactionHashLog({ transactionHash, transactionId });
-          await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED }, transactionId);
+          await transactionRepository.update({ ...transactionObject, executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED }, transactionId);
         })();
         // capture transaction hash and mark status as complete
         await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, { transactionId, transactionHash, networkId });
         logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
+      } else if (Object.keys(transactionObject).length) {
+        await transactionRepository.update(transactionObject, transactionId);
       }
     };
 
@@ -441,6 +479,10 @@ module.exports = define(
           'executionStatus',
           'initiatedAt',
           'initiatedBy',
+          'executedAt',
+          'executedBy',
+          'proposedAt',
+          'proposedBy',
           'direction',
           'notes',
           'executionPlatform',
@@ -476,14 +518,6 @@ module.exports = define(
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
-        if (transactionDetail.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
-          transactionDetail.proposedBy = transactionDetail.createdBy;
-          transactionDetail.proposedAt = transactionDetail.createdAt;
-        }
-        transactionDetail.initiator = userMap.get(transactionDetail.initiatedBy) ?? {};
-        transactionDetail.initiatedAt = userMap.get(transactionDetail.initiatedAt) ?? {};
-        delete transactionDetail.createdBy;
-        delete transactionDetail.createdAt;
         delete transactionDetail.accountId;
       }
       return transactionDetails;
