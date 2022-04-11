@@ -271,7 +271,7 @@ describe('Seed Data', async () => {
     logger.info('Seed Data created');
   });
 
-  it.only('Sync Network Token', async () => {
+  it('Sync Network Token', async () => {
     const networkTokenJobService = services('networkTokenJobService');
     await networkTokenJobService.init();
   });

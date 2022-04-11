@@ -360,11 +360,6 @@ module.exports = define(
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalance = [];
       for (const networkId of networkIds) {
-        // const safeCacheBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
-        // if (safeCacheBalance) {
-        //   safeBalance.push({ networkId, balance: JSON.parse(safeCacheBalance) });
-        //   continue;
-        // }
         const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
         const [networkBalancesPromises, tokenPrice] = [[], {}];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
@@ -384,7 +379,6 @@ module.exports = define(
         // Temp implementation to get native token balance
         const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
-
         const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
         const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
         let nativeTokenPrice = 0;
@@ -400,10 +394,9 @@ module.exports = define(
           fiatConversion: nativeTokenPrice,
           fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
         };
-
         const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
         const accountBalanceInfo = resolvedPromises
-          .filter((networkBalances) => networkBalances.status === 'fulfilled')
+          .filter((networkBalances) => networkBalances.status === 'fulfilled' && networkBalances.value.address !== nativeTokenPriceTokenAddress)
           .map((networkBalances) => {
             const tokenObj = {};
             const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
@@ -413,16 +406,12 @@ module.exports = define(
             tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
             return tokenObj;
           });
-
         if (nativeBalance.balance > 0) {
           accountBalanceInfo.push(nativeBalance);
         }
-
         accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
-
         await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
       }
-
       return safeBalance;
     };
 
@@ -442,8 +431,10 @@ module.exports = define(
       const accountList = [];
       for (const [safeAddress, networkObj] of Object.entries(list)) {
         for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
+          const checkSumSafeAddress = web3.toCheckSum(safeAddress);
+          if (!checkSumSafeAddress) continue;
           accountList.push({
-            accountAddress: web3.toCheckSum(safeAddress),
+            accountAddress: checkSumSafeAddress,
             owners: owners.map((owner) => ({ walletAddress: owner })),
             isImported: true,
             threshold,
