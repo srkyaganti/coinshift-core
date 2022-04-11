@@ -30,7 +30,7 @@ module.exports = define(
       }
       result = {
         allUsers: (allUsersList.length && _transformer(allUsersList)) ?? [],
-        statusFiltered: (filteredUsersByStatus.length && _transformer(filteredUsersByStatus)) ?? [],
+        statusFiltered: filteredUsersByStatus.length ? _transformer(filteredUsersByStatus) : [],
       };
       return result;
     };
