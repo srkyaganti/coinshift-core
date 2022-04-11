@@ -620,29 +620,18 @@ module.exports = define(
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
       const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);
-      const finalResponse = [];
       let [incomingFiatValue, outGoingFiatValue] = [bigNumber.wrap(0), bigNumber.wrap(0)];
       for (const incomingOutgoingTransaction of incomingOutgoingTransactions) {
-        const {
-          direction,
-          account: { networkId },
-          transaction_operations: transactionOperations,
-        } = incomingOutgoingTransaction;
+        const { direction, transaction_operations: transactionOperations } = incomingOutgoingTransaction;
         for (const transactionOperation of transactionOperations) {
           const {
-            details: {
-              amount,
-              token: { address: tokenAddress },
-              fiatConversion,
-              fiatBalance,
-            },
+            details: { fiatBalance },
           } = transactionOperation;
           direction === TRANSACTION.DIRECTION.OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance));
           direction === TRANSACTION.DIRECTION.INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance));
-          finalResponse.push({ direction, tokenAddress, tokenAmount: amount, fiatConversion, fiatBalance, networkId });
         }
       }
-      return { balanceInfo: finalResponse, outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
+      return { outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
     };
 
     return {

@@ -36,6 +36,7 @@ module.exports = define(
       return currentPrice ?? 0;
     };
 
+    // parse string result as json
     const getPricesByNetworkId = async ({ networkId }) => {
       let result = await cache.exist(cacheKeys.tokenPrices(networkId));
       if (result) {

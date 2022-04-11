@@ -483,6 +483,7 @@ module.exports = define(
         transactionDetail.initiator = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.initiatedAt = userMap.get(transactionDetail.initiatedAt) ?? {};
         delete transactionDetail.createdBy;
+        delete transactionDetail.createdAt;
         delete transactionDetail.accountId;
       }
       return transactionDetails;
