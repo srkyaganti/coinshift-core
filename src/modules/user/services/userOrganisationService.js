@@ -104,7 +104,7 @@ module.exports = define(
     const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
 
     const acceptOrRejectInvitation = async (userId, organisationSlug, action) => {
-      const org = organisationService.findOrgBySlug(organisationSlug);
+      const org = await organisationService.findOrgBySlug(organisationSlug);
       if (!org) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Org not found organisationSlug : ${organisationSlug}`);
       }
@@ -117,7 +117,12 @@ module.exports = define(
       if (userOrg.status === action) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${action} Invitation is already taken for the organisation`);
       }
-      await userOrganisationRepository.update({ status: action }, organisationId, userId);
+      let status = '';
+      if (action === 'ACCEPT') {
+        status = 'CREATED';
+      }
+      status = action;
+      await userOrganisationRepository.update({ status }, organisationId, userId);
     };
 
     const createUserOrganisation = async (data) => {
