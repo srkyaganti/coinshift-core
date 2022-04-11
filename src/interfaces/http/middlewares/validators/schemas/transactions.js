@@ -73,5 +73,6 @@ module.exports = {
         .required(),
       signature: Joi.string().optional(),
       notes: Joi.string().optional(),
+      accountId: Joi.string().optional(),
     }),
 };

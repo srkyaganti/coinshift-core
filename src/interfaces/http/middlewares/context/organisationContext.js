@@ -7,6 +7,7 @@ const {
   userExistForOganisation,
   organisationBalance,
   transactionListinSchema,
+  invitationConfirmationSchema,
   balanceSchema,
 } = require('../validators/schemas/organisation');
 
@@ -30,10 +31,11 @@ module.exports = {
     },
   },
   patch: {
-    '/V1/users/organisations/:organisationId/invitation/accept': {
+    '/V1/users/organisations/:organisationId/invitation/confirmation': {
       module: MODULE,
-      actionName: 'ACCEPT_ORGANISATION_INVITATION',
-      description: 'Accept organisation invitation',
+      schema: invitationConfirmationSchema,
+      actionName: 'ACCEPT_OR_REJECT_ORGANISATION_INVITATION',
+      description: 'Accept or reject organisation invitation',
       isApplicationHeadersRequired: false,
     },
     '/V1/users/organisations/invitation/send': {

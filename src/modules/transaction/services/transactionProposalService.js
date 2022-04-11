@@ -10,6 +10,7 @@ module.exports = define(
     CustomError,
     constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
     logger,
+    userAccountOrgUtilService,
   }) => {
     const _proposalApprove = async (data) => {
       await transactionUserService.createTransactionUser(data);
@@ -41,9 +42,18 @@ module.exports = define(
     };
 
     const createProposalUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, notes, signature } = body;
-      const { id: loggedInUserId, walletAddress } = loggedInUser;
+      const { action, notes, signature, accountId } = body;
+      const {
+        id: loggedInUserId,
+        walletAddress,
+        organisation: { id: organisationId },
+      } = loggedInUser;
       // validations
+      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
+      const isSigner = userAccountOrg?.isSigner;
+      if (isSigner === 0) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take aaproval or reject action on transaction`);
+      }
       const transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
       });

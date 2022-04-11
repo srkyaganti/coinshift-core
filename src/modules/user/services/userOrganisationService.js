@@ -103,16 +103,16 @@ module.exports = define(
 
     const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
 
-    const acceptInvitation = async (userId, organisationId) => {
+    const acceptOrRejectInvitation = async (userId, organisationId, action) => {
       let userOrg = await userOrganisationRepository.findBy(['id', 'status'], { userId, organisationId });
       if (!userOrg) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
-      if (userOrg.status === ORGANISATION_STATUS.CREATED) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Invitation is already accepted for the organisation');
+      if (userOrg.status === action) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${action} Invitation is already taken for the organisation`);
       }
-      await userOrganisationRepository.update({ status: ORGANISATION_STATUS.CREATED }, organisationId, userId);
+      await userOrganisationRepository.update({ status: action}, organisationId, userId);
     };
 
     const createUserOrganisation = async (data) => {
@@ -201,7 +201,7 @@ module.exports = define(
       bulkCreateUserOrganisation,
       findRoleByUserIdOrgId,
       findAllOrganisationsByUserId,
-      acceptInvitation,
+      acceptOrRejectInvitation,
       createUserOrganisation,
       findUserOrganisationByOrgId,
       sendInvitation,
