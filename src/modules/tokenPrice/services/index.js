@@ -2,16 +2,22 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'tokenPricesService',
-  ({ cache, logger, constants, networkTokenService, syncTokenPricesJob, coinGeckoEvmSyncTokenPrices, nativeTokenUtilService }) => {
+  ({
+    cache,
+    logger,
+    syncTokenPricesJob,
+    constants: { cacheKeys, ZERO_ADDRESS, CACHE_EXPIRY },
+    networkTokenService,
+    coinGeckoEvmSyncTokenPrices,
+    nativeTokenUtilService,
+  }) => {
     const getPricesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
-      let result = await cache.get(constants.cacheKeys.tokenPrices());
-      result = JSON.parse(result);
-      let currentPrice = result?.[networkId]?.[tokenAddress]?.currentPrice;
+      const result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
+      let currentPrice = result?.currentPrice;
       logger.info(`Fiat Price for ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
       if (!currentPrice) {
-        // make it api agnostic
         let tokenInfo;
-        if (tokenAddress === constants.ZERO_ADDRESS) {
+        if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
         } else {
           tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
@@ -20,24 +26,23 @@ module.exports = define(
           const tokenPriceMap = await coinGeckoEvmSyncTokenPrices.getTokenPrices([tokenInfo]);
           currentPrice = tokenPriceMap?.[networkId]?.[tokenAddress]?.currentPrice;
         }
-        // TODO : vikram store in cache, use hashmap
-        // result = { ...result, tokenPriceMap };
-        // await cache.set(constants.cacheKeys.tokenPrices(), JSON.stringify(result), CACHE_EXPIRY.TOKEN_PRICE);
+        await cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE);
       }
       return currentPrice ?? 0;
     };
 
-    const getPrices = async () => {
-      const result = await cache.get(constants.cacheKeys.tokenPrices());
+    const getPricesByNetworkId = async ({ networkId }) => {
+      let result = await cache.exist(cacheKeys.tokenPrices(networkId));
       if (result) {
-        return JSON.parse(result);
+        result = await cache.hgetAll(cacheKeys.tokenPrices(networkId));
+        return result;
       }
-      // fetch the prices synchronously
-      return syncTokenPricesJob.init();
+      const prices = syncTokenPricesJob.init();
+      return prices?.networkId;
     };
 
     return {
-      getPrices,
+      getPricesByNetworkId,
       getPricesByNetworkIdTokenAddress,
     };
   }

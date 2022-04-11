@@ -20,16 +20,15 @@ module.exports = define(
 
     const init = async () => {
       const tokens = await networkTokenService.findAll();
-      // const networkTypeTokensMap = groupByNetworkType(tokens);
-      // const promises = Object.keys(networkTypeTokensMap)
-      //   .map((source) => getNetworkTypeTokenPrices(source, networkTypeTokensMap[source]))
-      //   .flat();
-      // const responses = await Promise.all(promises);
-      // const prices = responses.flat();
       const responses = await getNetworkTypeTokenPrices('evm', tokens);
       const prices = responses;
-      // replace this with hashmap
-      await cache.set(cacheKeys.tokenPrices(), JSON.stringify(prices), CACHE_EXPIRY.TOKEN_PRICE);
+      const promises = [];
+      for (const [networkId, tokenBalances] of Object.entries(prices)) {
+        for (const [tokenAddress, currentPrice] of Object.entries(tokenBalances)) {
+          promises.push(cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify(currentPrice), CACHE_EXPIRY.TOKEN_PRICE));
+        }
+      }
+      await Promise.all(promises);
       logger.info(`Token price synced successfully in redis`);
       return prices;
     };
