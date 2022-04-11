@@ -12,10 +12,9 @@ module.exports = define(
     nativeTokenUtilService,
   }) => {
     const getPricesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
-      const result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
-      let currentPrice = result?.currentPrice;
-      logger.info(`Fiat Price for ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
-      if (!currentPrice) {
+      let currentPrice = 0;
+      let result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
+      if (!result) {
         let tokenInfo;
         if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
@@ -27,6 +26,12 @@ module.exports = define(
           currentPrice = tokenPriceMap?.[networkId]?.[tokenAddress]?.currentPrice;
         }
         await cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE);
+        logger.info(`Getting Fiat Price from api ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
+      } else {
+        result = await cache.hget(cacheKeys.tokenPrices(networkId), tokenAddress);
+        result = JSON.parse(result);
+        currentPrice = result?.currentPrice;
+        logger.info(`Getting Fiat Price from cache ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
       }
       return currentPrice ?? 0;
     };
