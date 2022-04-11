@@ -358,7 +358,7 @@ module.exports = define(
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
-      const safeBalance = [];
+      const safeBalances = [];
       for (const networkId of networkIds) {
         const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
         const [networkBalancesPromises, tokenPrice] = [[], {}];
@@ -409,10 +409,10 @@ module.exports = define(
         if (nativeBalance.balance > 0) {
           accountBalanceInfo.push(nativeBalance);
         }
-        accountBalanceInfo.length && safeBalance.push({ networkId, balance: accountBalanceInfo });
+        accountBalanceInfo.length && safeBalances.push({ networkId, balance: accountBalanceInfo });
         await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
       }
-      return safeBalance;
+      return safeBalances;
     };
 
     const importSafe = async (data) => {
@@ -591,20 +591,38 @@ module.exports = define(
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
       const accounts = await accountService.findAccountByAccountIds(accountIds);
-      const promises = [];
-      let response = [];
-      let aggregateBalance = bigNumber.wrap(0);
+      const [promises, finalResponseMap, response] = [[], {}, []];
+      let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
       for (const { accountAddress, networkId } of accounts) {
         promises.push(await getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] }));
       }
-      response = await Promise.all(promises);
-      response = response?.flat() ?? [];
-      response.forEach((tokenBalance) => {
+      networkPrices = await Promise.all(promises);
+      networkPrices = networkPrices?.flat() ?? [];
+      networkPrices.forEach((tokenBalance) => {
         tokenBalance.balance.forEach((tokenItem) => {
-          aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance);
+          if (finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]) {
+            let { fiatBalance, balance } = finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]?.tokenItem ?? {};
+            fiatBalance = bigNumber.add(fiatBalance, tokenItem.fiatBalance).toNumber();
+            balance = bigNumber.add(balance, tokenItem.balance).toNumber();
+            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].tokenItem.fiatBalance = fiatBalance;
+            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].tokenItem.balance = balance;
+          } else {
+            if (!finalResponseMap?.[tokenBalance.networkId]) {
+              finalResponseMap[tokenBalance.networkId] = {
+                [tokenItem.tokenInfo.address]: {},
+              };
+            }
+            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address] = { networkId: tokenBalance.networkId, tokenItem };
+          }
+          aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance).toNumber();
         });
       });
-      return { tokens: response, aggregateBalance: aggregateBalance.toNumber() };
+      for (const tokensBalances of Object.values(finalResponseMap)) {
+        for (const tokenBalance of Object.values(tokensBalances)) {
+          response.push(tokenBalance);
+        }
+      }
+      return { tokens: response, aggregateBalance };
     };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate, accountAddresses }) => {
