@@ -41,6 +41,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         'feMetaData',
         'createdBy',
         'createdAt',
+        'transactionFee',
         'notes',
       ],
       where: { id: transactionId },

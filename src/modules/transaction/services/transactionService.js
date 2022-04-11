@@ -327,26 +327,9 @@ module.exports = define(
         metadata,
         transaction_user_actions: userActions,
         account: { networkId, accountAddress },
-        transaction_operations: transactionOperations,
       } = transactionInfo;
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
-      for (const transactionOperation of transactionOperations) {
-        // TODO: don't have to calcuate this price everytime, we can stop doing it after txn submission
-        if (!(transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL)) {
-          const { details, type } = transactionOperation;
-          if (type === TRANSACTION.OPERATIONS.TRANSFER) {
-            const {
-              token: { address: tokenAddress },
-              amount,
-            } = details;
-            // dont do in listing transaction page
-            const fiatConversion = await tokenPricesService.getPricesByNetworkIdTokenAddress({ tokenAddress, networkId });
-            transactionOperation.fiatConversion = fiatConversion;
-            transactionOperation.fiatBalance = fiatConversion * amount;
-          }
-        }
-      }
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
