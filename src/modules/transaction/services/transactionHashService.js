@@ -5,6 +5,7 @@ module.exports = define(
   ({
     CustomError,
     constants: { RUNTIME_ERROR, events, TRANSACTION },
+    transactionDecorator: { transaction },
     logger,
     web3Listener,
     config,
@@ -14,6 +15,7 @@ module.exports = define(
     transactionEntityActionLogService,
     transactionRepository,
     transactionOperationService,
+    transactionHashLogRepository,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId } = data;
@@ -72,7 +74,7 @@ module.exports = define(
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
-          const transaction = await web3Listener.getTransactionReceipt({
+          const transactionObj = await web3Listener.getTransactionReceipt({
             networkId,
             transactionHash,
             web3RpcInstance,
@@ -80,22 +82,30 @@ module.exports = define(
             executorAddress: walletAddress,
           });
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
-          logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transaction)}`);
-          const { gasUsed, effectiveGasPrice } = transaction.transactionReceipt;
-          const gasPrice = parseInt(effectiveGasPrice, 10);
-          const gasUsedBn = web3.web3.utils.toBN(gasUsed);
-          const gasPriceBn = web3.web3.utils.toBN(gasPrice);
-          const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
-          const transactionFeesNumber = parseFloat(transactionFees);
-          const updateTransactionData = {
-            executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-            transactionHash,
-            transactionFee: transactionFeesNumber,
-          };
-          await transactionRepository.update(updateTransactionData, transactionId);
-          // TODO: sync owner management operations, put condition here for owner management
-          await transactionOperationService.syncOwnerManagement(transactionDetails);
-          // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
+          logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);
+          const {
+            transactionReceipt: { gasUsed, effectiveGasPrice },
+            transactionStatus,
+          } = transactionObj;
+          if (transaction) {
+            const gasPrice = parseInt(effectiveGasPrice, 10);
+            const gasUsedBn = web3.web3.utils.toBN(gasUsed);
+            const gasPriceBn = web3.web3.utils.toBN(gasPrice);
+            const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
+            const transactionFeesNumber = parseFloat(transactionFees);
+            const updateTransactionData = {
+              executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+              transactionHash,
+              transactionFee: transactionFeesNumber,
+            };
+            await transaction(async () => {
+              await transactionRepository.update(updateTransactionData, transactionId);
+              await transactionHashLogRepository.update({ transactionStatus }, transactionId);
+            })();
+            // TODO: sync owner management operations, put condition here for owner management
+            await transactionOperationService.syncOwnerManagement(transactionDetails);
+            // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
+          }
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };

@@ -5,6 +5,12 @@ module.exports = (sequelize, DataTypes) => {
       id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true, allowNull: false },
       transactionId: { type: DataTypes.UUID, allowNull: false },
       transactionHash: { type: DataTypes.STRING, allowNull: true },
+      transactionStatus: {
+        type: DataTypes.ENUM,
+        allowNull: false,
+        values: ['SUBMITTED', 'ORIGINAL', 'RESUBMITTED', 'REPLACED'],
+        defaultValue: 'SUBMITTED',
+      },
       createdBy: { type: DataTypes.UUID, allowNull: true },
     },
     { underscored: true, underscoredAll: true, timestamps: true }

@@ -612,7 +612,7 @@ module.exports = define(
                 [tokenItem.tokenInfo.address]: {},
               };
             }
-            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address] = { networkId: tokenBalance.networkId, tokenItem };
+            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address] = { networkId: tokenBalance.networkId, balance: tokenItem };
           }
           aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance).toNumber();
         });
