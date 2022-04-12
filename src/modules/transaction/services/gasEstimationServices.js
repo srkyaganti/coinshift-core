@@ -3,12 +3,11 @@ const { define } = require('src/containerHelper');
 module.exports = define('gasEstimationService', ({ config }) => {
   const getEstimatedGas = (operations, networkId) => {
     const estimatedGasObject = config.networks[networkId].estimatedGas;
-    let finalEstimatedGas;
-
+    let finalEstimatedGas = 0;
     operations.forEach((item) => {
-      console.log('item', estimatedGasObject, item);
+      finalEstimatedGas += estimatedGasObject[item.type.toUpperCase()] ?? 0;
     });
-    console.log('finalEstimatedGas', finalEstimatedGas);
+    return finalEstimatedGas;
   };
 
   return {

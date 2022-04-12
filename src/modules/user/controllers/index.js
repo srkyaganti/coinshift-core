@@ -16,7 +16,6 @@ module.exports = () => {
     gnosisService,
     logger,
     gnosisApiService,
-    transactionNotificationService,
     userOrganisationService,
   } = container.cradle;
 
@@ -132,15 +131,6 @@ module.exports = () => {
       const {
         body: { requests },
       } = req;
-      const accountDetails = await gnosisService.getSafeDetails(requests);
-      res.status(Status.OK).json(Success(accountDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.post('/gasEstimate', async (req, res, next) => {
-    try {
       const accountDetails = await gnosisService.getSafeDetails(requests);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
