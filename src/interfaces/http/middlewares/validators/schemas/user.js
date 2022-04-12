@@ -34,4 +34,7 @@ module.exports = {
       })
       .required(),
   }),
+  deactivateUserOrgMappingSchema: Joi.object().keys({
+    userId: Joi.string().required(),
+  }),
 };

@@ -138,7 +138,7 @@ module.exports = () => {
         user: loggedInUser,
         body,
       } = req;
-      const accountDetails = await userOrganisationService.deativateUserOrgMapping({ ...body, loggedInUser });
+      const accountDetails = await userOrganisationService.deactivateUserOrgMapping({ ...body, loggedInUser });
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

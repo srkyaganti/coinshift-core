@@ -6,6 +6,7 @@ const {
   ensResolver,
   validateSafeAddress,
   getSafeAddressDetail,
+  deactivateUserOrgMappingSchema,
 } = require('../validators/schemas/user');
 
 const MODULE = 'USER';
@@ -38,6 +39,14 @@ module.exports = {
     },
     '/V1/users/safes/details': {
       schema: getSafeAddressDetail,
+      module: MODULE,
+      actionName: 'GET_SAFE_ADDRESS_DETAIL',
+      authRequired: false,
+      description: 'Get safe address detail',
+      isApplicationHeadersRequired: false,
+    },
+    '/V1/users/organisation/deactivate': {
+      schema: deactivateUserOrgMappingSchema,
       module: MODULE,
       actionName: 'GET_SAFE_ADDRESS_DETAIL',
       authRequired: false,
