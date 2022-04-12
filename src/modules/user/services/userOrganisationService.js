@@ -161,7 +161,7 @@ module.exports = define(
       const { organisationId, userId, role } = data;
       let userOrg = await userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId });
       if (!userOrg) {
-        userOrg = await createUserOrganisation({ userId, organisationId, role: role.id });
+        userOrg = await createUserOrganisation({ userId, organisationId, role });
       } else {
         userOrg = userOrg.get({ plain: true });
       }
