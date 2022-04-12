@@ -300,7 +300,7 @@ module.exports = define(
         logger.info(`AutoApprovedSignature for ${currentOwnerSigningAddress} is ${autoApprovedSignature}`);
         sanitizedUserActions.push({ signingAddress: currentOwnerSigningAddress, signature: autoApprovedSignature });
       }
-      logger.info(`Signatures given to generate signindata to execute are :: ${JSON.stringify(userActions)}`);
+      logger.info(`Signatures given to generate signindata to execute are :: ${JSON.stringify(sanitizedUserActions)}`);
       const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
         networkId,
         safeAddress: accountAddress,

@@ -255,7 +255,7 @@ module.exports = define(
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
       // const isSingleOwner = owners.length === 1;
-      logger.info('signatureBytes :: ', signatureBytes);
+      logger.info(`signatureBytes :: ${signatureBytes}`);
       owner = owners.find((e) => e === owner);
       if (!owner) {
         throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
