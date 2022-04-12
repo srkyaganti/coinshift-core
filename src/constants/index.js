@@ -37,7 +37,7 @@ const CACHE_EXPIRY = {
   USER: 1000 * 60 * 60 * 23, // 23 hours
   TOKEN: 1000 * 60 * 60 * 2, // 2 hours
   SAFE_BLOCKCHAIN: 1000 * 60 * 5, // 10 minutes
-  SAFE_BALANCE: 1000 * 60 * 5, // 10 minutes
+  SAFE_BALANCE: 1000 * 60 * 2, // 10 minutes
   TOKEN_PRICE: 1000 * 60 * 60 * 10, // 23 hours
 };
 

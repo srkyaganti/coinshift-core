@@ -36,6 +36,31 @@ module.exports = define(
       return currentPrice ?? 0;
     };
 
+    const bulkPromisesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
+      let currentPrice = 0;
+      let result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
+      if (!result) {
+        let tokenInfo;
+        if (tokenAddress === ZERO_ADDRESS) {
+          tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+        } else {
+          tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
+        }
+        if (tokenInfo) {
+          const tokenPriceMap = await coinGeckoEvmSyncTokenPrices.getTokenPrices([tokenInfo]);
+          currentPrice = tokenPriceMap?.[networkId]?.[tokenAddress]?.currentPrice;
+        }
+        await cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE);
+        logger.info(`Getting Fiat Price from api ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
+      } else {
+        result = await cache.hget(cacheKeys.tokenPrices(networkId), tokenAddress);
+        result = JSON.parse(result);
+        currentPrice = result?.currentPrice;
+        logger.info(`Getting Fiat Price from cache ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
+      }
+      return { networkId, tokenAddress, currentPrice: currentPrice ?? 0 };
+    };
+
     // parse string result as json
     const getPricesByNetworkId = async ({ networkId }) => {
       let result = await cache.exist(cacheKeys.tokenPrices(networkId));
@@ -48,6 +73,7 @@ module.exports = define(
     };
 
     return {
+      bulkPromisesByNetworkIdTokenAddress,
       getPricesByNetworkId,
       getPricesByNetworkIdTokenAddress,
     };

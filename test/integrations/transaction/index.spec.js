@@ -192,6 +192,113 @@ describe('Core Transfer Flow', () => {
     logger.info(`transaction :: ${transactionHash}`);
   });
 
+  it('Auto Approved with low gas Fee', async () => {
+    await truncateData();
+    // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
+    const accountRepository = services('accountRepository');
+    const organisationRepository = services('organisationRepository');
+    const userService = services('userService');
+    const transactionService = services('transactionService');
+    const web3 = infra('web3');
+    const owner1 = {
+      privateKey: '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c',
+      walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
+    };
+    const owner2 = {
+      privateKey: 'REDACTED',
+      walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
+    };
+    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
+    const organisationObj = await organisationRepository.findAllBy(['id'], {});
+    const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
+    let user1Id;
+    let user2Id;
+    for (const walletAddress of walletAddresses) {
+      walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
+      walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
+    }
+    const networkId = 4;
+    const { id: accountId } = accountObj[0];
+    const { id: organisationId } = organisationObj[0];
+
+    const transactionRequestBody = {
+      user: { id: user1Id, organisation: { id: organisationId } },
+      body: {
+        accountId,
+        origin: 'COINSHIFT_CORE',
+        operations: [
+          {
+            groupId: '11-12123',
+            type: 'TRANSFER',
+            to: owner1.walletAddress,
+            amount: 100,
+            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
+          },
+        ],
+        notes: 'test notes',
+        transactionType: 'MASS_PAYOUT',
+        feMetaData: {
+          groups: {
+            '11-12123': 'batch-1',
+            '11-123123': 'batch-1',
+            '124-12318': 'batch-1',
+          },
+        },
+      },
+    };
+
+    // backend - create transaction whole metadata and signindata
+    const { transactionId, signingData } = await transactionService.createTransaction(transactionRequestBody);
+    const { defaultSigningStrategy } = signingData;
+
+    // first owner approve
+    let owner1Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'APPROVE', signature: owner1Signature.signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    });
+    owner1Signature = web3.sign(defaultSigningStrategy.REJECT.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'REJECT', signature: owner1Signature.signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    });
+    const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner2.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'APPROVE', signature: owner2Signature.signature },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
+    });
+    // second owner approve
+    const transaction = await transactionService.getTransactionDetails({
+      transactionId,
+      user: { walletAddress: owner2.walletAddress, id: user2Id, organisation: { id: organisationId } },
+    });
+    const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+
+    const nonce = web3RpcInstance.eth.getTransactionCount(owner2.walletAddress, 'latest');
+    const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0, nonce },
+      owner2.privateKey
+    );
+    logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
+    const startBlockNumber = await web3RpcInstance.eth.getBlockNumber();
+    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
+    const { transactionHash } = submittedTransaction;
+
+    await transactionService.captureUserAction({
+      transactionId,
+      body: { action: 'APPROVE_EXECUTE', transactionHash, startBlockNumber },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
+    });
+
+    // backend
+    logger.info(`transaction :: ${transactionHash}`);
+  });
+
   it('2 approve and then execute ', async () => {
     await truncateData();
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df

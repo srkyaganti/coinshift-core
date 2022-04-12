@@ -357,30 +357,25 @@ module.exports = define(
       accountAddress = web3.toCheckSum(accountAddress);
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
+      const time = performance.now();
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
+      logger.info(`Time taking to get balances from gnosis in milliseconds ${performance.now() - time}`);
       const safeBalances = [];
       for (const networkId of networkIds) {
+        // const safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
+        // if (safeBalance) {
+        //   safeBalances.push(JSON.parse(safeBalance));
+        //   continue;
+        // }
         const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
-        const [networkBalancesPromises, tokenPrice] = [[], {}];
-        const times = [];
+        const [networkBalancesPromises, tokenPricePromises] = [[], []];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
             logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-            // TODO :: remove await
-            const time = Date.now();
-            const currentTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress });
-            const endTime = Date.now() - time;
-            times.push(endTime);
-            if (!tokenPrice[networkId]) {
-              tokenPrice[networkId] = { [tokenAddress]: currentTokenPrice };
-            } else {
-              tokenPrice[networkId][tokenAddress] = currentTokenPrice;
-            }
+            tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
           }
         }
-
-        console.log(times);
 
         // Temp implementation to get native token balance
         const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
@@ -400,6 +395,20 @@ module.exports = define(
           fiatConversion: nativeTokenPrice,
           fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
         };
+        const tokenPrice = {};
+        // bulk promises token prices
+        const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
+        resolvedPricesPromises
+          .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
+          .forEach((tokenPriceObj) => {
+            tokenPriceObj = tokenPriceObj.value;
+            if (!tokenPrice[tokenPriceObj.networkId]) {
+              tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
+            } else {
+              tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
+            }
+          });
+        // bulk promises network token amount
         const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
         const accountBalanceInfo = resolvedPromises
           .filter((networkBalances) => networkBalances.status === 'fulfilled' && networkBalances.value.address !== nativeTokenPriceTokenAddress)
