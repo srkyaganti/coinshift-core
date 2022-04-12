@@ -16,9 +16,11 @@ describe('Core Transfer Flow', () => {
     const transactionModel = sequelize.models.transaction;
     const transactionUserActionModel = sequelize.models.transaction_user_action;
     const transactionOperationModel = sequelize.models.transaction_operation;
+    const transactionHashLogModel = sequelize.models.transaction_hash_log;
     await transactionModel.destroy({ truncate: true });
     await transactionUserActionModel.destroy({ truncate: true });
     await transactionOperationModel.destroy({ truncate: true });
+    await transactionHashLogModel.destroy({ truncate: true });
     await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;', { raw: true });
   };
 
@@ -192,7 +194,7 @@ describe('Core Transfer Flow', () => {
     logger.info(`transaction :: ${transactionHash}`);
   });
 
-  it('Auto Approved with low gas Fee', async () => {
+  it.only('Auto Approved with low gas Fee', async () => {
     await truncateData();
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const accountRepository = services('accountRepository');
@@ -270,41 +272,31 @@ describe('Core Transfer Flow', () => {
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
     const nonce = await web3RpcInstance.eth.getTransactionCount(owner2.walletAddress, 'pending');
-    logger.info(`nonce ${nonce}`);
+    logger.info(`Nonce :: ${nonce}`);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 7, value: 0, nonce },
       owner2.privateKey
     );
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
     const startBlockNumber = await web3RpcInstance.eth.getBlockNumber();
-    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
-    logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
-    const { transactionHash } = submittedTransaction;
-    logger.info(`transactionHash :: ${submittedTransaction}`);
+    logger.info(`startBlockNumber :: ${startBlockNumber}`);
+    await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    const { transactionHash } = signedTransaction;
+    logger.info(`transactionHash :: ${transactionHash}`);
 
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE_EXECUTE', transactionHash, startBlockNumber },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
-
     const secondSignedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 9, value: 0, nonce },
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0, nonce },
       owner1.privateKey
     );
     logger.info(`secondSignedTransaction :: ${JSON.stringify(secondSignedTransaction)}`);
-    const secondSubmittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(secondSignedTransaction.rawTransaction);
-    logger.info(`secondSubmittedTransaction :: ${JSON.stringify(secondSubmittedTransaction)}`);
-    const { secondTransactionHash } = secondSubmittedTransaction;
+    await web3RpcInstance.eth.sendSignedTransaction(secondSignedTransaction.rawTransaction);
+    const { transactionHash: secondTransactionHash } = secondSignedTransaction;
     logger.info(`secondTransactionHash :: ${secondTransactionHash}`);
-
-    // await transactionService.captureUserAction({
-    //   transactionId,
-    //   body: { action: 'APPROVE_EXECUTE', transactionHash: secondTransactionHash, startBlockNumber },
-    //   loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
-    // });
-    // backend
-    logger.info(`transaction :: ${transactionHash}`);
   });
 
   it('2 approve and then execute ', async () => {
