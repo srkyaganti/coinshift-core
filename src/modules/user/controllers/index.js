@@ -9,16 +9,8 @@ module.exports = () => {
     userContextMiddleware,
     authenticateMiddleware,
   } = container.cradle;
-  const {
-    userService,
-    userVerificationService,
-    userAccountOrganisationService,
-    gnosisService,
-    logger,
-    gnosisApiService,
-    transactionNotificationService,
-    userOrganisationService,
-  } = container.cradle;
+  const { userService, userVerificationService, userAccountOrganisationService, gnosisService, logger, gnosisApiService, userOrganisationService } =
+    container.cradle;
 
   router.post('/register', userContextMiddleware, async (req, res, next) => {
     try {

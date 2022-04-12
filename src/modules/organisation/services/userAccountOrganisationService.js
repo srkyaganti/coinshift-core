@@ -1,4 +1,4 @@
-const { omit, difference } = require('ramda');
+const { omit, difference, groupBy } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -353,13 +353,12 @@ module.exports = define(
       return result;
     };
 
-    const getNetworkTokensForSafe = async ({ accountAddress, networkIds }) => {
-      accountAddress = web3.toCheckSum(accountAddress);
+    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokens }) => {
       const networkType = 'evm';
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
-      const time = performance.now();
+      if (!tokens) {
+        tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds.length > 1 ? networkIds : networkIds[0] });
+      }
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
-      logger.info(`Time taking to get balances from gnosis in milliseconds ${performance.now() - time}`);
       const safeBalances = [];
       for (const networkId of networkIds) {
         // const safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
@@ -609,17 +608,25 @@ module.exports = define(
       const accounts = await accountService.findAccountByAccountIds(accountIds);
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
+
+      const groupByNetwork = groupBy(({ networkId }) => networkId);
+      const networkGroupedAccounts = groupByNetwork(accounts);
+      const networkIds = Object.keys(networkGroupedAccounts);
+      const networkType = 'evm';
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
+      const networkGroupedTokens = groupByNetwork(tokens);
+
       for (const { accountAddress, networkId } of accounts) {
-        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] }));
+        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId] }));
       }
       networkPrices = await Promise.all(promises);
       networkPrices = networkPrices?.flat() ?? [];
       networkPrices.forEach((tokenBalance) => {
         tokenBalance.balance.forEach((tokenItem) => {
           if (finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]) {
-            let { fiatBalance, balance } = finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]?.tokenItem ?? {};
+            let { fiatBalance, balance } = finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]?.balance ?? {};
             fiatBalance = bigNumber.add(fiatBalance, tokenItem.fiatBalance).toNumber();
-            balance = bigNumber.add(balance, tokenItem.balance).toNumber();
+            balance += tokenItem.balance;
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].balance.fiatBalance = fiatBalance;
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].balance.balance = balance;
           } else {
@@ -630,7 +637,7 @@ module.exports = define(
             }
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address] = { networkId: tokenBalance.networkId, balance: tokenItem };
           }
-          aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance).toNumber();
+          aggregateBalance += tokenItem.fiatBalance;
         });
       });
       for (const [networkId, tokensBalances] of Object.entries(finalResponseMap)) {
