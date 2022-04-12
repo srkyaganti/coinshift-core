@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('gasEstimationService', ({ config }) => {
+module.exports = define('transactionGasEstimationService', ({ config }) => {
   const getEstimatedGas = (operations, networkId) => {
     const estimatedGasObject = config.networks[networkId].estimatedGas;
     let finalEstimatedGas = 0;
