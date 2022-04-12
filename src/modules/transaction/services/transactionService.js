@@ -472,13 +472,17 @@ module.exports = define(
         ],
         sequelizeWhere
       );
-      const [transactionInitiatorMap, accountIds, transactionInitiatorIds, transactionFiatBalanceMap] = [new Map(), [], [], new Map()];
+      const [transactionInitiatorMap, accountIds, transactionFiatBalanceMap] = [new Map(), [], new Map()];
+      const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
       let userActionCountObj = {};
       const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
       for (const transactionDetail of transactionDetails.rows) {
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
-        transactionInitiatorIds.push(transactionDetail.createdBy);
+        transactionDetail.createdBy && createdByIds.push(transactionDetail.createdBy);
+        transactionDetail.initiatedBy && initiatedByIds.push(transactionDetail.initiatedBy);
+        transactionDetail.proposedBy && proposedByIds.push(transactionDetail.proposedBy);
+        transactionDetail.executedBy && executedByIds.push(transactionDetail.executedBy);
         userActionCountObj[transactionDetail.id] = { approvedCount: 0, rejectedCount: 0 };
         transactionFiatBalanceMap.set(transactionDetail.id, 0);
       }
@@ -489,15 +493,20 @@ module.exports = define(
       );
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
       const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
-      const userMap = await userService.getUserMapByUserIds(transactionInitiatorIds);
+      const userMap = await userService.getUserMapByUserIds([...createdByIds, ...initiatedByIds, ...proposedByIds, ...executedByIds]);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
-
         transactionDetail.actionsCount = userActionCountObj[transactionDetail.id];
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
+
+        transactionDetail.createdBy = userMap.get(transactionDetail.createdBy) ?? {};
+        transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
+        transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
+        transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
+
         delete transactionDetail.accountId;
       }
       return transactionDetails;
