@@ -144,6 +144,7 @@ module.exports = define(
         .setup(ownerAddresses, threshold, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, 0, ZERO_ADDRESS)
         .encodeABI();
 
+      // TODO:: gas estimation is not enough for creating safes. faced this on Aribtrum :: Srikar to fix this
       const gasLimit = await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas();
 
       const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
@@ -197,6 +198,10 @@ module.exports = define(
         const gasEstimate = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
         safeTxGas = gasEstimate.safeTxGas;
         baseGas = gasEstimate.baseGas;
+      } else if (networkId === 42161) {
+        // Temp implementation to unblock testing
+        safeTxGas = 21000_00; // 10 ERC20 transfers
+        baseGas = 0;
       } else {
         // Temp implementation to unblock testing
         safeTxGas = 21000_0; // 10 ERC20 transfers
@@ -270,7 +275,8 @@ module.exports = define(
         .encodeABI();
 
       // TODO: add gasLimit by estimating txn :: Vikram
-      const gasLimit = 1000000;
+      // const gasLimit = 1000000;
+      const gasLimit = 10000000;
 
       return {
         signingData: {
