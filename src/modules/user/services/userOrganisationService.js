@@ -192,6 +192,11 @@ module.exports = define(
         const user = await userService.findUserByWalletAddress(walletAddress);
         if (user) {
           userId = user.id;
+          // throw error
+          const userOrg = await findUserOrgByUserIdOrgId(userId, organisationId);
+          if (!userOrg) {
+            throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User already created in the organisation');
+          }
         } else {
           const { id } = await userService.createUserWithoutVerification(data);
           userId = id;
