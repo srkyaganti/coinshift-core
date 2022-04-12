@@ -131,5 +131,19 @@ module.exports = () => {
     }
   });
 
+
+  router.post('/organisation/deactivate', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: loggedInUser,
+        body,
+      } = req;
+      const accountDetails = await userOrganisationService.deativateUserOrgMapping({ ...body, loggedInUser });
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  })
+
   return router;
 };

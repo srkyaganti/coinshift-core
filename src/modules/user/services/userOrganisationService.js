@@ -217,6 +217,17 @@ module.exports = define(
       }
     };
 
+    const deactivateUserOrgMapping = async (data) => {
+      console.log('data', data);
+      const { userId, loggedInUser } = data;
+      const {
+        organisation: { id: organisationId },
+      } = loggedInUser;
+      const userOrg = await userOrganisationRepository.findBy(['id'], { userId, organisationId });
+      await userOrganisationRepository.update({ isActive: false }, organisationId, userId);
+      return userOrg.get({ plain: true });
+    };
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -233,6 +244,7 @@ module.exports = define(
       createUserAndOrganisation,
       deactiveUserOrg,
       createUserWithUserOrganisation,
+      deactivateUserOrgMapping,
     };
   }
 );
