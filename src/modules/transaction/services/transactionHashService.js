@@ -15,7 +15,7 @@ module.exports = define(
     transactionEntityActionLogService,
     transactionRepository,
     transactionOperationService,
-    transactionHashLogRepository,
+    transactionHashLogService,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId } = data;
@@ -100,7 +100,7 @@ module.exports = define(
             };
             await transaction(async () => {
               await transactionRepository.update(updateTransactionData, transactionId);
-              await transactionHashLogRepository.update({ transactionStatus }, transactionId, transactionHash);
+              await transactionHashLogService.createOrUpdate({ transactionStatus, transactionId, transactionHash });
             })();
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);

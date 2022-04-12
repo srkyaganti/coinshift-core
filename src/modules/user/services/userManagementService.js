@@ -12,6 +12,7 @@ module.exports = define(
         walletAddress: userDetail.walletAddress,
         name: userDetail.name,
         email: userDetail.email,
+        accounts: userDetail.user_organisations.map((userOrg) => userOrg.user_account_organisations).flat(),
       }));
 
     const searchUsers = async ({ organisationId, searchParams }) => {

@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define('userRepository', ({ sequelize }) => {
   const userModel = sequelize.user;
@@ -74,7 +75,23 @@ module.exports = define('userRepository', ({ sequelize }) => {
         {
           model: userOrganisationModel,
           attributes: ['id', 'status', 'roleId'],
-          include: [{ model: roleMasterModel, attributes: ['role'] }],
+          where: { isActive: true },
+          include: [
+            { model: roleMasterModel, attributes: ['role'] },
+            {
+              model: userAccountOrganisationModel,
+              attributes: ['isSigner', 'accountId', 'id'],
+              required: false,
+              where: { isSigner: true, isActive: true },
+              include: {
+                model: accountModel,
+                attributes: ['accountAddress'],
+                where: {
+                  accountAddress: { [Op.ne]: null },
+                },
+              },
+            },
+          ],
         },
       ],
     });

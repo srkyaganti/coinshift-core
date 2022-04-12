@@ -223,7 +223,7 @@ module.exports = define(
         organisation: { id: organisationId },
       } = loggedInUser;
       const userOrg = await userOrganisationRepository.findBy(['id'], { userId, organisationId });
-      await userOrganisationRepository.update({ isActive: false }, organisationId, userId);
+      await userOrganisationRepository.update({ isActive: false, status: ORGANISATION_STATUS.INVITED }, organisationId, userId);
       return userOrg.get({ plain: true });
     };
 

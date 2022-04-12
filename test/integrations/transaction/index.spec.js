@@ -192,7 +192,7 @@ describe('Core Transfer Flow', () => {
     logger.info(`transaction :: ${transactionHash}`);
   });
 
-  it.only('Auto Approved with low gas Fee', async () => {
+  it('Auto Approved with low gas Fee', async () => {
     await truncateData();
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const accountRepository = services('accountRepository');
