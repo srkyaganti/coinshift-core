@@ -601,7 +601,7 @@ module.exports = define(
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
       for (const { accountAddress, networkId } of accounts) {
-        promises.push(await getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] }));
+        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] }));
       }
       networkPrices = await Promise.all(promises);
       networkPrices = networkPrices?.flat() ?? [];
