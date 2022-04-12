@@ -11,7 +11,7 @@ module.exports = () => {
   } = container.cradle;
   const { userManagementService, logger, authenticateMiddleware } = container.cradle;
 
-  router.patch('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: {
