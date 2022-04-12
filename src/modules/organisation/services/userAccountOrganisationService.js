@@ -168,7 +168,7 @@ module.exports = define(
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
 
             // creator flow
-            const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ userId, organisationId });
+            const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ userId, organisationId, role: memberRole });
             await userAccountOrganisationRepository.bulkCreate([
               { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
             ]);
@@ -544,13 +544,14 @@ module.exports = define(
     };
 
     const changeThresholdOrManageUsers = async ({ data }) => {
+      const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
       const { operationType, operation, accountId, organisationId } = data;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
         const { owner: walletAddress, threshold } = operation;
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
         await transaction(async () => {
           const user = await userService.findOrCreateUser({ walletAddress });
-          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: user.id });
+          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: user.id, role: memberRole });
           await _findOrCreateUserAccountOrganisation({
             accountId,
             organisationId,
@@ -581,7 +582,7 @@ module.exports = define(
           await deactiveUserAccountOrg(userOrganisationId, accountId);
           // create new user
           const newUserCreated = await userService.findOrCreateUser({ walletAddress });
-          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: newUserCreated.id });
+          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: newUserCreated.id, role: memberRole });
           await _findOrCreateUserAccountOrganisation({
             accountId,
             organisationId,

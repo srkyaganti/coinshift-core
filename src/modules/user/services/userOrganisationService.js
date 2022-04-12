@@ -158,14 +158,14 @@ module.exports = define(
     };
 
     const findOrCreateUserOrganisation = async (data) => {
-      const { organisationId, userId } = data;
+      const { organisationId, userId, role } = data;
       let userOrg = await userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId });
       if (!userOrg) {
-        userOrg = await createUserOrganisation({ userId, organisationId, role: USER_ROLES.MODERATOR });
+        userOrg = await createUserOrganisation({ userId, organisationId, role: role.id });
       } else {
         userOrg = userOrg.get({ plain: true });
       }
-      await userOrganisationRepository.update({ isActive: true, role: USER_ROLES.MODERATOR }, organisationId, userId);
+      await userOrganisationRepository.update({ isActive: true, role: role.id }, organisationId, userId);
       return userOrg;
     };
 
