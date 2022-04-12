@@ -617,10 +617,12 @@ module.exports = define(
           aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance).toNumber();
         });
       });
-      for (const tokensBalances of Object.values(finalResponseMap)) {
+      for (const [networkId, tokensBalances] of Object.entries(finalResponseMap)) {
+        const tempResponse = { networkId, balance: [] };
         for (const tokenBalance of Object.values(tokensBalances)) {
-          response.push(tokenBalance);
+          tempResponse.balance.push(tokenBalance.balance);
         }
+        response.push(tempResponse);
       }
       return { tokens: response, aggregateBalance };
     };
