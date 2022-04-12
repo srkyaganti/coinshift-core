@@ -272,14 +272,15 @@ describe('Core Transfer Flow', () => {
     const nonce = await web3RpcInstance.eth.getTransactionCount(owner2.walletAddress, 'pending');
     logger.info(`nonce ${nonce}`);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 10, value: 0, nonce },
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 7, value: 0, nonce },
       owner2.privateKey
     );
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
     const startBlockNumber = await web3RpcInstance.eth.getBlockNumber();
-    const submittedTransaction = web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
     const { transactionHash } = submittedTransaction;
+    logger.info(`transactionHash :: ${submittedTransaction}`);
 
     await transactionService.captureUserAction({
       transactionId,
@@ -288,19 +289,20 @@ describe('Core Transfer Flow', () => {
     });
 
     const secondSignedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0, nonce: nonce + 1 },
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 9, value: 0, nonce },
       owner1.privateKey
     );
     logger.info(`secondSignedTransaction :: ${JSON.stringify(secondSignedTransaction)}`);
     const secondSubmittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(secondSignedTransaction.rawTransaction);
     logger.info(`secondSubmittedTransaction :: ${JSON.stringify(secondSubmittedTransaction)}`);
     const { secondTransactionHash } = secondSubmittedTransaction;
+    logger.info(`secondTransactionHash :: ${secondTransactionHash}`);
 
-    await transactionService.captureUserAction({
-      transactionId,
-      body: { action: 'APPROVE_EXECUTE', transactionHash: secondTransactionHash, startBlockNumber },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
-    });
+    // await transactionService.captureUserAction({
+    //   transactionId,
+    //   body: { action: 'APPROVE_EXECUTE', transactionHash: secondTransactionHash, startBlockNumber },
+    //   loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    // });
     // backend
     logger.info(`transaction :: ${transactionHash}`);
   });
