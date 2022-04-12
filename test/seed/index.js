@@ -111,14 +111,12 @@ describe('Seed Data', async () => {
     await userService.updateUser(mixin, adminUserId);
     await roleManagementService.addRole({ role: constants.USER_ROLES.SUPER_ADMIN, mixin });
     const roleAdminInserted = await roleManagementService.getRoleByRoleName(constants.USER_ROLES.ADMIN);
-    if (!roleAdminInserted) {
-      await roleManagementService.addRole({ role: constants.USER_ROLES.ADMIN, mixin });
-    }
     const organisation = await organisationService.createOrganization({ name: 'COINSHIFT' });
     const userOrganisation = await userOrganisationService.createUserOrganisation({
       organisationId: organisation.id,
       userId: adminUserId,
-      role: USER_ROLES.ADMIN,
+      role: roleAdminInserted,
+      status: constants.ORGANISATION_STATUS.CREATED,
     });
     const { organisationId } = userOrganisation;
     // import safe
