@@ -1,4 +1,4 @@
-const { omit, difference } = require('ramda');
+const { omit, difference, groupBy } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -353,25 +353,22 @@ module.exports = define(
       return result;
     };
 
-    const getNetworkTokensForSafe = async ({ accountAddress, networkIds }) => {
-      accountAddress = web3.toCheckSum(accountAddress);
+    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokens }) => {
       const networkType = 'evm';
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
+      if (!tokens) {
+        tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds.length > 1 ? networkIds : networkIds[0] });
+      }
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalances = [];
       for (const networkId of networkIds) {
         const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
         const [networkBalancesPromises, tokenPrice] = [[], {}];
-        const times = [];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
             logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
             // TODO :: remove await
-            const time = Date.now();
             const currentTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress });
-            const endTime = Date.now() - time;
-            times.push(endTime);
             if (!tokenPrice[networkId]) {
               tokenPrice[networkId] = { [tokenAddress]: currentTokenPrice };
             } else {
@@ -379,8 +376,6 @@ module.exports = define(
             }
           }
         }
-
-        console.log(times);
 
         // Temp implementation to get native token balance
         const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
@@ -600,17 +595,25 @@ module.exports = define(
       const accounts = await accountService.findAccountByAccountIds(accountIds);
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
+
+      const groupByNetwork = groupBy(({ networkId }) => networkId);
+      const networkGroupedAccounts = groupByNetwork(accounts);
+      const networkIds = Object.keys(networkGroupedAccounts);
+      const networkType = 'evm';
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
+      const networkGroupedTokens = groupByNetwork(tokens);
+
       for (const { accountAddress, networkId } of accounts) {
-        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId] }));
+        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId] }));
       }
       networkPrices = await Promise.all(promises);
       networkPrices = networkPrices?.flat() ?? [];
       networkPrices.forEach((tokenBalance) => {
         tokenBalance.balance.forEach((tokenItem) => {
           if (finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]) {
-            let { fiatBalance, balance } = finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]?.tokenItem ?? {};
+            let { fiatBalance, balance } = finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]?.balance ?? {};
             fiatBalance = bigNumber.add(fiatBalance, tokenItem.fiatBalance).toNumber();
-            balance = bigNumber.add(balance, tokenItem.balance).toNumber();
+            balance += tokenItem.balance;
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].balance.fiatBalance = fiatBalance;
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].balance.balance = balance;
           } else {
@@ -621,7 +624,7 @@ module.exports = define(
             }
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address] = { networkId: tokenBalance.networkId, balance: tokenItem };
           }
-          aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance).toNumber();
+          aggregateBalance += tokenItem.fiatBalance;
         });
       });
       for (const [networkId, tokensBalances] of Object.entries(finalResponseMap)) {
