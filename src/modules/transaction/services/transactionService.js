@@ -157,7 +157,7 @@ module.exports = define(
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, transactionHash } = body;
+      const { action, transactionHash, startBlockNumber } = body;
       let { signature } = body;
       const originalSignature = signature;
       const {
@@ -259,7 +259,13 @@ module.exports = define(
           await transactionRepository.update({ ...transactionObject, executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED }, transactionId);
         })();
         // capture transaction hash and mark status as complete
-        await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, { transactionId, transactionHash, networkId });
+        await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, {
+          transactionId,
+          transactionHash,
+          networkId,
+          walletAddress,
+          startBlockNumber,
+        });
         logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
       } else if (Object.keys(transactionObject).length) {
         await transactionRepository.update(transactionObject, transactionId);

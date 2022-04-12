@@ -56,7 +56,7 @@ module.exports = define(
     };
 
     const captureTransactionHash = async ({ data }) => {
-      const { transactionId, transactionHash, networkId } = data;
+      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
       });
@@ -72,9 +72,16 @@ module.exports = define(
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
-          const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
-          logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionReceipt)}`);
-          const { gasUsed, effectiveGasPrice } = transactionReceipt;
+          const transaction = await web3Listener.getTransactionReceipt({
+            networkId,
+            transactionHash,
+            web3RpcInstance,
+            startBlockNumber,
+            executorAddress: walletAddress,
+          });
+          // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+          logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transaction)}`);
+          const { gasUsed, effectiveGasPrice } = transaction.transactionReceipt;
           const gasPrice = parseInt(effectiveGasPrice, 10);
           const gasUsedBn = web3.web3.utils.toBN(gasUsed);
           const gasPriceBn = web3.web3.utils.toBN(gasPrice);

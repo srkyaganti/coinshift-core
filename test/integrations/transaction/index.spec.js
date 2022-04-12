@@ -178,12 +178,13 @@ describe('Core Transfer Flow', () => {
       owner2.privateKey
     );
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
+    const startBlockNumber = await web3RpcInstance.eth.getBlockNumber();
     const submittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     logger.info(`submittedTransaction :: ${JSON.stringify(submittedTransaction)}`);
     const { transactionHash } = submittedTransaction;
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE_EXECUTE', transactionHash },
+      body: { action: 'APPROVE_EXECUTE', transactionHash, startBlockNumber },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
