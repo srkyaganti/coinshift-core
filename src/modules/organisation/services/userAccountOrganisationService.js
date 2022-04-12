@@ -637,7 +637,7 @@ module.exports = define(
             }
             finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address] = { networkId: tokenBalance.networkId, balance: tokenItem };
           }
-          aggregateBalance += tokenItem.fiatBalance;
+          aggregateBalance = bigNumber.add(aggregateBalance, tokenItem.fiatBalance).toNumber();
         });
       });
       for (const [networkId, tokensBalances] of Object.entries(finalResponseMap)) {
