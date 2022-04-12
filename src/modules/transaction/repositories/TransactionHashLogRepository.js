@@ -5,7 +5,7 @@ module.exports = define('transactionHashLogRepository', ({ sequelize }) => {
 
   const create = async (data) => transactionLogsModel.create(data);
 
-  const update = async (data, transactionId) => transactionLogsModel.update(data, { where: { transactionId } });
+  const update = async (data, transactionId, transactionHash) => transactionLogsModel.update(data, { where: { transactionId, transactionHash } });
 
   const findAllBy = async (attributesArr, search) => transactionLogsModel.findAll({ attributes: attributesArr, where: search });
 

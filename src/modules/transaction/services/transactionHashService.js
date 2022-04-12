@@ -100,7 +100,7 @@ module.exports = define(
             };
             await transaction(async () => {
               await transactionRepository.update(updateTransactionData, transactionId);
-              await transactionHashLogRepository.update({ transactionStatus }, transactionId);
+              await transactionHashLogRepository.update({ transactionStatus }, transactionId, transactionHash);
             })();
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);
