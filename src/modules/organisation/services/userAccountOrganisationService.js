@@ -168,7 +168,12 @@ module.exports = define(
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
 
             // creator flow
-            const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ userId, organisationId, role: memberRole });
+            const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
+              userId,
+              organisationId,
+              role: memberRole,
+              status: ORGANISATION_STATUS.CREATED,
+            });
             await userAccountOrganisationRepository.bulkCreate([
               { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
             ]);
@@ -559,7 +564,12 @@ module.exports = define(
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
         await transaction(async () => {
           const user = await userService.findOrCreateUser({ walletAddress });
-          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: user.id, role: memberRole });
+          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
+            organisationId,
+            userId: user.id,
+            role: memberRole,
+            status: ORGANISATION_STATUS.CREATED,
+          });
           await _findOrCreateUserAccountOrganisation({
             accountId,
             organisationId,
@@ -590,7 +600,12 @@ module.exports = define(
           await deactiveUserAccountOrg(userOrganisationId, accountId);
           // create new user
           const newUserCreated = await userService.findOrCreateUser({ walletAddress });
-          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({ organisationId, userId: newUserCreated.id, role: memberRole });
+          const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
+            organisationId,
+            userId: newUserCreated.id,
+            role: memberRole,
+            status: ORGANISATION_STATUS.CREATED,
+          });
           await _findOrCreateUserAccountOrganisation({
             accountId,
             organisationId,
@@ -616,9 +631,9 @@ module.exports = define(
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
       const networkGroupedTokens = groupByNetwork(tokens);
 
-      for (const { accountAddress, networkId } of accounts) {
+      accounts.forEach(({ accountAddress, networkId }) => {
         promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId] }));
-      }
+      });
       networkPrices = await Promise.all(promises);
       networkPrices = networkPrices?.flat() ?? [];
       networkPrices.forEach((tokenBalance) => {

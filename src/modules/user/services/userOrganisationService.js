@@ -126,9 +126,9 @@ module.exports = define(
     };
 
     const createUserOrganisation = async (data) => {
-      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.role);
-      const { organisationId, userId } = data;
-      const userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.role.role);
+      const { organisationId, userId, status } = data;
+      const userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status });
       return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
     };
 
@@ -158,10 +158,10 @@ module.exports = define(
     };
 
     const findOrCreateUserOrganisation = async (data) => {
-      const { organisationId, userId, role } = data;
+      const { organisationId, userId, role, status } = data;
       let userOrg = await userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId });
       if (!userOrg) {
-        userOrg = await createUserOrganisation({ userId, organisationId, role });
+        userOrg = await createUserOrganisation({ userId, organisationId, role, status });
       } else {
         userOrg = userOrg.get({ plain: true });
       }
