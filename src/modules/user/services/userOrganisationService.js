@@ -218,7 +218,6 @@ module.exports = define(
     };
 
     const deactivateUserOrgMapping = async (data) => {
-      console.log('data', data);
       const { userId, loggedInUser } = data;
       const {
         organisation: { id: organisationId },
