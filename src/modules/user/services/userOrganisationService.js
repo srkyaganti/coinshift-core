@@ -185,7 +185,6 @@ module.exports = define(
 
     // Method to create user as well as it's mapping with logged in user's organisation Id
     const createUserWithUserOrganisation = async (data) => {
-      let userOrgCreated;
       let userId;
       const { organisationId } = data;
       try {
@@ -205,10 +204,9 @@ module.exports = define(
       if (!role) {
         throw new CustomError(ROLE_NOT_FOUND.code, ROLE_NOT_FOUND.status, `No role found with the requested ${data.role}`);
       }
-      // const { organisationId } = data;
       try {
-        userOrgCreated = await findOrCreateUserOrganisation({ userId, organisationId, role, status: ORGANISATION_STATUS.INVITED });
-        return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
+        const userOrgCreated = await findOrCreateUserOrganisation({ userId, organisationId, role, status: ORGANISATION_STATUS.INVITED });
+        return { organisationId, userId, ...userOrgCreated };
       } catch (err) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Some thing went wrong while creating organisation for user ${userId}`);
       }
