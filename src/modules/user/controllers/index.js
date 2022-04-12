@@ -139,5 +139,14 @@ module.exports = () => {
     }
   });
 
+  router.post('/gasEstimate', async (req, res, next) => {
+    try {
+      const accountDetails = await gnosisService.getSafeDetails(requests);
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

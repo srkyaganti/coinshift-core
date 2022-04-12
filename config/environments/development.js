@@ -81,11 +81,17 @@ module.exports = {
       wsUrl: `wss://mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
+      estimatedGas: {
+        TRANSFER: 20000,
+      },
     },
     4: {
       networkName: 'rinkeby',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
+      estimatedGas: {
+        TRANSFER: 20000,
+      },
     },
     137: {
       networkName: 'polygon',

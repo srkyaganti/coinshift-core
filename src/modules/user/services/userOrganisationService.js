@@ -187,19 +187,27 @@ module.exports = define(
     const createUserWithUserOrganisation = async (data) => {
       let userOrgCreated;
       let userId;
-      try {
-        const { id } = await userService.createUserWithoutVerification(data);
-        userId = id;
-      } catch (error) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Something went wrong while creating user');
-      }
-      const { id: roleId } = await roleManagementService.getRoleByRoleName(data.role);
-      if (!roleId) {
-        throw new CustomError(ROLE_NOT_FOUND.code, ROLE_NOT_FOUND.status, `No role found with the requested ${data.role}`);
-      }
       const { organisationId } = data;
       try {
-        userOrgCreated = await userOrganisationRepository.create({ organisationId, userId, roleId, status: ORGANISATION_STATUS.INVITED });
+        const { walletAddress } = data;
+        const user = await userService.findUserByWalletAddress(walletAddress)
+        if (user) {
+          userId = user.id;
+        } else {
+          const { id } = await userService.createUserWithoutVerification(data);
+          userId = id;
+        }
+      } catch (error) {
+        const errMessage = error.message ? error.message : 'Something went wrong while creating user';
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, errMessage);
+      }
+      const role = await roleManagementService.getRoleByRoleName(data.role);
+      if (!role) {
+        throw new CustomError(ROLE_NOT_FOUND.code, ROLE_NOT_FOUND.status, `No role found with the requested ${data.role}`);
+      }
+      // const { organisationId } = data;
+      try {
+        userOrgCreated = await findOrCreateUserOrganisation({ userId, organisationId, role, status: ORGANISATION_STATUS.INVITED });
         return { organisationId, userId, ...userOrgCreated.get({ plain: true }) };
       } catch (err) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Some thing went wrong while creating organisation for user ${userId}`);

@@ -160,7 +160,7 @@ module.exports = define(
 
     const createUserWithoutVerification = async (data) => {
       const { walletAddress, name, email, title } = data;
-      return userRepository.create({ walletAddress, email, name, user_additional_info: { title, isVerified: 0, isAuthenticated: true } });
+      return userRepository.create({ walletAddress, email, name, user_additional_info: { title, isVerified: 0 } });
     };
 
     const deactiveUser = async (userId) => {
