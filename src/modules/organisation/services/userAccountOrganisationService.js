@@ -362,12 +362,16 @@ module.exports = define(
       for (const networkId of networkIds) {
         const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
         const [networkBalancesPromises, tokenPrice] = [[], {}];
+        const times = [];
         for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
           if (balance > 0) {
             logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
             // TODO :: remove await
+            const time = Date.now();
             const currentTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress });
+            const endTime = Date.now() - time;
+            times.push(endTime);
             if (!tokenPrice[networkId]) {
               tokenPrice[networkId] = { [tokenAddress]: currentTokenPrice };
             } else {
@@ -375,6 +379,8 @@ module.exports = define(
             }
           }
         }
+
+        console.log(times);
 
         // Temp implementation to get native token balance
         const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
@@ -604,8 +610,8 @@ module.exports = define(
             let { fiatBalance, balance } = finalResponseMap?.[tokenBalance.networkId]?.[tokenItem.tokenInfo.address]?.tokenItem ?? {};
             fiatBalance = bigNumber.add(fiatBalance, tokenItem.fiatBalance).toNumber();
             balance = bigNumber.add(balance, tokenItem.balance).toNumber();
-            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].tokenItem.fiatBalance = fiatBalance;
-            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].tokenItem.balance = balance;
+            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].balance.fiatBalance = fiatBalance;
+            finalResponseMap[tokenBalance.networkId][tokenItem.tokenInfo.address].balance.balance = balance;
           } else {
             if (!finalResponseMap?.[tokenBalance.networkId]) {
               finalResponseMap[tokenBalance.networkId] = {
