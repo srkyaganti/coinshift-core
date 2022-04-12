@@ -51,6 +51,10 @@ module.exports = {
         is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE),
         then: Joi.required(),
       }),
+      startBlockNumber: Joi.when('action', {
+        is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE),
+        then: Joi.required(),
+      }),
     }),
 
   captureTransactionHash: Joi.object().required().keys({
