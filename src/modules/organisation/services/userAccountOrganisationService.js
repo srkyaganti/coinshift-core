@@ -116,12 +116,13 @@ module.exports = define(
       const {
         body: { accounts },
         userId,
-        walletAddress: creatorWalletAddress,
         organisationId,
       } = data;
+      let { walletAddress: creatorWalletAddress } = data;
       try {
         const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
         const [contactArr, callDataPromisesArr] = [[], {}];
+        creatorWalletAddress = web3.toCheckSum(creatorWalletAddress);
         // create accounts
         let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
         contactArr.push({ organisationId, address: creatorWalletAddress });

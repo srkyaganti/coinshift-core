@@ -72,7 +72,6 @@ module.exports = define(
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
         // For a single user, we auto generate the signature without prompting the user
         autoApprovedSignature = web3.web3.eth.abi.encodeParameters(['address', 'uint256', 'uint8'], [owner, 0, 1]);
-
         const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
           operations,
           networkId,
@@ -81,10 +80,8 @@ module.exports = define(
           transactionUserActions: [{ signingAddress: owner, signature: autoApprovedSignature }],
           owner,
         });
-
         signingData = execTransactionSigningData;
       }
-
       const transactionPayload = {
         accountId,
         origin,
