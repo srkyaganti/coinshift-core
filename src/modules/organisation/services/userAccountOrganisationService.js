@@ -362,7 +362,11 @@ module.exports = define(
     const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokens }) => {
       const networkType = 'evm';
       if (!tokens) {
-        tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds.length > 1 ? networkIds : networkIds[0] });
+        tokens = await networkTokenService.findAllByFilters({
+          networkType,
+          networkId: networkIds.length > 1 ? networkIds : networkIds[0],
+          isActive: true,
+        });
       }
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalances = [];

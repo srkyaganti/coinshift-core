@@ -52,7 +52,7 @@ module.exports = define(
       await transactionEntityActionLogService.completeTransactionAction(entityId);
       // Exceptional use cases
       if (entityType === 'ACCOUNT') {
-        const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm' };
+        const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
         await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
       }
     };

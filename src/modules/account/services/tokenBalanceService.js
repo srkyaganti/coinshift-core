@@ -6,7 +6,7 @@ module.exports = define(
   ({ getAccountBalancesMultiCall, networkTokenService, logger, accountService, eventService, constants: { events } }) => {
     const getAccountBalances = async (data) => {
       const { accounts, networkType, networkId } = data;
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId });
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
       const accountBalances = [];
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
       for (const [accountAddress, accountNetworkTokens] of Object.entries(allTokenInfo)) {
