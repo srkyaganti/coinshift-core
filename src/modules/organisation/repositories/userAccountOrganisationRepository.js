@@ -34,7 +34,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId', 'isSigner'],
       subQuery: false,
-      where: { userOrganisationId: userOrgId, isActive: true, isSigner: 1 },
+      where: { userOrganisationId: userOrgId, isActive: true, isSigner: true },
       include: [
         {
           where: { accountAddress: { [Op.ne]: null }, isActive: true },
