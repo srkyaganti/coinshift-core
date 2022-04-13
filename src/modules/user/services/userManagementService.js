@@ -17,7 +17,7 @@ module.exports = define(
 
     const searchUsers = async ({ organisationId, searchParams }) => {
       let result = {};
-      const { userSearch, userSearchWithStaus } = sequelizeSearch;
+      const { userSearch, userSearchWithStatus } = sequelizeSearch;
       searchParams.organisationId = organisationId;
       const sequelizeSearchObj = utils.generateSequelizeWhereObj(searchParams, userSearch);
       if (searchParams.status) {
@@ -27,7 +27,7 @@ module.exports = define(
       const allUsersList = await userRepository.genericFindAllBy(sequelizeSearchObj);
       let filteredUsersByStatus = [];
       if (searchParams.status) {
-        filteredUsersByStatus = await userRepository.genericFindAllBy(utils.generateSequelizeWhereObj(searchParams, userSearchWithStaus));
+        filteredUsersByStatus = await userRepository.genericFindAllBy(utils.generateSequelizeWhereObj(searchParams, userSearchWithStatus));
       }
       result = {
         allUsers: (allUsersList.length && _transformer(allUsersList)) ?? [],

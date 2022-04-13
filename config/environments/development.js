@@ -82,7 +82,11 @@ module.exports = {
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
       estimatedGas: {
-        TRANSFER: 20000,
+        TRANSFER: 40000,
+        ADD_OWNER: 0,
+        REMOVE_OWNER: 0,
+        CHANGE_THRESHOLD: 0,
+        SWAP_OWNER: 0,
       },
     },
     4: {
@@ -90,7 +94,11 @@ module.exports = {
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
       estimatedGas: {
-        TRANSFER: 20000,
+        TRANSFER: 40000,
+        ADD_OWNER: 0,
+        REMOVE_OWNER: 0,
+        CHANGE_THRESHOLD: 0,
+        SWAP_OWNER: 0,
       },
     },
     137: {
