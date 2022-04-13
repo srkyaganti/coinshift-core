@@ -116,10 +116,12 @@ describe('Safe Address operations', () => {
     );
   });
 
-  // it('Check safe network', async () => {
-  //   const web3 = infra('web3');
-  //   const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
-  //   const networkId = 4;
-  //   const rpcInstance = await
-  // });
+  it('Check safe network', async () => {
+    const web3 = infra('web3');
+    const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
+    const networkId = 4;
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2V130.abi, safeAddress);
+    logger.info(await gnosisSafeVersionContract.methods.getChainId().call());
+  });
 });
