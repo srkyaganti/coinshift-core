@@ -7,6 +7,7 @@ module.exports = define(
   ({
     logger,
     config,
+    transactionGasEstimationService,
     gnosisAssets,
     web3,
     evmOperationEncodingService,
@@ -191,22 +192,8 @@ module.exports = define(
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
       // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
 
-      let safeTxGas;
-      let baseGas;
-      if ([1, 4].includes(networkId)) {
-        // const { safeTxGas, baseGas } = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
-        const gasEstimate = await gnosisApiService.estimateGas({ safeAddress, to, value, data: approveDataHash, operation, networkId });
-        safeTxGas = gasEstimate.safeTxGas;
-        baseGas = gasEstimate.baseGas;
-      } else if (networkId === 42161) {
-        // Temp implementation to unblock testing
-        safeTxGas = 21000_00; // 10 ERC20 transfers
-        baseGas = 0;
-      } else {
-        // Temp implementation to unblock testing
-        safeTxGas = 21000_0; // 10 ERC20 transfers
-        baseGas = 0;
-      }
+      const safeTxGas = await transactionGasEstimationService.getEstimatedGas(operations, networkId);
+      const baseGas = 0;
 
       const approveTransactionHash = await proxyContract.methods
         .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
