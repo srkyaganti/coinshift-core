@@ -8,7 +8,15 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
       fn: async () => {
         networkTokenJobService.init();
       },
-      isActive: false,
+      isActive: true,
+    },
+    {
+      jobName: 'networkTokenTopCoinsJob',
+      pattern: '* */30 * * * *',
+      fn: async () => {
+        networkTokenJobService.initTopCoins();
+      },
+      isActive: true,
     },
     {
       jobName: 'syncTokenPricesJob',
@@ -24,7 +32,7 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
       fn: async () => {
         accountJob.fetchAccountAddress();
       },
-      isActive: true,
+      isActive: false,
     },
     {
       jobName: 'transactionJob',
@@ -32,7 +40,7 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
       fn: async () => {
         transactionJob.updateStaleTransactions();
       },
-      isActive: true,
+      isActive: false,
     },
   ],
 }));

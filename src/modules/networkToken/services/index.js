@@ -127,7 +127,13 @@ module.exports = define(
       return JSON.parse(tokenInfo);
     };
 
+    const activateNetworkTokens = (dataList) =>
+      Promise.all(
+        dataList.map((data) => networkTokenRepository.updateBy({ isActive: data.isActive }, { sourceId: data.sourceId, source: data.source }))
+      );
+
     return {
+      activateNetworkTokens,
       bulkCreateNetworkTokens,
       createNetworkToken,
       findNetworkTokenBySourceNetworkIdTokenAddress,

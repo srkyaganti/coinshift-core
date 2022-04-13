@@ -61,6 +61,36 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
       });
   };
 
+  const getMostUsedCoins = async ({ page }) => {
+    if (config.env === 'development' && READ_FILE) {
+      return symbolResourceFile;
+    }
+    const params = {
+      order: 'market_cap_desc',
+      vs_currency: 'usd',
+      per_page: 250,
+      page,
+      sparkline: false,
+      x_cg_pro_api_key: config.apiKeys.coinGecko,
+    };
+    return httpClient
+      .get({
+        url: URLS.COINGECKO.MARKET_LIST_URL,
+        data: params,
+        headers: APPLICATION_JSON_HEADERS,
+        options: { timeout: TIMEOUT },
+      })
+      .then((response) => {
+        const message = page ? `Page ${page} Logos are fetched successfully` : `Logos by ids are fetched successfully`;
+        logger.info(message);
+        return response.data;
+      })
+      .catch((err) => {
+        const message = page ? `Failed to fetch ${page} logos with error` : `Failed to fetch logos`;
+        logger.error(message, err);
+      });
+  };
+
   const getAllCoinPrices = async (ids) => {
     try {
       const chunks = utils.chunk(ids, PAGE_SIZE);
@@ -114,5 +144,6 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
     getAllCoins,
     getAllLogos,
     getAllCoinPrices,
+    getMostUsedCoins,
   };
 });

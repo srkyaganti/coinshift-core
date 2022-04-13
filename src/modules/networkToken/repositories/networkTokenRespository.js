@@ -31,6 +31,11 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
       where: { id: uuid },
     });
 
+  const updateBy = (data, whereClause) =>
+    networkTokenModel.update(data, {
+      where: whereClause,
+    });
+
   return {
     create,
     bulkCreate,
@@ -38,5 +43,6 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
     update,
     findBy,
     findAll,
+    updateBy,
   };
 });

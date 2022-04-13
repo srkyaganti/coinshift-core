@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxService',
-  ({ config, utils, web3, coingeckoJobAuxUtil, networkTokenJobUtilService, logger, coinGeckoApiIntegrationService }) => {
+  ({ config, utils, web3, coingeckoJobAuxUtil, networkTokenJobUtilService, networkTokenService, logger, coinGeckoApiIntegrationService }) => {
     const { networkNameToIdMapping } = config.networkTokens.coinGecko;
 
     const syncCoins = async (constants) => {
@@ -32,7 +32,7 @@ module.exports = define(
                   sourceId: id,
                   priceSource: SOURCE,
                   priceSourceId: id,
-                  isActive: true,
+                  isActive: false,
                   logoUrl: '',
                 });
                 ids.push(payload.sourceId);
@@ -66,6 +66,26 @@ module.exports = define(
       return [];
     };
 
-    return { syncCoins };
+    const syncMostUsedCoins = async () => {
+      const SOURCE = 'COIN_GECKO';
+      const TOTAL_BATCH = 4;
+      const tokenPromises = [];
+      for (let batch = 1; batch <= TOTAL_BATCH; batch++) {
+        tokenPromises.push(coinGeckoApiIntegrationService.getMostUsedCoins({ page: batch }));
+      }
+      const tokenResolvedPromises = await Promise.allSettled(tokenPromises);
+      const tokens = tokenResolvedPromises
+        .filter((tokenResolvedPromise) => tokenResolvedPromise.status === 'fulfilled')
+        .map(({ value: tokenResolvedPromise }) =>
+          tokenResolvedPromise.map((token) => ({
+            sourceId: token.id,
+            source: SOURCE,
+            isActive: true,
+          }))
+        );
+      await networkTokenService.activateNetworkTokens(tokens.flat());
+    };
+
+    return { syncCoins, syncMostUsedCoins };
   }
 );
