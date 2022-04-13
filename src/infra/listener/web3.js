@@ -19,6 +19,7 @@ module.exports = ({ logger, config }) => {
           return {
             transactionReceipt,
             transactionStatus: 'ORIGINAL',
+            endBlockNumber,
           };
         } else {
           const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
@@ -29,6 +30,7 @@ module.exports = ({ logger, config }) => {
           return {
             transactionReceipt,
             transactionStatus,
+            endBlockNumber,
           };
         }
       }

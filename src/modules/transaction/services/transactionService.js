@@ -199,6 +199,8 @@ module.exports = define(
       ) {
         transactionObject.executedBy = loggedInUserId;
         transactionObject.executedAt = Date.now();
+        transactionObject.metadata = transactionDetails.metadata;
+        transactionObject.metadata.startBlockNumber = startBlockNumber;
       }
 
       const isSigner = userAccountOrg?.isSigner;

@@ -59,7 +59,7 @@ module.exports = define(
 
     const captureTransactionHash = async ({ data }) => {
       const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress } = data;
-      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
+      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
         id: transactionId,
       });
       if (!transactionDetails) {
@@ -86,6 +86,7 @@ module.exports = define(
           const {
             transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice },
             transactionStatus,
+            endBlockNumber,
           } = transactionObj;
           if (transaction) {
             const gasPrice = parseInt(effectiveGasPrice, 10);
@@ -93,10 +94,12 @@ module.exports = define(
             const gasPriceBn = web3.web3.utils.toBN(gasPrice);
             const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
             const transactionFeesNumber = parseFloat(transactionFees);
+            transactionDetails.metadata.endBlockNumber = endBlockNumber;
             const updateTransactionData = {
               executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
               transactionHash,
               transactionFee: transactionFeesNumber,
+              metadata: transactionDetails.metadata,
             };
             await transaction(async () => {
               await transactionRepository.update(updateTransactionData, transactionId);
