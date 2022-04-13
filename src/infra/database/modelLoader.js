@@ -63,10 +63,10 @@ module.exports = ({ fs, cls }) => {
         if (!schema.include) {
           const pageObj = cls.getPagination();
           if (
-            !(typeof pageObj?.limit === 'undefined' && typeof pageObj?.limit === null && pageObj?.offset === 'undefined' && pageObj?.offset === null)
+            !(typeof pageObj?.limit === 'undefined' || typeof pageObj?.limit === null || pageObj?.offset === 'undefined' || pageObj?.offset === null)
           ) {
-            schema.limit = pageObj?.limit;
-            schema.offset = pageObj?.offset;
+            schema.limit = Number(pageObj.limit);
+            schema.offset = Number(pageObj.offset);
           }
         }
       });
