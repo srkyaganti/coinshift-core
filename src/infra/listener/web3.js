@@ -12,21 +12,17 @@ module.exports = ({ logger, config }) => {
   }) => {
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
-
       if (transactionCount === nonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(originalTransaction.hash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(originalTransaction.hash);
-
           return {
             transactionReceipt,
             transactionStatus: 'ORIGINAL',
           };
         } else {
           const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
-
           const minedTransaction = blockWithTransactions.transactions.find((transaction) => transaction.from === executorAddress && nonce === nonce);
-
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
           const transactionStatus =
             minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';

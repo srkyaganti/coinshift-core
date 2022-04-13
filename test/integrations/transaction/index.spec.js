@@ -194,7 +194,12 @@ describe('Core Transfer Flow', () => {
     logger.info(`transaction :: ${transactionHash}`);
   });
 
-  it.only('Auto Approved with low gas Fee', async () => {
+  const resolvingPromise = (time) =>
+    new Promise((resolve) => {
+      setTimeout(() => resolve('promise resolved'), time);
+    });
+
+  it('Auto Approved with low gas Fee', async () => {
     await truncateData();
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const accountRepository = services('accountRepository');
@@ -274,13 +279,14 @@ describe('Core Transfer Flow', () => {
     const nonce = await web3RpcInstance.eth.getTransactionCount(owner2.walletAddress, 'pending');
     logger.info(`Nonce :: ${nonce}`);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 7, value: 0, nonce },
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 8, value: 0 },
       owner2.privateKey
     );
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
     const startBlockNumber = await web3RpcInstance.eth.getBlockNumber();
     logger.info(`startBlockNumber :: ${startBlockNumber}`);
-    await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    await resolvingPromise(300000);
     const { transactionHash } = signedTransaction;
     logger.info(`transactionHash :: ${transactionHash}`);
 
@@ -290,11 +296,12 @@ describe('Core Transfer Flow', () => {
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
     const secondSignedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0, nonce },
-      owner1.privateKey
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 10, value: 0 },
+      owner2.privateKey
     );
     logger.info(`secondSignedTransaction :: ${JSON.stringify(secondSignedTransaction)}`);
     await web3RpcInstance.eth.sendSignedTransaction(secondSignedTransaction.rawTransaction);
+    // await resolvingPromise(5000);
     const { transactionHash: secondTransactionHash } = secondSignedTransaction;
     logger.info(`secondTransactionHash :: ${secondTransactionHash}`);
   });

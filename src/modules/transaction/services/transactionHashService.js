@@ -84,7 +84,7 @@ module.exports = define(
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);
           const {
-            transactionReceipt: { gasUsed, effectiveGasPrice },
+            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice },
             transactionStatus,
           } = transactionObj;
           if (transaction) {
@@ -100,7 +100,16 @@ module.exports = define(
             };
             await transaction(async () => {
               await transactionRepository.update(updateTransactionData, transactionId);
-              await transactionHashLogService.createOrUpdate({ transactionStatus, transactionId, transactionHash });
+              await transactionHashLogService.createOrUpdate({
+                transactionStatus: 'SUBMITTED',
+                transactionId,
+                transactionHash,
+              });
+              await transactionHashLogService.createOrUpdate({
+                transactionStatus,
+                transactionId,
+                transactionHash: transactionReceiptTransactionHash,
+              });
             })();
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);
