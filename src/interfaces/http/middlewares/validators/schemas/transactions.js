@@ -1,5 +1,9 @@
 const Joi = require('joi');
 const { TRANSACTION } = require('src/constants');
+const { omit } = require('ramda');
+
+const ownerOperations = omit([TRANSACTION.OPERATIONS.TRANSFER], TRANSACTION.OPERATIONS);
+const ops = Object.keys(ownerOperations);
 
 const _transferSchema = Joi.object()
   .required()
@@ -9,12 +13,12 @@ const _transferSchema = Joi.object()
     tokenAddress: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     amount: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     ownerAddress: Joi.when('type', {
-      is: Joi.valid('ADD_OWNER', 'ADD_OWNER_WITH_THRESHOLD', 'REMOVE_OWNER', 'REPLACE_OWNER', 'CHANGE_THRESHOLD'),
+      is: Joi.valid(...ops),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
     threshold: Joi.when('type', {
-      is: Joi.valid('ADD_OWNER', 'ADD_OWNER_WITH_THRESHOLD', 'REMOVE_OWNER', 'REPLACE_OWNER', 'CHANGE_THRESHOLD'),
+      is: Joi.valid(...ops),
       then: Joi.number().required(),
       otherwise: Joi.number().forbidden(),
     }),
