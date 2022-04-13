@@ -19,7 +19,6 @@ module.exports = define(
       let allSymbols = [];
       try {
         const length = Math.ceil(len / 250);
-
         for (let i = 0; i < length; i++) {
           const params = { page: i + 1 };
           allSymbolsPromises.push(utils.retryApi('COIN GECKO GET LOGO BY PAGINATION', coinGeckoApiIntegrationService.getAllLogos(params)));

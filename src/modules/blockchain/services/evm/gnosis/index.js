@@ -18,7 +18,6 @@ module.exports = define(
     },
     CustomError,
     container,
-    gnosisApiService,
   }) => {
     const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
     const SIMPLE_SIGN = 'simpleSign';
@@ -340,6 +339,18 @@ module.exports = define(
       throw new Error('requests to safe details is not a valid array or length is 0');
     };
 
+    const doSafeExistInNetwork = async (safeAddress, networkId) => {
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
+      const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
+      try {
+        return !!gnosisSafeVersionContract.methods.getChainId().call();
+      } catch (error) {
+        console.log(`Error while getting network for safe :: ${safeAddress}`);
+        return false;
+      }
+    };
+
     return {
       createSafeCallData,
       getSafeOwners,
@@ -348,6 +359,7 @@ module.exports = define(
       getTransactionNonce,
       validateSafeAddress,
       getSafeDetails,
+      doSafeExistInNetwork,
     };
   }
 );
