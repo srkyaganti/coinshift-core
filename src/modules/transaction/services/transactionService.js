@@ -44,7 +44,7 @@ module.exports = define(
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
-      if (isSigner === 0 && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+      if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
       const accountDetails = await accountService.findAccountByAccountId(accountId);
