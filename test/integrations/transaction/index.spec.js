@@ -25,6 +25,7 @@ describe('Core Transfer Flow', () => {
   };
 
   it('Create Proposal', async () => {
+    await truncateData();
     const accountRepository = services('accountRepository');
     const organisationRepository = services('organisationRepository');
     const userService = services('userService');
@@ -82,7 +83,7 @@ describe('Core Transfer Flow', () => {
     const { transactionId } = await transactionService.createTransaction(transactionRequestBody);
     await transactionProposalService.createProposalUserAction({
       transactionId,
-      body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay' },
+      body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
   });

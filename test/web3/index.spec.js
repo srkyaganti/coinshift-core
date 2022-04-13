@@ -115,4 +115,11 @@ describe('Safe Address operations', () => {
         })
     );
   });
+
+  // it('Check safe network', async () => {
+  //   const web3 = infra('web3');
+  //   const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
+  //   const networkId = 4;
+  //   const rpcInstance = await
+  // });
 });
