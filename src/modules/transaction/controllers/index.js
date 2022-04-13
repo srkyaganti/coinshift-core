@@ -46,9 +46,12 @@ module.exports = () => {
 
   router.post('/hash', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { body } = req;
+      const {
+        body,
+        user: { walletAddress },
+      } = req;
       logger.info(`Capture Transaction Hash`);
-      await transactionHashService.captureTransactionAccountAddress({ data: body });
+      await transactionHashService.captureTransactionAccountAddress({ data: { ...body, walletAddress } });
       res.status(Status.CREATED).json(Success('Transaction Action captured successfully'));
     } catch (e) {
       next(e);

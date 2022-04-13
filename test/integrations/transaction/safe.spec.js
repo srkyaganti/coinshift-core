@@ -1,8 +1,8 @@
 const { sequelize, services, logger, infra, config, gnosisAssets } = require('test/factory');
 const { web3 } = require('../../factory');
 
-describe('Safe Creation CallData', () => {
-  it('Create safe ', async () => {
+describe('Safe Creation', () => {
+  it('Create safe Web3 CallData', async () => {
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const userAccountOrganisationService = services('userAccountOrganisationService');
     const userService = services('userService');
@@ -35,5 +35,48 @@ describe('Safe Creation CallData', () => {
     );
     const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
     console.log(`Transaction Hash :: ${JSON.stringify(transaction)}`);
+  });
+
+  it('Create Safe', async () => {
+    const userAccountOrganisationService = services('userAccountOrganisationService');
+    const transactionHashService = services('transactionHashService');
+    const userService = services('userService');
+    const organisationService = services('organisationService');
+    const walletAddress = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';
+    const networkId = 4;
+    const owner1PrivateKey = 'REDACTED';
+
+    const usersCreated = await userService.findUserByWalletAddress(walletAddress);
+    const adminUserId = usersCreated?.id;
+    const organisationArr = await organisationService.findAllOrgByName(['COINSHIFT']);
+    const organisation = organisationArr[0];
+    const callDataResponse = await userAccountOrganisationService.createCallData({
+      body: {
+        source: 'GNOSIS',
+        accounts: [{ networkId, owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9' }], threshold: 1 }],
+      },
+      userId: adminUserId,
+      walletAddress,
+      organisationId: organisation.id,
+    });
+    console.log(callDataResponse[0]);
+    const callData = callDataResponse[0].defaultSigningStrategy.defaultAction.calldata;
+    console.log(callData);
+    const { entityId } = callDataResponse[0];
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
+      {
+        to: gnosisAssets.latest.proxyFactory.networkAddresses[4],
+        gas: 2250000,
+        data: callData,
+        gasPrice: 2 * 10 ** 11,
+        value: 0,
+      },
+      owner1PrivateKey
+    );
+    const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
+    const { transactionHash } = transaction;
+    await transactionHashService.captureTransactionAccountAddress({ data: { transactionHash, entityId, walletAddress } });
+    logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
   });
 });
