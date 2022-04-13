@@ -154,9 +154,10 @@ module.exports = define(
     };
 
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, transactionHash, startBlockNumber } = body;
+      const { action, transactionHash } = body;
       let { signature } = body;
       const originalSignature = signature;
+      let startBlockNumber;
       const {
         id: loggedInUserId,
         walletAddress,
@@ -179,6 +180,16 @@ module.exports = define(
         transactionDetails.accountId,
         organisationId
       );
+      const isSigner = userAccountOrg?.isSigner;
+      if (!isSigner) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
+      }
+      // account existence
+      const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
+      if (!accountDetails) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
+      }
+
       const transactionObject = {};
       if (
         !transactionDetails.initiatedBy &&
@@ -194,20 +205,12 @@ module.exports = define(
         !transactionDetails.executedAt &&
         [TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(action)
       ) {
+        const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[accountDetails.networkId].networkRpcUrl);
+        startBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) - 10; // for safety, please decrease block number if not mined
         transactionObject.executedBy = loggedInUserId;
         transactionObject.executedAt = Date.now();
         transactionObject.metadata = transactionDetails.metadata;
         transactionObject.metadata.startBlockNumber = startBlockNumber;
-      }
-
-      const isSigner = userAccountOrg?.isSigner;
-      if (!isSigner) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
-      }
-      // account existence
-      const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
-      if (!accountDetails) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
       // signature verification
       const { signingData } = transactionDetails;
