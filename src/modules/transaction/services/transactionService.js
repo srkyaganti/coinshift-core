@@ -450,6 +450,7 @@ module.exports = define(
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
+      
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
