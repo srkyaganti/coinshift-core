@@ -55,27 +55,35 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       ],
     });
 
-  const findSignersAccountOrgByUserIdOrgId = (userOrgId) =>
+  const findSignersByAccountIdOrganisationId = (accountId, organisationId) =>
     userAccountOrganisationModel.findAll({
-      attributes: ['id', 'accountId', 'isSigner'],
-      subQuery: false,
-      where: { userOrganisationId: userOrgId, isActive: true, isSigner: true },
+      where: { accountId, isSigner: true, isActive: true },
+      attributes: ['id', 'isSigner'],
       include: [
         {
-          where: { accountAddress: { [Op.ne]: null }, isActive: true },
-          attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
+          attributes: ['id'],
+          where: { isActive: 1, organisationId },
+          model: userOrganisationModel,
           required: true,
-          model: accountModel,
+          include: [
+            {
+              where: { isActive: 1 },
+              model: userModel,
+              required: true,
+              attributes: ['id', 'walletAddress', 'name', 'email'],
+            },
+            {
+              model: roleMasterModel,
+              required: true,
+              attributes: ['role'],
+            },
+          ],
         },
         {
-          attributes: ['id', 'organisationId', 'role_id'],
-          where: { isActive: true },
-          model: userOrganisationModel,
-          required: false,
-          include: [
-            { where: { isActive: true }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
-            { where: { isActive: true }, model: roleMasterModel, attributes: ['role'] },
-          ],
+          attributes: ['id', 'threshold', 'networkId'],
+          where: { isActive: 1 },
+          model: accountModel,
+          required: true,
         },
       ],
     });
@@ -248,6 +256,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findUsersByAccountIdOrganisationId,
     findAccountsByOrganisationId,
     findUsersByUserIdAccountIdOrganisationId,
-    findSignersAccountOrgByUserIdOrgId,
+    findSignersByAccountIdOrganisationId,
   };
 });
