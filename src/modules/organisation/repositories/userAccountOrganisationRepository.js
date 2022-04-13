@@ -55,6 +55,31 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       ],
     });
 
+  const findSignersAccountOrgByUserIdOrgId = (userOrgId) =>
+    userAccountOrganisationModel.findAll({
+      attributes: ['id', 'accountId', 'isSigner'],
+      subQuery: false,
+      where: { userOrganisationId: userOrgId, isActive: true, isSigner: true },
+      include: [
+        {
+          where: { accountAddress: { [Op.ne]: null }, isActive: true },
+          attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
+          required: true,
+          model: accountModel,
+        },
+        {
+          attributes: ['id', 'organisationId', 'role_id'],
+          where: { isActive: true },
+          model: userOrganisationModel,
+          required: false,
+          include: [
+            { where: { isActive: true }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+            { where: { isActive: true }, model: roleMasterModel, attributes: ['role'] },
+          ],
+        },
+      ],
+    });
+
   // show deactive statuses also while importing
   const findAccountsByWalletAddress = (walletAddress) =>
     userAccountOrganisationModel.findAll({
@@ -223,5 +248,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findUsersByAccountIdOrganisationId,
     findAccountsByOrganisationId,
     findUsersByUserIdAccountIdOrganisationId,
+    findSignersAccountOrgByUserIdOrgId,
   };
 });

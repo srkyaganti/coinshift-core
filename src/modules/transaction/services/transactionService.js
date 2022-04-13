@@ -343,7 +343,7 @@ module.exports = define(
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       // append pending users in user action object, dont do in listing
-      const users = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
+      const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
       for (const currentUser of users) {
         const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
         if (currentUserAction.length === 0) {
