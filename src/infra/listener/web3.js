@@ -40,7 +40,7 @@ module.exports = ({ logger, config }) => {
   const getTransactionReceipt = async ({ networkId, transactionHash, startBlockNumber, web3RpcInstance, executorAddress, internalTransaction }) => {
     const transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
     logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
-    const timeout = config.transactionReceipt.pollTimeInMs[networkId];
+    const timeout = config.networks[networkId].pollTimeInMs;
     const transactionReceiptAsync = (resolve, reject) => {
       web3RpcInstance.eth.getTransactionCount(executorAddress, 'latest', async (error, count) => {
         if (error) {

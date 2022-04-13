@@ -146,7 +146,8 @@ module.exports = define(
         .encodeABI();
 
       // TODO:: gas estimation is not enough for creating safes. faced this on Aribtrum :: Srikar to fix this
-      const gasLimit = await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas();
+      const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations: [{ type: 'ADD_SAFE' }], networkId });
+      // const gasLimit = await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas();
 
       const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
 
@@ -190,11 +191,9 @@ module.exports = define(
 
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
-      // TODO: see if we can replace this with native methods to avoid gnosis API dependency :: Vikram
+      const safeTxGas = await transactionGasEstimationService.getEstimatedGas({ operations, networkId });
 
-      const safeTxGas = await transactionGasEstimationService.getEstimatedGas(operations, networkId);
       const baseGas = 0;
-
       const approveTransactionHash = await proxyContract.methods
         .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();
