@@ -6,7 +6,7 @@ const userSearch = {
   organisationId: { where: '$user_organisations.organisation_id$' },
 };
 
-const userSearchWithStaus = {
+const userSearchWithStatus = {
   ...userSearch,
   status: { where: '$user_organisations.status$' },
 };
@@ -28,5 +28,5 @@ module.exports = {
   userSearch,
   contactSearch,
   transactionSearch,
-  userSearchWithStaus,
+  userSearchWithStatus,
 };
