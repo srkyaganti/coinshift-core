@@ -70,6 +70,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     4: {
@@ -83,6 +84,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     137: {
@@ -95,6 +97,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     56: {
@@ -107,6 +110,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     43114: {
@@ -119,6 +123,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     42161: {
@@ -131,6 +136,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     100: {
@@ -143,6 +149,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
     10: {
@@ -155,6 +162,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
+        ADD_SAFE: 4000,
       },
     },
   },

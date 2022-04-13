@@ -441,6 +441,8 @@ module.exports = define(
       const statusEnum = {
         QUEUED: ['CREATED', 'SUBMITTED'],
         HISTORY: ['SUCCESSFUL', 'FAILED'],
+        PROPOSAL: ['PROPOSAL'],
+        DISCARD: ['DISCARD'],
       };
       if (filters.status) {
         const statuses = statusEnum[filters.status.toUpperCase()];
@@ -450,7 +452,7 @@ module.exports = define(
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
-      
+
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
