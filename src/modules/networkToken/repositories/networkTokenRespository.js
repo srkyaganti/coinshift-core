@@ -9,8 +9,7 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
 
   const bulkUpdate = (data) =>
     networkTokenModel.bulkCreate(data, {
-      fields: [
-        'id',
+      updateOnDuplicate: [
         'networkId',
         'name',
         'symbol',
@@ -22,10 +21,11 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
         'networkType',
         'decimal',
         'isActive',
+        'priceSource',
+        'priceSourceId',
         'created_at',
         'updated_at',
       ],
-      updateOnDuplicates: ['isActive'],
     });
 
   const findAllBy = (attributesArr, search, options = {}) =>

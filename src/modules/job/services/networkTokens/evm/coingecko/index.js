@@ -84,12 +84,11 @@ module.exports = define(
           })
         );
       const allTokens = await networkTokenService.findAllByFilters({ sourceId: tokenSourceIds, source: SOURCE });
-      for (let allToken of allTokens) {
-        allToken = allToken.get({ plain: true });
-        if (allToken.networkType) {
-          allToken.isActive = true;
-        }
-        promises.push(networkTokenService.cacheToken(allToken));
+      for (const [index, allToken] of Object.entries(allTokens)) {
+        const tokenPlainObj = allToken.get({ plain: true });
+        tokenPlainObj.isActive = true;
+        promises.push(networkTokenService.cacheToken(tokenPlainObj));
+        allTokens[index] = tokenPlainObj;
       }
       await networkTokenService.activateNetworkTokens(allTokens);
       await Promise.all(promises);

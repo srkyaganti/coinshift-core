@@ -1,6 +1,8 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenJobService', ({ coingeckoJobAuxService, networkTokenJobAuxDef, logger, networkTokenService, utils }) => {
+  const initTopCoins = () => coingeckoJobAuxService.syncMostUsedCoins();
+
   const init = async () => {
     for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {
       try {
@@ -23,14 +25,13 @@ module.exports = define('networkTokenJobService', ({ coingeckoJobAuxService, net
           } else {
             logger.info(`No tokens found :: ${networkTokens.length}`);
           }
+          await initTopCoins();
         }
       } catch (error) {
         logger.error(`error in auxiliary jobName ${networkTokenDef.jobAuxName}`, error);
       }
     }
   };
-
-  const initTopCoins = () => coingeckoJobAuxService.syncMostUsedCoins();
 
   return { init, initTopCoins };
 });

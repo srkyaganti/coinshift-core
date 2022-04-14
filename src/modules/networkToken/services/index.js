@@ -70,7 +70,22 @@ module.exports = define(
 
     const findAllByFilters = (filters) =>
       networkTokenRepository.findAll(
-        ['id', 'networkId', 'name', 'symbol', 'address', 'source', 'sourceId', 'logoUrl', 'decimal', 'networkType', 'decimal', 'isActive'],
+        [
+          'id',
+          'networkId',
+          'name',
+          'symbol',
+          'address',
+          'source',
+          'sourceId',
+          'logoUrl',
+          'decimal',
+          'priceSource',
+          'priceSourceId',
+          'networkType',
+          'decimal',
+          'isActive',
+        ],
         filters
       );
 
@@ -93,9 +108,7 @@ module.exports = define(
       return networkObj;
     };
 
-    const activateNetworkTokens = (dataList) => {
-      networkTokenRepository.bulkUpdate(dataList);
-    };
+    const activateNetworkTokens = (dataList) => networkTokenRepository.bulkUpdate(dataList);
 
     const setOrGetCacheByNetworkIdTokenAddress = async (networkId, tokenAddress) => {
       const cacheTokenFamilyExist = await cache.exist(cacheKeys.tokensInfo(networkId));

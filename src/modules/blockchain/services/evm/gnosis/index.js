@@ -347,7 +347,7 @@ module.exports = define(
         const exist = await gnosisSafeVersionContract.methods.getChainId().call();
         return !!exist;
       } catch (error) {
-        console.log(`Error while getting network for safe :: ${safeAddress}`);
+        logger.error(`Error while getting network for safe :: ${safeAddress}`);
         return false;
       }
     };
