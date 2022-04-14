@@ -7,6 +7,8 @@ module.exports = define('contactRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => contactModel.bulkCreate(data, { ignoreDuplicates: true });
 
+  const bulkUpdate = (data) => contactModel.bulkCreate(data, { updateOnDuplicate: ['isActive'] });
+
   const findAllBy = (attributesArr, search) => contactModel.findAll({ attributes: attributesArr, where: search });
 
   const findAndCountAll = (attributesArr, search) =>
@@ -16,5 +18,5 @@ module.exports = define('contactRepository', ({ sequelize }) => {
 
   const update = (data, contactId) => contactModel.update(data, { where: { id: contactId } });
 
-  return { create, bulkCreate, findAllBy, update, findBy, findAndCountAll };
+  return { create, bulkCreate, findAllBy, update, findBy, findAndCountAll, bulkUpdate };
 });

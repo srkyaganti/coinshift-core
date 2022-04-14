@@ -6,6 +6,7 @@ module.exports = define(
   ({
     contactRepository,
     CustomError,
+    transactionDecorator: { transaction },
     entityTaggingService,
     contactNetworkService,
     utils,
@@ -151,9 +152,13 @@ module.exports = define(
       if (!Array.isArray(data)) {
         contactRepository.create(data);
       } else {
-        contactRepository.bulkCreate(data);
+        await transaction(async () => {
+          await contactRepository.bulkCreate(data);
+          await contactRepository.bulkUpdate(data);
+        })();
       }
     };
+
     return {
       addContactsInBulk,
       getAllContactsByOrgId,

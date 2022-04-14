@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => {
       organisationId: { type: DataTypes.UUID, allowNull: false, unique: 'organisation_address' },
       name: { type: DataTypes.STRING },
       email: { type: DataTypes.STRING },
-      address: { type: DataTypes.STRING, unique: 'organisation_address' },
+      address: { type: DataTypes.STRING, unique: 'organisation_address', allowNull: false },
       isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
       createdBy: { type: DataTypes.UUID, allowNull: true },
       updatedBy: { type: DataTypes.UUID, allowNull: true },
