@@ -368,6 +368,7 @@ module.exports = define(
           isActive: true,
         });
       }
+      console.log('tokenslength', tokens.length);
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalances = [];
       for (const networkId of networkIds) {

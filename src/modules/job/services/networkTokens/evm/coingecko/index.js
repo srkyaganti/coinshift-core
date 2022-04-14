@@ -68,22 +68,32 @@ module.exports = define(
 
     const syncMostUsedCoins = async () => {
       const SOURCE = 'COIN_GECKO';
+      const promises = [];
       const TOTAL_BATCH = 4;
       const tokenPromises = [];
       for (let batch = 1; batch <= TOTAL_BATCH; batch++) {
         tokenPromises.push(coinGeckoApiIntegrationService.getMostUsedCoins({ page: batch }));
       }
       const tokenResolvedPromises = await Promise.allSettled(tokenPromises);
-      const tokens = tokenResolvedPromises
+      const tokenSourceIds = [];
+      tokenResolvedPromises
         .filter((tokenResolvedPromise) => tokenResolvedPromise.status === 'fulfilled')
-        .map(({ value: tokenResolvedPromise }) =>
-          tokenResolvedPromise.map((token) => ({
-            sourceId: token.id,
-            source: SOURCE,
-            isActive: true,
-          }))
+        .forEach(({ value: tokenResolvedPromise }) =>
+          tokenResolvedPromise.forEach((token) => {
+            tokenSourceIds.push(token.id);
+          })
         );
-      await networkTokenService.activateNetworkTokens(tokens.flat());
+      const allTokens = await networkTokenService.findAllByFilters({ sourceId: tokenSourceIds, source: SOURCE });
+      for (let allToken of allTokens) {
+        allToken = allToken.get({ plain: true });
+        if (allToken.networkType) {
+          allToken.isActive = true;
+        }
+        promises.push(networkTokenService.cacheToken(allToken));
+      }
+      await networkTokenService.activateNetworkTokens(allTokens);
+      await Promise.all(promises);
+      logger.info('Finished');
     };
 
     return { syncCoins, syncMostUsedCoins };

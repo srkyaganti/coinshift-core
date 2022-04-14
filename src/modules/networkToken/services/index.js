@@ -93,6 +93,10 @@ module.exports = define(
       return networkObj;
     };
 
+    const activateNetworkTokens = (dataList) => {
+      networkTokenRepository.bulkUpdate(dataList);
+    };
+
     const setOrGetCacheByNetworkIdTokenAddress = async (networkId, tokenAddress) => {
       const cacheTokenFamilyExist = await cache.exist(cacheKeys.tokensInfo(networkId));
       let tokenInfo;
@@ -127,10 +131,8 @@ module.exports = define(
       return JSON.parse(tokenInfo);
     };
 
-    const activateNetworkTokens = (dataList) =>
-      Promise.all(
-        dataList.map((data) => networkTokenRepository.updateBy({ isActive: data.isActive }, { sourceId: data.sourceId, source: data.source }))
-      );
+    const cacheToken = (tokenInfo) =>
+      cache.hset(cacheKeys.tokensInfo(tokenInfo.networkId), tokenInfo.address, JSON.stringify(tokenInfo), CACHE_EXPIRY.TOKEN);
 
     return {
       activateNetworkTokens,
@@ -144,6 +146,7 @@ module.exports = define(
       findAllByFilters,
       findAllByNetworkType,
       setOrGetCacheByNetworkIdTokenAddress,
+      cacheToken,
     };
   }
 );
