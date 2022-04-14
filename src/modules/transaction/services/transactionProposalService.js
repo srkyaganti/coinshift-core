@@ -45,7 +45,7 @@ module.exports = define(
     };
 
     const createProposalUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, notes, accountId } = body;
+      const { action, notes } = body;
       let { signature } = body;
       const originalSignature = signature;
       const {
@@ -60,7 +60,11 @@ module.exports = define(
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
+      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
+        loggedInUserId,
+        transactionDetails.accountId,
+        organisationId
+      );
       const isSigner = userAccountOrg?.isSigner;
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
