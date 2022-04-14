@@ -448,14 +448,22 @@ module.exports = define(
     };
 
     const findAllTransactionsBy = async (filters) => {
+      let orderBy = 'createdAt';
       const statusEnum = {
         QUEUED: ['CREATED', 'SUBMITTED'],
         HISTORY: ['SUCCESSFUL', 'FAILED'],
         PROPOSAL: ['PROPOSAL'],
         DISCARD: ['DISCARD'],
       };
+      const orderByEnum = {
+        QUEUED: 'createdAt',
+        HISTORY: 'executedAt',
+        PROPOSAL: 'proposedAt',
+        DISCARD: 'proposedAt',
+      };
       if (filters.status) {
         const statuses = statusEnum[filters.status.toUpperCase()];
+        orderBy = orderByEnum[filters.status.toUpperCase()] ?? 'createdAt';
         filters.status = statuses;
       }
       if (filters.accountAddresses) {
@@ -485,7 +493,8 @@ module.exports = define(
           'createdBy',
           'createdAt',
         ],
-        sequelizeWhere
+        sequelizeWhere,
+        orderBy
       );
       const [transactionInitiatorMap, accountIds, transactionFiatBalanceMap] = [new Map(), [], new Map()];
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
