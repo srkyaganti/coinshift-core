@@ -1,4 +1,5 @@
 const { post: userPostContext, get: userGetContext } = require('./userContext');
+const { post: userPreferencePostContext, get: userPreferenceGetContext } = require('./userPreferenceContext');
 const {
   post: organisationPostContext,
   get: organisationGetContext,
@@ -31,6 +32,7 @@ module.exports = {
     ...transactionPostContext,
     ...notificationPostContext,
     ...userManagementPostContext,
+    ...userPreferencePostContext,
   },
   get: {
     ...userGetContext,
@@ -47,6 +49,7 @@ module.exports = {
     ...tagGetContext,
     ...transactionGetContext,
     ...notificationGetContext,
+    ...userPreferenceGetContext,
   },
   put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext, ...notificationPutContext, ...transactionPutContext, ...tagPutContext },
   patch: { ...organisationPatchContext },

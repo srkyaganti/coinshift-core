@@ -54,16 +54,16 @@ module.exports = define(
         organisation: { id: organisationId },
       } = loggedInUser;
       // validations
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
-      const isSigner = userAccountOrg?.isSigner;
-      if (!isSigner) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
-      }
       const transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
         id: transactionId,
       });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
+      const isSigner = userAccountOrg?.isSigner;
+      if (!isSigner) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }
       const { signingData } = transactionDetails;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[TRANSACTION.USER_ACTION_STATUS.APPROVE]?.data;

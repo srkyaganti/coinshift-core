@@ -37,4 +37,7 @@ module.exports = {
   deactivateUserOrgMappingSchema: Joi.object().keys({
     userId: Joi.string().required(),
   }),
+  saveUserPreference: Joi.object().keys({
+    preferences: Joi.object().required(),
+  }),
 };
