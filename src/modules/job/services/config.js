@@ -4,9 +4,17 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
   config: [
     {
       jobName: 'networkTokenJob',
-      pattern: '* */30 * * * *',
+      pattern: '* */60 * * * *',
       fn: async () => {
         networkTokenJobService.init();
+      },
+      isActive: true,
+    },
+    {
+      jobName: 'networkTokenTopCoinsJob',
+      pattern: '* */20 * * * *',
+      fn: async () => {
+        networkTokenJobService.initTopCoins();
       },
       isActive: true,
     },
