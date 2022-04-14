@@ -17,7 +17,7 @@ module.exports = define(
     const _proposalApprove = async ({ transactionUserAction: data, transactionDetails }) => {
       // generate SigninData
       const { transactionId } = data;
-      const transactionObj = { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, createdBy: data.userId, createdAt: Date.now() };
+      const transactionObj = { executionStatus: TRANSACTION.EXECUTION_STATUS.PROPOSAL, createdBy: data.userId, createdAt: Date.now() };
       const transactionOperations = await transactionOperationRepository.findAllBy(['type', 'details'], { transactionId });
       const operations = transactionOperations.map((transactionOperation) => ({
         type: transactionOperation.type,
