@@ -6,8 +6,6 @@ module.exports = define(
     config,
     nativeTokenUtilService,
     logger,
-    bigNumber,
-    web3,
     networkTokenService,
     tokenPricesService,
     constants: { URLS, ZERO_ADDRESS, TRANSACTION },
@@ -58,6 +56,7 @@ module.exports = define(
                   transactionObj.transactionOperations.push({
                     type: TRANSACTION.OPERATIONS.TRANSFER,
                     details: {
+                      to: transactionData.destination,
                       amount: subTransaction.amount,
                       fiatConversion: fiatConversionRate,
                       fiatBalance: fiatConversionRate * subTransaction.amount,

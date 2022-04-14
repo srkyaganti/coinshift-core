@@ -359,7 +359,7 @@ module.exports = define(
       return result;
     };
 
-    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokens }) => {
+    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokens, tokenPrice = {} }) => {
       const networkType = 'evm';
       if (!tokens) {
         tokens = await networkTokenService.findAllByFilters({
@@ -382,10 +382,9 @@ module.exports = define(
           if (balance > 0) {
             logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
             networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-            tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
+            Object.keys(tokenPrice) && tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
           }
         }
-
         // Temp implementation to get native token balance
         const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
@@ -404,19 +403,20 @@ module.exports = define(
           fiatConversion: nativeTokenPrice,
           fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
         };
-        const tokenPrice = {};
         // bulk promises token prices
-        const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
-        resolvedPricesPromises
-          .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
-          .forEach((tokenPriceObj) => {
-            tokenPriceObj = tokenPriceObj.value;
-            if (!tokenPrice[tokenPriceObj.networkId]) {
-              tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
-            } else {
-              tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
-            }
-          });
+        if (tokenPricePromises.length) {
+          const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
+          resolvedPricesPromises
+            .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
+            .forEach((tokenPriceObj) => {
+              tokenPriceObj = tokenPriceObj.value;
+              if (!tokenPrice[tokenPriceObj.networkId]) {
+                tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
+              } else {
+                tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
+              }
+            });
+        }
         // bulk promises network token amount
         const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
         const accountBalanceInfo = resolvedPromises
@@ -636,10 +636,26 @@ module.exports = define(
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
       const networkGroupedTokens = groupByNetwork(tokens);
-
+      const [tokenPricePromises, tokenPrice] = [[], {}];
+      // get token prices
+      for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens)) {
+        tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
+      }
+      const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
+      resolvedPricesPromises
+        .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
+        .forEach((tokenPriceObj) => {
+          tokenPriceObj = tokenPriceObj.value;
+          if (!tokenPrice[tokenPriceObj.networkId]) {
+            tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
+          } else {
+            tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
+          }
+        });
       accounts.forEach(({ accountAddress, networkId }) => {
-        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId] }));
+        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice }));
       });
+
       networkPrices = await Promise.all(promises);
       networkPrices = networkPrices?.flat() ?? [];
       networkPrices.forEach((tokenBalance) => {
