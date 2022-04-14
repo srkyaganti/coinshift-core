@@ -44,16 +44,16 @@ module.exports = define(
       return { signingData: transactionObj.signingData };
     };
 
-    const _proposalReject = async ({ transactionUserAction: data }) => {
+    const _proposalDiscard = async ({ transactionUserAction: data }) => {
       await transactionUserService.createTransactionUser(data);
       await transactionService.updateTransactionMetadata({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
     };
     const _actionStrategy = (strategyName) => {
-      const stategies = [
+      const strategies = [
         { name: 'proposal_approve', strategy: _proposalApprove },
-        { name: 'proposal_reject', strategy: _proposalReject },
+        { name: 'proposal_discard', strategy: _proposalDiscard },
       ];
-      const strategy = find(propEq('name', strategyName.toLowerCase()))(stategies);
+      const strategy = find(propEq('name', strategyName.toLowerCase()))(strategies);
       if (isNil(strategy)) {
         logger.error(`Please define the strategy as approve or reject`);
         throw new CustomError(

@@ -79,10 +79,8 @@ module.exports = {
     .required()
     .keys({
       action: Joi.string()
-        .valid(...Object.values([TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE, TRANSACTION.USER_ACTION_STATUS.PROPOSAL_REJECT]))
+        .valid(...Object.values([TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE, TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD]))
         .required(),
-      signature: Joi.string().optional(),
       notes: Joi.string().optional(),
-      accountId: Joi.string().optional(),
     }),
 };

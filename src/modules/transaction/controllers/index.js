@@ -108,8 +108,8 @@ module.exports = () => {
         user: loggedInUser,
       } = req;
       logger.info(`Confirm  propsal`);
-      await transactionProposalService.createProposalUserAction({ transactionId, body, loggedInUser });
-      res.status(Status.CREATED).json(Success('Transaction cofirmed successfully'));
+      const result = await transactionProposalService.createProposalUserAction({ transactionId, body, loggedInUser });
+      res.status(Status.CREATED).json(Success(result));
     } catch (e) {
       next(e);
     }
