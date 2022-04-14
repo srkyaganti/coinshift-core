@@ -634,7 +634,7 @@ module.exports = define(
       const networkGroupedAccounts = groupByNetwork(accounts);
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds });
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
       const networkGroupedTokens = groupByNetwork(tokens);
 
       accounts.forEach(({ accountAddress, networkId }) => {
