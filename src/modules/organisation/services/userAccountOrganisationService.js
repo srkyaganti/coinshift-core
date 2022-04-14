@@ -368,7 +368,6 @@ module.exports = define(
           isActive: true,
         });
       }
-      console.log('tokenslength', tokens.length);
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
       const safeBalances = [];
       for (const networkId of networkIds) {
@@ -458,7 +457,7 @@ module.exports = define(
         for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
           const checkSumSafeAddress = web3.toCheckSum(safeAddress);
           const exist = await gnosisService.doSafeExistInNetwork(safeAddress, networkId);
-          if (!checkSumSafeAddress || !exist) continue;
+          if (!checkSumSafeAddress) continue;
           accountList.push({
             accountAddress: checkSumSafeAddress,
             owners: owners.map((owner) => ({ walletAddress: owner })),
