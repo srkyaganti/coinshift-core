@@ -5,6 +5,10 @@ module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
 
   const create = async (action) => transactionUserActionsModel.create(action);
 
+  const bulkCreate = async (action) => transactionUserActionsModel.bulkCreate(action, { ignoreDuplicates: true });
+
+  const bulkUpdate = async (action) => transactionUserActionsModel.bulkCreate(action, { updateOnDuplicate: ['updatedAt', 'signature'] });
+
   const findAllBy = async (attributesArr, search) =>
     transactionUserActionsModel.findAll({
       attributes: attributesArr,
@@ -25,5 +29,7 @@ module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
     findAllBy,
     update,
     findBy,
+    bulkCreate,
+    bulkUpdate,
   };
 });

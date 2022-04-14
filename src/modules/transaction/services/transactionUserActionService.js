@@ -51,11 +51,18 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
     return userActionCountObj;
   };
 
+  // this function should be used only to update timestamp or signature for same action
+  const captureOrReplaceAction = async (dataArr) => {
+    await transactionUserActionRepository.bulkCreate(dataArr);
+    await transactionUserActionRepository.bulkUpdate(dataArr);
+  };
+
   return {
     createTransactionUser,
     updateTransactionUser,
     getUserActionCountByTransactionIds,
     getUserActionsForTransactionId,
     getUserActionByUserIdTransactionIdAction,
+    captureOrReplaceAction,
   };
 });

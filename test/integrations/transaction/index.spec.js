@@ -82,6 +82,13 @@ describe('Core Transfer Flow', () => {
 
     // backend - create transaction whole metadata and signindata
     const { transactionId } = await transactionService.createTransaction(transactionRequestBody);
+    // metamask discard
+    await transactionProposalService.createProposalUserAction({
+      transactionId,
+      body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    });
+    // const owner1Signature = web3.sign(signingData.defaultSigningStrategy.APPROVE.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     const { signingData } = await transactionProposalService.createProposalUserAction({
       transactionId,
       body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
