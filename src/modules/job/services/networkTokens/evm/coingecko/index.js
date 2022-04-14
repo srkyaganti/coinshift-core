@@ -78,10 +78,12 @@ module.exports = define(
       const tokenSourceIds = [];
       tokenResolvedPromises
         .filter((tokenResolvedPromise) => tokenResolvedPromise.status === 'fulfilled')
-        .forEach(({ value: tokenResolvedPromise }) =>
-          tokenResolvedPromise.forEach((token) => {
-            tokenSourceIds.push(token.id);
-          })
+        .forEach(
+          ({ value: tokenResolvedPromise }) =>
+            tokenResolvedPromise &&
+            tokenResolvedPromise.forEach((token) => {
+              tokenSourceIds.push(token.id);
+            })
         );
       const allTokens = await networkTokenService.findAllByFilters({ sourceId: tokenSourceIds, source: SOURCE });
       for (const [index, allToken] of Object.entries(allTokens)) {
