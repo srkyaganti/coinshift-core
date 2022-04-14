@@ -344,7 +344,8 @@ module.exports = define(
       const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
       const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
       try {
-        return !!gnosisSafeVersionContract.methods.getChainId().call();
+        const exist = await gnosisSafeVersionContract.methods.getChainId().call();
+        return !!exist;
       } catch (error) {
         console.log(`Error while getting network for safe :: ${safeAddress}`);
         return false;

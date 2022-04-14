@@ -131,7 +131,7 @@ describe('Seed Data', async () => {
         accounts: [
           // { networkId: 4, accountAddress: '0x360A0A5Faf6F280227fe06f5728b85d110aA1E86' },
           // { networkId: 1, accountAddress: '0x68A99f89E475a078645f4BAC491360aFe255Dff1' },
-          { networkId: 1, accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' },
+          { networkId: 4, accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' },
           // { networkId: 1, accountAddress: '0x68A99f89E475a078645f4BAC491360aFe255Dff1' },
           // { networkId: 1, accountAddress: '0x5e14ed9dCeE22ba758E8de482301028b261c4a14' },
           // { networkId: 4, accountAddress: '0x8c66e266eF471B13401ffd7415606128f9698bF3' },
