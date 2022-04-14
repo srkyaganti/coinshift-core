@@ -6,6 +6,9 @@ module.exports = define(
     transactionRepository,
     gnosisService,
     CustomError,
+    logger,
+    web3,
+    utils,
     constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
   }) => {
@@ -80,11 +83,29 @@ module.exports = define(
     const getIncomingAndOutgoingTransactions = async (accountIds, startDate, endDate) =>
       transactionRepository.findAllIncomingOutgoingTransactions(accountIds, startDate, endDate);
 
+    const transactionSignatureVerification = async ({ signature, originalSignature, safeTransactionHash, walletAddress }) => {
+      try {
+        // for simple signin strategy
+        signature = utils.addPaddingToSignature(signature);
+        const address = web3.verify(safeTransactionHash, originalSignature);
+        logger.info(
+          `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+        );
+        if (!(address.toLowerCase() === walletAddress.toLowerCase())) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
+        }
+      } catch (error) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
+      }
+      return signature;
+    };
+
     return {
       decorateOperations,
       getTransactionNonce,
       getAllTransactionHash,
       getIncomingAndOutgoingTransactions,
+      transactionSignatureVerification,
     };
   }
 );

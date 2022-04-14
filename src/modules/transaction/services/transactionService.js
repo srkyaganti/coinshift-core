@@ -216,19 +216,7 @@ module.exports = define(
       const { signingData } = transactionDetails;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
-        try {
-          // for simple signin strategy
-          signature = utils.addPaddingToSignature(signature);
-          const address = web3.verify(safeTransactionHash, originalSignature);
-          logger.info(
-            `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
-          );
-          if (!(address.toLowerCase() === walletAddress.toLowerCase())) {
-            throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
-          }
-        } catch (error) {
-          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
-        }
+        signature = transactionUtilService.transactionSignatureVerification({ signature, originalSignature, safeTransactionHash, walletAddress });
       }
 
       const { accountAddress, networkId } = accountDetails;
@@ -333,6 +321,7 @@ module.exports = define(
       transactionInfo = transactionInfo.get({ plain: true });
       const {
         metadata,
+        executionStatus,
         transaction_user_actions: userActions,
         account: { networkId, accountAddress },
       } = transactionInfo;
@@ -342,23 +331,28 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
+      if (
+        [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE, TRANSACTION.EXECUTION_STATUS.DISCARD].includes(
+          transactionInfo.executionStatus
+        )
+      ) {
+        return { transactionInfo, ...{} };
+      }
       // append pending users in user action object, dont do in listing
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
       for (const currentUser of users) {
         const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
         if (currentUserAction.length === 0) {
-          const initiator = currentUser.id === transactionInfo.createdBy;
           userActions.push({
             signature: null,
-            action: TRANSACTION.USER_ACTION_STATUS.PENDING,
-            initiator,
+            action:
+              executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
+                ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
+                : TRANSACTION.USER_ACTION_STATUS.PENDING,
             user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
           });
         }
-      }
-      transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
-      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE].includes(transactionInfo.executionStatus)) {
-        return { transactionInfo, ...{} };
       }
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
@@ -375,6 +369,9 @@ module.exports = define(
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.APPROVE;
+        }
+        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING && userAction.user.walletAddress === walletAddress) {
+          delete signingData.defaultSigningStrategy.REJECT;
         }
       }
       // get past transactions

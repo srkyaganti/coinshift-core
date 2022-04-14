@@ -81,11 +81,11 @@ describe('Core Transfer Flow', () => {
 
     // backend - create transaction whole metadata and signindata
     const { transactionId } = await transactionService.createTransaction(transactionRequestBody);
-    await transactionProposalService.createProposalUserAction({
-      transactionId,
-      body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
-    });
+    // await transactionProposalService.createProposalUserAction({
+    //   transactionId,
+    //   body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
+    //   loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    // });
   });
 
   it('Auto Approved ', async () => {
@@ -158,11 +158,11 @@ describe('Core Transfer Flow', () => {
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     owner1Signature = web3.sign(defaultSigningStrategy.REJECT.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
-    await transactionService.captureUserAction({
-      transactionId,
-      body: { action: 'REJECT', signature: owner1Signature.signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
-    });
+    // await transactionService.captureUserAction({
+    //   transactionId,
+    //   body: { action: 'REJECT', signature: owner1Signature.signature },
+    //   loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    // });
     const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner2.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,

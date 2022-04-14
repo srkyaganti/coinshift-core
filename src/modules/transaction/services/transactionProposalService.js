@@ -7,12 +7,15 @@ module.exports = define(
     transactionUserService,
     transactionService,
     transactionRepository,
+    transactionUtilService,
     CustomError,
     constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
     logger,
     userAccountOrgUtilService,
   }) => {
     const _proposalApprove = async (data) => {
+      await transactionUserService.createTransactionUser(data);
+      data.action = TRANSACTION.USER_ACTION_STATUS.APPROVE;
       await transactionUserService.createTransactionUser(data);
       await transactionService.updateTransactionStatus(
         { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, createdBy: data.userId, createdAt: Date.now() },
@@ -42,7 +45,9 @@ module.exports = define(
     };
 
     const createProposalUserAction = async ({ transactionId, body, loggedInUser }) => {
-      const { action, notes, signature, accountId } = body;
+      const { action, notes, accountId } = body;
+      let { signature } = body;
+      const originalSignature = signature;
       const {
         id: loggedInUserId,
         walletAddress,
@@ -51,7 +56,7 @@ module.exports = define(
       // validations
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
       const isSigner = userAccountOrg?.isSigner;
-      if (isSigner === 0) {
+      if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }
       const transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
@@ -59,6 +64,11 @@ module.exports = define(
       });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      const { signingData } = transactionDetails;
+      const safeTransactionHash = signingData?.defaultSigningStrategy?.[TRANSACTION.USER_ACTION_STATUS.APPROVE]?.data;
+      if ([TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE].includes(action)) {
+        signature = transactionUtilService.transactionSignatureVerification({ signature, originalSignature, safeTransactionHash, walletAddress });
       }
       const transactionUserAction = {
         transactionId: transactionDetails.id,
