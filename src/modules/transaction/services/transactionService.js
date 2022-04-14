@@ -216,7 +216,12 @@ module.exports = define(
       const { signingData } = transactionDetails;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
-        signature = transactionUtilService.transactionSignatureVerification({ signature, originalSignature, safeTransactionHash, walletAddress });
+        signature = await transactionUtilService.transactionSignatureVerification({
+          signature,
+          originalSignature,
+          safeTransactionHash,
+          walletAddress,
+        });
       }
 
       const { accountAddress, networkId } = accountDetails;
