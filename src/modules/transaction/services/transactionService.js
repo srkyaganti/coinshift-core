@@ -230,7 +230,7 @@ module.exports = define(
           safeTransactionHash,
           walletAddress,
         });
-        if (transactionDetails.executionStatus == TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
+        if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
           await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, transactionId);
         }
       }
