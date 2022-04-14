@@ -56,17 +56,37 @@ module.exports = define(
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
-      const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
-        operations,
-        networkId,
-        safeAddress: accountDetails.accountAddress,
+      let [signingData, nonce] = ['', undefined];
+      const metadata = '';
+      const transactionPayload = {
         accountId,
-      });
-      const { metadata } = encodeTransactionActionsSignatureDataResponse;
-      const nonce = metadata?.input?.APPROVE?.nonce;
-      let { signingData } = encodeTransactionActionsSignatureDataResponse;
+        origin,
+        executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
+        direction: TRANSACTION.DIRECTION.OUTGOING,
+        executionStatus,
+        notes: xss(notes),
+        metadata,
+        signingData,
+        feMetaData,
+        transactionType,
+      };
+      if (executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+        const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
+          operations,
+          networkId,
+          safeAddress: accountDetails.accountAddress,
+          accountId,
+        });
+        transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
+        nonce = metadata?.input?.APPROVE?.nonce;
+        transactionPayload.signingData = encodeTransactionActionsSignatureDataResponse?.signingData;
+        signingData = transactionPayload.signingData;
+      } else {
+        delete transactionPayload.metadata;
+        delete transactionPayload.signingData;
+      }
       let autoApprovedSignature;
-
+      // single owner cant create proposal : Kamlesh
       if (owners.length === 1) {
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
@@ -82,18 +102,6 @@ module.exports = define(
         });
         signingData = execTransactionSigningData;
       }
-      const transactionPayload = {
-        accountId,
-        origin,
-        executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
-        direction: TRANSACTION.DIRECTION.OUTGOING,
-        executionStatus,
-        notes: xss(notes),
-        metadata,
-        signingData,
-        feMetaData,
-        transactionType,
-      };
       if (executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         transactionPayload.createdBy = loggedInUserId;
         transactionPayload.createdAt = Date.now();
@@ -375,9 +383,6 @@ module.exports = define(
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.APPROVE;
         }
-        if (userAction.action === TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING && userAction.user.walletAddress === walletAddress) {
-          delete signingData.defaultSigningStrategy.REJECT;
-        }
       }
       // get past transactions
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
@@ -547,7 +552,7 @@ module.exports = define(
       }
     };
 
-    const updateTransactionStatus = (executionStatus, transactionId) => transactionRepository.update(executionStatus, transactionId);
+    const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);
 
     const getSubmittedTransactions = () => transactionRepository.getSubmittedTransaction();
 
@@ -562,7 +567,7 @@ module.exports = define(
       findAllTransactionsBy,
       updateTransaction,
       getSubmittedTransactions,
-      updateTransactionStatus,
+      updateTransactionMetadata,
       findTransactionById,
     };
   }

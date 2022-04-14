@@ -7,25 +7,46 @@ module.exports = define(
     transactionUserService,
     transactionService,
     transactionRepository,
-    transactionUtilService,
     CustomError,
+    gnosisService,
+    transactionOperationRepository,
     constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
     logger,
     userAccountOrgUtilService,
   }) => {
-    const _proposalApprove = async (data) => {
+    const _proposalApprove = async ({ transactionUserAction: data, transactionDetails }) => {
+      // generate SigninData
+      const { transactionId } = data;
+      const transactionObj = { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, createdBy: data.userId, createdAt: Date.now() };
+      const transactionOperations = await transactionOperationRepository.findAllBy(['type', 'details'], { transactionId });
+      const operations = transactionOperations.map((transactionOperation) => ({
+        type: transactionOperation.type,
+        to: transactionOperation.details.to,
+        amount: transactionOperation.details.amount,
+        token: {
+          address: transactionOperation.details.token.address,
+          decimal: transactionOperation.details.token.decimal,
+        },
+        networkId: transactionDetails.account.networkId,
+      }));
+      const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
+        operations,
+        networkId: transactionDetails.account.networkId,
+        safeAddress: transactionDetails.account.accountAddress,
+        accountId: transactionDetails.accountId,
+      });
+
+      transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
+      transactionObj.signingData = encodeTransactionActionsSignatureDataResponse.signingData;
+
       await transactionUserService.createTransactionUser(data);
-      data.action = TRANSACTION.USER_ACTION_STATUS.APPROVE;
-      await transactionUserService.createTransactionUser(data);
-      await transactionService.updateTransactionStatus(
-        { executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED, createdBy: data.userId, createdAt: Date.now() },
-        data.transactionId
-      );
+      await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);
+      return { signingData: transactionObj.signingData };
     };
 
-    const _proposalReject = async (data) => {
+    const _proposalReject = async ({ transactionUserAction: data }) => {
       await transactionUserService.createTransactionUser(data);
-      await transactionService.updateTransactionStatus({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
+      await transactionService.updateTransactionMetadata({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
     };
     const _actionStrategy = (strategyName) => {
       const stategies = [
@@ -46,19 +67,18 @@ module.exports = define(
 
     const createProposalUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, notes } = body;
-      let { signature } = body;
-      const originalSignature = signature;
       const {
         id: loggedInUserId,
         walletAddress,
         organisation: { id: organisationId },
       } = loggedInUser;
       // validations
-      const transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'signingData', 'metadata'], {
-        id: transactionId,
-      });
+      const transactionDetails = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      if (transactionDetails.executionStatus !== TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction moved to queue`);
       }
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
@@ -69,27 +89,16 @@ module.exports = define(
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }
-      const { signingData } = transactionDetails;
-      const safeTransactionHash = signingData?.defaultSigningStrategy?.[TRANSACTION.USER_ACTION_STATUS.APPROVE]?.data;
-      if ([TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE].includes(action)) {
-        signature = await transactionUtilService.transactionSignatureVerification({
-          signature,
-          originalSignature,
-          safeTransactionHash,
-          walletAddress,
-        });
-      }
       const transactionUserAction = {
         transactionId: transactionDetails.id,
         userId: loggedInUserId,
         signingAddress: walletAddress,
         action,
-        signature,
         notes,
       };
       const strategyService = _actionStrategy(action);
       try {
-        const result = strategyService.strategy(transactionUserAction);
+        const result = strategyService.strategy({ transactionUserAction, transactionDetails });
         return result;
       } catch (err) {
         logger.error(`Something went wrong `, err.stack);
