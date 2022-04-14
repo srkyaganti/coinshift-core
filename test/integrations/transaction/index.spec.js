@@ -81,11 +81,11 @@ describe('Core Transfer Flow', () => {
 
     // backend - create transaction whole metadata and signindata
     const { transactionId } = await transactionService.createTransaction(transactionRequestBody);
-    // await transactionProposalService.createProposalUserAction({
-    //   transactionId,
-    //   body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
-    //   loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
-    // });
+    await transactionProposalService.createProposalUserAction({
+      transactionId,
+      body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
+    });
   });
 
   it('Auto Approved ', async () => {

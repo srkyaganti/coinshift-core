@@ -1,4 +1,3 @@
-const { map } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define('requestIdempotencyRepository', ({ dynamo, date, logger }) => {
