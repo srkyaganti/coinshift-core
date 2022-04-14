@@ -8,6 +8,7 @@ module.exports = define(
     transactionService,
     transactionRepository,
     CustomError,
+    transactionDecorator: { transaction },
     gnosisService,
     transactionOperationRepository,
     constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
@@ -39,8 +40,10 @@ module.exports = define(
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
       transactionObj.signingData = encodeTransactionActionsSignatureDataResponse.signingData;
 
-      await transactionUserService.createTransactionUser(data);
-      await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);
+      await transaction(async () => {
+        await transactionUserService.createTransactionUser(data);
+        await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);
+      })();
       return { signingData: transactionObj.signingData };
     };
 
