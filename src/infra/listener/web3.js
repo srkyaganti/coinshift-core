@@ -46,7 +46,7 @@ module.exports = ({ logger, config }) => {
         if (error) {
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
-        } else if (count < transaction.nonce + 1) {
+        } else if (count < (transaction?.nonce ?? 0) + 1) {
           logger.info(`transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash}`);
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
