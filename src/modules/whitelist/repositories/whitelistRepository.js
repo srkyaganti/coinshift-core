@@ -5,9 +5,9 @@ module.exports = define('whitelistRepository', ({ sequelize }) => {
 
   const create = (data) => whitelistModel.create(data);
 
-  const findAllBy = (attributes, search) => whitelistModel.findAll(attributes, search);
+  const findAllBy = (attributes, search) => whitelistModel.findAll({ attributes, search });
 
-  const findBy = (attributes, search) => whitelistModel.findOne(attributes, search);
+  const findBy = (attributes, search) => whitelistModel.findOne({ attributes, where: search });
 
   const update = (data, walletAddress) => whitelistModel.update(data, { address: walletAddress });
 

@@ -6,6 +6,7 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
     let userInfo = await userService.findUserByWalletAddress(walletAddress);
     if (!userInfo) {
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
+      console.log(userExistInWhitelist);
       if (!userExistInWhitelist) {
         // show join feature flow
         return {
@@ -13,13 +14,13 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
           createOrganisation: false,
         };
       }
-      if (userExistInWhitelist === 'PENDING') {
+      if (userExistInWhitelist.status === 'PENDING') {
         return {
-          flow: 'ACCEPT_PENDING',
+          flow: 'UNDER_REVIEW',
           createOrganisation: false,
         };
       }
-      if (userExistInWhitelist === 'CREATED') {
+      if (userExistInWhitelist.status === 'CREATED') {
         return {
           flow: 'SIGNUP',
           createOrganisation: true,
@@ -48,7 +49,7 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
     };
   };
 
-  const createWhitelistInvitation = async (data) => {
+  const createWhitelistInvitation = async ({ data }) => {
     const { walletAddress } = data;
     const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
     if (!userExistInWhitelist) {

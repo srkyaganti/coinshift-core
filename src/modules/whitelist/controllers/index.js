@@ -25,7 +25,7 @@ module.exports = () => {
   router.post('/', async (req, res, next) => {
     try {
       const {
-        query: { walletAddress },
+        body: { walletAddress },
       } = req;
       logger.info(`Create whitelist invitation for wallet address :: ${walletAddress}`);
       await whitelistService.createWhitelistInvitation({ data: { walletAddress } });
