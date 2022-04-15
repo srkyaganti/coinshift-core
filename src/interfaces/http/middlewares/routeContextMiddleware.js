@@ -51,7 +51,7 @@ module.exports =
       req.params = Object.assign(req.params, extraParams);
       req.resource = _schema;
       req.validateBody = validateBody;
-      if (req.headers['x-request-id']) {
+      if (req.headers['x-request-id'] && req.resouerce.actionName === 'CREATE_TRANSACTION') {
         // save it in dynamodb for now
         const data = await requestIdempotencyService.getReponseByRequestId(req.headers['x-request-id']);
         if (!!data) {
