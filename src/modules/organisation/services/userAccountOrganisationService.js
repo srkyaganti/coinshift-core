@@ -228,23 +228,25 @@ module.exports = define(
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
-            transformedResultObj.owners.push({
-              ...userAccDetail.user_organisation.user,
-              role: userAccDetail.user_organisation.role_master.role,
-              isSigner: userAccDetail.isSigner,
-            });
+            if (userAccDetail.isSigner) {
+              transformedResultObj.owners.push({
+                ...userAccDetail.user_organisation.user,
+                role: userAccDetail.user_organisation.role_master.role,
+                isSigner: userAccDetail.isSigner,
+              });
+            }
           } else {
             const userAccountObj = {
               ...userAccDetail.account,
-              owners: [
-                {
-                  ...userAccDetail.user_organisation.user,
-                  role: userAccDetail.user_organisation.role_master.role,
-                  isSigner: userAccDetail.isSigner,
-                },
-              ],
+              owners: [],
               watchedSafe: !walletAddresses.includes(walletAddress),
             };
+            userAccDetail.isSigner &&
+              userAccountObj.owners.push({
+                ...userAccDetail.user_organisation.user,
+                role: userAccDetail.user_organisation.role_master.role,
+                isSigner: userAccDetail.isSigner,
+              });
             transformedResult.set(userAccDetail.accountId, userAccountObj);
             accountIds.push(userAccDetail.accountId);
           }
