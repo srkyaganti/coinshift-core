@@ -35,6 +35,12 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: true,
       },
+      gasPreference: {
+        type: DataTypes.ENUM,
+        values: ['INSTANT', 'FAST', 'STANDARD'],
+        allowNull: false,
+        defaultValue: 'INSTANT'
+      },
       createdBy: {
         type: DataTypes.UUID,
         allowNull: true,

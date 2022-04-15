@@ -39,7 +39,7 @@ module.exports = define('organisationService', ({ organisationRepository, Custom
 
   const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { name: companyNames });
 
-  const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug'], { slug });
+  const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug', 'gasPreference'], { slug });
 
   const updateOrganisation = async ({ organisationId, body }) => {
     const { actionBody, actionName } = body;
