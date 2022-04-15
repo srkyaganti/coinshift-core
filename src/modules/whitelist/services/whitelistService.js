@@ -1,0 +1,67 @@
+const { define } = require('src/containerHelper');
+
+module.exports = define('whitelistService', ({ userService, whitelistRepository, CustomError, constants: { RUNTIME_ERROR } }) => {
+  const predictUserFlow = async ({ data }) => {
+    const { walletAddress } = data;
+    let userInfo = await userService.findUserByWalletAddress(walletAddress);
+    if (!userInfo) {
+      const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
+      if (!userExistInWhitelist) {
+        // show join feature flow
+        return {
+          flow: 'JOIN',
+          createOrganisation: false,
+        };
+      }
+      if (userExistInWhitelist === 'PENDING') {
+        return {
+          flow: 'ACCEPT_PENDING',
+          createOrganisation: false,
+        };
+      }
+      if (userExistInWhitelist === 'CREATED') {
+        return {
+          flow: 'SIGNUP',
+          createOrganisation: true,
+        };
+      }
+      return {
+        flow: 'SIGNUP',
+        createOrganisation: false,
+      };
+      // show sign up flow
+    }
+    userInfo = userInfo.get({ plain: true });
+    const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
+    if (!userInfo.user_additional_info.isAuthenticated) {
+      // show sign up flow
+      return {
+        flow: 'SIGNUP',
+        createOrganisation: false,
+      };
+    }
+    const canCreateOrganisation = userExistInWhitelist.address === userInfo.address;
+    // show login
+    return {
+      flow: 'LOGIN',
+      createOrganisation: canCreateOrganisation,
+    };
+  };
+
+  const createWhitelistInvitation = async (data) => {
+    const { walletAddress } = data;
+    const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
+    if (!userExistInWhitelist) {
+      await whitelistRepository.create({ address: walletAddress, status: 'PENDING' });
+    } else if (userExistInWhitelist.status === 'CREATED') {
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You already sended the invitation');
+    } else {
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'We are reviewing your invitation');
+    }
+  };
+
+  return {
+    predictUserFlow,
+    createWhitelistInvitation,
+  };
+});

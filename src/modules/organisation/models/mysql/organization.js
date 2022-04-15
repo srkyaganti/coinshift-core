@@ -39,7 +39,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.ENUM,
         values: ['INSTANT', 'FAST', 'STANDARD'],
         allowNull: false,
-        defaultValue: 'INSTANT'
+        defaultValue: 'INSTANT',
       },
       createdBy: {
         type: DataTypes.UUID,
