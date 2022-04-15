@@ -39,7 +39,6 @@ module.exports = define(
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
       transactionObj.signingData = encodeTransactionActionsSignatureDataResponse.signingData;
-
       await transaction(async () => {
         await transactionUserService.captureOrReplaceAction([data]);
         await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);

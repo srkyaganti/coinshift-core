@@ -231,7 +231,9 @@ module.exports = define(
           walletAddress,
         });
         if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
-          await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED }, transactionId);
+          transactionObject.createdBy = loggedInUserId;
+          transactionObject.createdAt = Date.now();
+          transactionObject.executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
         }
       }
 
