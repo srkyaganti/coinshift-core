@@ -32,7 +32,7 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
       // show sign up flow
     }
     userInfo = userInfo.get({ plain: true });
-    const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
+    const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
     if (!userInfo.user_additional_info.isAuthenticated) {
       // show sign up flow
       return {
@@ -40,7 +40,7 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
         createOrganisation: false,
       };
     }
-    const canCreateOrganisation = userExistInWhitelist.address === userInfo.address;
+    const canCreateOrganisation = userExistInWhitelist?.address === userInfo.walletAddress;
     // show login
     return {
       flow: 'LOGIN',

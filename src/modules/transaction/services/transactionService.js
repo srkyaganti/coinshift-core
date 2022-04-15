@@ -38,9 +38,13 @@ module.exports = define(
         },
       } = data;
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
+      const userList = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
       const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
       // create proposal if not signer
+      if (isProposal && userList.length === 1) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You can create transaction directly`);
+      }
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
