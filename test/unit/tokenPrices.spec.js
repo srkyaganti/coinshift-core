@@ -1,4 +1,4 @@
-const { services, constants } = require('../factory');
+const { services, constants, logger } = require('../factory');
 
 describe('Token Prices', () => {
   it('Get users by accountId organisationId', async () => {
@@ -7,7 +7,7 @@ describe('Token Prices', () => {
       accountId: '8810e7aa-0c18-48aa-87ee-e736c78aaff7',
       organisationId: '97e3b8a7-ac53-4ba9-8134-b7548cc7976e',
     });
-    console.log(result);
+    logger.info(result);
   });
 
   it('Create or find users by accountId organisationId', async () => {
@@ -19,6 +19,6 @@ describe('Token Prices', () => {
       organisationId: '97e3b8a7-ac53-4ba9-8134-b7548cc7976e',
       role: memberRole,
     });
-    console.log(result);
+    logger.info(result);
   });
 });

@@ -48,7 +48,7 @@ describe('Safe Address operations', () => {
     };
     const gnosisService = services('gnosisService');
     const response = await gnosisService.validateSafeAddress({ safeAdressesToValidate: [body] });
-    console.log(response);
+    logger.info(response);
   });
 
   it('Safe Address validation Failed case', async () => {
@@ -69,7 +69,7 @@ describe('Safe Address operations', () => {
   it('Safe Address ens check', async () => {
     const web3 = infra('web3');
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);
-    console.log(await web3RpcInstance.eth.ens.getAddress('ethereum.eth'));
+    logger.info(await web3RpcInstance.eth.ens.getAddress('ethereum.eth'));
   });
 
   it('Get account Address nonce', async () => {
@@ -102,10 +102,10 @@ describe('Safe Address operations', () => {
     const web3 = infra('web3');
     const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
     const web3RpcInstance = web3.getWsWeb3Instance(config.networks[4].wsUrl);
-    console.log(
+    logger.info(
       await web3RpcInstance.eth
         .subscribe('pendingTransactions', (error) => {
-          if (error) console.log(error);
+          if (error) logger.info(error);
         })
         .on('data', async (transaction) => {
           const results = await web3RpcInstance.eth.getTransaction(transaction);
@@ -121,6 +121,6 @@ describe('Safe Address operations', () => {
     const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
     const networkId = 4;
     const exist = await gnosisService.doSafeExistInNetwork(safeAddress, networkId);
-    console.log(exist);
+    logger.info(exist);
   });
 });

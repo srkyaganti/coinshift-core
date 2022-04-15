@@ -60,8 +60,11 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
     }
   };
 
+  const getWhitelistedUsers = async () => whitelistRepository.findAllBy(['id', 'address', 'status'], {});
+
   return {
     predictUserFlow,
     createWhitelistInvitation,
+    getWhitelistedUsers,
   };
 });

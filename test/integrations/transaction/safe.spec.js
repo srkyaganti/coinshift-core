@@ -34,7 +34,7 @@ describe('Safe Creation', () => {
       owner1PrivateKey
     );
     const transaction = await web3RpcInstance.eth.sendSignedTransaction(signedTransaction.rawTransaction);
-    console.log(`Transaction Hash :: ${JSON.stringify(transaction)}`);
+    logger.info(`Transaction Hash :: ${JSON.stringify(transaction)}`);
   });
 
   it('Create Safe', async () => {
@@ -59,9 +59,9 @@ describe('Safe Creation', () => {
       walletAddress,
       organisationId: organisation.id,
     });
-    console.log(callDataResponse[0]);
+    logger.info(callDataResponse[0]);
     const callData = callDataResponse[0].defaultSigningStrategy.defaultAction.calldata;
-    console.log(callData);
+    logger.info(callData);
     const { entityId } = callDataResponse[0];
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(

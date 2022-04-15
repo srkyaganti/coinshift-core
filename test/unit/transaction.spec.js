@@ -1,4 +1,4 @@
-const { web3, config } = require('../factory');
+const { web3, config, logger } = require('../factory');
 
 describe('Transaction', () => {
   // eslint-disable-next-line no-promise-executor-return
@@ -22,7 +22,7 @@ describe('Transaction', () => {
     });
     await promise.then((res) => {
       delay(10000);
-      console.log('transaction recepipt response', res);
+      logger.info('transaction recepipt response', res);
     });
   });
 });

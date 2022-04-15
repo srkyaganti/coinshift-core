@@ -6,10 +6,12 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    authenticateMiddleware,
+    userContextMiddleware,
   } = container.cradle;
   const { logger, whitelistService } = container.cradle;
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         query: { walletAddress },
@@ -22,7 +24,17 @@ module.exports = () => {
     }
   });
 
-  router.post('/', async (req, res, next) => {
+  router.get('/list', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      logger.info(`All users listing`);
+      const userList = await whitelistService.getWhitelistedUsers();
+      res.status(Status.OK).json(Success(userList));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         body: { walletAddress },
