@@ -6,7 +6,6 @@ const {
   delete: organisationDeleteContext,
 } = require('./organisationContext');
 const { post: rbacPostContext, get: rbacGetContext } = require('./rbacContext');
-const { post: labelPostContext, put: labelPutContext, get: getLabelContext } = require('./labelContext');
 const { post: accountPostContext, get: accountGetContext } = require('./accountContext');
 const { get: userManagementGetContext, post: userManagementPostContext } = require('./userManagementContext');
 const { post: tokenPostContext, get: tokenGetContext, put: tokenPutContext } = require('./tokenContext');
@@ -21,7 +20,6 @@ const { post: notificationPostContext, get: notificationGetContext, put: notific
 module.exports = {
   post: {
     ...userPostContext,
-    ...labelPostContext,
     ...tokenPostContext,
     ...organisationPostContext,
     ...accountPostContext,
@@ -40,7 +38,6 @@ module.exports = {
     ...accountGetContext,
     ...rbacGetContext,
     ...userManagementGetContext,
-    ...getLabelContext,
     ...tokenGetContext,
     ...healthCheckGetContext,
     ...contactGetContext,
@@ -48,7 +45,7 @@ module.exports = {
     ...transactionGetContext,
     ...notificationGetContext,
   },
-  put: { ...labelPutContext, ...tokenPutContext, ...contactPutContext, ...notificationPutContext, ...transactionPutContext, ...tagPutContext },
+  put: { ...tokenPutContext, ...contactPutContext, ...notificationPutContext, ...transactionPutContext, ...tagPutContext },
   patch: { ...organisationPatchContext },
   delete: { ...organisationDeleteContext, ...contactDeleteContext, ...tagDeleteContext },
 };
