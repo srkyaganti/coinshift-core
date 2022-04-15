@@ -396,7 +396,12 @@ module.exports = define(
       // get past transactions
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
       // append approve execute object in signin data only once
-      if (pastTransactionCount === 0 && otherApproveAction.length + 1 >= threshold && currentOwnerSigningAddress) {
+      if (
+        transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
+        pastTransactionCount === 0 &&
+        otherApproveAction.length + 1 >= threshold &&
+        currentOwnerSigningAddress
+      ) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
@@ -409,7 +414,12 @@ module.exports = define(
         });
       }
       // append reject execute object in signin data only once
-      if (pastTransactionCount === 0 && otherRejectAction.length + 1 >= threshold && currentOwnerSigningAddress) {
+      if (
+        transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
+        pastTransactionCount === 0 &&
+        otherRejectAction.length + 1 >= threshold &&
+        currentOwnerSigningAddress
+      ) {
         signingData = await _generateSigninData({
           userActions,
           currentOwnerSigningAddress,
