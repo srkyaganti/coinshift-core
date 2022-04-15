@@ -1,74 +1,99 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('organisationService', ({ organisationRepository, CustomError, constants: { RUNTIME_ERROR }, logger, utils }) => {
-  const createOrganisationSlug = (organisationName) => {
-    organisationName = organisationName.replace(/[^a-zA-Z0-9 ]/g, '');
-    return `${utils.createSlug(organisationName)}-${utils.randomNumber()}`;
-  };
+module.exports = define(
+  'organisationService',
+  ({ organisationRepository, CustomError, constants: { RUNTIME_ERROR, GAS_PREFERENCES }, logger, utils }) => {
+    const createOrganisationSlug = (organisationName) => {
+      organisationName = organisationName.replace(/[^a-zA-Z0-9 ]/g, '');
+      return `${utils.createSlug(organisationName)}-${utils.randomNumber()}`;
+    };
 
-  const _isOrganisationSlugExist = async ({ organisationName }) => {
-    let retry = 5;
-    while (retry > 0) {
-      const organisationSlug = createOrganisationSlug(organisationName);
-      const organisation = await organisationRepository.findBy(['id'], { slug: organisationSlug });
-      if (!organisation) {
-        return { exist: false, slug: organisationSlug };
-      }
-      retry--;
-    }
-    // define handler for this
-    return { exist: true, slug: '' };
-  };
-
-  const createOrganization = async (data) => {
-    const { name: organisationName } = data;
-    const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({ organisationName });
-    if (!isOrganizationSlugExist) {
-      const organisationObj = { isActive: true, ...data, slug: organisationSlug };
-      const organisation = await organisationRepository.create(organisationObj);
-      return organisation;
-    }
-    logger.info(`Organization exist for given slug ${organisationSlug}`);
-    throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization slug already created');
-  };
-
-  const findOrganizationByOrganizationId = async (organisationId) =>
-    organisationRepository.findBy(['id', 'name', 'logo', 'type', 'slug', 'gasPreference'], { id: organisationId, isActive: true });
-
-  const bulkCreateOrganization = async (organisations) => organisationRepository.bulkCreate(organisations);
-
-  const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { name: companyNames });
-
-  const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug', 'gasPreference'], { slug });
-
-  const updateOrganisation = async ({ organisationId, body }) => {
-    const { actionBody, actionName } = body;
-    switch (actionName) {
-      case 'CHANGE_ORG_NAME':
-        {
-          const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({ organisationName: actionBody.name });
-          if (!isOrganizationSlugExist) {
-            actionBody.slug = organisationSlug;
-            organisationRepository.update(actionBody, organisationId);
-          }
+    const _isOrganisationSlugExist = async ({ organisationName }) => {
+      let retry = 5;
+      while (retry > 0) {
+        const organisationSlug = createOrganisationSlug(organisationName);
+        const organisation = await organisationRepository.findBy(['id'], { slug: organisationSlug });
+        if (!organisation) {
+          return { exist: false, slug: organisationSlug };
         }
-        return { slug: actionBody.slug };
-      case 'DELETE_ORG':
-        // put existence check
-        organisationRepository.update(actionBody, organisationId);
-        return {};
-      default:
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Action is invalid');
-    }
-  };
+        retry--;
+      }
+      // define handler for this
+      return { exist: true, slug: '' };
+    };
 
-  return {
-    bulkCreateOrganization,
-    createOrganization,
-    findOrganizationByOrganizationId,
-    findAllOrgByName,
-    findOrgBySlug,
-    updateOrganisation,
-    createOrganisationSlug,
-  };
-});
+    const createOrganization = async (data) => {
+      const { name: organisationName } = data;
+      const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({ organisationName });
+      if (!isOrganizationSlugExist) {
+        const organisationObj = { isActive: true, ...data, slug: organisationSlug };
+        const organisation = await organisationRepository.create(organisationObj);
+        return organisation;
+      }
+      logger.info(`Organization exist for given slug ${organisationSlug}`);
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization slug already created');
+    };
+
+    const findOrganizationByOrganizationId = async (organisationId) =>
+      organisationRepository.findBy(['id', 'name', 'logo', 'type', 'slug', 'gasPreference'], { id: organisationId, isActive: true });
+
+    const bulkCreateOrganization = async (organisations) => organisationRepository.bulkCreate(organisations);
+
+    const findAllOrgByName = async (companyNames) => organisationRepository.findAllBy(['id', 'name', 'slug'], { name: companyNames });
+
+    const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug'], { slug });
+
+    const updateOrganisation = async ({ organisationId, body }) => {
+      const { actions: orgActionsArray } = body;
+      const result = {};
+      if (orgActionsArray && orgActionsArray.length) {
+        await Promise.all(
+          orgActionsArray.map(async (item) => {
+            const { actionBody, actionName } = item;
+            switch (actionName) {
+              case 'CHANGE_ORG_NAME':
+                {
+                  const { exist: isOrganizationSlugExist, slug: organisationSlug } = await _isOrganisationSlugExist({
+                    organisationName: actionBody.name,
+                  });
+                  if (!isOrganizationSlugExist) {
+                    actionBody.slug = organisationSlug;
+                    organisationRepository.update(actionBody, organisationId);
+                  }
+                }
+                result.CHANGE_ORG_NAME = { slug: actionBody.slug };
+                break;
+              case 'DELETE_ORG':
+                organisationRepository.update(actionBody, organisationId);
+                result.DELETE_ORG = { message: 'Org deleted' };
+                break;
+              case 'CHANGE_ORG_GAS':
+                if (!GAS_PREFERENCES.includes(actionBody.gasPreference)) {
+                  result.CHANGE_ORG_GAS = { message: 'Not valid Gas preference' };
+                  break;
+                }
+                organisationRepository.update(actionBody, organisationId);
+                result.CHANGE_ORG_GAS = { gasPreference: actionBody.gasPreference };
+                break;
+              default:
+                result[actionName.toUpperCase()] = { message: 'Action is invalid' };
+                break;
+            }
+          })
+        );
+        return result;
+      }
+      return null;
+    };
+
+    return {
+      bulkCreateOrganization,
+      createOrganization,
+      findOrganizationByOrganizationId,
+      findAllOrgByName,
+      findOrgBySlug,
+      updateOrganisation,
+      createOrganisationSlug,
+    };
+  }
+);

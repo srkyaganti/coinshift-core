@@ -101,7 +101,7 @@ module.exports = () => {
         },
       } = req;
       logger.info(`Delete organisation :: ${JSON.stringify(organisationId)}`);
-      await organisationService.updateOrganisation({ organisationId, body: { actionBody: { isActive: false }, actionName: 'DELETE_ORG' } });
+      await organisationService.updateOrganisation({ organisationId, body:{actions:[{ actionBody: { isActive: false }, actionName: 'DELETE_ORG' } ]}});
       res.status(Status.OK).json(Success('Organisation deleted successfully'));
     } catch (e) {
       next(e);

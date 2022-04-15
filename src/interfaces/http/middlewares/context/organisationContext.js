@@ -1,7 +1,7 @@
 const {
   createOrg,
   createBulkOrg,
-  changeOrgName,
+  changeOrgSetting,
   sendInvitation,
   changeRole,
   userExistForOganisation,
@@ -55,7 +55,7 @@ module.exports = {
       ],
     },
     '/V1/organisations': {
-      schema: changeOrgName,
+      schema: changeOrgSetting,
       module: MODULE,
       actionName: 'UPDATE_ORGANISATION',
       description: 'Update organisation, currently only change name',

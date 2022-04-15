@@ -10,14 +10,19 @@ module.exports = {
     invitees: Joi.array().items(Joi.string().required()).required(),
   }),
   changeRole: Joi.object().keys({ userId: Joi.string().required(), newRole: Joi.string().required() }).required(),
-  changeOrgName: Joi.object()
+  changeOrgSetting: Joi.object()
     .keys({
-      actionName: Joi.string().required().valid('CHANGE_ORG_NAME'),
-      actionBody: Joi.object()
-        .required()
-        .keys({
-          name: Joi.when('actionName', { is: 'CHANGE_ORG_NAME', then: Joi.required(), otherwise: Joi.optional() }),
-        }),
+      actions: Joi.array()
+        .items({
+          actionName: Joi.string().required().valid('CHANGE_ORG_NAME', 'CHANGE_ORG_GAS'),
+          actionBody: Joi.object()
+            .keys({
+              name: Joi.string().optional(),
+              gasPreference: Joi.string().optional(),
+            })
+            .required(),
+        })
+        .required(),
     })
     .required(),
   userExistForOganisation: Joi.object().keys({ slug: Joi.string().required() }),
