@@ -239,7 +239,7 @@ module.exports = define(
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
-              watchedSafe: !walletAddresses.includes(walletAddress),
+              watchedSafe: walletAddresses.includes(walletAddress),
             };
             userAccDetail.isSigner &&
               userAccountObj.owners.push({
@@ -328,7 +328,6 @@ module.exports = define(
       // add watchlisted safes to the list
       if (safeMap.size) {
         for (const [accountAddress, coinshiftSafe] of safeMap.entries()) {
-          const coinshiftWalletAddresses = [];
           formattGnosisResponse.push({
             accountAddress,
             networkId: coinshiftSafe?.account?.networkId,
@@ -336,7 +335,7 @@ module.exports = define(
             owners: [],
             tokens: [],
             exist: true,
-            watchedSafe: coinshiftWalletAddresses.includes(walletAddress),
+            watchedSafe: false,
           });
           gnosisOwnersList.push({ safeAddress: accountAddress, networkId: coinshiftSafe?.account?.networkId });
         }
@@ -354,7 +353,7 @@ module.exports = define(
         }
         item.owners.push(...formOwnerResponse);
         item.threshold = threshold;
-        item.watchedSafe = !owners.includes(walletAddress);
+        item.watchedSafe = owners.includes(walletAddress);
         return item;
       });
       // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
