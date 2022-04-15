@@ -11,6 +11,7 @@ module.exports = ({ config, cls }) => {
       body: cls.getRequestBody(),
       query: cls.getRequestQuery(),
       params: cls.getRequestParams(),
+      requestIp: cls.getRequestIp(),
     };
     return metaData;
   };

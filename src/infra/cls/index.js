@@ -51,6 +51,10 @@ module.exports = () => {
 
   const getRequestParams = () => httpContext.get('requestParams');
 
+  const setRequestIp = (requestIp) => httpContext.set('requestIp', requestIp);
+
+  const getRequestIp = () => httpContext.get('requestIp');
+
   return {
     setUserContext,
     getUserContext,
@@ -68,5 +72,7 @@ module.exports = () => {
     getRequestQuery,
     setRequestParams,
     getRequestParams,
+    setRequestIp,
+    getRequestIp,
   };
 };

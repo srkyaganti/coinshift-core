@@ -1,4 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
+const requestIp = require('request-ip');
 
 module.exports =
   ({ cls }) =>
@@ -13,5 +14,6 @@ module.exports =
     cls.setRequestBody(req.body);
     cls.setRequestQuery(req.query);
     cls.setRequestParams(req.params);
+    cls.setRequestIp(requestIp.getClientIp(req));
     next();
   };
