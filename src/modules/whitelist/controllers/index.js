@@ -11,7 +11,7 @@ module.exports = () => {
   } = container.cradle;
   const { logger, whitelistService } = container.cradle;
 
-  router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/', userContextMiddleware, async (req, res, next) => {
     try {
       const {
         query: { walletAddress },
