@@ -26,7 +26,7 @@ module.exports = define(
       await Promise.all(
         results.map((item) => {
           data.user = userDetails;
-          logger.info(`final notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
           return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
         })
       );
