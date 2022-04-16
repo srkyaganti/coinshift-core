@@ -158,6 +158,7 @@ describe('Seed Data', async () => {
     await userAdditionalInfoRepository.update(mixin, adminUserId);
     await roleManagementService.addResources([
       { resourceName: 'RBAC', resourceActions: [{ actionName: 'ADD_ROLE', actionType: 'CREATE', allowedFields: ['*'] }] },
+      { resourceName: 'WHITELIST', resourceActions: [{ actionName: 'APPROVE_WHITELIST_INVITATION', actionType: 'UPDATE', allowedFields: ['*'] }] },
       { resourceName: 'RBAC', resourceActions: [{ actionName: 'LIST_ROLES', actionType: 'LIST', allowedFields: ['*'] }] },
       { resourceName: 'ORGANISATION', resourceActions: [{ actionName: 'CHANGE_ROLE', actionType: 'UPDATE', allowedFields: ['*'] }] },
     ]);
