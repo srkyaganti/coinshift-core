@@ -15,6 +15,7 @@ module.exports = define(
     cache,
     config,
     jwt,
+    container,
   }) => {
     const _signatureVerificationStep = async ({ walletAddress, signature, signinKey }) => {
       const isVerified = await userVerificationService.verifySignature({ walletAddress, signature, message: signinKey });
@@ -27,6 +28,8 @@ module.exports = define(
       const { signature, signinKey, title, name, email } = data;
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);
+      const { whitelistService } = container.cradle;
+      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress);
       let createdUser;
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });

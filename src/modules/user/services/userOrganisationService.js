@@ -11,6 +11,7 @@ module.exports = define(
     CustomError,
     roleManagementService,
     userService,
+    container,
   }) => {
     const findAllOrganisationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
@@ -176,8 +177,10 @@ module.exports = define(
     };
 
     const createUserAndOrganisation = async (data) => {
+      const { organisationName, userId, walletAddress } = data;
+      const { whitelistService } = container.cradle;
+      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress);
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
-      const { organisationName, userId } = data;
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
       await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
       return { organisationId: organisationCreated.id, name: organisationName };

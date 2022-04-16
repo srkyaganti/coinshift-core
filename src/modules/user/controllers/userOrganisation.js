@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const Status = require('http-status');
-const { omit, filter } = require('ramda');
+const { omit } = require('ramda');
 const container = require('../../../container');
 
 module.exports = () => {
@@ -60,11 +60,11 @@ module.exports = () => {
   router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: { id: userId },
+        user: { id: userId, walletAddress },
         body,
       } = req;
       logger.info(`Create User Organization creation :: ${userId} ${JSON.stringify(body)}`);
-      const organisationDetails = await userOrganisationService.createUserAndOrganisation({ userId, ...body });
+      const organisationDetails = await userOrganisationService.createUserAndOrganisation({ walletAddress, userId, ...body });
       res.status(Status.CREATED).json(Success(organisationDetails));
     } catch (e) {
       next(e);

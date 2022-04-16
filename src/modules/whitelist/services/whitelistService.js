@@ -62,9 +62,22 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
 
   const getWhitelistedUsers = async () => whitelistRepository.findAllBy(['id', 'address', 'status'], {});
 
+  const getWhitelistedUserByWalletAddress = async (walletAddress) => {
+    if (process.env.IS_WHITELIST_ENABLED && process.env.IS_WHITELIST_ENABLED === 'true') {
+      const whitelistObj = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
+      if (!whitelistObj) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to register');
+      }
+      if (whitelistObj.status === 'PENDING') {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'We are reviewing your request');
+      }
+    }
+  };
+
   return {
     predictUserFlow,
     createWhitelistInvitation,
     getWhitelistedUsers,
+    getWhitelistedUserByWalletAddress,
   };
 });
