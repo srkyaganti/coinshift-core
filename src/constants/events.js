@@ -13,7 +13,7 @@ module.exports = {
     // transaction
     TRANSACTION: {
       // transaction
-      CREATE_TRANSATION: 'CREATE_TRANSATION',
+      CREATE_TRANSACTION: 'CREATE_TRANSACTION',
       APPROVE: 'APPROVE',
       REJECT: 'REJECT',
       APPROVE_EXECUTE: 'APPROVE_EXECUTE',

@@ -29,7 +29,7 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
   const getUsersByOrgIdAccountId = async ({ accountId, organisationId }) => {
     const users = await userAccountOrganisationRepository.findUsersByAccountIdOrganisationId(accountId, organisationId);
     return users.map((user) => ({
-      ...user?.user_organisation?.user.get({ plain: true }),
+      ...user?.user_organisation?.user?.get({ plain: true }),
       organisation: user?.user_organisation?.get({ plain: true }),
       account: user?.account?.get({ plain: true }),
     }));
