@@ -144,7 +144,6 @@ module.exports = define(
         .setup(ownerAddresses, threshold, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, 0, ZERO_ADDRESS)
         .encodeABI();
 
-      // TODO:: gas estimation is not enough for creating safes. faced this on Aribtrum :: Srikar to fix this
       const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations: [{ type: 'ADD_SAFE' }], networkId });
       // const gasLimit = await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas();
 
@@ -176,7 +175,7 @@ module.exports = define(
     const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
       const { transactionUtilService } = container.cradle;
       const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
-      const rejectionDataHash = '0x';
+      const rejectDataHash = '0x';
       const numberNetworkId = parseInt(networkId, 10);
 
       const to = gnosisAssets.latest.multiSend.networkAddresses[numberNetworkId];
@@ -198,25 +197,14 @@ module.exports = define(
         .call();
 
       const rejectTransactionHash = await proxyContract.methods
-        .getTransactionHash(safeAddress, value, rejectionDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+        .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();
 
       return {
         metadata: {
           input: {
             [APPROVE]: { to, value, data: approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce },
-            [REJECT]: {
-              to: safeAddress,
-              value,
-              data: rejectionDataHash,
-              operation: 0,
-              safeTxGas,
-              baseGas,
-              gasPrice,
-              gasToken,
-              refundReceiver,
-              nonce,
-            },
+            [REJECT]: { to: safeAddress, value, data: rejectDataHash, operation: 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce },
           },
         },
         signingData: {
@@ -229,7 +217,6 @@ module.exports = define(
     };
 
     const encodeExecTransactionCallData = async ({ networkId, safeAddress, transaction, transactionUserActions = [], owner }) => {
-      // TODO: find if single owner/multiowner, change the definition returning hashmap
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
       const { owners } = safeOwnersResult[safeAddress][networkId];
 

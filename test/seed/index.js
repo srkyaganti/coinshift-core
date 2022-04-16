@@ -18,19 +18,31 @@ describe('Seed Data', async () => {
     await notificationConfigRepository.createNotificationConfig({
       name: 'createTransaction',
       config: {
-        toExpr: 'user.mobile',
         variables: [
-          { key: 'userId', valueExpr: 'user_id' },
-          { key: 'title', valueExpr: "'payment initiated'" },
-          { key: 'render_type', valueExpr: "'bell'" },
-          { key: 'connectionId', valueExpr: 'connection_id' },
-          { key: 'organisationId', valueExpr: 'organisation_id' },
+          { key: 'slug', valueExpr: 'organisation.slug' },
+          { key: 'transactionId', valueExpr: 'transaction.id' },
+          { key: 'userId', valueExpr: 'userId' },
+          { key: 'name', valueExpr: 'user.name' },
+          { key: 'amount', valueExpr: 'transaction.fiatBalance' },
+          { key: 'account', valueExpr: 'account.name' },
+          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+          { key: 'organisationId', valueExpr: 'organisation.id' },
+          { key: 'title', valueExpr: "'Transaction Initiated'" },
         ],
-        toDialCodeExpr: 'dial_code',
+      },
+      actionConfig: {
+        actionVariables: [
+          {
+            key: 'transactionUrl',
+            valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+            isEjs: true,
+          },
+        ],
       },
       rule: 1,
       notificationType: 'push',
-      template: '<%=  userId %> is Starting Now.!! ',
+      template: '<%=  name %> has initiated transfer of <%= amount %> USD',
       templateType: 'TEXT',
     });
     // DAI

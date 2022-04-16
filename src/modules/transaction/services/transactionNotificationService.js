@@ -2,16 +2,34 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionNotificationService',
-  ({ userAccountOrgUtilService, eventService, constants: { events, NOTIFICATION_LIST }, notificationService, logger }) => {
+  ({
+    userAccountOrgUtilService,
+    organisationService,
+    eventService,
+    config,
+    userService,
+    constants: { events, NOTIFICATION_LIST },
+    notificationService,
+    logger,
+  }) => {
     const createTransactionNotificationEventHandler = async ({ eventName, data }) => {
-      const { accountId, organisationId, notificationType } = data;
+      const { organisation, account, user, notificationType } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       const notificationName = NOTIFICATION_LIST[eventName];
-      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      const notificationData = results.map((item) =>
-        notificationService.sendNotification(notificationName, notificationType, { user_id: item.id, organisation_id: item.organisation.id })
+      const organisationDetails = await organisationService.findOrgById(organisation.id);
+      const userDetails = await userService.findUserByUserId(user.id);
+      const networkShortName = config.networks[account.networkId].shortName;
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.organisationId = organisation.id;
+      data.network = { networkShortName };
+      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
+      await Promise.all(
+        results.map((item) => {
+          data.user = userDetails;
+          logger.info(`final notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
+        })
       );
-      await Promise.all(notificationData);
     };
 
     const createTransactionConfirmationNotificationEventHandler = async ({ eventName, data }) => {

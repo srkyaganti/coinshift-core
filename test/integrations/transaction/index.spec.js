@@ -135,7 +135,7 @@ describe('Core Transfer Flow', () => {
     const { id: organisationId } = organisationObj[0];
 
     const transactionRequestBody = {
-      user: { id: user1Id, organisation: { id: organisationId } },
+      user: { id: user2Id, organisation: { id: organisationId } },
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',

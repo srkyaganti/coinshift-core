@@ -114,7 +114,7 @@ module.exports = define(
         transactionPayload.proposedBy = loggedInUserId;
         transactionPayload.proposedAt = Date.now();
       }
-
+      let totalFiatBalance = 0;
       for (const operation of operations) {
         if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
           // store icon, symbol
@@ -132,6 +132,7 @@ module.exports = define(
           const fiatBalance = fiatConversionRate * operation.amount;
           operation.fiatConversion = fiatConversionRate;
           operation.fiatBalance = fiatBalance;
+          totalFiatBalance += fiatBalance;
         }
       }
       let transactionId = '';
@@ -158,9 +159,10 @@ module.exports = define(
       // create transaction or proposal
       const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
       await eventService.publishAppEvent(eventName, {
-        accountId,
-        organisationId,
-        isProposal,
+        account: accountDetails,
+        user: { id: loggedInUserId },
+        organisation: { id: organisationId },
+        transaction: { fiatBalance: totalFiatBalance, id: transactionId },
         notificationType: 'push',
       });
       return { accountId, transactionId, signingData };

@@ -43,6 +43,8 @@ module.exports = define(
 
     const findOrgBySlug = async (slug) => organisationRepository.findBy(['id', 'name', 'slug'], { slug });
 
+    const findOrgById = async (id) => organisationRepository.findBy(['id', 'name', 'slug', 'logo'], { id });
+
     const updateOrganisation = async ({ organisationId, body }) => {
       const { actions: orgActionsArray } = body;
       const result = {};
@@ -94,6 +96,7 @@ module.exports = define(
       findOrgBySlug,
       updateOrganisation,
       createOrganisationSlug,
+      findOrgById,
     };
   }
 );

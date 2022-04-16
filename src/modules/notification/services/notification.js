@@ -38,11 +38,12 @@ module.exports = define(
         );
       }
       // check for connection Id in the notification data if it is not there than we wont be able to send push notifications.
+      logger.info(`Final Parsed Value config ${JSON.stringify(nconfigVariables)}`);
       if (nconfigVariables && nconfigVariables.userId) {
         const { connectionId } = nconfigVariables;
         await pushNotificationService.sendPushNotification(connectionId, notificationName, nConfig, notificationData, actionObject, message);
       } else {
-        logger.error(`Push notification was not sent beacuse userId was not available`);
+        logger.error(`Push notification was not sent because userId was not available`);
       }
     };
 
