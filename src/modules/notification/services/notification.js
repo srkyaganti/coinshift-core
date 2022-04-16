@@ -121,7 +121,7 @@ module.exports = define(
           subStatus: notifications.NOTIFICATION_SUB_STATUS.NO_ELIGIBLE_RULE,
           reason: notifications.REASONS.NO_ELIGIBLE_RULE,
         };
-        notificationLogService.updateNotificationLogById(updatedNotificationLogData, notificationTrackingId);
+        await notificationLogService.updateNotificationLogById(updatedNotificationLogData, notificationTrackingId);
       }
     };
 
