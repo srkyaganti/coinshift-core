@@ -279,6 +279,7 @@ module.exports = define(
           networkId,
           walletAddress,
           startBlockNumber,
+          loggedInUser,
         });
         logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
       } else if (Object.keys(transactionObject).length) {
@@ -288,8 +289,10 @@ module.exports = define(
         const eventName = action;
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {
-          accountId: transactionDetails.accountId,
-          organisationId,
+          account: { id: transactionDetails.accountId, networkId },
+          user: loggedInUser,
+          organisation: { id: organisationId },
+          transaction: { id: transactionId },
           notificationType: 'push',
         });
       }

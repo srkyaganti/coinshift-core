@@ -109,10 +109,10 @@ const GAS_PREFERENCES = ['INSTANT', 'FAST', 'STANDARD'];
 const NOTIFICATION_LIST = {
   CREATE_TRANSACTION: 'createTransaction',
   CREATE_PROPOSAL: 'createProposal',
-  TRANSACTION_APPROVE: 'transactionApprove',
-  TRANSACTION_REJECT: 'transactionReject',
-  TRANSACTION_APPROVE_EXECUTE: 'transactionApproveExecute',
-  TRANSACTION_REJECT_EXECUTE: 'transactionRejectExecute',
+  APPROVE: 'transactionApprove',
+  REJECT: 'transactionReject',
+  APPROVE_EXECUTE: 'transactionApproveExecute',
+  REJECT_EXECUTE: 'transactionRejectExecute',
 };
 
 const TAG_STATUS_ENUM = {

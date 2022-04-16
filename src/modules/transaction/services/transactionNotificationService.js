@@ -5,6 +5,7 @@ module.exports = define(
   ({
     userAccountOrgUtilService,
     organisationService,
+    transactionOperationService,
     eventService,
     config,
     userService,
@@ -33,14 +34,28 @@ module.exports = define(
     };
 
     const createTransactionConfirmationNotificationEventHandler = async ({ eventName, data }) => {
-      logger.info(`sendTransactionNotificaition init ${eventName}`);
-      const notificationName = NOTIFICATION_LIST[eventName];
+      const { organisation, account, user, notificationType, transaction } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
-      // const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      // const notificationData = results.map((item) =>
-      //   notificationService.sendNotification(notificationName, notificationType, { user_id: item.id, organisation_id: item.organisation.id })
-      // );
-      // await Promise.all(notificationData);
+      const notificationName = NOTIFICATION_LIST[eventName];
+      const organisationDetails = await organisationService.findOrgById(organisation.id);
+      const userDetails = await userService.findUserByUserId(user.id);
+      const networkShortName = config.networks[account.networkId].shortName;
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.organisationId = organisation.id;
+      // get transaction operation fiatBalance
+      const transactionMap = new Map();
+      transactionMap.set(transaction.id, 0);
+      await transactionOperationService.getOperationsByTransactionIds([transaction.id], transactionMap);
+      data.network = { networkShortName };
+      data.transaction.fiatBalance = transactionMap.get(transaction.id);
+      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
+      await Promise.all(
+        results.map((item) => {
+          data.user = userDetails;
+          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
+        })
+      );
     };
 
     const sendSafeNotification = async (data) => {

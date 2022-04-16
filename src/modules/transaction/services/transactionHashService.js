@@ -88,7 +88,7 @@ module.exports = define(
     };
 
     const captureTransactionHash = async ({ data }) => {
-      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress } = data;
+      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
         id: transactionId,
       });
@@ -148,8 +148,9 @@ module.exports = define(
             await transactionOperationService.syncOwnerManagement(transactionDetails);
             // transaction approve execute
             await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
-              accountId: transactionDetails.accountId,
-              organisationId: transactionDetails.organisationId,
+              account: { id: transactionDetails.accountId, networkId },
+              user: loggedInUser,
+              organisation: { id: transactionDetails.organisationId },
               notificationType: 'push',
             });
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
@@ -159,9 +160,10 @@ module.exports = define(
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
           // transaction reject execute
-          await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, {
-            accountId: transactionDetails.accountId,
-            organisationId: transactionDetails.organisationId,
+          await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
+            account: { id: transactionDetails.accountId, networkId },
+            user: loggedInUser,
+            organisation: { id: transactionDetails.organisationId },
             notificationType: 'push',
           });
         }

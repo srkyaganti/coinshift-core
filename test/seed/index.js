@@ -15,36 +15,46 @@ describe('Seed Data', async () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
     await roleManagementService.addRole({ role: constants.USER_ROLES.MEMBER });
     const notificationConfigRepository = repositories('notificationConfigRepository');
-    await notificationConfigRepository.createNotificationConfig({
-      name: 'createTransaction',
-      config: {
-        variables: [
-          { key: 'slug', valueExpr: 'organisation.slug' },
-          { key: 'transactionId', valueExpr: 'transaction.id' },
-          { key: 'userId', valueExpr: 'userId' },
-          { key: 'name', valueExpr: 'user.name' },
-          { key: 'amount', valueExpr: 'transaction.fiatBalance' },
-          { key: 'account', valueExpr: 'account.name' },
-          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
-          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
-          { key: 'organisationId', valueExpr: 'organisation.id' },
-          { key: 'title', valueExpr: "'Transaction Initiated'" },
-        ],
-      },
-      actionConfig: {
-        actionVariables: [
-          {
-            key: 'transactionUrl',
-            valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
-            isEjs: true,
-          },
-        ],
-      },
-      rule: 1,
-      notificationType: 'push',
-      template: '<%=  name %> has initiated transfer of <%= amount %> USD',
-      templateType: 'TEXT',
-    });
+    const notifications = [
+      { name: 'createTransaction', action: 'initiated', title: "'Transaction Initiated'" },
+      { name: 'createProposal', action: 'proposed', title: "'Transaction Proposal Initiated'" },
+      { name: 'transactionApprove', action: 'approved', title: "'Transaction Approval'" },
+      { name: 'transactionReject', action: 'reject', title: "'Transaction Rejection'" },
+      { name: 'transactionApproveExecute', action: 'executed', title: "'Transaction Executed'" },
+      { name: 'transactionRejectExecute', action: 'rejected', title: "'Transaction rRejected'" },
+    ];
+    for (const notification of notifications) {
+      await notificationConfigRepository.createNotificationConfig({
+        name: notification.name,
+        config: {
+          variables: [
+            { key: 'slug', valueExpr: 'organisation.slug' },
+            { key: 'transactionId', valueExpr: 'transaction.id' },
+            { key: 'userId', valueExpr: 'userId' },
+            { key: 'name', valueExpr: 'user.name' },
+            { key: 'amount', valueExpr: 'transaction.fiatBalance' },
+            { key: 'account', valueExpr: 'account.name' },
+            { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+            { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+            { key: 'organisationId', valueExpr: 'organisation.id' },
+            { key: 'title', valueExpr: notification.title },
+          ],
+        },
+        actionConfig: {
+          actionVariables: [
+            {
+              key: 'transactionUrl',
+              valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+              isEjs: true,
+            },
+          ],
+        },
+        rule: 1,
+        notificationType: 'push',
+        template: `<%=  name %> has ${notification.action} transfer of <%= amount %> USD`,
+        templateType: 'TEXT',
+      });
+    }
     // DAI
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
@@ -118,6 +128,11 @@ describe('Seed Data', async () => {
       {
         walletAddress: web3.toCheckSum('0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f'),
         name: 'Vikram',
+        user_additional_info: { isAuthenticated: 1, isVerified: 0 },
+      },
+      {
+        walletAddress: web3.toCheckSum('0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9'),
+        name: 'Kamlesh',
         user_additional_info: { isAuthenticated: 1, isVerified: 0 },
       },
     ];
