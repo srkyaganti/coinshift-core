@@ -14,15 +14,15 @@ module.exports = {
     },
   },
   get: {
-    '/V1/notificationLogs/view': {
+    '/V1/notifications': {
       module: MODULE,
-      actionName: 'LIST_NOTIFICATION_LOGS',
+      actionName: 'LIST_NOTIFICATIONS',
       authRequired: true,
-      description: 'List notification logs',
+      description: 'List notifications send to user',
       isApplicationHeadersRequired: false,
     },
   },
   put: {
-    '/V1/notificationLogs/:notificationLogId': { module: MODULE, actionName: 'UPDATE_NOTIFICATION_LOG' },
+    '/V1/notifications/:notificationId/read': { module: MODULE, actionName: 'READ_NOTIFICATION' },
   },
 };

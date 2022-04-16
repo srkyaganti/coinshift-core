@@ -37,5 +37,19 @@ module.exports = () => {
     }
   });
 
+  router.put('/:notificationId/read', async (req, res, next) => {
+    try {
+      const {
+        params: { notificationId: notificationLogId },
+        body: updatedNotificationLogData,
+        user: loggedInUser,
+      } = req;
+      const result = await notificationLogService.updateNotificationLogById(updatedNotificationLogData, notificationLogId);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

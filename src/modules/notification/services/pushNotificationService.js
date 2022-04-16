@@ -1,5 +1,5 @@
 const { define } = require('src/containerHelper');
-const { clone } = require('ramda');
+const { clone, omit } = require('ramda');
 
 module.exports = define('pushNotificationService', ({ logger, httpClient, constants: { notifications }, config, notificationLogService }) => {
   const sendPushNotification = async (connectionId, notificationName, nConfig, notificationData, actionObject = {}, message = null) => {
@@ -11,7 +11,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
       const pushNotificationData = clone(notificationData);
       delete pushNotificationData.notificationLogContext;
       const payload = {
-        data: nConfig.variables,
+        data: omit(['renderType', 'title'], nConfig.variables),
         renderType: nConfig.variables.renderType,
         template: {
           message,
