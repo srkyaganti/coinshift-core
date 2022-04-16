@@ -42,6 +42,7 @@ describe('Safe Creation', () => {
     const transactionHashService = services('transactionHashService');
     const userService = services('userService');
     const organisationService = services('organisationService');
+    const accountRepository = services('accountRepository');
     const walletAddress = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';
     const networkId = 4;
     const owner1PrivateKey = 'REDACTED';
@@ -63,6 +64,7 @@ describe('Safe Creation', () => {
     const callData = callDataResponse[0].defaultSigningStrategy.defaultAction.calldata;
     logger.info(callData);
     const { entityId } = callDataResponse[0];
+    await accountRepository.update({ createdBy: adminUserId }, entityId);
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       {

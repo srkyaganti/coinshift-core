@@ -155,11 +155,12 @@ module.exports = define(
           }));
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
-      // Get all users of that account and send notification
-      await eventService.publishAppEvent(events.SEND_NOTIFICATION, {
+      // create transaction or proposal
+      const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
+      await eventService.publishAppEvent(eventName, {
         accountId,
         organisationId,
-        notificationName: NOTIFICATION_LIST.CREATE_TRANSACTION,
+        isProposal,
         notificationType: 'push',
       });
       return { accountId, transactionId, signingData };
@@ -201,7 +202,6 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
-
       const transactionObject = {};
       if (
         !transactionDetails.initiatedBy &&
@@ -281,6 +281,15 @@ module.exports = define(
         logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
       } else if (Object.keys(transactionObject).length) {
         await transactionRepository.update(transactionObject, transactionId);
+      }
+      if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
+        const eventName = action;
+        // notification transaction approval or reject
+        await eventService.publishAppEvent(eventName, {
+          accountId: transactionDetails.accountId,
+          organisationId,
+          notificationType: 'push',
+        });
       }
     };
 

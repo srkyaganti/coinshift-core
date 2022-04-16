@@ -18,7 +18,7 @@ module.exports = define(
     transactionHashLogService,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
-      const { transactionHash, entityId, walletAddress } = data;
+      const { transactionHash, entityId, walletAddress, organisationId } = data;
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
       if (!transactionAction) {
@@ -42,13 +42,14 @@ module.exports = define(
           transactionHash,
           callData: transactionAction.callData,
           walletAddress,
+          organisationId,
         };
         await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, accountAddressBody);
       }
     };
 
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
-      const { entityType, entityId, transactionHash, callData, startBlockNumber, walletAddress } = data;
+      const { entityType, entityId, transactionHash, callData, startBlockNumber, walletAddress, organisationId } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
       const accountInfo = await accountService.findAccountByAccountId(entityId);
       if (!accountInfo) {
@@ -77,6 +78,12 @@ module.exports = define(
       if (entityType === 'ACCOUNT') {
         const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
         await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+        // create safe notification
+        await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+          userId: accountInfo.createdBy,
+          accountAddress,
+          organisationId,
+        });
       }
     };
 
@@ -139,12 +146,24 @@ module.exports = define(
             })();
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);
+            // transaction approve execute
+            await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
+              accountId: transactionDetails.accountId,
+              organisationId: transactionDetails.organisationId,
+              notificationType: 'push',
+            });
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
           }
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
+          // transaction reject execute
+          await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, {
+            accountId: transactionDetails.accountId,
+            organisationId: transactionDetails.organisationId,
+            notificationType: 'push',
+          });
         }
       } else {
         logger.error(`Transaction is marked as ${transactionDetails.executionStatus}`);

@@ -13,6 +13,7 @@ module.exports = define(
     transactionOperationRepository,
     constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
     logger,
+    eventService,
     userAccountOrgUtilService,
   }) => {
     const _proposalApprove = async ({ transactionUserAction: data, transactionDetails }) => {
@@ -46,9 +47,15 @@ module.exports = define(
       return { signingData: transactionObj.signingData };
     };
 
-    const _proposalDiscard = async ({ transactionUserAction: data }) => {
+    const _proposalDiscard = async ({ transactionUserAction: data, transactionDetails }) => {
       await transactionUserService.createTransactionUser(data);
       await transactionService.updateTransactionMetadata({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
+      // create transaction or proposal
+      await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD, {
+        accountId: transactionDetails.accountId,
+        organisationId: transactionDetails.organisationId,
+        notificationType: 'push',
+      });
     };
     const _actionStrategy = (strategyName) => {
       const strategies = [
@@ -100,7 +107,7 @@ module.exports = define(
       };
       const strategyService = _actionStrategy(action);
       try {
-        const result = strategyService.strategy({ transactionUserAction, transactionDetails });
+        const result = strategyService.strategy({ transactionUserAction, transactionDetails: { ...transactionDetails, organisationId } });
         return result;
       } catch (err) {
         logger.error(`Something went wrong `, err.stack);

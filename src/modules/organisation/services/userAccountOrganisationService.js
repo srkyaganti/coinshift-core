@@ -4,6 +4,7 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'userAccountOrganisationService',
   ({
+    transactionNotificationService,
     transactionDecorator: { transaction },
     gnosisApiService,
     web3,
@@ -192,6 +193,8 @@ module.exports = define(
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
+            // import safe notification
+            await transactionNotificationService.sendSafeNotification({ userId, accountAddress, organisationId, networkId });
           }
         }
         if (Object.keys(callDataPromisesArr).length) {

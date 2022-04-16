@@ -23,7 +23,7 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     });
 
   const findAccountByAccountId = async (accountId) =>
-    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'threshold', 'createdBy'], {
       id: accountId,
       isActive: true,
     });
