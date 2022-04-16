@@ -4,7 +4,8 @@ module.exports = (sequelize, DataTypes) => {
     {
       id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true, allowNull: false },
       address: { type: DataTypes.STRING, allowNull: false, unique: true },
-      status: { type: DataTypes.ENUM, values: ['PENDING', 'CREATED'], allowNull: false, defaultValue: 'PENDING' },
+      email: { type: DataTypes.STRING, allowNull: false },
+      status: { type: DataTypes.ENUM, values: ['PENDING', 'APPROVED'], allowNull: false, defaultValue: 'PENDING' },
       createdBy: { type: DataTypes.UUID, allowNull: true },
       updatedBy: { type: DataTypes.UUID, allowNull: true },
     },

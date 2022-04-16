@@ -36,12 +36,23 @@ module.exports = () => {
 
   router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const {
-        body: { walletAddress },
-      } = req;
-      logger.info(`Create whitelist invitation for wallet address :: ${walletAddress}`);
-      await whitelistService.createWhitelistInvitation({ data: { walletAddress } });
+      const { body } = req;
+      logger.info(`Create whitelist invitation for wallet address :: ${body.walletAddress}`);
+      await whitelistService.createWhitelistInvitation({ data: body });
       res.status(Status.OK).json(Success('Invitation accepted'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.patch('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body: { walletAddresses },
+      } = req;
+      logger.info(`Approve whitelist request`);
+      await whitelistService.approveRequest(walletAddresses);
+      res.status(Status.OK).json(Success('All request approved'));
     } catch (e) {
       next(e);
     }

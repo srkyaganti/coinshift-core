@@ -19,7 +19,7 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
           createOrganisation: false,
         };
       }
-      if (userExistInWhitelist.status === 'CREATED') {
+      if (userExistInWhitelist.status === 'APPROVED') {
         return {
           flow: 'SIGNUP',
           createOrganisation: true,
@@ -49,11 +49,11 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
   };
 
   const createWhitelistInvitation = async ({ data }) => {
-    const { walletAddress } = data;
+    const { walletAddress, email } = data;
     const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
     if (!userExistInWhitelist) {
-      await whitelistRepository.create({ address: walletAddress, status: 'PENDING' });
-    } else if (userExistInWhitelist.status === 'CREATED') {
+      await whitelistRepository.create({ address: walletAddress, email, status: 'PENDING' });
+    } else if (userExistInWhitelist.status === 'APPROVED') {
       throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You already sended the invitation');
     } else {
       throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'We are reviewing your invitation');
@@ -74,10 +74,14 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
     }
   };
 
+  const approveRequest = async (walletAddresses) =>
+    Promise.all(walletAddresses.map((walletAddress) => whitelistRepository.update({ status: 'APPROVED' }, walletAddress)));
+
   return {
     predictUserFlow,
     createWhitelistInvitation,
     getWhitelistedUsers,
     getWhitelistedUserByWalletAddress,
+    approveRequest,
   };
 });

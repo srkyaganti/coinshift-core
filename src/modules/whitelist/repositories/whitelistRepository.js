@@ -9,7 +9,7 @@ module.exports = define('whitelistRepository', ({ sequelize }) => {
 
   const findBy = (attributes, search) => whitelistModel.findOne({ attributes, where: search });
 
-  const update = (data, walletAddress) => whitelistModel.update(data, { address: walletAddress });
+  const update = (data, walletAddress) => whitelistModel.update(data, { where: { address: walletAddress } });
 
   return {
     create,

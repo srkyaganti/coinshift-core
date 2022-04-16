@@ -1,3 +1,5 @@
+const { createInvitation, invitationApproval } = require('../validators/schemas/whitelist');
+
 const MODULE = 'WHITELIST';
 
 module.exports = {
@@ -18,9 +20,19 @@ module.exports = {
   post: {
     '/V1/whitelist': {
       module: MODULE,
+      schema: createInvitation,
       isApplicationHeadersRequired: false,
       actionName: 'ACCEPT_WHITELIST_INVITATION',
       description: 'Accept user whitelist invitation of user',
+    },
+  },
+  patch: {
+    '/V1/whitelist': {
+      module: MODULE,
+      schema: invitationApproval,
+      isApplicationHeadersRequired: false,
+      actionName: 'APPROVE_WHITELIST_INVITATION',
+      description: 'Approve user whitelist invitation of user',
     },
   },
 };
