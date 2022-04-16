@@ -174,12 +174,10 @@ module.exports = define('notificationUtilService', ({ logger, configMasterServic
       const response = {};
       if (actionConfig.actionVariables) {
         const { actionVariables } = actionConfig;
-        if (actionVariables) {
-          for (const i in actionVariables) {
-            const v = actionVariables[i];
-            const key = getKeyName(notificationType, v);
-            response[key] = await getValue(v, data, notificationType);
-          }
+        for (const i in actionVariables) {
+          const v = actionVariables[i];
+          const key = getKeyName(notificationType, v);
+          response[key] = await getValue(v, data, notificationType);
         }
         return response;
       }

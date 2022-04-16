@@ -12,6 +12,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
       delete pushNotificationData.notificationLogContext;
       const payload = {
         data: nConfig.variables,
+        renderType: nConfig.variables.renderType,
         template: {
           message,
           title: nConfig.variables && nConfig.variables.title ? nConfig.variables.title : '',
