@@ -16,12 +16,12 @@ describe('Seed Data', async () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.MEMBER });
     const notificationConfigRepository = repositories('notificationConfigRepository');
     const notifications = [
-      { name: 'createTransaction', action: 'initiated', title: "'Transaction Initiated'" },
-      { name: 'createProposal', action: 'proposed', title: "'Transaction Proposal Initiated'" },
-      { name: 'transactionApprove', action: 'approved', title: "'Transaction Approval'" },
-      { name: 'transactionReject', action: 'reject', title: "'Transaction Rejection'" },
-      { name: 'transactionApproveExecute', action: 'executed', title: "'Transaction Executed'" },
-      { name: 'transactionRejectExecute', action: 'rejected', title: "'Transaction rRejected'" },
+      { name: 'CREATE_TRANSACTION', action: 'initiated', title: "'Transaction Initiated'" },
+      { name: 'CREATE_PROPOSAL', action: 'proposed', title: "'Transaction Proposal Initiated'" },
+      { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'" },
+      { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'" },
+      { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'" },
+      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction rRejected'" },
     ];
     for (const notification of notifications) {
       await notificationConfigRepository.createNotificationConfig({
