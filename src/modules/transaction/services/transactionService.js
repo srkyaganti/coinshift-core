@@ -494,11 +494,12 @@ module.exports = define(
         PROPOSAL: 'proposedAt',
         DISCARD: 'proposedAt',
       };
-      if (filters.status) {
+      if (filters.status && Object.keys(statusEnum).includes(filters.status)) {
         const statuses = statusEnum[filters.status.toUpperCase()];
         orderBy = orderByEnum[filters.status.toUpperCase()] ?? 'createdAt';
         filters.status = statuses;
       }
+      
       if (filters.accountAddresses) {
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
