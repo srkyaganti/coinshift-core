@@ -41,6 +41,10 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
       isActive: true,
     });
     for (const account of accounts) {
+      // TODO - need to check on basis of source
+      if (!account.name) {
+        account.name = 'Gnosis Safe';
+      }
       accountMap.set(account.id, account);
     }
     return accountMap;

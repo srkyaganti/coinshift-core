@@ -562,7 +562,6 @@ module.exports = define(
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
-        transactionDetail.accountName = transactionDetail.account.name || 'Gnosis Safe';
         transactionDetail.createdBy = userMap.get(transactionDetail.createdBy) ?? {};
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
