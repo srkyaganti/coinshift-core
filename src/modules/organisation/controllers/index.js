@@ -43,17 +43,15 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
-        query: {
-          startDate = date.formatDate(date.currentMomentDateTime(), 'YYYY-MM-DD'),
-          endDate = date.formatDate(date.addDaysToCurrentDate(30), 'YYYY-MM-DD'),
-          safeAddresses,
-        },
+        query: { startDate, endDate, safeAddresses },
       } = req;
+      const startDateOfTheDay = date.startOfDay(startDate).format('YYYY-MM-DD HH:mm:ss');
+      const endDateOfTheDay = date.endOfDay(endDate).format('YYYY-MM-DD HH:mm:ss');
       logger.info(`Get token balance for organisation ${organisationId}`);
       const balances = await userAccountOrganisationService.getIncomingOutGoingBalanceOfOrganisation({
         organisationId,
-        startDate,
-        endDate,
+        startDate: startDateOfTheDay,
+        endDate: endDateOfTheDay,
         safeAddresses,
       });
       res.status(Status.OK).json(Success(balances));
@@ -101,7 +99,10 @@ module.exports = () => {
         },
       } = req;
       logger.info(`Delete organisation :: ${JSON.stringify(organisationId)}`);
-      await organisationService.updateOrganisation({ organisationId, body:{actions:[{ actionBody: { isActive: false }, actionName: 'DELETE_ORG' } ]}});
+      await organisationService.updateOrganisation({
+        organisationId,
+        body: { actions: [{ actionBody: { isActive: false }, actionName: 'DELETE_ORG' }] },
+      });
       res.status(Status.OK).json(Success('Organisation deleted successfully'));
     } catch (e) {
       next(e);

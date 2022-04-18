@@ -6,6 +6,7 @@ module.exports = define(
     config,
     nativeTokenUtilService,
     logger,
+    date,
     networkTokenService,
     tokenPricesService,
     constants: { URLS, ZERO_ADDRESS, TRANSACTION },
@@ -36,6 +37,8 @@ module.exports = define(
                 executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
                 transactionOperations: [],
                 transactionFee: gas,
+                createdAt: date.timestampToDate(transactionData.timeStamp),
+                // createdAt: Date.now(),
               };
               for (const subTransaction of transactionData.subTransactions) {
                 const operation = ['incoming', 'outgoing'].includes(subTransaction.type);

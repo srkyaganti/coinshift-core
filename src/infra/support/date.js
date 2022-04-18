@@ -3,6 +3,8 @@ const moment = require('moment');
 module.exports = () => {
   const addSecondsToCurrentTime = (seconds, date) => moment(date).add(seconds, 'seconds');
 
+  const timestampToDate = (timestamp) => moment.unix(timestamp).toDate();
+
   const currentMomentDateTime = () => moment();
 
   const isAfter = (afterDate, beforeDate) => moment(afterDate).isAfter(beforeDate);
@@ -11,5 +13,9 @@ module.exports = () => {
 
   const formatDate = (momentDate, format) => momentDate.format(format);
 
-  return { addSecondsToCurrentTime, currentMomentDateTime, isAfter, addDaysToCurrentDate, formatDate };
+  const endOfDay = (date) => moment(date).endOf('day');
+
+  const startOfDay = (date) => moment(date).startOf('day');
+
+  return { endOfDay, startOfDay, timestampToDate, addSecondsToCurrentTime, currentMomentDateTime, isAfter, addDaysToCurrentDate, formatDate };
 };
