@@ -539,6 +539,7 @@ module.exports = define(
       for (const transactionDetail of transactionDetails.rows) {
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
+
         transactionDetail.createdBy && createdByIds.push(transactionDetail.createdBy);
         transactionDetail.initiatedBy && initiatedByIds.push(transactionDetail.initiatedBy);
         transactionDetail.proposedBy && proposedByIds.push(transactionDetail.proposedBy);
@@ -561,7 +562,7 @@ module.exports = define(
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
-
+        transactionDetail.accountName = transactionDetail.account.name || 'Gnosis Safe';
         transactionDetail.createdBy = userMap.get(transactionDetail.createdBy) ?? {};
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
