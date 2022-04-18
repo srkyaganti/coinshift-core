@@ -82,13 +82,14 @@ module.exports = define(
         organisation: { id: organisationId },
       } = loggedInUser;
       // validations
-      const transactionDetails = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      let transactionDetails = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       if (transactionDetails.executionStatus !== TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction moved to queue`);
       }
+      transactionDetails = transactionDetails.get({ plain: true });
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
         transactionDetails.accountId,
