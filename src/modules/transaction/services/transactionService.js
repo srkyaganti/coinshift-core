@@ -27,6 +27,7 @@ module.exports = define(
     networkTokenService,
     transactionHashLogService,
     nativeTokenUtilService,
+     bigNumber
   }) => {
     const createTransaction = async (data) => {
       const {
@@ -162,7 +163,7 @@ module.exports = define(
         account: accountDetails,
         user: { id: loggedInUserId },
         organisation: { id: organisationId },
-        transaction: { fiatBalance: totalFiatBalance, id: transactionId },
+        transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).decimalPlaces(5).toNumber(), id: transactionId },
         notificationType: 'push',
       });
       return { accountId, transactionId, signingData };
