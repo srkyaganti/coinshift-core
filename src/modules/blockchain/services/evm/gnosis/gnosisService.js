@@ -186,7 +186,6 @@ module.exports = define(
       const refundReceiver = ZERO_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
-      console.log(accountId);
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
       const safeTxGas = await transactionGasEstimationService.getEstimatedGas({ operations, networkId });
