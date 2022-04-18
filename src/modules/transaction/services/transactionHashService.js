@@ -150,7 +150,7 @@ module.exports = define(
             await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
               account: { id: transactionDetails.accountId, networkId },
               user: loggedInUser,
-              organisation: { id: transactionDetails.organisationId },
+              organisation: { id: loggedInUser.organisation.id },
               notificationType: 'push',
             });
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
@@ -163,7 +163,7 @@ module.exports = define(
           await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
             account: { id: transactionDetails.accountId, networkId },
             user: loggedInUser,
-            organisation: { id: transactionDetails.organisationId },
+            organisation: { id: loggedInUser.organisation.id },
             notificationType: 'push',
           });
         }

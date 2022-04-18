@@ -19,7 +19,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, NOTIFICATION_LIST, events, TAG_TYPES, ZERO_ADDRESS },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS },
     logger,
     web3,
     eventService,
@@ -499,12 +499,10 @@ module.exports = define(
         orderBy = orderByEnum[filters.status.toUpperCase()] ?? 'createdAt';
         filters.status = statuses;
       }
-      
       if (filters.accountAddresses) {
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
-
       const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
