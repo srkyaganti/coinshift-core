@@ -371,6 +371,9 @@ module.exports = define(
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
+      if (transactionInfo?.metadata?.input?.APPROVE) {
+        transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
+      }
       if (
         [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE, TRANSACTION.EXECUTION_STATUS.DISCARD].includes(
           transactionInfo.executionStatus
