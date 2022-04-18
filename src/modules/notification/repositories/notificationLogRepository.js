@@ -11,8 +11,12 @@ module.exports = define('notificationLogsRepository', ({ sequelize }) => {
   const updateNotificationLogById = (data, notificationId) => notificationLogsModel.update(data, { where: { id: notificationId } });
 
   const getNotificationLogsUserIdOrgId = async (userId, organisationId, notificationType, renderType) => {
+    const whereClause = {}
+    if (renderType) {
+      whereClause.renderType = renderType
+    }
     const result = notificationLogsModel.findAll({
-      where: { organisationId, recieverId: userId, status: { [Op.notIn]: ['SKIPPED'], renderType } },
+      where: { organisationId, recieverId: userId, status: { [Op.notIn]: ['SKIPPED'], ...whereClause } },
     });
     return result;
   };
