@@ -363,11 +363,14 @@ module.exports = define(
       } = transactionInfo;
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
+      const transactionFiatBalanceMap = new Map();
+      await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
+      transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       if (
         [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE, TRANSACTION.EXECUTION_STATUS.DISCARD].includes(
           transactionInfo.executionStatus
