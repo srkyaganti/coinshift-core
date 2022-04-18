@@ -224,6 +224,9 @@ module.exports = define(
       const {
         organisation: { id: organisationId },
       } = loggedInUser;
+      if (userId === loggedInUser.id) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You cant delete your self');
+      }
       const userOrg = await userOrganisationRepository.findBy(['id'], { userId, organisationId });
       await userOrganisationRepository.update({ isActive: false, status: ORGANISATION_STATUS.INVITED }, organisationId, userId);
       return userOrg.get({ plain: true });
