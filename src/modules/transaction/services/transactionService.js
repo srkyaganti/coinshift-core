@@ -27,7 +27,7 @@ module.exports = define(
     networkTokenService,
     transactionHashLogService,
     nativeTokenUtilService,
-     bigNumber
+    bigNumber,
   }) => {
     const createTransaction = async (data) => {
       const {

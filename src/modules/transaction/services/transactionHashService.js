@@ -114,7 +114,7 @@ module.exports = define(
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);
           const {
-            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice },
+            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice, status: transactionReceiptStatus },
             transactionStatus,
             endBlockNumber,
           } = transactionObj;
@@ -126,7 +126,7 @@ module.exports = define(
             const transactionFeesNumber = parseFloat(transactionFees);
             transactionDetails.metadata.endBlockNumber = endBlockNumber;
             const updateTransactionData = {
-              executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+              executionStatus: transactionReceiptStatus ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
               transactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
