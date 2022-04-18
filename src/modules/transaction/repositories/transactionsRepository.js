@@ -33,6 +33,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       attributes: [
         'id',
         'origin',
+        'accountId',
         'direction',
         'executionStatus',
         'signingData',
