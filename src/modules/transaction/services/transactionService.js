@@ -281,6 +281,7 @@ module.exports = define(
           walletAddress,
           startBlockNumber,
           loggedInUser,
+          action,
         });
         logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
       } else if (Object.keys(transactionObject).length) {

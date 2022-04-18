@@ -88,7 +88,7 @@ module.exports = define(
     };
 
     const captureTransactionHash = async ({ data }) => {
-      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser } = data;
+      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
         id: transactionId,
       });
@@ -147,10 +147,11 @@ module.exports = define(
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);
             // transaction approve execute
-            await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
+            await eventService.publishAppEvent(action, {
               account: { id: transactionDetails.accountId, networkId },
               user: loggedInUser,
               organisation: { id: loggedInUser.organisation.id },
+              transaction: transactionDetails,
               notificationType: 'push',
             });
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
@@ -160,10 +161,11 @@ module.exports = define(
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
           // transaction reject execute
-          await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
+          await eventService.publishAppEvent(action, {
             account: { id: transactionDetails.accountId, networkId },
             user: loggedInUser,
             organisation: { id: loggedInUser.organisation.id },
+            transaction: transactionDetails,
             notificationType: 'push',
           });
         }
