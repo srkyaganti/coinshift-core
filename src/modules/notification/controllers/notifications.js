@@ -28,9 +28,9 @@ module.exports = () => {
           id: loggedInUserId,
           organisation: { id: organisationId },
         },
-        query: { notificationType },
+        query: { notificationType, renderType },
       } = req;
-      const result = await notificationLogService.getNotificationLogsUserIdOrgId({ loggedInUserId, organisationId, notificationType });
+      const result = await notificationLogService.getNotificationLogsUserIdOrgId({ loggedInUserId, organisationId, notificationType, renderType });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
