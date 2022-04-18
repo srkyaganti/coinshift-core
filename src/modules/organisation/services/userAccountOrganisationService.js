@@ -164,9 +164,6 @@ module.exports = define(
               role: memberRole,
               status: ORGANISATION_STATUS.CREATED,
             });
-            console.log('owners :: ', owners);
-            console.log('callDataWalletAddress :: ', callDataWalletAddress);
-            console.log('creatorWalletAddress :: ', creatorWalletAddress);
             await userAccountOrganisationRepository.bulkCreate([
               { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
             ]);

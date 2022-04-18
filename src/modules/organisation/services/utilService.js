@@ -44,6 +44,15 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     }));
   };
 
+  const getSignersByUserIdOrgId = async ({ userId, organisationId }) => {
+    const users = await userAccountOrganisationRepository.findSignersByUserIdOrganisationId(userId, organisationId);
+    return users.map((user) => ({
+      ...user?.user_organisation?.user.get({ plain: true }),
+      organisation: user?.user_organisation?.get({ plain: true }),
+      account: user?.account?.get({ plain: true }),
+    }));
+  };
+
   const getUserAccountOrgByUserIdAccountIdOrgId = (userId, accountId, organisationId) =>
     userAccountOrganisationRepository.findUsersByUserIdAccountIdOrganisationId(userId, accountId, organisationId);
 
@@ -67,5 +76,6 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     getUsersByOrgIdAccountId,
     getUserAccountOrgByUserIdAccountIdOrgId,
     getSignersByOrgIdAccountId,
+    getSignersByUserIdOrgId,
   };
 });
