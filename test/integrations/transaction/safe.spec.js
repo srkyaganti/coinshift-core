@@ -54,15 +54,22 @@ describe('Safe Creation', () => {
     const callDataResponse = await userAccountOrganisationService.createCallData({
       body: {
         source: 'GNOSIS',
-        accounts: [{ networkId, owners: [{ walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9' }], threshold: 1 }],
+        accounts: [
+          {
+            networkId,
+            owners: [
+              { walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9' },
+              { walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f' },
+            ],
+            threshold: 1,
+          },
+        ],
       },
       userId: adminUserId,
       walletAddress,
       organisationId: organisation.id,
     });
-    logger.info(callDataResponse[0]);
     const callData = callDataResponse[0].defaultSigningStrategy.defaultAction.calldata;
-    logger.info(callData);
     const { entityId } = callDataResponse[0];
     await accountRepository.update({ createdBy: adminUserId }, entityId);
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);

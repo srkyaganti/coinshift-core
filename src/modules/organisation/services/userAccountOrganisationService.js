@@ -57,28 +57,19 @@ module.exports = define(
       return { userOrganisationArr, alreadyUserOrganisationArr };
     };
 
-    const _formUserAccountOrganisationArr = ({
-      createdUserOrganisations,
-      alreadyCreatedUserOrganisations,
-      userAccountOrgMap,
-      createdAccount,
-      creatorUserOrg,
-      isImported,
-    }) => {
+    const _formUserAccountOrganisationArr = ({ createdUserOrganisations, alreadyCreatedUserOrganisations, userAccountOrgMap, createdAccount }) => {
       const userAccountOrganisationArr = [];
       // create new user account organisation
       createdUserOrganisations.forEach((createdUserOrganisation) => {
         createdUserOrganisation = createdUserOrganisation.get({ plain: true });
         if (!userAccountOrgMap.has(`${createdUserOrganisation.id}#${createdAccount.id}`)) {
-          const isSigner = isImported || creatorUserOrg.id === createdUserOrganisation.id;
-          userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganisation.id, accountId: createdAccount.id, isSigner });
+          userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganisation.id, accountId: createdAccount.id, isSigner: true });
         }
       });
       // create new user account organisation who are not associated with any org or accounts
       alreadyCreatedUserOrganisations.forEach((alreadyCreatedUserOrganisation) => {
-        const isSigner = isImported || creatorUserOrg.id === alreadyCreatedUserOrganisation.id;
         if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)) {
-          userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganisation.id, accountId: createdAccount.id, isSigner });
+          userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganisation.id, accountId: createdAccount.id, isSigner: true });
         }
       });
       return userAccountOrganisationArr;
@@ -134,13 +125,12 @@ module.exports = define(
         creatorUserOrg = creatorUserOrg.get({ plain: true });
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
-          const walletAddresses = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
-          const callDataWalletAddress = Object.assign([], walletAddresses);
+          const callDataWalletAddress = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
           // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
           const accountId = createdAccount.id;
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
-            walletAddresses,
+            walletAddresses: callDataWalletAddress,
           });
           // Get all fresh rows to insert
           const userObj = _formUserArr({ owners, userMap, organisationId });
@@ -164,8 +154,6 @@ module.exports = define(
               alreadyCreatedUserOrganisations: alreadyUserOrganisationArr,
               userAccountOrgMap,
               createdAccount,
-              creatorUserOrg,
-              isImported,
             });
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
 
@@ -176,6 +164,9 @@ module.exports = define(
               role: memberRole,
               status: ORGANISATION_STATUS.CREATED,
             });
+            console.log('owners :: ', owners);
+            console.log('callDataWalletAddress :: ', callDataWalletAddress);
+            console.log('creatorWalletAddress :: ', creatorWalletAddress);
             await userAccountOrganisationRepository.bulkCreate([
               { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
             ]);
