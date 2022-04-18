@@ -27,7 +27,11 @@ module.exports = define(
         }
       }
       const contactInstancesObj = await contactRepository.findAllBy(['id', 'address'], { address: Array.from(tagMap.keys()) });
-      const contactsInstances = await contactRepository.bulkCreate(contactsBody);
+      const contactsInstances = await transaction(async () => {
+        const bulkInstances = await contactRepository.bulkCreate(contactsBody);
+        await contactRepository.bulkUpdate(contactsBody);
+        return bulkInstances;
+      })();
       for (const [address, tagNames] of tagMap.entries()) {
         const contactsInstance = contactInstancesObj.filter((entityId) => entityId.address === address);
         if (contactsInstance.length) {
