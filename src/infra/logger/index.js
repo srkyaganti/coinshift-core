@@ -7,11 +7,13 @@ module.exports = ({ config, cls }) => {
     const metaData = {
       meta: { user: cls.getUserContext() },
       requestId: cls.getRequestId(),
-      resource: omit(['schema', 'isApplicationHeadersRequired'], cls.getResourceContext()),
-      body: cls.getRequestBody(),
-      query: cls.getRequestQuery(),
-      params: cls.getRequestParams(),
-      requestIp: cls.getRequestIp(),
+      request: {
+        resource: omit(['schema', 'isApplicationHeadersRequired'], cls.getResourceContext()),
+        body: cls.getRequestBody(),
+        query: cls.getRequestQuery(),
+        params: cls.getRequestParams(),
+        requestIp: cls.getRequestIp(),
+      },
     };
     return metaData;
   };
