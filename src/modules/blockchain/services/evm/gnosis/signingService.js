@@ -14,29 +14,46 @@ const gnosisSafeVersionAbi = [
 ];
 
 module.exports = define('signingService', ({ gnosisAssets, config, web3, logger, constants: { ZERO_ADDRESS } }) => {
-  const signTypedData = async (accountAddress, typedData, web3Instance) => {
-    try {
-      console.log(web3.web3.eth);
-      const signature = await web3Instance.eth.signTypedData(typedData, accountAddress);
-      //   const signature = await web3Instance.currentProvider.sendAsync('eth_signTypedData_v3', [
-      //     accountAddress,
-      //     JSON.stringify({
-      //       domain: typedData.domain,
-      //       types: typedData.types,
-      //       message: typedData.message,
-      //       primaryType: 'SafeTx',
-      //     }),
-      //   ]);
-      console.log(signature);
-      if (signature) {
-        return signature.replace('0x', '');
-      }
-      throw new Error('Signature generation failed');
-    } catch (err) {
-      logger.error(`Error while generating signature`, err);
-      throw err;
-    }
-  };
+  const signTypedData = async (accountAddress, typedData, web3Instance) =>
+    new Promise((resolve, reject) => {
+      console.log({
+        method: 'eth_signTypedData_v3',
+        from: accountAddress,
+        params: [
+          accountAddress,
+          JSON.stringify({
+            domain: typedData.domain,
+            types: typedData.types,
+            message: typedData.message,
+            primaryType: 'SafeTx',
+          }),
+        ],
+      });
+      // const signature = await web3RpcInstance.currentProvider.send(typedData, accountAddress);
+      web3Instance.currentProvider.send(
+        {
+          method: 'eth_signTypedData_v4',
+          from: accountAddress,
+          params: [
+            accountAddress,
+            JSON.stringify({
+              domain: typedData.domain,
+              types: typedData.types,
+              message: typedData.message,
+              primaryType: 'SafeTx',
+            }),
+          ],
+        },
+        (err, result) => {
+          console.log(err);
+          if (err) {
+            reject(err);
+          }
+          console.log(result);
+          resolve(result);
+        }
+      );
+    });
 
   // This function returns the types structure for signing offchain messages
   // following EIP712
@@ -74,8 +91,8 @@ module.exports = define('signingService', ({ gnosisAssets, config, web3, logger,
     const gasToken = ZERO_ADDRESS;
     const refundReceiver = ZERO_ADDRESS;
     const safeTxGas = 40000;
-    const nonce = 298; // hardcode for now
-    const data = '0x807ddc9cc200848b95dfb2f3a0a34391cb98da0fa59cbedfec7278aeec06dba7'; // hardcode for now
+    const nonce = 301; // hardcode for now
+    const data = 'vikram'; // hardcode for now
     const web3Instance = web3.getRpcWeb3Instance(config.networks[parseInt(networkId, 10)].networkRpcUrl);
     const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, accountAddress);
     const safeVersion = await gnosisSafeVersionContract.methods.VERSION().call();
@@ -86,23 +103,8 @@ module.exports = define('signingService', ({ gnosisAssets, config, web3, logger,
     };
 
     const types = getEip712MessageTypes(isSafeVersionAbove130);
-    const message = {
-      to,
-      value,
-      data,
-      operation,
-      safeTxGas,
-      baseGas,
-      gasPrice,
-      gasToken,
-      refundReceiver,
-      nonce,
-    };
-    const typedData = {
-      domain,
-      types,
-      message,
-    };
+    const message = { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce };
+    const typedData = { domain, types, message };
     const signatureBytes = '0x';
     const signature = await signTypedData(accountAddress, typedData, web3Instance);
     return signatureBytes + signature;
