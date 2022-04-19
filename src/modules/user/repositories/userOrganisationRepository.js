@@ -90,7 +90,7 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
     userOrganisationModel.findOne({
       subQuery: false,
       where: { userId, '$organisation.slug$': slug },
-      attributes: ['id'],
+      attributes: ['id', 'status'],
       include: [{ model: organisationModel, attributes: ['id'], where: { isActive: 1 } }],
     });
 
