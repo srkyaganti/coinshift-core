@@ -47,7 +47,9 @@ module.exports = ({ logger, config }) => {
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
         } else if (count < (transaction?.nonce ?? -1) + 1) {
-          logger.info(`transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash}`);
+          logger.info(
+            `transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash} and user nonce is ${count} and account nonce is ${transaction?.nonce}`
+          );
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
           const endBlockNumber = await web3RpcInstance.eth.getBlockNumber();
