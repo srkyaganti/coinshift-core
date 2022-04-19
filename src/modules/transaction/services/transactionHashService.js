@@ -88,7 +88,7 @@ module.exports = define(
     };
 
     const captureTransactionHash = async ({ data }) => {
-      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser } = data;
+      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
         id: transactionId,
       });
@@ -114,7 +114,7 @@ module.exports = define(
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);
           const {
-            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice },
+            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice, status: transactionReceiptStatus },
             transactionStatus,
             endBlockNumber,
           } = transactionObj;
@@ -126,7 +126,7 @@ module.exports = define(
             const transactionFeesNumber = parseFloat(transactionFees);
             transactionDetails.metadata.endBlockNumber = endBlockNumber;
             const updateTransactionData = {
-              executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+              executionStatus: transactionReceiptStatus ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
               transactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
@@ -147,10 +147,11 @@ module.exports = define(
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);
             // transaction approve execute
-            await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
+            await eventService.publishAppEvent(action, {
               account: { id: transactionDetails.accountId, networkId },
               user: loggedInUser,
               organisation: { id: loggedInUser.organisation.id },
+              transaction: transactionDetails,
               notificationType: 'push',
             });
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
@@ -160,10 +161,11 @@ module.exports = define(
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
           // transaction reject execute
-          await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, {
+          await eventService.publishAppEvent(action, {
             account: { id: transactionDetails.accountId, networkId },
             user: loggedInUser,
             organisation: { id: loggedInUser.organisation.id },
+            transaction: transactionDetails,
             notificationType: 'push',
           });
         }

@@ -23,7 +23,7 @@ module.exports = ({
   apiRouter
     .use(
       cors({
-        origin: [config.clientEndPoint],
+        origin: '*',
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
         allowedHeaders: ['Content-Type', 'Authorization', 'organisation-slug'],
       })
