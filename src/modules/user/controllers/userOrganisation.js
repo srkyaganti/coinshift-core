@@ -93,7 +93,7 @@ module.exports = () => {
         user: { id: loggedInUser },
         query: { slug },
       } = req;
-      const exist = await userOrganisationService.findUserOrgByUserIdOrgSlug(loggedInUser, slug);
+      const exist = await userOrganisationService.findUserOrgByUserIdOrgSlug(loggedInUser, req.organisationSlug);
       res.status(Status.OK).json(Success(!!exist));
     } catch (e) {
       next(e);

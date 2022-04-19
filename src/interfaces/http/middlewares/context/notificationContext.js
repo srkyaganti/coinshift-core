@@ -1,4 +1,4 @@
-const { testNotification } = require('../validators/schemas/notification');
+const { testNotification, getNotifications } = require('../validators/schemas/notification');
 
 const MODULE = 'NOTIFICATION';
 
@@ -15,6 +15,7 @@ module.exports = {
   },
   get: {
     '/V1/notifications': {
+      schema: getNotifications,
       module: MODULE,
       actionName: 'LIST_NOTIFICATIONS',
       authRequired: true,
