@@ -146,7 +146,7 @@ module.exports = define(
 
     const findUserOrgByUserIdOrgSlug = async (userId, slug) => {
       const userOrg = userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
-      if (userOrg && userOrg.status === 'CREATED') {
+      if (userOrg && userOrg.status.toUpperCase() === 'CREATED') {
          return true
       }
       return false

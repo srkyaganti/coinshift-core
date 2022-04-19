@@ -140,7 +140,7 @@ module.exports = define(
         if (!user) {
           return false;
         }
-        return user.walletAddress === walletAddress;
+        return user.walletAddress.toLowerCase() === walletAddress.toLowerCase();
       } catch (error) {
         logger.error(`Error while verifying token`, error);
         return false;
