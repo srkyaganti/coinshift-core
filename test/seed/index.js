@@ -39,6 +39,7 @@ describe('Seed Data', async () => {
             { key: 'accountAddress', valueExpr: 'account.accountAddress' },
             { key: 'networkShortName', valueExpr: 'network.networkShortName' },
             { key: 'organisationId', valueExpr: 'organisation.id' },
+            { key: 'renderType', valueExpr: "'BELL'" },
             { key: 'title', valueExpr: notification.title },
           ],
         },
