@@ -11,8 +11,8 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
       const pushNotificationData = clone(notificationData);
       delete pushNotificationData.notificationLogContext;
       const payload = {
-        data: omit(['renderType', 'title'], nConfig.variables),
         renderType: nConfig.variables.renderType,
+        data: omit(['renderType', 'title'], nConfig.variables),
         notificationName,
         template: {
           message,

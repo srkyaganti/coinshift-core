@@ -144,7 +144,13 @@ module.exports = define(
     const findUserOrgByUserIdOrgId = (userId, organisationId) =>
       userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId, isActive: true });
 
-    const findUserOrgByUserIdOrgSlug = (userId, slug) => userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
+    const findUserOrgByUserIdOrgSlug = async (userId, slug) => {
+      const userOrg = userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
+      if (userOrg && userOrg.status === 'CREATED') {
+         return true
+      }
+      return false
+    }
 
     const getUserOrgDetails = async (data) => {
       const { organisationSlug, user } = data;

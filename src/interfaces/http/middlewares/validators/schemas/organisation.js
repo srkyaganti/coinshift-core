@@ -25,7 +25,7 @@ module.exports = {
         .required(),
     })
     .required(),
-  userExistForOganisation: Joi.object().keys({ slug: Joi.string().required() }),
+  userExistForOganisation: Joi.object().keys({ slug: Joi.string().optional() }),
   organisationBalance: Joi.object().keys({
     startDate: Joi.date().utc(),
     accountAddresses: Joi.array().items(Joi.string().optional()).optional(),
