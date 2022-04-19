@@ -21,13 +21,13 @@ module.exports = ({ config, cls }) => {
 
   return {
     info: (message) => {
-      !flgSilent && _logger.log({ level: 'info', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'info', message, eventAttributes: getMetaData() });
     },
     debug: (message) => {
-      !flgSilent && _logger.log({ level: 'debug', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'debug', message, eventAttributes: getMetaData() });
     },
     warn: (message) => {
-      !flgSilent && _logger.log({ level: 'warn', message, ...getMetaData() });
+      !flgSilent && _logger.log({ level: 'warn', message, eventAttributes: getMetaData() });
     },
     error: (message, error) => {
       if (error && error instanceof Error) {
