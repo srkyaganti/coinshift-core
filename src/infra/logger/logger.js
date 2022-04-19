@@ -22,6 +22,6 @@ module.exports = ({ config }) => {
       format.timestamp(),
       format.json()
     ),
-    transports: [new _transports.Console({ level: 'debug', format: format.simple() })],
+    transports: [new _transports.Console({ level: 'info' })],
   });
 };
