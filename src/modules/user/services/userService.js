@@ -76,7 +76,7 @@ module.exports = define(
     const findUserByUserId = async (userId) => {
       const info = await cache.get(cacheKeys.userInfo(userId));
       if (!info) {
-        let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId, isActive: true });
+        let user = await userRepository.findBy(['walletAddress', 'name', 'email', 'id'], { id: userId, isActive: true });
         user = user && user.get({ plain: true });
         await cache.set(cacheKeys.userInfo(userId), JSON.stringify(user), CACHE_EXPIRY.USER);
         return user;
