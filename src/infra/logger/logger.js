@@ -15,6 +15,6 @@ module.exports = ({ config }) => {
   }
   return createLogger({
     format: format.combine(format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), format.splat(), format.errors({ stack: true }), format.json()),
-    transports: [new _transports.Console({ level: 'info' })],
+    transports: [new _transports.Console({ level: 'info', format: format.simple() })],
   });
 };

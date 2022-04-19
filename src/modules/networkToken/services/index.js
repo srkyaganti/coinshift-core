@@ -5,19 +5,12 @@ module.exports = define(
   ({ networkTokenRepository, web3, CustomError, constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys }, cache, logger, utils }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
-      let networkToken = await networkTokenRepository.findBy(['id'], {
-        address,
-        networkId,
-        source,
-      });
+      let networkToken = await networkTokenRepository.findBy(['id'], { address, networkId, source });
       if (networkToken) {
         logger.info(`Network Token exist for given address ${address} network ${networkId} and source ${source} :: ${JSON.stringify(networkToken)}`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Network Token already created');
       }
-      const networkTokenObj = {
-        isActive: true,
-        ...data,
-      };
+      const networkTokenObj = { isActive: true, ...data };
       networkToken = await networkTokenRepository.create(networkTokenObj);
       return networkToken;
     };
