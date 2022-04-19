@@ -22,6 +22,7 @@ describe('Seed Data', async () => {
       { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'" },
       { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'" },
       { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction rRejected'" },
+      { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'" },
     ];
     for (const notification of notifications) {
       await notificationConfigRepository.createNotificationConfig({
@@ -29,6 +30,7 @@ describe('Seed Data', async () => {
         config: {
           variables: [
             { key: 'slug', valueExpr: 'organisation.slug' },
+            { key: 'senderId', valueExpr: 'user.id' },
             { key: 'transactionId', valueExpr: 'transaction.id' },
             { key: 'userId', valueExpr: 'userId' },
             { key: 'name', valueExpr: 'user.name' },
@@ -37,6 +39,7 @@ describe('Seed Data', async () => {
             { key: 'accountAddress', valueExpr: 'account.accountAddress' },
             { key: 'networkShortName', valueExpr: 'network.networkShortName' },
             { key: 'organisationId', valueExpr: 'organisation.id' },
+            { key: 'renderType', valueExpr: "'BELL'" },
             { key: 'title', valueExpr: notification.title },
           ],
         },
@@ -55,7 +58,7 @@ describe('Seed Data', async () => {
         templateType: 'TEXT',
       });
     }
-    // DAI
+
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
       networkId: '4',
