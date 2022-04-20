@@ -18,9 +18,11 @@ module.exports = define(
     },
     CustomError,
     container,
+    signingService,
   }) => {
     const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
     const SIMPLE_SIGN = 'simpleSign';
+    const EIP_721_SIGN = 'eip721Sign';
     const SIGN = 'sign';
 
     const getOwnersAbi = [
@@ -28,13 +30,7 @@ module.exports = define(
         constant: true,
         inputs: [],
         name: 'getOwners',
-        outputs: [
-          {
-            internalType: 'address[]',
-            name: '',
-            type: 'address[]',
-          },
-        ],
+        outputs: [{ internalType: 'address[]', name: '', type: 'address[]' }],
         payable: false,
         stateMutability: 'view',
         type: 'function',
@@ -43,13 +39,7 @@ module.exports = define(
         constant: true,
         inputs: [],
         name: 'getThreshold',
-        outputs: [
-          {
-            internalType: 'uint256',
-            name: '',
-            type: 'uint256',
-          },
-        ],
+        outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
         payable: false,
         stateMutability: 'view',
         type: 'function',
@@ -199,6 +189,21 @@ module.exports = define(
         .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();
 
+      const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver, safeTxGas, nonce };
+      const eip721ApprovedTransactionHash = await signingService.eip712Signer({
+        accountAddress: safeAddress,
+        networkId,
+        gnosisSafeVersionAbi,
+        metadata: { ...metadata, data: approveDataHash },
+      });
+
+      const eip721RejectedTransactionHash = await signingService.eip712Signer({
+        accountAddress: safeAddress,
+        networkId,
+        gnosisSafeVersionAbi,
+        metadata: { ...metadata, data: rejectDataHash },
+      });
+
       return {
         metadata: {
           input: {
@@ -211,6 +216,10 @@ module.exports = define(
             [APPROVE]: { type: SIMPLE_SIGN, data: approveTransactionHash },
             [REJECT]: { type: SIMPLE_SIGN, data: rejectTransactionHash },
           },
+          eip721SigningStrategy: {
+            [APPROVE]: { type: EIP_721_SIGN, data: eip721ApprovedTransactionHash },
+            [REJECT]: { type: EIP_721_SIGN, data: eip721RejectedTransactionHash },
+          },
         },
       };
     };
@@ -219,7 +228,7 @@ module.exports = define(
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
       const { owners } = safeOwnersResult[safeAddress][networkId];
 
-      const { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver } = transaction.metadata.input.APPROVE;
+      const { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce } = transaction.metadata.input.APPROVE;
       const { to: rejectTo, operation: rejectOperation, data: rejectionDataHash } = transaction.metadata.input.REJECT;
       const signatureBytes = `0x${transactionUserActions
         .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
@@ -249,15 +258,23 @@ module.exports = define(
       // const gasLimit = 1000000;
       const gasLimit = 10000000;
 
+      const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver, safeTxGas, nonce, data };
+      const accountAddress = safeAddress;
+      const eip721ApprovedTransactionHash = await signingService.eip712Signer({ accountAddress, networkId, gnosisSafeVersionAbi, metadata });
+      const eip721RejectedTransactionHash = await signingService.eip712Signer({ accountAddress, networkId, gnosisSafeVersionAbi, metadata });
+
       return {
         signingData: {
           defaultSigningStrategy: {
             [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
             [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },
+          eip721SigningStrategy: {
+            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: eip721ApprovedTransactionHash, gasLimit, to: safeAddress },
+            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: eip721RejectedTransactionHash, gasLimit, to: safeAddress },
+          },
         },
       };
-      // }
     };
 
     const validateSafeAddress = async (reqBody) => {
