@@ -83,21 +83,30 @@ module.exports = define(
     const getIncomingAndOutgoingTransactions = async (accountIds, startDate, endDate) =>
       transactionRepository.findAllIncomingOutgoingTransactions(accountIds, startDate, endDate);
 
-    const transactionSignatureVerification = async ({ signature, originalSignature, safeTransactionHash, walletAddress }) => {
+    const transactionSignatureVerification = async ({ signature, originalSignature, signingData, walletAddress, action }) => {
+      const eipSafeTransactionHash = signingData?.eip721SigningStrategy?.[action]?.data;
+      const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
+      let finalSignature = originalSignature;
       try {
+        let [address, eipAaddress] = ['', ''];
         // for simple signin strategy
         signature = utils.addPaddingToSignature(signature);
-        const address = web3.verify(safeTransactionHash, originalSignature);
+        safeTransactionHash && (address = web3.verify(safeTransactionHash, originalSignature));
+        eipSafeTransactionHash?.length && (eipAaddress = web3.eipVerify(originalSignature, eipSafeTransactionHash));
         logger.info(
-          `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+          `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and eipAaddress :: ${eipAaddress}  current user wallet address :: ${walletAddress}`
         );
-        if (!(address.toLowerCase() === walletAddress.toLowerCase())) {
+        if (![eipAaddress.toLowerCase(), address.toLowerCase()].includes(walletAddress.toLowerCase())) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
+        }
+        if (address.toLowerCase() === walletAddress.toLowerCase()) {
+          finalSignature = signature;
         }
       } catch (error) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
       }
-      return signature;
+      // return signature;
+      return finalSignature;
     };
 
     return {

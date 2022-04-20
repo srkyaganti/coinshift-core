@@ -81,6 +81,7 @@ module.exports = define(
           networkId,
           safeAddress: accountDetails.accountAddress,
           accountId,
+          walletAddress,
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         nonce = metadata?.input?.APPROVE?.nonce;
@@ -229,13 +230,13 @@ module.exports = define(
       }
       // signature verification
       const { signingData } = transactionDetails;
-      const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
         signature = await transactionUtilService.transactionSignatureVerification({
           signature,
           originalSignature,
-          safeTransactionHash,
+          signingData,
           walletAddress,
+          action,
         });
         if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
           transactionObject.createdBy = loggedInUserId;

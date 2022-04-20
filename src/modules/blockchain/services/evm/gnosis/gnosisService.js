@@ -162,7 +162,7 @@ module.exports = define(
       return nonce;
     };
 
-    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
+    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId, walletAddress }) => {
       const { transactionUtilService } = container.cradle;
       const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
       const rejectDataHash = '0x';
@@ -195,6 +195,7 @@ module.exports = define(
         networkId,
         gnosisSafeVersionAbi,
         metadata: { ...metadata, data: approveDataHash },
+        walletAddress,
       });
 
       const eip721RejectedTransactionHash = await signingService.eip712Signer({
@@ -202,6 +203,7 @@ module.exports = define(
         networkId,
         gnosisSafeVersionAbi,
         metadata: { ...metadata, data: rejectDataHash },
+        walletAddress,
       });
 
       return {
@@ -228,7 +230,7 @@ module.exports = define(
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
       const { owners } = safeOwnersResult[safeAddress][networkId];
 
-      const { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce } = transaction.metadata.input.APPROVE;
+      const { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver } = transaction.metadata.input.APPROVE;
       const { to: rejectTo, operation: rejectOperation, data: rejectionDataHash } = transaction.metadata.input.REJECT;
       const signatureBytes = `0x${transactionUserActions
         .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
@@ -249,7 +251,6 @@ module.exports = define(
       const approveCalldata = proxyContract.methods
         .execTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
         .encodeABI();
-
       const rejectCalldata = proxyContract.methods
         .execTransaction(rejectTo, value, rejectionDataHash, rejectOperation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
         .encodeABI();
@@ -257,21 +258,11 @@ module.exports = define(
       // TODO: add gasLimit by estimating txn :: Vikram
       // const gasLimit = 1000000;
       const gasLimit = 10000000;
-
-      const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver, safeTxGas, nonce, data };
-      const accountAddress = safeAddress;
-      const eip721ApprovedTransactionHash = await signingService.eip712Signer({ accountAddress, networkId, gnosisSafeVersionAbi, metadata });
-      const eip721RejectedTransactionHash = await signingService.eip712Signer({ accountAddress, networkId, gnosisSafeVersionAbi, metadata });
-
       return {
         signingData: {
           defaultSigningStrategy: {
             [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
             [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
-          },
-          eip721SigningStrategy: {
-            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: eip721ApprovedTransactionHash, gasLimit, to: safeAddress },
-            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: eip721RejectedTransactionHash, gasLimit, to: safeAddress },
           },
         },
       };

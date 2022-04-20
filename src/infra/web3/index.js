@@ -1,5 +1,6 @@
 // eslint-disable-next-line import/no-self-import
 const Web3 = require('web3');
+const eip712 = require('eip-712');
 const util = require('ethereumjs-util');
 
 module.exports = ({ logger }) => {
@@ -32,14 +33,17 @@ module.exports = ({ logger }) => {
   };
 
   const eipSign = (data, privateKey) => {
-    const signedMessage = util.ecsign(Buffer.from(data.replace('0x', ''), 'hex'), Buffer.from(privateKey, 'hex'));
+    data = eip712.getMessage(JSON.parse(data[1]), true);
+    const signedMessage = util.ecsign(data, Buffer.from(privateKey, 'hex'));
     const signedHash = util.toRpcSig(signedMessage.v, signedMessage.r, signedMessage.s).toString('hex');
+    console.log('signature :: ', signedHash);
     return signedHash;
   };
 
-  const eipRecover = (signedHash, signingData) => {
-    const sigDecoded = util.fromRpcSig(signedHash);
-    const recoveredPub = util.ecrecover(Buffer.from(signingData.replace('0x', ''), 'hex'), sigDecoded.v, sigDecoded.r, sigDecoded.s);
+  const eipVerify = (signature, signingData) => {
+    signingData = eip712.getMessage(JSON.parse(signingData[1]), true);
+    const sigDecoded = util.fromRpcSig(signature);
+    const recoveredPub = util.ecrecover(Buffer.from(signingData, 'hex'), sigDecoded.v, sigDecoded.r, sigDecoded.s);
     const recoveredAddress = toCheckSum(`0x${util.pubToAddress(recoveredPub).toString('hex')}`);
     return recoveredAddress;
   };
@@ -54,6 +58,6 @@ module.exports = ({ logger }) => {
     checkCheckSum,
     ensResolver,
     eipSign,
-    eipRecover,
+    eipVerify,
   };
 };
