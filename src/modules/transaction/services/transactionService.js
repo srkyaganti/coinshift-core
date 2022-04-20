@@ -81,7 +81,6 @@ module.exports = define(
           networkId,
           safeAddress: accountDetails.accountAddress,
           accountId,
-          walletAddress,
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         nonce = metadata?.input?.APPROVE?.nonce;
@@ -365,6 +364,13 @@ module.exports = define(
         account: { networkId, accountAddress },
       } = transactionInfo;
       let { signingData } = transactionInfo;
+      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
+        if (singinStrategy === 'eip721SigningStrategy') {
+          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+            signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
+          }
+        }
+      }
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
@@ -410,12 +416,14 @@ module.exports = define(
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.REJECT;
+          delete signingData.eip721SigningStrategy.REJECT;
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress !== walletAddress) {
           otherApproveAction.push(userAction);
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.APPROVE;
+          delete signingData.eip721SigningStrategy.APPROVE;
         }
       }
       // get past transactions

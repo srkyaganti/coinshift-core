@@ -29,7 +29,7 @@ module.exports = define('signingService', ({ config, web3, logger }) => {
     };
   };
 
-  const eip712Signer = async ({ accountAddress, networkId, gnosisSafeVersionAbi, metadata, walletAddress }) => {
+  const eip712Signer = async ({ accountAddress, networkId, gnosisSafeVersionAbi, metadata }) => {
     const web3Instance = web3.getRpcWeb3Instance(config.networks[parseInt(networkId, 10)].networkRpcUrl);
     const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, accountAddress);
     const safeVersion = await gnosisSafeVersionContract.methods.VERSION().call();
@@ -37,7 +37,7 @@ module.exports = define('signingService', ({ config, web3, logger }) => {
     const domain = { verifyingContract: accountAddress, chainId: isSafeVersionAbove130 ? networkId : undefined };
     const types = getEip712MessageTypes(isSafeVersionAbove130);
     const typedData = { domain, types, message: metadata, primaryType: 'SafeTx' };
-    return [walletAddress, typedData];
+    return JSON.stringify(typedData);
   };
 
   return { eip712Signer };

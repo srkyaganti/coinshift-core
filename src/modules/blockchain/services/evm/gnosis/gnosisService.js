@@ -195,7 +195,6 @@ module.exports = define(
         networkId,
         gnosisSafeVersionAbi,
         metadata: { ...metadata, data: approveDataHash },
-        walletAddress,
       });
 
       const eip721RejectedTransactionHash = await signingService.eip712Signer({
@@ -203,7 +202,6 @@ module.exports = define(
         networkId,
         gnosisSafeVersionAbi,
         metadata: { ...metadata, data: rejectDataHash },
-        walletAddress,
       });
 
       return {
@@ -261,6 +259,10 @@ module.exports = define(
       return {
         signingData: {
           defaultSigningStrategy: {
+            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
+            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
+          },
+          eip721SigningStrategy: {
             [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
             [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },
