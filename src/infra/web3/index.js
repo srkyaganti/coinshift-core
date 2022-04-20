@@ -33,7 +33,7 @@ module.exports = ({ logger }) => {
   };
 
   const eipSign = (data, privateKey) => {
-    data = eip712.getMessage(JSON.parse(data[1]), true);
+    data = eip712.getMessage(data[1], true);
     const signedMessage = util.ecsign(data, Buffer.from(privateKey, 'hex'));
     const signedHash = util.toRpcSig(signedMessage.v, signedMessage.r, signedMessage.s).toString('hex');
     console.log('signature :: ', signedHash);
@@ -41,7 +41,7 @@ module.exports = ({ logger }) => {
   };
 
   const eipVerify = (signature, signingData) => {
-    signingData = eip712.getMessage(JSON.parse(signingData[1]), true);
+    signingData = eip712.getMessage(signingData[1], true);
     const sigDecoded = util.fromRpcSig(signature);
     const recoveredPub = util.ecrecover(Buffer.from(signingData, 'hex'), sigDecoded.v, sigDecoded.r, sigDecoded.s);
     const recoveredAddress = toCheckSum(`0x${util.pubToAddress(recoveredPub).toString('hex')}`);

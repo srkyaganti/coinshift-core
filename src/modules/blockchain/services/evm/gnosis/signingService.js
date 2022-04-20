@@ -37,7 +37,7 @@ module.exports = define('signingService', ({ config, web3, logger }) => {
     const domain = { verifyingContract: accountAddress, chainId: isSafeVersionAbove130 ? networkId : undefined };
     const types = getEip712MessageTypes(isSafeVersionAbove130);
     const typedData = { domain, types, message: metadata, primaryType: 'SafeTx' };
-    return [walletAddress, JSON.stringify(typedData)];
+    return [walletAddress, typedData];
   };
 
   return { eip712Signer };
