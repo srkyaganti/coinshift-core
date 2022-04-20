@@ -52,8 +52,10 @@ module.exports = define(
       await transactionService.updateTransactionMetadata({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
       // create transaction or proposal
       await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD, {
-        accountId: transactionDetails.accountId,
-        organisationId: transactionDetails.organisationId,
+        account: { id: transactionDetails.accountId, ...transactionDetails.account},
+        user: { id: data.userId },
+        organisation: { id: transactionDetails.organisationId },
+        transaction: { id: transactionDetails.id },
         notificationType: 'push',
       });
     };
