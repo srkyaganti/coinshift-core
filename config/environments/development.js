@@ -76,6 +76,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
     4: {
@@ -91,6 +92,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
     137: {
@@ -106,6 +108,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
     56: {
@@ -121,6 +124,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
     43114: {
@@ -136,6 +140,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
     42161: {
@@ -151,6 +156,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 100_000,
+        BASE_GAS: 1600000,
       },
     },
     100: {
@@ -166,6 +172,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
     10: {
@@ -181,6 +188,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 40000,
+        BASE_GAS: 800000,
       },
     },
   },
