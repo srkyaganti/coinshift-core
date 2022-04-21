@@ -19,7 +19,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications },
     logger,
     web3,
     eventService,
@@ -164,7 +164,7 @@ module.exports = define(
         user: { id: loggedInUserId },
         organisation: { id: organisationId },
         transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).decimalPlaces(5).toNumber(), id: transactionId },
-        notificationType: 'push',
+        notificationType: notifications.NOTIFICATION_TYPES.PUSH,
       });
       return { accountId, transactionId, signingData };
     };
@@ -295,7 +295,7 @@ module.exports = define(
           user: loggedInUser,
           organisation: { id: organisationId },
           transaction: { id: transactionId },
-          notificationType: 'push',
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
         });
       }
     };
@@ -386,9 +386,12 @@ module.exports = define(
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
       if (
-        [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE, TRANSACTION.EXECUTION_STATUS.DISCARD].includes(
-          transactionInfo.executionStatus
-        )
+        [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+          TRANSACTION.EXECUTION_STATUS.DISCARD,
+        ].includes(transactionInfo.executionStatus)
       ) {
         return { transactionInfo, ...{} };
       }

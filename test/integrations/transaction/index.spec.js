@@ -106,6 +106,7 @@ describe('Core Transfer Flow', () => {
     await truncateData();
     // use this safe address : rin:0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df
     const accountRepository = services('accountRepository');
+    const gnosisService = services('gnosisService');
     const organisationRepository = services('organisationRepository');
     const userService = services('userService');
     const transactionService = services('transactionService');
@@ -180,7 +181,7 @@ describe('Core Transfer Flow', () => {
     const { to, gasLimit, calldata } = transaction.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
-      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 11, value: 0 },
+      { to, gas: gasLimit, data: calldata, gasPrice: 2 * 10 ** 9, value: 0 },
       owner2.privateKey
     );
     logger.info(`signedTransaction :: ${JSON.stringify(signedTransaction)}`);
