@@ -379,9 +379,12 @@ module.exports = define(
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
       if (
-        [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE, TRANSACTION.EXECUTION_STATUS.DISCARD].includes(
-          transactionInfo.executionStatus
-        )
+        [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+          TRANSACTION.EXECUTION_STATUS.DISCARD,
+        ].includes(transactionInfo.executionStatus)
       ) {
         return { transactionInfo, ...{} };
       }
