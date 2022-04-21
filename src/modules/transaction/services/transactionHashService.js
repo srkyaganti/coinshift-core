@@ -67,6 +67,7 @@ module.exports = define(
         web3RpcInstance,
         startBlockNumber,
         executorAddress: walletAddress,
+        safeAddress: accountInfo.accountAddress,
       });
       const { transactionReceipt: response } = transactionMined;
       // const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
@@ -97,6 +98,12 @@ module.exports = define(
         return;
       }
       transactionDetails = transactionDetails.get({ plain: true });
+      const accountInfo = await accountService.findAccountByAccountId(transactionDetails.accountId);
+      if (!accountInfo) {
+        logger.error(`Account not exist for given ${transactionId.accountId}`);
+        return;
+      }
+
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
         logger.error(`Transaction is marked as complete, Someone is spoofing`);
         return;
@@ -110,6 +117,7 @@ module.exports = define(
             web3RpcInstance,
             startBlockNumber,
             executorAddress: walletAddress,
+            safeAddress: accountInfo.accountAddress,
           });
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);

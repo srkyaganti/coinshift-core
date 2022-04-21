@@ -81,6 +81,7 @@ module.exports = {
     4: {
       networkName: 'rinkeby',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      wsUrl: `wss://rinkeby.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
       pollTimeInMs: 1000,
       shortName: 'rin',
@@ -97,6 +98,7 @@ module.exports = {
       networkName: 'polygon',
       networkRpcUrl: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
+      wsUrl: `wss://polygon-mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'matic',
       estimatedGas: {
