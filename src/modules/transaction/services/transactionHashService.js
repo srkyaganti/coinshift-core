@@ -4,7 +4,7 @@ module.exports = define(
   'transactionHashService',
   ({
     CustomError,
-    constants: { RUNTIME_ERROR, events, TRANSACTION },
+    constants: { RUNTIME_ERROR, events, TRANSACTION, notifications },
     transactionDecorator: { transaction },
     logger,
     web3Listener,
@@ -78,12 +78,13 @@ module.exports = define(
       if (entityType === 'ACCOUNT') {
         const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
         await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
-        // create safe notification
-        await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
-          userId: accountInfo.createdBy,
-          accountAddress,
-          organisationId,
-        });
+        // // create safe notification
+        // await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+        //   userId: accountInfo.createdBy,
+        //   account: accountInfo,
+        //   organisationId,
+        //   notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        // });
       }
     };
 
