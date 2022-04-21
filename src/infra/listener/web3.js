@@ -53,7 +53,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(originalTransaction.hash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(originalTransaction.hash);
-          // transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+          transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
           return {
             transactionReceipt,
             transactionStatus: 'ORIGINAL',
@@ -67,7 +67,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
         const transactionStatus =
           minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
-        // transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+        transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
         return {
           transactionReceipt,
           transactionStatus,

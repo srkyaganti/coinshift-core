@@ -98,7 +98,7 @@ module.exports = {
       networkName: 'polygon',
       networkRpcUrl: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
-      wsUrl: `wss://polygon-mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/polygon/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'matic',
       estimatedGas: {
@@ -114,6 +114,7 @@ module.exports = {
       networkName: 'binance-smart-chain',
       networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet`,
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'bnb',
       estimatedGas: {
@@ -129,6 +130,7 @@ module.exports = {
       networkName: 'avalanche',
       networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet`,
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'avax',
       estimatedGas: {
@@ -144,6 +146,7 @@ module.exports = {
       networkName: 'arbitrum',
       networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/NHH_CjeJmxUl5Kc-WJNjh_LnqfblfPA-`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
       estimatedGas: {
@@ -159,6 +162,7 @@ module.exports = {
       networkName: 'xdai',
       networkRpcUrl: `https://rpc.xdaichain.com/`,
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
+      wsUrl: `wss://rpc.xdaichain.com/wss`,
       pollTimeInMs: 1000,
       shortName: 'gno',
       estimatedGas: {
@@ -174,6 +178,7 @@ module.exports = {
       networkName: 'optimism',
       networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/eXST1ife-ngYHjGMWlIuGXc7TvOm7ISa`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
+      wsUrl: `wss://ws-mainnet.optimism.io`,
       pollTimeInMs: 1000,
       shortName: 'oeth',
       estimatedGas: {
