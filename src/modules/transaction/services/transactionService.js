@@ -91,7 +91,6 @@ module.exports = define(
         delete transactionPayload.signingData;
       }
       let autoApprovedSignature;
-      // single owner cant create proposal : Kamlesh
       if (owners.length === 1) {
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
@@ -364,18 +363,10 @@ module.exports = define(
         account: { networkId, accountAddress },
       } = transactionInfo;
       let { signingData } = transactionInfo;
-      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
-        if (singinStrategy === 'eip721SigningStrategy') {
-          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
-            signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
-          }
-        }
-      }
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
-      // TODO DBcall
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
@@ -394,6 +385,14 @@ module.exports = define(
         ].includes(transactionInfo.executionStatus)
       ) {
         return { transactionInfo, ...{} };
+      }
+      // add current user wallet address to eip721 structured data
+      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
+        if (singinStrategy === 'eip721SigningStrategy') {
+          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+            signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
+          }
+        }
       }
       // append pending users in user action object, dont do in listing
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });

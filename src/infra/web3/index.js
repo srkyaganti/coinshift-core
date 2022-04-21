@@ -33,7 +33,6 @@ module.exports = ({ logger }) => {
   };
 
   const eipSign = (data, privateKey) => {
-    console.log(data);
     data = eip712.getMessage(JSON.parse(data), true);
     const signedMessage = util.ecsign(data, Buffer.from(privateKey, 'hex'));
     const signedHash = util.toRpcSig(signedMessage.v, signedMessage.r, signedMessage.s).toString('hex');
