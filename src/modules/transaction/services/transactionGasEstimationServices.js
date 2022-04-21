@@ -6,8 +6,8 @@ module.exports = define('transactionGasEstimationService', ({ config }) => {
   const getEstimatedGas = ({ operations, networkId }) => {
     const estimatedGasObject = config.networks[networkId].estimatedGas;
     const finalEstimatedGas = operations.reduce((initial, { type }) => initial + (estimatedGasObject[type.toUpperCase()] ?? 0), 0);
-    const baseGas = estimatedGasObject.baseGas ? estimatedGasObject.baseGas : BASE_GAS
-    return finalEstimatedGas +  baseGas;
+    const baseGas = estimatedGasObject.baseGas ? estimatedGasObject.baseGas : BASE_GAS;
+    return finalEstimatedGas + baseGas;
   };
 
   return {
