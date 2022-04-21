@@ -436,7 +436,6 @@ module.exports = define(
           action: TRANSACTION.USER_ACTION_STATUS.APPROVE,
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
         });
-        delete signingData.defaultSigningStrategy.APPROVE;
       }
       // append reject execute object in signin data only once
       if (
@@ -455,7 +454,6 @@ module.exports = define(
           action: TRANSACTION.USER_ACTION_STATUS.REJECT,
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
-        delete signingData.defaultSigningStrategy.REJECT;
       }
       return { transactionInfo, signingData };
     };
