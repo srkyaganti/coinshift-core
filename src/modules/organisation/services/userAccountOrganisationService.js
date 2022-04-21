@@ -1,5 +1,6 @@
 const { omit, difference, groupBy } = require('ramda');
 const { define } = require('src/containerHelper');
+const notifications = require('../../../constants/notifications');
 
 module.exports = define(
   'userAccountOrganisationService',
@@ -17,7 +18,7 @@ module.exports = define(
     accountService,
     userAccountOrgUtilService,
     CustomError,
-    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR },
+    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR, notifications },
     logger,
     cache,
     roleManagementService,
@@ -123,12 +124,14 @@ module.exports = define(
           return null;
         }
         creatorUserOrg = creatorUserOrg.get({ plain: true });
+        const accountIds = [];
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
           const callDataWalletAddress = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
           // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
           const accountId = createdAccount.id;
+          accountIds.push(accountId);
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
             walletAddresses: callDataWalletAddress,
           });
@@ -182,7 +185,7 @@ module.exports = define(
             // pull past transactions
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
             // import safe notification
-            await transactionNotificationService.sendSafeNotification({ userId, accountAddress, organisationId, networkId });
+            await transactionNotificationService.sendSafeNotification({ userId, account: createdAccount, organisationId, networkId, notificationType: notifications.NOTIFICATION_TYPES.PUSH });
           }
         }
         if (Object.keys(callDataPromisesArr).length) {
@@ -202,6 +205,7 @@ module.exports = define(
         }
         // add contact
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
+        await transactionNotificationService.sendAllSafeImportedNotification({ userId, accountIds, organisationId, notificationType: notifications.NOTIFICATION_TYPES.PUSH });
         return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);

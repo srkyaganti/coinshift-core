@@ -35,6 +35,9 @@ module.exports = (sequelize, DataTypes) => {
       provider: {
         type: DataTypes.STRING,
       },
+      renderType: {
+        type: DataTypes.STRING,
+      },
       reason: {
         type: DataTypes.STRING,
       },

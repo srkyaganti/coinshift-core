@@ -9,7 +9,7 @@ module.exports = define(
     eventService,
     config,
     userService,
-    constants: { events, NOTIFICATION_LIST },
+    constants: { events, NOTIFICATION_LIST, ACCOUNT },
     notificationService,
     logger,
   }) => {
@@ -62,19 +62,61 @@ module.exports = define(
       await eventService.publishAppEvent(events.NOTIFICATION.SAFE.IMPORT_SAFE, data);
     };
 
-    const safeNotificationEventHandler = async ({ eventName, data }) => {
-      logger.info(`sendTransactionNotificaition init ${eventName}`);
+    const sendAllSafeImportedNotification = async (data) => {
+      await eventService.publishAppEvent(events.NOTIFICATION.SAFE.ALL_SAFE_IMPORTED, data);
+    };
+    const allSafeImportedNotificationEventHandler = async ({ eventName, data }) => {
+      logger.info(`allSafeImportedNotificationEventHandler init ${eventName} ${JSON.stringify(data)}`);
+      const { organisationId, userId, accountIds, notificationType } = data;
       const notificationName = NOTIFICATION_LIST[eventName];
-      logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
-      // const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      // const notificationData = results.map((item) =>
-      //   notificationService.sendNotification(notificationName, notificationType, { user_id: item.id, organisation_id: item.organisation.id })
+      const userDetails = await userService.findUserByUserId(userId);
+      const organisationDetails = await organisationService.findOrgById(organisationId);
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.numberOfAccounts = accountIds.length;
+      data.user = userDetails;
+      // const finalResult = [];
+      // for (const accountId of accountIds) {
+      //   const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
+      //   finalResult.concat(results);
+      // }
+      return notificationService.sendNotification(notificationName, notificationType, { userId: data.userId, ...data });
+      // await Promise.all(
+      //   finalResult.map((item) => {
+      //     data.user = userDetails;
+      //     logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+      //     return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
+      //   })
       // );
-      // await Promise.all(notificationData);
+    };
+
+    const safeNotificationEventHandler = async ({ eventName, data }) => {
+      logger.info(`safeNotificationEventHandler init ${eventName}`);
+      const { organisationId, userId, account, notificationType } = data;
+      let { networkId } = data;
+      if (!networkId) {
+        networkId = account.networkId;
+      }
+      account.name = account.name ? account.name : ACCOUNT.NAME;
+      const notificationName = NOTIFICATION_LIST[eventName];
+      const userDetails = await userService.findUserByUserId(userId);
+      const networkShortName = config.networks[networkId].shortName;
+      const organisationDetails = await organisationService.findOrgById(organisationId);
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.network = { networkShortName };
+      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId });
+      logger.info(`safeNotificationEventHandler init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
+      await Promise.all(
+        results.map((item) => {
+          data.user = userDetails;
+          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
+        })
+      );
     };
 
     return {
       sendSafeNotification,
+      sendAllSafeImportedNotification,
       createTransactionNotificationEventHandler: eventService.subscribeToAppEvent(
         [events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION, events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL],
         createTransactionNotificationEventHandler
@@ -93,6 +135,10 @@ module.exports = define(
       safeNotificationEventHandler: eventService.subscribeToAppEvent(
         [events.NOTIFICATION.SAFE.IMPORT_SAFE, events.NOTIFICATION.SAFE.CREATE_SAFE],
         safeNotificationEventHandler
+      ),
+      allSafeImportedNotificationEventHandler: eventService.subscribeToAppEvent(
+        [events.NOTIFICATION.SAFE.ALL_SAFE_IMPORTED],
+        allSafeImportedNotificationEventHandler
       ),
     };
   }

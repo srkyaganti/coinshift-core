@@ -58,6 +58,70 @@ describe('Seed Data', async () => {
         templateType: 'TEXT',
       });
     }
+    await notificationConfigRepository.createNotificationConfig({
+      name: 'IMPORT_SAFE',
+      config: {
+        variables: [
+          { key: 'slug', valueExpr: 'organisation.slug' },
+          { key: 'senderId', valueExpr: 'user.id' },
+          { key: 'userId', valueExpr: 'userId' },
+          { key: 'name', valueExpr: 'user.name' },
+          { key: 'account', valueExpr: 'account.name' },
+          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+          { key: 'organisationId', valueExpr: 'organisation.id' },
+          { key: 'renderType', valueExpr: "'WS'" },
+          { key: 'title', valueExpr: "'Safe Imported'" },
+        ],
+      },
+      actionConfig: {},
+      rule: 1,
+      notificationType: 'push',
+      template: `<%= name %> has imported the safe <%= accountAddress %> successfully`,
+      templateType: 'TEXT',
+    });
+
+    await notificationConfigRepository.createNotificationConfig({
+      name: 'CREATE_SAFE',
+      config: {
+        variables: [
+          { key: 'slug', valueExpr: 'organisation.slug' },
+          { key: 'senderId', valueExpr: 'user.id' },
+          { key: 'userId', valueExpr: 'userId' },
+          { key: 'name', valueExpr: 'user.name' },
+          { key: 'account', valueExpr: 'account.name' },
+          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+          { key: 'organisationId', valueExpr: 'organisation.id' },
+          { key: 'renderType', valueExpr: "'BELL'" },
+          { key: 'title', valueExpr: "'Safe Created'" },
+        ],
+      },
+      actionConfig: {},
+      rule: 1,
+      notificationType: 'push',
+      template: `<%= name %> has created a new  <%= accountAddress %> on <%= networkShortName %>`,
+      templateType: 'TEXT',
+    });
+
+    await notificationConfigRepository.createNotificationConfig({
+      name: 'ALL_SAFE_IMPORTED',
+      config: {
+        variables: [
+          { key: 'slug', valueExpr: 'organisation.slug' },
+          { key: 'userId', valueExpr: 'userId' },
+          { key: 'numberOfAccounts', valueExpr: 'numberOfAccounts' },
+          { key: 'organisationId', valueExpr: 'organisation.id' },
+          { key: 'renderType', valueExpr: "'WS'" },
+          { key: 'title', valueExpr: "'Safes Imported'" },
+        ],
+      },
+      actionConfig: {},
+      rule: 1,
+      notificationType: 'push',
+      template: `You have imported <%= numberOfAccounts %> accounts successfully`,
+      templateType: 'TEXT',
+    });
 
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',

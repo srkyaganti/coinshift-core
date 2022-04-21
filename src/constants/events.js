@@ -27,6 +27,7 @@ module.exports = {
     SAFE: {
       IMPORT_SAFE: 'IMPORT_SAFE',
       CREATE_SAFE: 'CREATE_SAFE',
+      ALL_SAFE_IMPORTED: 'ALL_SAFE_IMPORTED',
     },
   },
 };
