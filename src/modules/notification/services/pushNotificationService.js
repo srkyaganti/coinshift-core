@@ -13,6 +13,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
       const payload = {
         renderType: nConfig.variables.renderType,
         data: omit(['renderType', 'title'], nConfig.variables),
+        senderId: nConfig.variables.senderId,
         notificationName,
         template: {
           message,
