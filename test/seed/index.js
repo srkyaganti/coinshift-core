@@ -35,7 +35,7 @@ describe('Seed Data', async () => {
             { key: 'userId', valueExpr: 'userId' },
             { key: 'name', valueExpr: 'user.name' },
             { key: 'amount', valueExpr: 'transaction.fiatBalance' },
-            { key: 'account', valueExpr: 'account.name' },
+            { key: 'accountName', valueExpr: 'account.name' },
             { key: 'accountAddress', valueExpr: 'account.accountAddress' },
             { key: 'networkShortName', valueExpr: 'network.networkShortName' },
             { key: 'organisationId', valueExpr: 'organisation.id' },
