@@ -10,7 +10,7 @@ module.exports = {
   getNotifications: Joi.object().keys({
     renderType: Joi.string().optional(),
     notificationType: Joi.string()
-      .valid(...Object.keys(notifications.NOTIFICATION_TYPES))
+      .valid(...Object.values(notifications.NOTIFICATION_TYPES))
       .optional(),
   }),
 };
