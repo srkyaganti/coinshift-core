@@ -24,17 +24,23 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
     return new web3Instance.eth.Contract(gnosisAbi, safeAddress);
   };
 
-  const listenforGnosisEvents = async (proxyContract, fromBlock) =>
-    new Promise((resolve) => {
-      proxyContract.events.ExecutionSuccess({ fromBlock }, (err) => {
-        err && resolve(false);
-        resolve(true);
+  const listenforGnosisEvents = async (proxyContract, fromBlock) => {
+    try {
+      return new Promise((resolve) => {
+        proxyContract.events.ExecutionSuccess({ fromBlock }, (err) => {
+          err && resolve(false);
+          resolve(true);
+        });
+        proxyContract.events.ExecutionFailure({ fromBlock }, (err) => {
+          err && resolve(false);
+          resolve(false);
+        });
       });
-      proxyContract.events.ExecutionFailure({ fromBlock }, (err) => {
-        err && resolve(false);
-        resolve(false);
-      });
-    });
+    } catch (error) {
+      logger.error(`Error while calling blockchain `, error);
+      return false;
+    }
+  };
 
   const getTransactionFromBlockIfExists = async ({
     startBlockNumber,
@@ -54,11 +60,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         if (includes(originalTransaction.hash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(originalTransaction.hash);
           transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-          return {
-            transactionReceipt,
-            transactionStatus: 'ORIGINAL',
-            endBlockNumber,
-          };
+          return { transactionReceipt, transactionStatus: 'ORIGINAL', endBlockNumber };
         }
         const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
         const minedTransaction = blockWithTransactions.transactions.find(
@@ -68,11 +70,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         const transactionStatus =
           minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
         transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-        return {
-          transactionReceipt,
-          transactionStatus,
-          endBlockNumber,
-        };
+        return { transactionReceipt, transactionStatus, endBlockNumber };
       }
     }
   };
