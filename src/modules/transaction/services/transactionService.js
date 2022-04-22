@@ -31,7 +31,18 @@ module.exports = define(
   }) => {
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, addedTagNames, deletedTagIds, tagIds },
+        body: {
+          accountId,
+          origin,
+          operations: operationsInput,
+          notes = '',
+          feMetaData,
+          transactionType,
+          isProposal,
+          addedTagNames,
+          deletedTagIds,
+          tagIds,
+        },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -140,9 +151,9 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
-        if (transactionId && tagIds && tagIds.length) {
-          await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds });
-        }
+        // if (transactionId && tagIds && tagIds.length) {
+        //   await entityTaggingService.addResourceTaggingNew(tagIds);
+        // }
         // TODO to be removed post new integration is done
         if (transactionId && addedTagNames && addedTagNames.length) {
           await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
@@ -594,17 +605,12 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      // if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
-      //   throw new CustomError(
-      //     RUNTIME_ERROR.code,
-      //     RUNTIME_ERROR.status,
-      //     `Transaction can't be updated as status is  ${TRANSACTION.EXECUTION_STATUS.SUCCESSFUL}`
-      //   );
+      // to be uncommented once new implementation integration is done
+      // if (transactionDetails && transactionId && tagIds && tagIds.length) {
+      //   await entityTaggingService.addResourceTaggingNew(tagIds);
       // }
-      if (transactionId && tagIds && tagIds.length) {
-        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds });
-      }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
+      // this can be removed once new implementation is integrated
       if (addedTagNames && addedTagNames.length) {
         await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
       }
