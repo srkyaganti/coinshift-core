@@ -6,7 +6,9 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    constants: { NOTIFICATION_STATUS },
+    constants: {
+      notifications: { NOTIFICATION_STATUS },
+    },
   } = container.cradle;
   const { authenticateMiddleware, userContextMiddleware, notificationService, notificationLogService } = container.cradle;
 
