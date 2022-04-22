@@ -138,12 +138,12 @@ module.exports = define(
         const id = payload?.id;
         const user = await findUserByUserId(id);
         if (!user) {
-          return false;
+          return { status: false };
         }
-        return user.walletAddress.toLowerCase() === walletAddress.toLowerCase();
+        return { status: user.walletAddress.toLowerCase() === walletAddress.toLowerCase(), name: user.name };
       } catch (error) {
         logger.error(`Error while verifying token`, error);
-        return false;
+        return { status: false };
       }
     };
 

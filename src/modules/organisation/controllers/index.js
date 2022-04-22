@@ -43,7 +43,7 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
-        query: { startDate, endDate, safeAddresses },
+        query: { startDate, endDate, accountAddresses },
       } = req;
       const startDateOfTheDay = date.startOfDay(startDate).format('YYYY-MM-DD HH:mm:ss');
       const endDateOfTheDay = date.endOfDay(endDate).format('YYYY-MM-DD HH:mm:ss');
@@ -52,7 +52,7 @@ module.exports = () => {
         organisationId,
         startDate: startDateOfTheDay,
         endDate: endDateOfTheDay,
-        safeAddresses,
+        accountAddresses,
       });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {

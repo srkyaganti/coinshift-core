@@ -190,7 +190,7 @@ module.exports = define(
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
       await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
-      return { organisationId: organisationCreated.id, name: organisationName };
+      return { organisationId: organisationCreated.id, name: organisationName, slug: organisationCreated.slug };
     };
 
     // Method to create user as well as it's mapping with logged in user's organisation Id

@@ -37,7 +37,7 @@ module.exports = define(
                 executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
                 transactionOperations: [],
                 transactionFee: gas,
-                createdAt: date.timestampToDate(transactionData.timeStamp),
+                executedAt: date.timestampToDate(transactionData.timeStamp),
                 // createdAt: Date.now(),
               };
               for (const subTransaction of transactionData.subTransactions) {
