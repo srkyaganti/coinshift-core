@@ -307,7 +307,7 @@ module.exports = define(
         const eventName = action;
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {
-          account: { id: transactionDetails.accountId, networkId },
+          account: { id: transactionDetails.accountId, networkId, name: accountDetails.name, accountAddress: accountDetails.accountAddress },
           user: loggedInUser,
           organisation: { id: organisationId },
           transaction: { id: transactionId },
