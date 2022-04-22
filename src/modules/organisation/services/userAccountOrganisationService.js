@@ -1,6 +1,5 @@
 const { omit, difference, groupBy } = require('ramda');
 const { define } = require('src/containerHelper');
-const notifications = require('../../../constants/notifications');
 
 module.exports = define(
   'userAccountOrganisationService',
@@ -185,7 +184,13 @@ module.exports = define(
             // pull past transactions
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
             // import safe notification
-            await transactionNotificationService.sendSafeNotification({ userId, account: createdAccount, organisationId, networkId, notificationType: notifications.NOTIFICATION_TYPES.PUSH });
+            await transactionNotificationService.sendSafeNotification({
+              userId,
+              account: createdAccount,
+              organisationId,
+              networkId,
+              notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+            });
           }
         }
         if (Object.keys(callDataPromisesArr).length) {
@@ -205,7 +210,12 @@ module.exports = define(
         }
         // add contact
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        await transactionNotificationService.sendAllSafeImportedNotification({ userId, accountIds, organisationId, notificationType: notifications.NOTIFICATION_TYPES.PUSH });
+        await transactionNotificationService.sendAllSafeImportedNotification({
+          userId,
+          accountIds,
+          organisationId,
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
         return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
