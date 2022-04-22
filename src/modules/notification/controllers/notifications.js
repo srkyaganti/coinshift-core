@@ -45,9 +45,12 @@ module.exports = () => {
   router.put('/mark-all-as-read', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: { id: loggedInUserId },
+        user: {
+          id: loggedInUserId,
+          organisation: { id: organisationId },
+        },
       } = req;
-      await notificationLogService.markAllNotificationsAsReadByUserId(loggedInUserId);
+      await notificationLogService.markAllNotificationsAsReadByUserIdOrgId(loggedInUserId, organisationId);
       res.status(Status.OK).json(Success('All notifications are marked as read'));
     } catch (e) {
       next(e);

@@ -15,8 +15,11 @@ module.exports = define(
 
     const getNotificationLogsByUserId = (userId) => notificationLogsModel.findAll({ where: { userId, status: 1 } });
 
-    const updateToRead = (userId) =>
-      notificationLogsModel.update({ status: NOTIFICATION_STATUS.READ }, { where: { senderId: userId, status: NOTIFICATION_STATUS.SENT } });
+    const updateToRead = (userId, organisationId) =>
+      notificationLogsModel.update(
+        { status: NOTIFICATION_STATUS.READ },
+        { where: { senderId: userId, organisationId, status: NOTIFICATION_STATUS.SENT } }
+      );
 
     const updateNotificationLogById = (data, notificationId) => notificationLogsModel.update(data, { where: { id: notificationId } });
 

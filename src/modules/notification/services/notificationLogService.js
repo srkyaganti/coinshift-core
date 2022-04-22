@@ -18,7 +18,8 @@ module.exports = define('notificationLogService', ({ notificationLogRepository, 
     return result;
   };
 
-  const markAllNotificationsAsReadByUserId = async (loggedInUserId) => notificationLogRepository.updateToRead(loggedInUserId);
+  const markAllNotificationsAsReadByUserIdOrgId = async (loggedInUserId, organisationId) =>
+    notificationLogRepository.updateToRead(loggedInUserId, organisationId);
 
   const createOrUpdateNotificationLog = async (data, notificationTrackingId, notificationLogContext) => {
     if (!notificationTrackingId) {
@@ -40,6 +41,6 @@ module.exports = define('notificationLogService', ({ notificationLogRepository, 
     updateNotificationLogById,
     createOrUpdateNotificationLog,
     getNotificationLogsUserIdOrgId,
-    markAllNotificationsAsReadByUserId,
+    markAllNotificationsAsReadByUserIdOrgId,
   };
 });
