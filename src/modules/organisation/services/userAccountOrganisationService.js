@@ -697,7 +697,6 @@ module.exports = define(
     };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate, accountAddresses }) => {
-      console.log(accountAddresses);
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
       const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);
