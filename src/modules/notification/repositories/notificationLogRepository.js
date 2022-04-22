@@ -17,6 +17,7 @@ module.exports = define('notificationLogsRepository', ({ sequelize }) => {
     }
     const result = notificationLogsModel.findAll({
       where: whereClause,
+      order: [['createdAt', 'desc']],
     });
     return result;
   };
