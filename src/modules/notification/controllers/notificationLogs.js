@@ -15,7 +15,6 @@ module.exports = () => {
       const {
         params: { notificationLogId },
         body: updatedNotificationLogData,
-        user: loggedInUser,
       } = req;
       const result = await notificationLogService.updateNotificationLogById(updatedNotificationLogData, notificationLogId);
       res.status(Status.OK).json(Success(result));

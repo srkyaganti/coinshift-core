@@ -1,12 +1,12 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('notificationLogService', ({ notificationLogsRepository, logger }) => {
+module.exports = define('notificationLogService', ({ notificationLogRepository, logger }) => {
   const createNotificationLog = (notificationLog) => {
-    const result = notificationLogsRepository.createNotificationLog(notificationLog);
+    const result = notificationLogRepository.createNotificationLog(notificationLog);
     return result;
   };
   const getNotificationLogsByUserId = async (userId) => {
-    const result = await notificationLogsRepository.getNotificationLogsByUserId({ userId });
+    const result = await notificationLogRepository.getNotificationLogsByUserId({ userId });
     return result;
   };
 
@@ -14,21 +14,23 @@ module.exports = define('notificationLogService', ({ notificationLogsRepository,
     if (!notificationTrackingId) {
       logger.error(`Notification Log Id not provided`);
     }
-    const result = await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
+    const result = await notificationLogRepository.updateNotificationLogById(data, notificationTrackingId);
     return result;
   };
+
+  const markAllNotificationsAsReadByUserId = async (loggedInUserId) => notificationLogRepository.updateToRead(loggedInUserId);
 
   const createOrUpdateNotificationLog = async (data, notificationTrackingId, notificationLogContext) => {
     if (!notificationTrackingId) {
       if (notificationLogContext.organisationId && notificationLogContext.receiverId) {
-        notificationLogsRepository.createNotificationLog(data);
+        notificationLogRepository.createNotificationLog(data);
       }
     }
-    await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
+    await notificationLogRepository.updateNotificationLogById(data, notificationTrackingId);
   };
 
   const getNotificationLogsUserIdOrgId = async ({ loggedInUserId: userId, organisationId, notificationType, renderType }) => {
-    const result = await notificationLogsRepository.getNotificationLogsUserIdOrgId(userId, organisationId, notificationType, renderType);
+    const result = await notificationLogRepository.getNotificationLogsUserIdOrgId(userId, organisationId, notificationType, renderType);
     return result;
   };
 
@@ -38,5 +40,6 @@ module.exports = define('notificationLogService', ({ notificationLogsRepository,
     updateNotificationLogById,
     createOrUpdateNotificationLog,
     getNotificationLogsUserIdOrgId,
+    markAllNotificationsAsReadByUserId,
   };
 });

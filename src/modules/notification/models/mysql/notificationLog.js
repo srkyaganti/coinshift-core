@@ -1,5 +1,5 @@
 module.exports = (sequelize, DataTypes) => {
-  const NotificationConfig = sequelize.define(
+  const NotificationLog = sequelize.define(
     'notification_logs',
     {
       id: {
@@ -55,5 +55,5 @@ module.exports = (sequelize, DataTypes) => {
       freezeTableName: true,
     }
   );
-  return NotificationConfig;
+  return NotificationLog;
 };

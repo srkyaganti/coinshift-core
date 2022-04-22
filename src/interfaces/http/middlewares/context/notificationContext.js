@@ -24,6 +24,7 @@ module.exports = {
     },
   },
   put: {
-    '/V1/notifications/:notificationId/read': { module: MODULE, actionName: 'READ_NOTIFICATION' },
+    '/V1/notifications/:notificationId/read': { module: MODULE, actionName: 'MARK_NOTIFICATION_AS_READ' },
+    '/V1/notifications/mark-all-as-read': { module: MODULE, actionName: 'MARK_ALL_NOTIFICATIONS_AS_READ' },
   },
 };
