@@ -13,8 +13,11 @@ module.exports = () => {
 
   router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { user } = req;
-      const accountDetails = await userAccountOrganisationService.getAccountDetails(user);
+      const {
+        user,
+        query: { accountAddresses },
+      } = req;
+      const accountDetails = await userAccountOrganisationService.getAccountDetails({ user, accountAddresses });
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

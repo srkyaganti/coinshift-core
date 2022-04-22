@@ -1,4 +1,5 @@
 const { createAccounts, importAccounts, transactionAccountFilter } = require('../validators/schemas/accounts');
+const { balanceSchema } = require('../validators/schemas/organisation');
 
 const MODULE = 'ACCOUNT';
 
@@ -19,6 +20,7 @@ module.exports = {
   },
   get: {
     '/V1/organisations/accounts': {
+      schema: balanceSchema,
       module: MODULE,
       actionName: 'LIST_ACCOUNTS',
       description: 'List accounts by organisation id',
