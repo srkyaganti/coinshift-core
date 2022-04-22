@@ -73,7 +73,7 @@ module.exports = define(
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let [signingData, nonce] = ['', undefined];
-      const metadata = '';
+      let metadata = '';
       const transactionPayload = {
         accountId,
         origin,
@@ -94,6 +94,7 @@ module.exports = define(
           accountId,
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
+        metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         nonce = metadata?.input?.APPROVE?.nonce;
         transactionPayload.signingData = encodeTransactionActionsSignatureDataResponse?.signingData;
         signingData = transactionPayload.signingData;
