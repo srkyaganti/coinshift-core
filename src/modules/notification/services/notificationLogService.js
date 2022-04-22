@@ -27,7 +27,7 @@ module.exports = define('notificationLogService', ({ notificationLogsRepository,
     await notificationLogsRepository.updateNotificationLogById(data, notificationTrackingId);
   };
 
-  const getNotificationLogsUserIdOrgId = async ({ userId, organisationId, notificationType, renderType }) => {
+  const getNotificationLogsUserIdOrgId = async ({ loggedInUserId: userId, organisationId, notificationType, renderType }) => {
     const result = await notificationLogsRepository.getNotificationLogsUserIdOrgId(userId, organisationId, notificationType, renderType);
     return result;
   };
