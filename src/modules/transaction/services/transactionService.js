@@ -31,7 +31,18 @@ module.exports = define(
   }) => {
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, addedTagNames, deletedTagIds, tagIds },
+        body: {
+          accountId,
+          origin,
+          operations: operationsInput,
+          notes = '',
+          feMetaData,
+          transactionType,
+          isProposal,
+          addedTagNames,
+          deletedTagIds,
+          tagIds,
+        },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -545,7 +556,7 @@ module.exports = define(
       const [transactionInitiatorMap, accountIds, transactionFiatBalanceMap] = [new Map(), [], new Map()];
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
       let userActionCountObj = {};
-      const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
+      const transactionObj = new Map(transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]));
       for (const transactionDetail of transactionDetails.rows) {
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
