@@ -4,6 +4,35 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'entityTaggingService',
   ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR } }) => {
+    const removeTag = async ({ entityId, entityType, tagIds }) => {
+      const entityTagUpdateArr = [];
+      const entityTags = await entityTaggingRepository.findAllBy(['id', 'entityId', 'entityType', 'tagId', 'createdBy'], {
+        entityId,
+        entityType,
+      });
+      for (let entityTag of entityTags) {
+        if (tagIds.includes(entityTag.tagId)) {
+          entityTag = entityTag.get({ plain: true });
+          entityTagUpdateArr.push({ ...entityTag, isActive: false });
+        }
+      }
+      await entityTaggingRepository.bulkUpdate(entityTagUpdateArr, ['isActive']);
+    };
+
+    const getTagsListForMapping = async (entityId, entityType, tagIds) => {
+      const allMappedTags = await entityTaggingRepository.findAllBy(['id', 'tagId', 'isActive'], { entityId, entityType });
+      const allMappedTagsIds = allMappedTags.map((mappedTag) => mappedTag.tagId);
+      const deletedTagIds = difference(allMappedTagsIds, tagIds);
+      const addedTagIds = difference(tagIds, allMappedTagsIds);
+      const deletedTags = { entityId, entityType, tagIds: deletedTagIds };
+      const addedTags = { entityId, entityType, tagIds: addedTagIds };
+      const result = {
+        deletedTags,
+        addedTags,
+      };
+      return result;
+    };
+
     const addResourceTagging = async (data) => {
       const { entityId, entityType, tagNames, validate, organisationId } = data;
       let { tagIds } = data;
@@ -36,6 +65,15 @@ module.exports = define(
         }
       }
       const tagsArr = [];
+      // find all mapped TagIds and the make inactive all those Id which are not there in the tagIds array
+      // the below commented code can remove lines 80 -88
+      // const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
+      // if (tagMappingObject && tagMappingObject.addedTags && tagMappingObject.addedTags.length) {
+      //   await entityTaggingRepository.bulkCreate(tagsArr);
+      // }
+      // if (tagMappingObject && tagMappingObject.deletedTags && tagMappingObject.deletedTags.length) {
+      //   await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags });
+      // }
       for (const tagId of tagIds) {
         tagsArr.push({ entityId, entityType, tagId });
       }
@@ -64,25 +102,26 @@ module.exports = define(
       return tagsMap;
     };
 
-    const removeTag = async ({ entityId, entityType, tagIds }) => {
-      const entityTagUpdateArr = [];
-      const entityTags = await entityTaggingRepository.findAllBy(['id', 'entityId', 'entityType', 'tagId', 'createdBy'], {
-        entityId,
-        entityType,
-      });
-      for (let entityTag of entityTags) {
-        if (tagIds.includes(entityTag.tagId)) {
-          entityTag = entityTag.get({ plain: true });
-          entityTagUpdateArr.push({ ...entityTag, isActive: false });
-        }
+    const addResourceTaggingNew = async (entityId, entityType, tagIds) => {
+      const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
+      if (tagMappingObject && tagMappingObject.addedTags && tagMappingObject.addedTags.length) {
+        await entityTaggingRepository.bulkCreate(tagMappingObject.addedTags);
+        await Promise.all(
+          tagMappingObject.addedTags.map((tags) =>
+            entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, tags.entityId, tags.entityType)
+          )
+        );
       }
-      await entityTaggingRepository.bulkUpdate(entityTagUpdateArr, ['isActive']);
+      if (tagMappingObject && tagMappingObject.deletedTags && tagMappingObject.deletedTags.length) {
+        await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags });
+      }
     };
 
     return {
       addResourceTagging,
       getResourceTagByEntityIds,
       removeTag,
+      addResourceTaggingNew,
     };
   }
 );

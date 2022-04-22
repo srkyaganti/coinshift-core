@@ -17,6 +17,8 @@ module.exports = define(
       const { organisation, account, user, notificationType } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       const notificationName = NOTIFICATION_LIST[eventName];
+      account.name = account.name ? account.name : ACCOUNT.NAME;
+      data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
       const userDetails = await userService.findUserByUserId(user.id);
       const networkShortName = config.networks[account.networkId].shortName;
@@ -37,6 +39,8 @@ module.exports = define(
       const { organisation, account, user, notificationType, transaction } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       const notificationName = NOTIFICATION_LIST[eventName];
+      account.name = account.name ? account.name : ACCOUNT.NAME;
+      data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
       const userDetails = await userService.findUserByUserId(user.id);
       const networkShortName = config.networks[account.networkId].shortName;
@@ -97,6 +101,7 @@ module.exports = define(
         networkId = account.networkId;
       }
       account.name = account.name ? account.name : ACCOUNT.NAME;
+      data.account = account;
       const notificationName = NOTIFICATION_LIST[eventName];
       const userDetails = await userService.findUserByUserId(userId);
       const networkShortName = config.networks[networkId].shortName;

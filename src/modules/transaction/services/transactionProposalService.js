@@ -11,7 +11,7 @@ module.exports = define(
     transactionDecorator: { transaction },
     gnosisService,
     transactionOperationRepository,
-    constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST },
+    constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST, notifications },
     logger,
     eventService,
     userAccountOrgUtilService,
@@ -56,7 +56,7 @@ module.exports = define(
         user: { id: data.userId },
         organisation: { id: transactionDetails.organisationId },
         transaction: { id: transactionDetails.id },
-        notificationType: 'push',
+        notificationType: notifications.NOTIFICATION_TYPES.PUSH,
       });
     };
     const _actionStrategy = (strategyName) => {

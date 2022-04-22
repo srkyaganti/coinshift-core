@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { difference } = require('ramda');
 
 module.exports = define('contactNetworkService', ({ contactNetworkRepository }) => {
   const updateByWhereClause = async (body) => {
@@ -9,6 +10,8 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
   };
 
   const findByWhereClause = async (whereClause) => contactNetworkRepository.findByWhereClause(whereClause);
+
+  const findAllNetworksByContactId = async (contactId) => contactNetworkRepository.findAllBy(['id', 'networkId'], { contactId });
 
   const createContactNetwork = async (contactNetworkData) => contactNetworkRepository.createContactNetwork(contactNetworkData);
 
@@ -62,6 +65,19 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
       })
     );
 
+  const addOrUpdateContactNetworkMapping = async (networkIds, contactId) => {
+    const allMappedNetworks = await findAllNetworksByContactId(contactId);
+    const allMappedNetworkIds = allMappedNetworks.map((mappedNetwork) => mappedNetwork.networkId);
+    const deletedNetworkIds = difference(allMappedNetworkIds, networkIds);
+    const addedNetworkIds = difference(networkIds, allMappedNetworkIds);
+    if (addedNetworkIds && addedNetworkIds.length) {
+      await createOrUpdateContactNetworks(addedNetworkIds, contactId);
+    }
+    if (deletedNetworkIds && deletedNetworkIds.length) {
+      await deActiveMultiContactNetwork(deletedNetworkIds, contactId);
+    }
+  };
+
   return {
     bulkContactNetwork,
     createContactNetwork,
@@ -70,5 +86,7 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
     findByWhereClause,
     createOrUpdateContactNetworks,
     deActiveMultiContactNetwork,
+    findAllNetworksByContactId,
+    addOrUpdateContactNetworkMapping,
   };
 });

@@ -73,7 +73,7 @@ module.exports = define(
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let [signingData, nonce] = ['', undefined];
-      const metadata = '';
+      let metadata = '';
       const transactionPayload = {
         accountId,
         origin,
@@ -94,6 +94,7 @@ module.exports = define(
           accountId,
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
+        metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         nonce = metadata?.input?.APPROVE?.nonce;
         transactionPayload.signingData = encodeTransactionActionsSignatureDataResponse?.signingData;
         signingData = transactionPayload.signingData;
@@ -151,9 +152,9 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
-        if (transactionId && tagIds && tagIds.length) {
-          await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds });
-        }
+        // if (transactionId && tagIds && tagIds.length) {
+        //   await entityTaggingService.addResourceTaggingNew(tagIds);
+        // }
         // TODO to be removed post new integration is done
         if (transactionId && addedTagNames && addedTagNames.length) {
           await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
@@ -306,7 +307,7 @@ module.exports = define(
         const eventName = action;
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {
-          account: { id: transactionDetails.accountId, networkId },
+          account: { id: transactionDetails.accountId, networkId, name: accountDetails.name, accountAddress: accountDetails.accountAddress },
           user: loggedInUser,
           organisation: { id: organisationId },
           transaction: { id: transactionId },
@@ -605,17 +606,12 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      // if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
-      //   throw new CustomError(
-      //     RUNTIME_ERROR.code,
-      //     RUNTIME_ERROR.status,
-      //     `Transaction can't be updated as status is  ${TRANSACTION.EXECUTION_STATUS.SUCCESSFUL}`
-      //   );
+      // to be uncommented once new implementation integration is done
+      // if (transactionDetails && transactionId && tagIds && tagIds.length) {
+      //   await entityTaggingService.addResourceTaggingNew(tagIds);
       // }
-      if (transactionId && tagIds && tagIds.length) {
-        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds });
-      }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
+      // this can be removed once new implementation is integrated
       if (addedTagNames && addedTagNames.length) {
         await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
       }

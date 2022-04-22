@@ -157,11 +157,11 @@ module.exports = define(
             await transactionOperationService.syncOwnerManagement(transactionDetails);
             // transaction approve execute
             await eventService.publishAppEvent(action, {
-              account: { id: transactionDetails.accountId, networkId },
+              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
               user: loggedInUser,
               organisation: { id: loggedInUser.organisation.id },
               transaction: transactionDetails,
-              notificationType: 'push',
+              notificationType: notifications.NOTIFICATION_TYPES.PUSH,
             });
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
           }
@@ -171,11 +171,11 @@ module.exports = define(
           await transactionRepository.update(updateTransactionData, transactionId);
           // transaction reject execute
           await eventService.publishAppEvent(action, {
-            account: { id: transactionDetails.accountId, networkId },
+            account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
             user: loggedInUser,
             organisation: { id: loggedInUser.organisation.id },
             transaction: transactionDetails,
-            notificationType: 'push',
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
           });
         }
       } else {

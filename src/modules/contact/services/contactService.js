@@ -69,6 +69,11 @@ module.exports = define(
         await contactRepository.update({ ...contactBody, isActive: true }, contact.id);
       }
 
+      // to be depcrecated once new implementation integration id done
+      // if (networkIds && networkIds.length) {
+      //   await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
+      // }
+
       if (networkIds && networkIds.length) {
         await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
       }
@@ -108,7 +113,7 @@ module.exports = define(
     const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
     const updateContact = async ({ body: data, contactId, organisationId }) => {
-      const { tagIds, tagNames, addedNetworkIds, deletedNetworkIds } = data;
+      const { tagIds, tagNames, addedNetworkIds, deletedNetworkIds, networkIds } = data;
       const contact = await getContactById(contactId);
       if (!contact) {
         logger.info(`Contact Id not exist`);
@@ -127,6 +132,12 @@ module.exports = define(
         });
       }
 
+      // to be depcrecated once new implementation integration id done
+      // if (networkIds && networkIds.length) {
+      //   await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
+      // }
+
+      // to be depcrecated once new implementation integration id done
       if (addedNetworkIds && addedNetworkIds.length) {
         await contactNetworkService.createOrUpdateContactNetworks(addedNetworkIds, contactId);
       }
