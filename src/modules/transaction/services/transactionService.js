@@ -103,7 +103,6 @@ module.exports = define(
         delete transactionPayload.signingData;
       }
       let autoApprovedSignature;
-      // single owner cant create proposal : Kamlesh
       if (owners.length === 1) {
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
@@ -245,13 +244,13 @@ module.exports = define(
       }
       // signature verification
       const { signingData } = transactionDetails;
-      const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
         signature = await transactionUtilService.transactionSignatureVerification({
           signature,
           originalSignature,
-          safeTransactionHash,
+          signingData,
           walletAddress,
+          action,
         });
         if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
           transactionObject.createdBy = loggedInUserId;
@@ -384,7 +383,6 @@ module.exports = define(
       const transactionFiatBalanceMap = new Map();
       await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
       const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
-      // TODO DBcall
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
@@ -403,6 +401,14 @@ module.exports = define(
         ].includes(transactionInfo.executionStatus)
       ) {
         return { transactionInfo, ...{} };
+      }
+      // add current user wallet address to eip721 structured data
+      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
+        if (singinStrategy === 'eip721SigningStrategy') {
+          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+            signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
+          }
+        }
       }
       // append pending users in user action object, dont do in listing
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
@@ -428,12 +434,14 @@ module.exports = define(
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.REJECT;
+          delete signingData.eip721SigningStrategy.REJECT;
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress !== walletAddress) {
           otherApproveAction.push(userAction);
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.APPROVE;
+          delete signingData.eip721SigningStrategy.APPROVE;
         }
       }
       // get past transactions
