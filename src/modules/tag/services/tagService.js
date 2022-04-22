@@ -10,13 +10,18 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
     return tagRepository.bulkCreate(tagArr);
   };
 
+
   const createTag = async (data, organisationId) => {
     data.name = data.tag;
+    data.alias = data.tag.toUpperCase();
     return tagRepository.create({ ...data, organisationId });
   };
 
   const updateTag = async (data, tagId) => {
-    data.tag && (data.name = data.tag);
+    if (data.tag) {
+      data.name = data.tag;
+      data.alias = data.tag.toUpperCase();
+    }
     await tagRepository.update(data, tagId);
   };
 
@@ -26,6 +31,7 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
       tag = tag.get({ plain: true });
       return {
         label: tag.name,
+        alias: tag.alias,
         value: tag.id,
         colorCode: tag.colorCode,
         tagId: tag.id,
@@ -41,6 +47,7 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
       tag = tag.get({ plain: true });
       return {
         name: tag.name,
+        alias: tag.alias,
         colorCode: tag.colorCode,
         tagId: tag.id,
         user: {

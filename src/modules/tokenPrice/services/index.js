@@ -10,9 +10,11 @@ module.exports = define(
     networkTokenService,
     coinGeckoEvmSyncTokenPrices,
     nativeTokenUtilService,
+    web3,
   }) => {
     const getPricesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
       let currentPrice = 0;
+      tokenAddress = web3.toCheckSum(tokenAddress);
       let result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
       if (!result) {
         let tokenInfo;
@@ -26,12 +28,16 @@ module.exports = define(
           currentPrice = tokenPriceMap?.[networkId]?.[tokenAddress]?.currentPrice;
         }
         await cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE);
-        logger.info(`Getting Fiat Price from api ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
+        logger.info(
+          `Getting Fiat Price from api ${tokenAddress} having networkId ${networkId} and tokenAddress :: ${tokenAddress} is ${currentPrice}`
+        );
       } else {
         result = await cache.hget(cacheKeys.tokenPrices(networkId), tokenAddress);
         result = JSON.parse(result);
         currentPrice = result?.currentPrice;
-        logger.info(`Getting Fiat Price from cache ${tokenAddress} having networkId ${networkId} is ${currentPrice}`);
+        logger.info(
+          `Getting Fiat Price from cache ${tokenAddress} having networkId ${networkId} and tokenAddress :: ${tokenAddress} is ${currentPrice}`
+        );
       }
       return currentPrice ?? 0;
     };

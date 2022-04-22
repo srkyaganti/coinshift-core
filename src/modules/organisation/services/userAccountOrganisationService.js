@@ -223,13 +223,16 @@ module.exports = define(
       }
     };
 
-    const _transformer = async (userAccDetails, walletAddress) => {
+    const _transformer = async (userAccDetails, walletAddress, accountAddresses) => {
       const transformedResult = new Map();
       const [formattedResponse, accountIds] = [[], []];
       let accountTokenBalanceMap;
       const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
+        if (accountAddresses && accountAddresses.includes(userAccDetail.account.accountAddress)) {
+          return;
+        }
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
@@ -267,7 +270,7 @@ module.exports = define(
       return formattedResponse;
     };
 
-    const getAccountDetails = async (user) => {
+    const getAccountDetails = async ({ user, accountAddresses }) => {
       const {
         walletAddress,
         organisation: { id: orgId },
@@ -280,7 +283,7 @@ module.exports = define(
       });
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
-      return _transformer(userAccDetails, walletAddress);
+      return _transformer(userAccDetails, walletAddress, accountAddresses);
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>

@@ -31,7 +31,18 @@ module.exports = define(
   }) => {
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, addedTagNames, deletedTagIds },
+        body: {
+          accountId,
+          origin,
+          operations: operationsInput,
+          notes = '',
+          feMetaData,
+          transactionType,
+          isProposal,
+          addedTagNames,
+          deletedTagIds,
+          tagIds,
+        },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -139,6 +150,10 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
+        if (transactionId && tagIds && tagIds.length) {
+          await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds });
+        }
+        // TODO to be removed post new integration is done
         if (transactionId && addedTagNames && addedTagNames.length) {
           await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
         }
@@ -508,7 +523,7 @@ module.exports = define(
       };
       const orderByEnum = {
         QUEUED: 'createdAt',
-        HISTORY: 'executedAt',
+        HISTORY: 'createdAt',
         PROPOSAL: 'proposedAt',
         DISCARD: 'proposedAt',
       };
@@ -549,7 +564,7 @@ module.exports = define(
       const [transactionInitiatorMap, accountIds, transactionFiatBalanceMap] = [new Map(), [], new Map()];
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
       let userActionCountObj = {};
-      const transactionObj = transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]);
+      const transactionObj = new Map(transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]));
       for (const transactionDetail of transactionDetails.rows) {
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
@@ -588,7 +603,7 @@ module.exports = define(
 
     const updateTransaction = async (data) => {
       const {
-        body: { addedTagNames = [], deletedTagIds = [], notes = '' },
+        body: { addedTagNames = [], deletedTagIds = [], notes = '', tagIds },
         transactionId,
       } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'executionStatus'], {
@@ -605,6 +620,9 @@ module.exports = define(
       //     `Transaction can't be updated as status is  ${TRANSACTION.EXECUTION_STATUS.SUCCESSFUL}`
       //   );
       // }
+      if (transactionId && tagIds && tagIds.length) {
+        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds });
+      }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
       if (addedTagNames && addedTagNames.length) {
         await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });

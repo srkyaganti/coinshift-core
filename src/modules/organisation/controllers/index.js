@@ -13,8 +13,11 @@ module.exports = () => {
 
   router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { user } = req;
-      const accountDetails = await userAccountOrganisationService.getAccountDetails(user);
+      const {
+        user,
+        query: { accountAddresses },
+      } = req;
+      const accountDetails = await userAccountOrganisationService.getAccountDetails({ user, accountAddresses });
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);
@@ -43,7 +46,7 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
-        query: { startDate, endDate, safeAddresses },
+        query: { startDate, endDate, accountAddresses },
       } = req;
       const startDateOfTheDay = date.startOfDay(startDate).format('YYYY-MM-DD HH:mm:ss');
       const endDateOfTheDay = date.endOfDay(endDate).format('YYYY-MM-DD HH:mm:ss');
@@ -52,7 +55,7 @@ module.exports = () => {
         organisationId,
         startDate: startDateOfTheDay,
         endDate: endDateOfTheDay,
-        safeAddresses,
+        accountAddresses,
       });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {

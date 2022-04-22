@@ -42,6 +42,7 @@ module.exports = {
       feMetaData: Joi.object().optional(),
       addedTagNames: Joi.array().items().optional(),
       deletedTagIds: Joi.array().items().optional(),
+      tagIds: Joi.array().items().optional(),
       transactionType: Joi.string()
         .valid(...Object.values(TRANSACTION.TRANSACTION_TYPES))
         .optional(),
@@ -72,6 +73,7 @@ module.exports = {
     .keys({
       addedTagNames: Joi.array().items().optional(),
       deletedTagIds: Joi.array().items().optional(),
+      tagIds: Joi.array().items().optional(),
       notes: Joi.string().allow('').optional(),
     }),
 
