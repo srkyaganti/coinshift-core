@@ -6,6 +6,7 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
+    constants: { NOTIFICATION_STATUS },
   } = container.cradle;
   const { authenticateMiddleware, userContextMiddleware, notificationService, notificationLogService } = container.cradle;
 
@@ -41,10 +42,8 @@ module.exports = () => {
     try {
       const {
         params: { notificationId: notificationLogId },
-        body: updatedNotificationLogData,
-        user: loggedInUser,
       } = req;
-      const result = await notificationLogService.updateNotificationLogById(updatedNotificationLogData, notificationLogId);
+      const result = await notificationLogService.updateNotificationLogById({ status: NOTIFICATION_STATUS.READ }, notificationLogId);
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

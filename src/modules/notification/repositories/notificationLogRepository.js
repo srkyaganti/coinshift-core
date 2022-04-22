@@ -11,7 +11,7 @@ module.exports = define('notificationLogsRepository', ({ sequelize }) => {
   const updateNotificationLogById = (data, notificationId) => notificationLogsModel.update(data, { where: { id: notificationId } });
 
   const getNotificationLogsUserIdOrgId = async (userId, organisationId, notificationType, renderType) => {
-    const whereClause = { organisationId, recieverId: userId, status: { [Op.notIn]: ['SKIPPED']}}
+    const whereClause = { organisationId, recieverId: userId, status: { [Op.notIn]: ['SKIPPED'] } };
     if (renderType) {
       whereClause.renderType = renderType;
     }
