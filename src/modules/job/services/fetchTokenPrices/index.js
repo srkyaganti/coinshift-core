@@ -25,7 +25,9 @@ module.exports = define(
       const promises = [];
       for (const [networkId, tokenBalances] of Object.entries(prices)) {
         for (const [tokenAddress, currentPrice] of Object.entries(tokenBalances)) {
-          promises.push(cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify(currentPrice), CACHE_EXPIRY.TOKEN_PRICE));
+          if (currentPrice !== null) {
+            promises.push(cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify(currentPrice), CACHE_EXPIRY.TOKEN_PRICE));
+          }
         }
       }
       await Promise.all(promises);

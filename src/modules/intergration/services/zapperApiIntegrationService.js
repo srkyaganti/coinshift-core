@@ -37,7 +37,8 @@ module.exports = define(
                 executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
                 transactionOperations: [],
                 transactionFee: gas,
-                executedAt: date.timestampToDate(transactionData.timeStamp),
+                createdAt: date.timestampToDate(transactionData.timeStamp),
+                transactionType: 'EXTERNAL',
                 // createdAt: Date.now(),
               };
               for (const subTransaction of transactionData.subTransactions) {
@@ -51,6 +52,9 @@ module.exports = define(
                     tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, subTransaction.address);
                   }
                   // get token price
+                  if (subTransaction.address.toLowerCase() === '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'.toLowerCase()) {
+                    console.log(`token undefined :: `, subTransaction.address, networkId);
+                  }
                   const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({
                     networkId,
                     tokenAddress: subTransaction.address,

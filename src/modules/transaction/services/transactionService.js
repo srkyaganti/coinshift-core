@@ -500,7 +500,7 @@ module.exports = define(
       };
       const orderByEnum = {
         QUEUED: 'createdAt',
-        HISTORY: 'executedAt',
+        HISTORY: 'createdAt',
         PROPOSAL: 'proposedAt',
         DISCARD: 'proposedAt',
       };
