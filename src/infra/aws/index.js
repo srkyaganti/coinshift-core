@@ -46,6 +46,7 @@ module.exports = ({ cls, config, logger }) => {
       queueUrlConfig.set(queueName, queueUrl);
     }
     message.context = cls.getAllContext();
+    delete message.context?.resource?.schema;
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     const sended = await sqs.sendMessage(params).promise();
     return sended;
