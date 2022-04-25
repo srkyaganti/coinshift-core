@@ -11,7 +11,7 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
 
   const findByWhereClause = async (whereClause) => contactNetworkRepository.findByWhereClause(whereClause);
 
-  const findAllNetworksByContactId = async (contactId) => contactNetworkRepository.findAllBy(['id', 'networkId'], { contactId });
+  const findAllNetworksByContactId = async (contactId) => contactNetworkRepository.findAllBy(['id', 'networkId'], { contactId, isActive: 1 });
 
   const createContactNetwork = async (contactNetworkData) => contactNetworkRepository.createContactNetwork(contactNetworkData);
 
