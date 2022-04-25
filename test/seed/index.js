@@ -21,8 +21,10 @@ describe('Seed Data', async () => {
       { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'" },
       { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'" },
       { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'" },
-      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction rRejected'" },
+      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction Rejected'" },
       { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'" },
+      { name: 'TRANSACTION_CONFIRMED', action: 'confirmed', title: "'Transaction Confirmed'" },
+      { name: 'TRANSACTION_FAILED', action: 'failed', title: "'Transaction Failed'" },
     ];
     for (const notification of notifications) {
       await notificationConfigRepository.createNotificationConfig({
@@ -54,7 +56,9 @@ describe('Seed Data', async () => {
         },
         rule: 1,
         notificationType: 'push',
-        template: `<%=  name %> has ${notification.action} transfer of <%= amount %> USD`,
+        template: !['confirmed', 'failed'].includes(notification.action)
+          ? `<%=  name %> has ${notification.action} transfer of <%= amount %> USD`
+          : `Transaction has been ${notification.action}`,
         templateType: 'TEXT',
       });
     }

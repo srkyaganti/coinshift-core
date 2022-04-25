@@ -4,7 +4,7 @@ module.exports = define(
   'transactionHashService',
   ({
     CustomError,
-    constants: { RUNTIME_ERROR, events, TRANSACTION, notifications },
+    constants: { RUNTIME_ERROR, events, TRANSACTION, notifications, NOTIFICATION_LIST },
     transactionDecorator: { transaction },
     logger,
     web3Listener,
@@ -71,17 +71,17 @@ module.exports = define(
       const { transactionReceipt: response } = transactionMined;
       // const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
-      const accountAddress = response?.logs[0].address;
+      const accountAddress = response?.logs[0]?.address;
       await accountService.addAccountAddress({ accountAddress, transactionHash });
       await transactionEntityActionLogService.completeTransactionAction(entityId);
       // Exceptional use cases
-      if (entityType === 'ACCOUNT') {
+      if (entityType === 'ACCOUNT' && !!accountAddress) {
         const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
         await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
         // create safe notification
         await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
           userId: accountInfo.createdBy,
-          account: accountInfo,
+          account: { ...accountInfo, accountAddress },
           organisationId,
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
         });
@@ -108,6 +108,10 @@ module.exports = define(
         logger.error(`Transaction is marked as complete, Someone is spoofing`);
         return;
       }
+      const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
+        transactionId: transactionDetails.id,
+        type: TRANSACTION.OPERATIONS.TRANSFER,
+      });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
@@ -155,27 +159,31 @@ module.exports = define(
             // TODO: sync owner management operations, put condition here for owner management
             await transactionOperationService.syncOwnerManagement(transactionDetails);
             // transaction approve execute
-            await eventService.publishAppEvent(action, {
-              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
-              user: loggedInUser,
-              organisation: { id: loggedInUser.organisation.id },
-              transaction: transactionDetails,
-              notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-            });
+            if (!!transferOperation) {
+              await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_CONFIRMED, {
+                account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+                user: loggedInUser,
+                organisation: { id: loggedInUser.organisation.id },
+                transaction: transactionDetails,
+                notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+              });
+            }
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
           }
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
-          // transaction reject execute
-          await eventService.publishAppEvent(action, {
-            account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
-            user: loggedInUser,
-            organisation: { id: loggedInUser.organisation.id },
-            transaction: transactionDetails,
-            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          });
+          if (!!transferOperation) {
+            // transaction reject execute
+            await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_FAILED, {
+              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+              user: loggedInUser,
+              organisation: { id: loggedInUser.organisation.id },
+              transaction: transactionDetails,
+              notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+            });
+          }
         }
       } else {
         logger.error(`Transaction is marked as ${transactionDetails.executionStatus}`);

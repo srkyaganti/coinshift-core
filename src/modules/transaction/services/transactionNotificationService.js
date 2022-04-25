@@ -134,6 +134,8 @@ module.exports = define(
           events.NOTIFICATION.TRANSACTION.REJECT_EXECUTE,
           events.NOTIFICATION.TRANSACTION.PROPOSAL_APPROVE,
           events.NOTIFICATION.TRANSACTION.PROPOSAL_DISCARD,
+          events.NOTIFICATION.TRANSACTION.TRANSACTION_CONFIRMED,
+          events.NOTIFICATION.TRANSACTION.TRANSACTION_FAILED,
         ],
         createTransactionConfirmationNotificationEventHandler
       ),

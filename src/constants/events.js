@@ -23,6 +23,10 @@ module.exports = {
       // proposal
       PROPOSAL_APPROVE: 'PROPOSAL_APPROVE',
       PROPOSAL_DISCARD: 'PROPOSAL_DISCARD',
+
+      // confirmation
+      TRANSACTION_CONFIRMED: 'TRANSACTION_CONFIRMED',
+      TRANSACTION_FAILED: 'TRANSACTION_FAILED',
     },
     SAFE: {
       IMPORT_SAFE: 'IMPORT_SAFE',

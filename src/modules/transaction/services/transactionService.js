@@ -172,15 +172,21 @@ module.exports = define(
           }));
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
-      // create transaction or proposal
-      const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
-      await eventService.publishAppEvent(eventName, {
-        account: accountDetails,
-        user: { id: loggedInUserId },
-        organisation: { id: organisationId },
-        transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).decimalPlaces(5).toNumber(), id: transactionId },
-        notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-      });
+      // notification only for transfer operation
+      for (const operation of operations) {
+        if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+          const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
+          await eventService.publishAppEvent(eventName, {
+            account: accountDetails,
+            user: { id: loggedInUserId },
+            organisation: { id: organisationId },
+            transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).decimalPlaces(5).toNumber(), id: transactionId },
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          });
+          break;
+        }
+      }
+
       return { accountId, transactionId, signingData };
     };
 
@@ -205,6 +211,10 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
+      const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
+        transactionId: transactionDetails.id,
+        type: TRANSACTION.OPERATIONS.TRANSFER,
+      });
       // user should be signer
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
@@ -302,7 +312,7 @@ module.exports = define(
       } else if (Object.keys(transactionObject).length) {
         await transactionRepository.update(transactionObject, transactionId);
       }
-      if ([TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT].includes(action)) {
+      if (!!transferOperation) {
         const eventName = action;
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {

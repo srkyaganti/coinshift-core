@@ -96,6 +96,9 @@ module.exports = define(
       await transactionOperationRepository.update({ details: operation }, transactionOperationId);
     };
 
+    const findTransferOperationsByTransactionId = async ({ transactionId, type }) =>
+      transactionOperationRepository.findBy(['type'], { transactionId, type });
+
     return {
       captureTransactionMetadataEventHandler: eventService.subscribeToAppEvent([events.TRANSFER_OPERATION], captureTransactionMetadataEventHandler),
       createTransactionOperation,
@@ -103,6 +106,7 @@ module.exports = define(
       getOperationsByTransactionIds,
       syncOwnerManagement,
       syncTransactionOperations,
+      findTransferOperationsByTransactionId,
     };
   }
 );
