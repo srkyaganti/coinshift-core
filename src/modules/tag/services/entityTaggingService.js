@@ -3,7 +3,14 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'entityTaggingService',
-  ({ entityTaggingRepository, tagService, resourceTaggingUtilService, CustomError, constants: { RUNTIME_ERROR } }) => {
+  ({
+    entityTaggingRepository,
+    transactionDecorator: { transaction },
+    tagService,
+    resourceTaggingUtilService,
+    CustomError,
+    constants: { RUNTIME_ERROR },
+  }) => {
     const removeTag = async ({ entityId, entityType, tagIds }) => {
       const entityTagUpdateArr = [];
       const entityTags = await entityTaggingRepository.findAllBy(['id', 'entityId', 'entityType', 'tagId', 'createdBy'], {
@@ -110,14 +117,12 @@ module.exports = define(
       if (tagMappingObject && tagMappingObject.addedTags.tagIds && tagMappingObject.addedTags.tagIds.length) {
         const tagsToBeMapped = [];
         for (const item of tagMappingObject.addedTags.tagIds) {
-          tagsToBeMapped.push({ entityId, entityType, tagId: item });
+          tagsToBeMapped.push({ entityId, entityType, tagId: item, isActive: true });
         }
-        await entityTaggingRepository.bulkCreate(tagsToBeMapped);
-        await Promise.all(
-          tagMappingObject.addedTags.tagIds.map((tags) =>
-            entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, entityId, entityType)
-          )
-        );
+        await transaction(async () => {
+          await entityTaggingRepository.bulkCreate(tagsToBeMapped);
+          await entityTaggingRepository.bulkUpdate(tagsToBeMapped, ['isActive']);
+        })();
       }
       if (tagMappingObject && tagMappingObject.deletedTags.tagIds && tagMappingObject.deletedTags.tagIds.length) {
         await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags.tagIds });
