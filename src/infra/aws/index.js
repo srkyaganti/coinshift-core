@@ -5,7 +5,7 @@ const httpContext = require('express-http-context');
 
 const S3 = new AWS.S3();
 
-module.exports = ({ cls, config, logger }) => {
+module.exports = ({ cls, config, logger, constants: { environments } }) => {
   AWS.config.update({ region: config.AWS_REGION });
 
   const queueUrlConfig = new Map();
@@ -46,6 +46,7 @@ module.exports = ({ cls, config, logger }) => {
       queueUrlConfig.set(queueName, queueUrl);
     }
     message.context = cls.getAllContext();
+    delete message.context?.resource?.schema;
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     const sended = await sqs.sendMessage(params).promise();
     return sended;
@@ -102,11 +103,14 @@ module.exports = ({ cls, config, logger }) => {
                         logger.info(`Running Listeners in Sync for event :: ${eventName}`);
                         await deleteMsgFromSQS(deleteParams, eventName);
                       })
-                      .catch((error) => {
+                      .catch(async (error) => {
                         logger.error(
                           `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
                           error
                         );
+                        if (config.env !== environments.PRODUCTION) {
+                          await deleteMsgFromSQS(deleteParams, eventName);
+                        }
                       });
                   } else {
                     await eventPublisher(messageBody)
