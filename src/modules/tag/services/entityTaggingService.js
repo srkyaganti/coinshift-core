@@ -20,8 +20,11 @@ module.exports = define(
     };
 
     const getTagsListForMapping = async (entityId, entityType, tagIds) => {
-      const allMappedTags = await entityTaggingRepository.findAllBy(['id', 'tagId', 'isActive'], { entityId, entityType });
-      const allMappedTagsIds = allMappedTags.map((mappedTag) => mappedTag.tagId);
+      const allMappedTags = await entityTaggingRepository.findAllBy(['id', 'tagId', 'isActive'], { entityId, entityType, isActive: 1 });
+      let allMappedTagsIds = [];
+      if (allMappedTags && allMappedTags.length) {
+        allMappedTagsIds = allMappedTags.map((mappedTag) => mappedTag.tagId);
+      }
       const deletedTagIds = difference(allMappedTagsIds, tagIds);
       const addedTagIds = difference(tagIds, allMappedTagsIds);
       const deletedTags = { entityId, entityType, tagIds: deletedTagIds };
@@ -104,16 +107,20 @@ module.exports = define(
 
     const addResourceTaggingNew = async (entityId, entityType, tagIds) => {
       const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
-      if (tagMappingObject && tagMappingObject.addedTags && tagMappingObject.addedTags.length) {
-        await entityTaggingRepository.bulkCreate(tagMappingObject.addedTags);
+      if (tagMappingObject && tagMappingObject.addedTags.tagIds && tagMappingObject.addedTags.tagIds.length) {
+        const tagsToBeMapped = [];
+        for (const item of tagMappingObject.addedTags.tagIds) {
+          tagsToBeMapped.push({ entityId, entityType, tagId: item });
+        }
+        await entityTaggingRepository.bulkCreate(tagsToBeMapped);
         await Promise.all(
-          tagMappingObject.addedTags.map((tags) =>
-            entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, tags.entityId, tags.entityType)
+          tagMappingObject.addedTags.tagIds.map((tags) =>
+            entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, entityId, entityType)
           )
         );
       }
-      if (tagMappingObject && tagMappingObject.deletedTags && tagMappingObject.deletedTags.length) {
-        await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags });
+      if (tagMappingObject && tagMappingObject.deletedTags.tagIds && tagMappingObject.deletedTags.tagIds.length) {
+        await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags.tagIds });
       }
     };
 
