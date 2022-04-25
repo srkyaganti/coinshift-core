@@ -188,7 +188,7 @@ module.exports = define(
       const proxyContract = await getSafeContract({ safeAddress, networkId });
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
-      const safeTxGas = await transactionGasEstimationService.getEstimatedGas({ operations, networkId });
+      const safeTxGas = await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
 
       const baseGas = 0;
       const approveTransactionHash = await proxyContract.methods
