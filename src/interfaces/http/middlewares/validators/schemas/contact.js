@@ -31,6 +31,7 @@ module.exports = {
       address: Joi.string().optional(),
       tagIds: Joi.array().items(Joi.string().optional()).optional(),
       tagNames: Joi.array().items(Joi.string().optional()).optional(),
+      networkIds: Joi.array().items(Joi.number().optional()).optional(),
       addedNetworkIds: Joi.array().items(Joi.number().optional()).optional(),
       deletedNetworkIds: Joi.array().items(Joi.number().optional()).optional(),
     }),
