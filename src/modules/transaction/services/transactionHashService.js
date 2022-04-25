@@ -67,7 +67,6 @@ module.exports = define(
         web3RpcInstance,
         startBlockNumber,
         executorAddress: walletAddress,
-        safeAddress: accountInfo.accountAddress,
       });
       const { transactionReceipt: response } = transactionMined;
       // const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });

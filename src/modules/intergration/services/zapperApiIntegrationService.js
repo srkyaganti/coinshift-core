@@ -12,7 +12,15 @@ module.exports = define(
     constants: { URLS, ZERO_ADDRESS, TRANSACTION },
     httpClient,
   }) => {
-    const networkEnum = { 137: 'polygon', 1: 'ethereum' };
+    const networkEnum = {
+      137: 'polygon',
+      1: 'ethereum',
+      10: 'optimism',
+      56: 'binance-smart-chain',
+      43114: 'avalanche',
+      42161: 'arbitrum',
+      100: 'gnosis',
+    };
 
     const getTransactionHistory = async (accountAddress, networkId) => {
       const apiKey = config.apiKeys.zapper;

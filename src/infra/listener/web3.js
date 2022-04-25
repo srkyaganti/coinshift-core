@@ -54,13 +54,20 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
   }) => {
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
-      const proxyContract = await getSafeContract({ safeAddress, networkId });
+      let proxyContract;
+      safeAddress && (proxyContract = await getSafeContract({ safeAddress, networkId }));
       if (transactionCount === nonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(originalTransaction.hash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(originalTransaction.hash);
-          transactionReceipt.status = await listenforGnosisEvents(proxyContract, endBlockNumber);
-          return { transactionReceipt, transactionStatus: 'ORIGINAL', endBlockNumber };
+          if (proxyContract) {
+            transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+          }
+          return {
+            transactionReceipt,
+            transactionStatus: 'ORIGINAL',
+            endBlockNumber,
+          };
         }
         const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
         const minedTransaction = blockWithTransactions.transactions.find(
@@ -69,8 +76,14 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
         const transactionStatus =
           minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
-        transactionReceipt.status = await listenforGnosisEvents(proxyContract, endBlockNumber);
-        return { transactionReceipt, transactionStatus, endBlockNumber };
+        if (proxyContract) {
+          transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+        }
+        return {
+          transactionReceipt,
+          transactionStatus,
+          endBlockNumber,
+        };
       }
     }
   };
