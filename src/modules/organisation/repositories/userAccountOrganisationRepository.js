@@ -129,7 +129,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: { '$user_organisation.user.wallet_address$': walletAddress, isActive: 1 },
       include: [
         {
-          where: { accountAddress: { [Op.ne]: null } },
+          where: { accountAddress: { [Op.ne]: null }, isActive: true },
           attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
           required: true,
           model: accountModel,
