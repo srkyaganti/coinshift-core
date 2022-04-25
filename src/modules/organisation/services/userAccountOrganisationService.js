@@ -632,15 +632,20 @@ module.exports = define(
       }
     };
 
-    const getAggregateBalanceOfOrganisation = async ({ organisationId, accountAddresses }) => {
+    const getAggregateBalanceOfOrganisation = async ({ loggedInUserId, organisationId, accountAddresses }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
-      const accounts = await accountService.findAccountByAccountIds(accountIds);
+      const accounts = await userAccountOrgUtilService.getSignersByUserIdAccountIdOrgId({
+        userId: loggedInUserId,
+        organisationId,
+        accountId: accountIds,
+      });
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
 
+      const groupByAccountNetwork = groupBy(({ account: { networkId } }) => networkId);
       const groupByNetwork = groupBy(({ networkId }) => networkId);
-      const networkGroupedAccounts = groupByNetwork(accounts);
+      const networkGroupedAccounts = groupByAccountNetwork(accounts);
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
@@ -661,7 +666,7 @@ module.exports = define(
             tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
           }
         });
-      accounts.forEach(({ accountAddress, networkId }) => {
+      accounts.forEach(({ account: { accountAddress, networkId } }) => {
         promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice }));
       });
 

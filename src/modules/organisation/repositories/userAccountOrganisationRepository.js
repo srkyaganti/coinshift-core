@@ -80,7 +80,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           ],
         },
         {
-          attributes: ['id', 'threshold', 'networkId'],
+          attributes: ['id', 'threshold', 'networkId', 'accountAddress'],
           where: { isActive: 1 },
           model: accountModel,
           required: true,
@@ -95,12 +95,12 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       include: [
         {
           attributes: ['id'],
-          where: { isActive: 1, organisationId },
+          where: { isActive: true, organisationId },
           model: userOrganisationModel,
           required: true,
           include: [
             {
-              where: { isActive: 1, id: userId },
+              where: { isActive: true, id: userId },
               model: userModel,
               required: true,
               attributes: ['id', 'walletAddress', 'name', 'email'],
@@ -113,7 +113,40 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           ],
         },
         {
-          attributes: ['id', 'threshold', 'networkId'],
+          attributes: ['id', 'threshold', 'networkId', 'accountAddress'],
+          where: { isActive: 1 },
+          model: accountModel,
+          required: true,
+        },
+      ],
+    });
+
+  const findSignersByUserIdAccountIdOrganisationId = (userId, accountId, organisationId) =>
+    userAccountOrganisationModel.findAll({
+      where: { isSigner: true, isActive: true, accountId },
+      attributes: ['id', 'isSigner'],
+      include: [
+        {
+          attributes: ['id'],
+          where: { isActive: true, organisationId },
+          model: userOrganisationModel,
+          required: true,
+          include: [
+            {
+              where: { isActive: true, id: userId },
+              model: userModel,
+              required: true,
+              attributes: ['id', 'walletAddress', 'name', 'email'],
+            },
+            {
+              model: roleMasterModel,
+              required: true,
+              attributes: ['role'],
+            },
+          ],
+        },
+        {
+          attributes: ['id', 'threshold', 'networkId', 'accountAddress'],
           where: { isActive: 1 },
           model: accountModel,
           required: true,
@@ -291,5 +324,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findUsersByUserIdAccountIdOrganisationId,
     findSignersByAccountIdOrganisationId,
     findSignersByUserIdOrganisationId,
+    findSignersByUserIdAccountIdOrganisationId,
   };
 });
