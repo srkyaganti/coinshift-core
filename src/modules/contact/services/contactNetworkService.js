@@ -67,7 +67,10 @@ module.exports = define('contactNetworkService', ({ contactNetworkRepository }) 
 
   const addOrUpdateContactNetworkMapping = async (networkIds, contactId) => {
     const allMappedNetworks = await findAllNetworksByContactId(contactId);
-    const allMappedNetworkIds = allMappedNetworks.map((mappedNetwork) => mappedNetwork.networkId);
+    let allMappedNetworkIds = [];
+    if (allMappedNetworks && allMappedNetworks.length) {
+      allMappedNetworkIds = allMappedNetworks.map((mappedNetwork) => mappedNetwork.networkId);
+    }
     const deletedNetworkIds = difference(allMappedNetworkIds, networkIds);
     const addedNetworkIds = difference(networkIds, allMappedNetworkIds);
     if (addedNetworkIds && addedNetworkIds.length) {

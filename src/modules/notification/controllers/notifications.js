@@ -10,7 +10,8 @@ module.exports = () => {
       notifications: { NOTIFICATION_STATUS },
     },
   } = container.cradle;
-  const { authenticateMiddleware, userContextMiddleware, notificationLogService } = container.cradle;
+
+  const { authenticateMiddleware, userContextMiddleware, notificationLogService, entityTaggingService } = container.cradle;
 
   // router.use(userContextMiddleware);
 
@@ -52,6 +53,18 @@ module.exports = () => {
       } = req;
       await notificationLogService.markAllNotificationsAsReadByUserIdOrgId(loggedInUserId, organisationId);
       res.status(Status.OK).json(Success('All notifications are marked as read'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/test/test', async (req, res, next) => {
+    try {
+      const result = await entityTaggingService.addResourceTaggingNew('123', 'TRANSACTIONs', [
+        'd068f44f-8e8e-4fca-bbb8-52dfd728a2b7',
+        'f65197c5-aecc-4bd1-950f-3cd3425b50a6',
+      ]);
+      res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
     }
