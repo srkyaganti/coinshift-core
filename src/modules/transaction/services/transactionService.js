@@ -152,7 +152,7 @@ module.exports = define(
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
         if (transactionId && tagIds && tagIds.length) {
-          await entityTaggingService.addResourceTaggingNew(tagIds);
+          await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
         }
         // TODO to be removed post new integration is done
         // if (transactionId && addedTagNames && addedTagNames.length) {
@@ -629,7 +629,7 @@ module.exports = define(
       transactionDetails = transactionDetails.get({ plain: true });
       // to be uncommented once new implementation integration is done
       if (transactionDetails && transactionId && tagIds && tagIds.length) {
-        await entityTaggingService.addResourceTaggingNew(tagIds);
+        await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
       }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
       // this can be removed once new implementation is integrated
