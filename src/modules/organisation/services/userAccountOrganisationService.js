@@ -632,11 +632,10 @@ module.exports = define(
       }
     };
 
-    const getAggregateBalanceOfOrganisation = async ({ loggedInUserId, organisationId, accountAddresses }) => {
+    const getAggregateBalanceOfOrganisation = async ({ organisationId, accountAddresses }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
-      const accounts = await userAccountOrgUtilService.getSignersByUserIdAccountIdOrgId({
-        userId: loggedInUserId,
+      const accounts = await userAccountOrgUtilService.getSignersByOrgIdAccountId({
         organisationId,
         accountId: accountIds,
       });

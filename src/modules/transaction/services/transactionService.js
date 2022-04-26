@@ -412,10 +412,12 @@ module.exports = define(
         return { transactionInfo, ...{} };
       }
       // add current user wallet address to eip721 structured data
-      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
-        if (singinStrategy === 'eip721SigningStrategy') {
-          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
-            signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
+      if (signingData) {
+        for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
+          if (singinStrategy === 'eip721SigningStrategy') {
+            for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+              signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
+            }
           }
         }
       }
