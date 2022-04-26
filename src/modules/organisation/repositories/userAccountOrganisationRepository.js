@@ -13,6 +13,8 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
 
   const bulkCreate = (data) => userAccountOrganisationModel.bulkCreate(data, { ignoreDuplicates: true });
 
+  const bulkUpdate = (data) => userAccountOrganisationModel.bulkCreate(data, { updateOnDuplicate: ['isActive'] });
+
   const findAllBy = (attributesArr, search) =>
     userAccountOrganisationModel.findAll({
       attributes: attributesArr,
@@ -28,6 +30,11 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
   const update = (data, accountId, userOrganisationId) =>
     userAccountOrganisationModel.update(data, {
       where: { accountId, userOrganisationId },
+    });
+
+  const updateById = (data, id) =>
+    userAccountOrganisationModel.update(data, {
+      where: { id },
     });
 
   const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
@@ -179,6 +186,32 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       ],
     });
 
+  // show deactive statuses also while importing
+  const findAccountsByWalletAddressOrgId = (walletAddress, organisationId) =>
+    userAccountOrganisationModel.findAll({
+      attributes: ['id', 'accountId', 'isSigner'],
+      subQuery: false,
+      where: { '$user_organisation.user.wallet_address$': walletAddress, isActive: 1 },
+      include: [
+        {
+          where: { accountAddress: { [Op.ne]: null }, isActive: true },
+          attributes: ['accountAddress', 'networkId', 'threshold', 'source'],
+          required: true,
+          model: accountModel,
+        },
+        {
+          attributes: ['id', 'organisationId', 'role_id'],
+          model: userOrganisationModel,
+          where: { organisationId },
+          required: true,
+          include: [
+            { model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+            { model: roleMasterModel, attributes: ['role'] },
+          ],
+        },
+      ],
+    });
+
   const findAccountByUserIdOrgId = (userOrganisationId, accountId) =>
     userAccountOrganisationModel.findOne({
       attributes: ['id', 'isSigner'],
@@ -246,7 +279,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
   const findUsersByAccountIdOrganisationId = (accountId, organisationId) =>
     userAccountOrganisationModel.findAll({
       where: { accountId },
-      attributes: ['id', 'isSigner'],
+      attributes: ['id', 'isSigner', 'accountId'],
       include: [
         {
           attributes: ['id'],
@@ -276,9 +309,41 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       ],
     });
 
+  const findUsersByAccountAddressOrganisationId = (accountAddress, organisationId) =>
+    userAccountOrganisationModel.findAll({
+      attributes: ['id', 'isSigner', 'accountId'],
+      include: [
+        {
+          attributes: ['id'],
+          where: { isActive: true, organisationId },
+          model: userOrganisationModel,
+          required: true,
+          include: [
+            {
+              where: { isActive: true },
+              model: userModel,
+              required: true,
+              attributes: ['id', 'walletAddress', 'name', 'email'],
+            },
+            {
+              model: roleMasterModel,
+              required: true,
+              attributes: ['role'],
+            },
+          ],
+        },
+        {
+          attributes: ['id', 'threshold', 'networkId'],
+          where: { isActive: true, accountAddress },
+          model: accountModel,
+          required: true,
+        },
+      ],
+    });
+
   const findUsersByUserIdAccountIdOrganisationId = (userId, accountId, organisationId) =>
     userAccountOrganisationModel.findOne({
-      where: { accountId },
+      where: { accountId, isActive: true },
       attributes: ['id', 'isSigner'],
       include: [
         {
@@ -288,7 +353,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           required: true,
           include: [
             {
-              where: { isActive: 1, id: userId },
+              where: { isActive: true, id: userId },
               model: userModel,
               required: true,
               attributes: ['id', 'walletAddress', 'name', 'email'],
@@ -312,6 +377,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
   return {
     create,
     bulkCreate,
+    bulkUpdate,
     findAllBy,
     findAccountsByWalletAddress,
     update,
@@ -325,5 +391,8 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findSignersByAccountIdOrganisationId,
     findSignersByUserIdOrganisationId,
     findSignersByUserIdAccountIdOrganisationId,
+    updateById,
+    findAccountsByWalletAddressOrgId,
+    findUsersByAccountAddressOrganisationId,
   };
 });

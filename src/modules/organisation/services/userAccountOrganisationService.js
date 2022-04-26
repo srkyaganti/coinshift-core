@@ -63,13 +63,23 @@ module.exports = define(
       createdUserOrganisations.forEach((createdUserOrganisation) => {
         createdUserOrganisation = createdUserOrganisation.get({ plain: true });
         if (!userAccountOrgMap.has(`${createdUserOrganisation.id}#${createdAccount.id}`)) {
-          userAccountOrganisationArr.push({ userOrganisationId: createdUserOrganisation.id, accountId: createdAccount.id, isSigner: true });
+          userAccountOrganisationArr.push({
+            userOrganisationId: createdUserOrganisation.id,
+            accountId: createdAccount.id,
+            isSigner: true,
+            isActive: true,
+          });
         }
       });
       // create new user account organisation who are not associated with any org or accounts
       alreadyCreatedUserOrganisations.forEach((alreadyCreatedUserOrganisation) => {
         if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)) {
-          userAccountOrganisationArr.push({ userOrganisationId: alreadyCreatedUserOrganisation.id, accountId: createdAccount.id, isSigner: true });
+          userAccountOrganisationArr.push({
+            userOrganisationId: alreadyCreatedUserOrganisation.id,
+            accountId: createdAccount.id,
+            isSigner: true,
+            isActive: true,
+          });
         }
       });
       return userAccountOrganisationArr;
@@ -158,7 +168,7 @@ module.exports = define(
               createdAccount,
             });
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
-
+            await userAccountOrganisationRepository.bulkUpdate(userAccountOrganisationArr);
             // creator flow
             const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
               userId,
@@ -312,13 +322,13 @@ module.exports = define(
       return userOrgAccountInstances.map((userOrgAccountInstance) => userOrgAccountInstance.user_organisation.organisation.get({ plain: true }));
     };
 
-    const getSafeOwnersByWalletAddress = async (walletAddress) => {
+    const getSafeOwnersByWalletAddress = async (walletAddress, organisationId) => {
       // const safes = await cache.get(cacheKeys.safeOwnersBlockchain(walletAddress));
       // if (safes) {
       //   return JSON.parse(safes);
       // }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
-      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
+      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddressOrgId(walletAddress, organisationId);
       for (const coinshiftSafe of coinshiftSafes) {
         safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
       }
@@ -509,7 +519,13 @@ module.exports = define(
       logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
       await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
       if (diffAddresses.length) {
-        await accountService.markAccountAddressesAsDeactive(diffAddresses);
+        console.log('diffAddresses :: ', diffAddresses);
+        const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressOrganisationId(diffAddresses, organisationId);
+        const userAccountOrgIdMap = userAccountOrgs.map((userAccountOrg) => userAccountOrg.id);
+        console.log('userAccountOrgIdMap :: ', userAccountOrgIdMap);
+        await Promise.all(
+          userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrganisationRepository.updateById({ isActive: false }, userAccountOrgId))
+        );
       }
     };
 

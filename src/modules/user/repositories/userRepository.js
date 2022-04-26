@@ -36,12 +36,14 @@ module.exports = define('userRepository', ({ sequelize }) => {
         {
           attributes: ['id', 'userId', 'organisationId'],
           required: false,
+          where: { isActive: true },
           model: userOrganisationModel,
           include: [
             {
               attributes: ['id', 'userOrganisationId', 'accountId'],
               model: userAccountOrganisationModel,
               required: false,
+              where: { isActive: true },
               include: [{ model: accountModel, required: false, attributes: ['accountAddress'] }],
             },
           ],

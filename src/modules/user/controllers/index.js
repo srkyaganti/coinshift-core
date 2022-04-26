@@ -63,9 +63,12 @@ module.exports = () => {
   router.get('/safes', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        user: { walletAddress },
+        user: {
+          walletAddress,
+          organisation: { id: organisationId },
+        },
       } = req;
-      const accountDetails = await userAccountOrganisationService.getSafeOwnersByWalletAddress(walletAddress);
+      const accountDetails = await userAccountOrganisationService.getSafeOwnersByWalletAddress(walletAddress, organisationId);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);
