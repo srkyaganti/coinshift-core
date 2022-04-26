@@ -77,7 +77,7 @@ module.exports = define(
       // if (networkIds && networkIds.length) {
       //   await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
       // }
-      await entityTaggingService.addResourceTaggingNew( contactId, 'CONTACT', tagIds);
+      await entityTaggingService.addResourceTaggingNew(contactId, 'CONTACT', tagIds);
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -122,7 +122,7 @@ module.exports = define(
       await contactRepository.update(data, contactId);
 
       if (tagIds) {
-        await entityTaggingService.addResourceTagging({
+        await entityTaggingService.addResourceTaggingNew({
           entityId: contactId,
           entityType: 'CONTACT',
           tagIds,
@@ -133,18 +133,18 @@ module.exports = define(
       }
 
       // to be depcrecated once new implementation integration id done
-      // if (networkIds && networkIds.length) {
-      //   await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
-      // }
+      if (networkIds && networkIds.length) {
+        await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
+      }
 
       // to be depcrecated once new implementation integration id done
-      if (addedNetworkIds && addedNetworkIds.length) {
-        await contactNetworkService.createOrUpdateContactNetworks(addedNetworkIds, contactId);
-      }
-
-      if (deletedNetworkIds && deletedNetworkIds.length) {
-        await contactNetworkService.deActiveMultiContactNetwork(deletedNetworkIds, contactId);
-      }
+      // if (addedNetworkIds && addedNetworkIds.length) {
+      //   await contactNetworkService.createOrUpdateContactNetworks(addedNetworkIds, contactId);
+      // }
+      //
+      // if (deletedNetworkIds && deletedNetworkIds.length) {
+      //   await contactNetworkService.deActiveMultiContactNetwork(deletedNetworkIds, contactId);
+      // }
 
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
       const tagsArr = [];
