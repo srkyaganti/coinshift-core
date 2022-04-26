@@ -686,7 +686,10 @@ module.exports = define(
             tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
           }
         });
+
+      const networkIdSet = new Set();
       accounts.forEach(({ accountAddress, networkId }) => {
+        networkIdSet.add(networkId);
         promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice }));
       });
 
@@ -718,7 +721,7 @@ module.exports = define(
         }
         response.push(tempResponse);
       }
-      return { tokens: response, aggregateBalance, accounts };
+      return { tokens: response, aggregateBalance, accounts, accountCount: accounts.length, networkCount: networkIdSet.size };
     };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate, accountAddresses }) => {
