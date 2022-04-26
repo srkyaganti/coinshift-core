@@ -333,10 +333,12 @@ module.exports = define(
         if (currentOwnerSigningAddress === userAction.user.walletAddress && userAction.action === action && userAction.signature !== null) {
           isSignatureAlreadyTaken = true;
         }
-        if (!!userAction.signature && userAction.action === action && !userActionMap.has(`${userAction.user.walletAddress}`)) {
-          sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
-        } else {
-          userActionMap.set(`${userAction.user.walletAddress}`, true);
+        if (!!userAction.signature && userAction.action === action) {
+          if (!userActionMap.has(`${userAction.user.walletAddress}`)) {
+            sanitizedUserActions.push({ signingAddress: userAction.user.walletAddress, signature: userAction.signature });
+          } else {
+            userActionMap.set(`${userAction.user.walletAddress}`, true);
+          }
         }
       }
       if (!isSignatureAlreadyTaken) {
@@ -352,7 +354,7 @@ module.exports = define(
         logger.info(`AutoApprovedSignature for ${currentOwnerSigningAddress} is ${autoApprovedSignature}`);
         sanitizedUserActions.push({ signingAddress: currentOwnerSigningAddress, signature: autoApprovedSignature });
       }
-      logger.info(`Signatures given to generate signindata to execute are :: ${JSON.stringify(sanitizedUserActions)}`);
+      logger.info(`Signatures given to generate signindata to execute are :: ${JSON.stringify(sanitizedUserActions)} for action ${action}`);
       const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
         networkId,
         safeAddress: accountAddress,
