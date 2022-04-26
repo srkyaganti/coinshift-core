@@ -224,10 +224,20 @@ module.exports = define(
     };
 
     const _transformer = async (userAccDetails, walletAddress, accountAddresses) => {
-      const transformedResult = new Map();
-      const [formattedResponse, accountIds] = [[], []];
+      const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       let accountTokenBalanceMap;
-      const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
+      // map wallet to account
+      userAccDetails.forEach((userAccDetail) => {
+        userAccDetail = userAccDetail.get({ plain: true });
+        if (walletAccountMap.has(userAccDetail.accountId) && userAccDetail.isSigner) {
+          const elements = walletAccountMap.get(userAccDetail.accountId);
+          elements.add(userAccDetail.user_organisation.user.walletAddress);
+          walletAccountMap.set(userAccDetail.accountId, elements);
+        } else if (userAccDetail.isSigner) {
+          walletAccountMap.set(userAccDetail.accountId, new Set([userAccDetail.user_organisation.user.walletAddress]));
+        }
+      });
+      // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
         if (accountAddresses && accountAddresses.includes(userAccDetail.account.accountAddress)) {
@@ -247,7 +257,7 @@ module.exports = define(
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
-              watchedSafe: !walletAddresses.includes(walletAddress),
+              watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
             };
             userAccDetail.isSigner &&
               userAccountObj.owners.push({
@@ -635,16 +645,12 @@ module.exports = define(
     const getAggregateBalanceOfOrganisation = async ({ organisationId, accountAddresses }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       const accountIds = await userAccountOrgUtilService.portfolioFilter({ userOrgAccount, accountAddresses });
-      const accounts = await userAccountOrgUtilService.getSignersByOrgIdAccountId({
-        organisationId,
-        accountId: accountIds,
-      });
+      const accounts = await accountService.findAccountByAccountIds(accountIds);
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
 
-      const groupByAccountNetwork = groupBy(({ account: { networkId } }) => networkId);
       const groupByNetwork = groupBy(({ networkId }) => networkId);
-      const networkGroupedAccounts = groupByAccountNetwork(accounts);
+      const networkGroupedAccounts = groupByNetwork(accounts);
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
@@ -665,7 +671,7 @@ module.exports = define(
             tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
           }
         });
-      accounts.forEach(({ account: { accountAddress, networkId } }) => {
+      accounts.forEach(({ accountAddress, networkId }) => {
         promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice }));
       });
 
@@ -697,7 +703,7 @@ module.exports = define(
         }
         response.push(tempResponse);
       }
-      return { tokens: response, aggregateBalance };
+      return { tokens: response, aggregateBalance, accounts };
     };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate, accountAddresses }) => {

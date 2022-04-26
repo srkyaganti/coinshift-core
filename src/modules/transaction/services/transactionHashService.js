@@ -72,20 +72,22 @@ module.exports = define(
       // const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0]?.address;
-      await accountService.addAccountAddress({ accountAddress, transactionHash });
-      await transactionEntityActionLogService.completeTransactionAction(entityId);
-      // Exceptional use cases
-      if (entityType === 'ACCOUNT' && !!accountAddress) {
-        const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
-        await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
-        // create safe notification
-        await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
-          userId: accountInfo.createdBy,
-          networkId: accountInfo.networkId,
-          account: { ...accountInfo, accountAddress },
-          organisationId,
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-        });
+      if (accountAddress !== '0x0000000000000000000000000000000000001010') {
+        await accountService.addAccountAddress({ accountAddress, transactionHash });
+        await transactionEntityActionLogService.completeTransactionAction(entityId);
+        // Exceptional use cases
+        if (entityType === 'ACCOUNT' && !!accountAddress) {
+          const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
+          await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+          // create safe notification
+          await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+            userId: accountInfo.createdBy,
+            networkId: accountInfo.networkId,
+            account: { ...accountInfo, accountAddress },
+            organisationId,
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          });
+        }
       }
     };
 
