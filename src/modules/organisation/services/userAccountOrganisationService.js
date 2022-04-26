@@ -250,7 +250,7 @@ module.exports = define(
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
-        if (accountAddresses && accountAddresses.includes(userAccDetail.account.accountAddress)) {
+        if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           return;
         }
         if (userAccDetail.user_organisation) {
