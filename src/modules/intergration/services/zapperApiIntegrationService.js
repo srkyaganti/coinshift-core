@@ -79,10 +79,6 @@ module.exports = define(
                       },
                     },
                   };
-                  if (fiatConversionRate > 0) {
-                    delete operationDetails.details.fiatConversion;
-                    delete operationDetails.details.fiatBalance;
-                  }
                   transactionObj.transactionOperations.push(operationDetails);
                 }
               }
