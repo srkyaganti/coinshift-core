@@ -631,12 +631,12 @@ module.exports = define(
       }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
       // this can be removed once new implementation is integrated
-      if (addedTagNames && addedTagNames.length) {
-        await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
-      }
-      if (deletedTagIds && deletedTagIds.length) {
-        await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
-      }
+      // if (addedTagNames && addedTagNames.length) {
+      //   await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
+      // }
+      // if (deletedTagIds && deletedTagIds.length) {
+      //   await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
+      // }
     };
 
     const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);
