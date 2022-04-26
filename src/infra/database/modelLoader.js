@@ -30,8 +30,8 @@ module.exports = ({ fs, cls }) => {
         const loggedInUserContext = cls.getUserContext();
         const loggedInUserId = loggedInUserContext?.id;
         if (loggedInUserId) {
-          options.fields.includes('createdBy') && (schema.dataValues.createdBy = loggedInUserId);
-          options.fields.includes('updatedBy') && (schema.dataValues.updatedBy = loggedInUserId);
+          options.fields.includes('createdBy') && !schema.dataValues.hasOwnProperty('createdBy') && (schema.dataValues.createdBy = loggedInUserId);
+          options.fields.includes('updatedBy') && !schema.dataValues.hasOwnProperty('updatedBy') && (schema.dataValues.updatedBy = loggedInUserId);
         }
       });
       models[modelName].addHook('beforeBulkCreate', (schema, options) => {

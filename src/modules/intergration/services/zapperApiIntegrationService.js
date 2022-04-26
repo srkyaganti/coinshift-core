@@ -46,6 +46,7 @@ module.exports = define(
                 transactionFee: gas,
                 createdAt: date.timestampToDate(transactionData.timeStamp),
                 transactionType: 'EXTERNAL',
+                createdBy: null,
                 // createdAt: Date.now(),
               };
               for (const subTransaction of transactionData.subTransactions) {
