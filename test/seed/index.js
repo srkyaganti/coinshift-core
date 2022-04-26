@@ -208,15 +208,23 @@ describe('Seed Data', async () => {
       },
     ];
     const usersCreated = await userService.bulkCreateUsers(users);
-    const adminUserId = usersCreated[0]?.id;
+    const adminUserId = usersCreated[0].get({ plain: true }).id;
+    const secondUserId = usersCreated[1].get({ plain: true }).id;
     const mixin = { createdBy: adminUserId, updatedBy: adminUserId };
     await userService.updateUser(mixin, adminUserId);
+    await userService.updateUser(mixin, secondUserId);
     await roleManagementService.addRole({ role: constants.USER_ROLES.SUPER_ADMIN, mixin });
     const roleAdminInserted = await roleManagementService.getRoleByRoleName(constants.USER_ROLES.ADMIN);
     const organisation = await organisationService.createOrganization({ name: 'COINSHIFT' });
     const userOrganisation = await userOrganisationService.createUserOrganisation({
       organisationId: organisation.id,
       userId: adminUserId,
+      role: roleAdminInserted,
+      status: constants.ORGANISATION_STATUS.CREATED,
+    });
+    await userOrganisationService.createUserOrganisation({
+      organisationId: organisation.id,
+      userId: secondUserId,
       role: roleAdminInserted,
       status: constants.ORGANISATION_STATUS.CREATED,
     });
@@ -252,6 +260,7 @@ describe('Seed Data', async () => {
     const endTime = performance.now();
     logger.info(`Time took to import safe :: ${endTime - startTime} milliseconds`);
     await userOrganisationRepository.update(mixin, organisationId, adminUserId);
+    await userOrganisationRepository.update({ createdBy: adminUserId, updatedBy: adminUserId }, organisationId, secondUserId);
     await organisationRepository.update(mixin, organisationId);
     await userAdditionalInfoRepository.update(mixin, adminUserId);
     await roleManagementService.addResources([
