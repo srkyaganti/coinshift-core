@@ -65,16 +65,25 @@ module.exports = define(
                     tokenAddress: subTransaction.address,
                   });
                   tokenAddresses.push(subTransaction.address);
-                  transactionObj.transactionOperations.push({
+                  const operationDetails = {
                     type: TRANSACTION.OPERATIONS.TRANSFER,
                     details: {
                       to: transactionData.destination,
                       amount: subTransaction.amount,
                       fiatConversion: fiatConversionRate,
                       fiatBalance: fiatConversionRate * subTransaction.amount,
-                      token: { symbol: tokenInfo?.symbol ?? '', logoUrl: tokenInfo?.logoUrl ?? '', address: subTransaction.address },
+                      token: {
+                        symbol: tokenInfo?.symbol ?? config.networks[networkId].token.defaultSymbol,
+                        logoUrl: tokenInfo?.logoUrl ?? config.networks[networkId].token.defaultLogo,
+                        address: subTransaction.address,
+                      },
                     },
-                  });
+                  };
+                  if (fiatConversionRate > 0) {
+                    delete operationDetails.details.fiatConversion;
+                    delete operationDetails.details.fiatBalance;
+                  }
+                  transactionObj.transactionOperations.push(operationDetails);
                 }
               }
               transactionTransformerList.push(transactionObj);

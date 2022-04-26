@@ -69,6 +69,10 @@ module.exports = {
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
       pollTimeInMs: 5000,
       shortName: 'eth',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -86,6 +90,10 @@ module.exports = {
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
       pollTimeInMs: 1000,
       shortName: 'rin',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -103,6 +111,10 @@ module.exports = {
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/polygon/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'matic',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -120,6 +132,10 @@ module.exports = {
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'bnb',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -137,6 +153,10 @@ module.exports = {
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'avax',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -154,6 +174,10 @@ module.exports = {
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -171,6 +195,10 @@ module.exports = {
       wsUrl: `wss://rpc.xdaichain.com/wss`,
       pollTimeInMs: 1000,
       shortName: 'gno',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
@@ -188,6 +216,10 @@ module.exports = {
       wsUrl: `wss://ws-mainnet.optimism.io`,
       pollTimeInMs: 1000,
       shortName: 'oeth',
+      token: {
+        defaultSymbol: 'DEFAULT_SYMBOL',
+        defaultLogo: 'DEFAULT_LOGO',
+      },
       estimatedGas: {
         TRANSFER: 40000,
         ADD_OWNER: 0,
