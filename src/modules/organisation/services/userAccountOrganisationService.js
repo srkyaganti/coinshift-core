@@ -475,7 +475,6 @@ module.exports = define(
       for (const [safeAddress, networkObj] of Object.entries(list)) {
         for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
           const checkSumSafeAddress = web3.toCheckSum(safeAddress);
-          // const exist = await gnosisService.doSafeExistInNetwork(safeAddress, networkId);
           if (!checkSumSafeAddress) continue;
           accountList.push({
             accountAddress: checkSumSafeAddress,
