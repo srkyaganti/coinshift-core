@@ -151,16 +151,16 @@ module.exports = define(
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
-        // if (transactionId && tagIds && tagIds.length) {
-        //   await entityTaggingService.addResourceTaggingNew(tagIds);
-        // }
+        if (transactionId && tagIds && tagIds.length) {
+          await entityTaggingService.addResourceTaggingNew(tagIds);
+        }
         // TODO to be removed post new integration is done
-        if (transactionId && addedTagNames && addedTagNames.length) {
-          await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
-        }
-        if (transactionId && deletedTagIds && deletedTagIds.length) {
-          await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
-        }
+        // if (transactionId && addedTagNames && addedTagNames.length) {
+        //   await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
+        // }
+        // if (transactionId && deletedTagIds && deletedTagIds.length) {
+        //   await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
+        // }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
         owners.length === 1 &&
           (await transactionUserService.createTransactionUser({
@@ -626,9 +626,9 @@ module.exports = define(
       }
       transactionDetails = transactionDetails.get({ plain: true });
       // to be uncommented once new implementation integration is done
-      // if (transactionDetails && transactionId && tagIds && tagIds.length) {
-      //   await entityTaggingService.addResourceTaggingNew(tagIds);
-      // }
+      if (transactionDetails && transactionId && tagIds && tagIds.length) {
+        await entityTaggingService.addResourceTaggingNew(tagIds);
+      }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
       // this can be removed once new implementation is integrated
       if (addedTagNames && addedTagNames.length) {
