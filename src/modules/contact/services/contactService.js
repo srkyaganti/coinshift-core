@@ -70,14 +70,14 @@ module.exports = define(
       }
 
       // to be depcrecated once new implementation integration id done
-      // if (networkIds && networkIds.length) {
-      //   await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
-      // }
-
       if (networkIds && networkIds.length) {
-        await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
+        await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
       }
-      await entityTaggingService.addResourceTagging({ entityId: contactId, entityType: 'CONTACT', tagIds, tagNames });
+
+      // if (networkIds && networkIds.length) {
+      //   await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
+      // }
+      await entityTaggingService.addResourceTaggingNew( contactId, 'CONTACT', tagIds);
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
