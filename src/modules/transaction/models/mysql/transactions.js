@@ -89,6 +89,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: true,
       },
+      submittedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
       feMetaData: {
         type: DataTypes.JSON,
         allowNull: true,

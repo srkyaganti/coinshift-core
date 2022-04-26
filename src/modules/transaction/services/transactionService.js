@@ -247,8 +247,7 @@ module.exports = define(
       ) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[accountDetails.networkId].networkRpcUrl);
         startBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) - 10; // for safety, please decrease block number if not mined
-        transactionObject.executedBy = loggedInUserId;
-        transactionObject.executedAt = Date.now();
+        transactionObject.submittedAt = Date.now();
         transactionObject.metadata = transactionDetails.metadata;
         transactionObject.metadata.startBlockNumber = startBlockNumber;
       }

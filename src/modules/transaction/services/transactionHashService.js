@@ -142,6 +142,8 @@ module.exports = define(
               transactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
+              executedBy: loggedInUser.id,
+              executedAt: Date.now(),
             };
             await transaction(async () => {
               await transactionRepository.update(updateTransactionData, transactionId);

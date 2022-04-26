@@ -35,8 +35,7 @@ module.exports = define(
           const transactionList = transactionHistory?.data?.data;
           for (const transactionData of transactionList) {
             const { gas } = transactionData;
-
-            if (transactionData.name.toUpperCase() === 'SEND' || transactionData.name.toUpperCase() === 'RECEIVE') {
+            if (!!transactionData.hash && (transactionData.name.toUpperCase() === 'SEND' || transactionData.name.toUpperCase() === 'RECEIVE')) {
               const transactionObj = {
                 origin: 'ZAPPER',
                 transactionHash: transactionData.hash,

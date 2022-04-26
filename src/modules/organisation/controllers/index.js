@@ -28,12 +28,13 @@ module.exports = () => {
     try {
       const {
         user: {
+          id: loggedInUserId,
           organisation: { id: organisationId },
         },
         query: { accountAddresses },
       } = req;
       logger.info(`Get token balance for organisation ${organisationId}`);
-      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation({ organisationId, accountAddresses });
+      const balances = await userAccountOrganisationService.getAggregateBalanceOfOrganisation({ loggedInUserId, organisationId, accountAddresses });
       res.status(Status.OK).json(Success(balances));
     } catch (e) {
       next(e);
