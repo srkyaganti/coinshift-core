@@ -81,6 +81,7 @@ module.exports = define(
         // create safe notification
         await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
           userId: accountInfo.createdBy,
+          networkId: accountInfo.networkId,
           account: { ...accountInfo, accountAddress },
           organisationId,
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,

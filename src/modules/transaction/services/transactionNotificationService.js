@@ -108,15 +108,16 @@ module.exports = define(
       const organisationDetails = await organisationService.findOrgById(organisationId);
       data.organisation = organisationDetails?.get({ plain: true });
       data.network = { networkShortName };
-      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId });
+      data.user = userDetails;
+      // const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId });
       logger.info(`safeNotificationEventHandler init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
-      await Promise.all(
-        results.map((item) => {
-          data.user = userDetails;
-          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
-          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
-        })
-      );
+      return notificationService.sendNotification(notificationName, notificationType, data);
+      // await Promise.all(
+      //   results.map((item) => {
+      //     data.user = userDetails;
+      //     logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+      //   })
+      // );
     };
 
     return {
