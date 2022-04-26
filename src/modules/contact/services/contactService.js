@@ -122,14 +122,7 @@ module.exports = define(
       await contactRepository.update(data, contactId);
 
       if (tagIds) {
-        await entityTaggingService.addResourceTaggingNew({
-          entityId: contactId,
-          entityType: 'CONTACT',
-          tagIds,
-          tagNames,
-          organisationId,
-          validate: false,
-        });
+        await entityTaggingService.addResourceTaggingNew(contactId, 'CONTACT', tagIds);
       }
 
       // to be depcrecated once new implementation integration id done
