@@ -154,13 +154,6 @@ module.exports = define(
         if (transactionId && tagIds && tagIds.length) {
           await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
         }
-        // TODO to be removed post new integration is done
-        // if (transactionId && addedTagNames && addedTagNames.length) {
-        //   await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
-        // }
-        // if (transactionId && deletedTagIds && deletedTagIds.length) {
-        //   await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
-        // }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
         owners.length === 1 &&
           (await transactionUserService.createTransactionUser({
@@ -627,18 +620,10 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      // to be uncommented once new implementation integration is done
       if (transactionDetails && transactionId && tagIds && tagIds.length) {
         await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
       }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
-      // this can be removed once new implementation is integrated
-      // if (addedTagNames && addedTagNames.length) {
-      //   await entityTaggingService.addResourceTagging({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagNames: addedTagNames });
-      // }
-      // if (deletedTagIds && deletedTagIds.length) {
-      //   await entityTaggingService.removeTag({ entityId: transactionId, entityType: TAG_TYPES.TRANSACTION, tagIds: deletedTagIds });
-      // }
     };
 
     const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);
