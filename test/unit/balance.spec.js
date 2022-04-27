@@ -1,7 +1,7 @@
 const { services, logger } = require('../factory');
 
 describe('Get balance of safe address', () => {
-  it.only('Special Characters', async () => {
+  it('Special Characters', async () => {
     const getAccountBalancesMultiCall = services('getAccountBalancesMultiCall');
     const networkTokenService = services('networkTokenService');
     const tokens = await networkTokenService.findAllByFilters({ networkType: 'evm', networkId: 10, isActive: true });
