@@ -142,7 +142,7 @@ module.exports = define(
     };
 
     const findUserOrgByUserIdOrgId = (userId, organisationId) =>
-      userOrganisationRepository.findBy(['id', 'isActive'], { userId, organisationId, isActive: true });
+      userOrganisationRepository.findBy(['id', 'isActive', 'status'], { userId, organisationId, isActive: true });
 
     const findUserOrgByUserIdOrgSlug = async (userId, slug) => {
       const userOrg = await userOrganisationRepository.findOrgByUserIdOrgSlug(userId, slug);
@@ -196,7 +196,7 @@ module.exports = define(
     // Method to create user as well as it's mapping with logged in user's organisation Id
     const createUserWithUserOrganisation = async (data) => {
       let userId;
-      const { organisationId } = data;
+      const { organisationId, inviteAgain } = data;
       try {
         const { walletAddress } = data;
         const user = await userService.findUserByWalletAddress(walletAddress);
@@ -204,6 +204,10 @@ module.exports = define(
           userId = user.id;
           const userOrg = await findUserOrgByUserIdOrgId(userId, organisationId);
           if (userOrg) {
+            if (userOrg.status.toUpperCase() === ORGANISATION_STATUS.REJECTED && inviteAgain) {
+              await userOrganisationRepository.update({ status: ORGANISATION_STATUS.INVITED }, organisationId, userId);
+              return { organisationId, userId, ...userOrg };
+            }
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User already created in the organisation');
           }
         } else {
@@ -211,7 +215,8 @@ module.exports = define(
           userId = id;
         }
       } catch (error) {
-        const errMessage = error.message ? error.message : 'Something went wrong while creating user';
+        const message = error.data || error.message;
+        const errMessage = message || 'Something went wrong while creating user';
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, errMessage);
       }
       const role = await roleManagementService.getRoleByRoleName(data.role);
@@ -220,6 +225,7 @@ module.exports = define(
       }
       try {
         const userOrgCreated = await findOrCreateUserOrganisation({ userId, organisationId, role, status: ORGANISATION_STATUS.INVITED });
+        // eslint-disable-next-line consistent-return
         return { organisationId, userId, ...userOrgCreated };
       } catch (err) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Some thing went wrong while creating organisation for user ${userId}`);
