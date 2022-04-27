@@ -101,7 +101,7 @@ module.exports = define(
         delete transactionPayload.signingData;
       }
       let autoApprovedSignature;
-      if (owners.length === 1) {
+      if (owners.length === 1 && !isProposal) {
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
         // For a single user, we auto generate the signature without prompting the user
