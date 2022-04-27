@@ -58,8 +58,6 @@ module.exports = define(
           feMetaData,
           transactionType,
           isProposal,
-          addedTagNames,
-          deletedTagIds,
           tagIds,
         },
         user: {
@@ -73,9 +71,9 @@ module.exports = define(
       const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
       // create proposal if not signer
-      if (isProposal && userList.length === 1) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You can create transaction directly`);
-      }
+      // if (isProposal && userList.length === 1) {
+      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You can create transaction directly`);
+      // }
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
@@ -122,7 +120,7 @@ module.exports = define(
         delete transactionPayload.signingData;
       }
       let autoApprovedSignature;
-      if (owners.length === 1) {
+      if (owners.length === 1 && !isProposal) {
         const owner = owners[0];
         // (r, s, v) where v is 1 means this signature is approved by the address encoded in value r
         // For a single user, we auto generate the signature without prompting the user
