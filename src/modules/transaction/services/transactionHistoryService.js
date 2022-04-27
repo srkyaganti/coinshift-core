@@ -11,6 +11,7 @@ module.exports = define(
     logger,
     zapperApiIntegrationService,
     transactionUtilService,
+    networkTokenService,
     eventService,
     constants: { events },
   }) => {
@@ -22,7 +23,12 @@ module.exports = define(
         return;
       }
       const { networkId, id: accountId } = account.get({ plain: true });
-      const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId);
+      const networkTokens = await networkTokenService.getTokenMapByNetworkId(networkId);
+      const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(
+        accountAddress,
+        networkId,
+        networkTokens
+      );
       const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
       logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress}`);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList);

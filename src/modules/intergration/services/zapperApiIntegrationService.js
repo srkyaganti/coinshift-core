@@ -2,16 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'zapperApiIntegrationService',
-  ({
-    config,
-    nativeTokenUtilService,
-    logger,
-    date,
-    networkTokenService,
-    tokenPricesService,
-    constants: { URLS, ZERO_ADDRESS, TRANSACTION },
-    httpClient,
-  }) => {
+  ({ config, nativeTokenUtilService, web3, logger, date, tokenPricesService, constants: { URLS, ZERO_ADDRESS, TRANSACTION }, httpClient }) => {
     const networkEnum = {
       137: 'polygon',
       1: 'ethereum',
@@ -22,7 +13,7 @@ module.exports = define(
       100: 'gnosis',
     };
 
-    const getTransactionHistory = async (accountAddress, networkId) => {
+    const getTransactionHistory = async (accountAddress, networkId, networkTokens) => {
       const apiKey = config.apiKeys.zapper;
       const zapperNetwork = networkEnum[networkId];
       const [transactionTransformerList, tokenAddresses] = [[], []];
@@ -51,13 +42,14 @@ module.exports = define(
               };
               for (const subTransaction of transactionData.subTransactions) {
                 const operation = ['incoming', 'outgoing'].includes(subTransaction.type);
+                subTransaction.address = web3.toCheckSum(subTransaction.address);
                 if (operation) {
                   // get symbol,logo
                   let tokenInfo;
                   if (subTransaction.address === ZERO_ADDRESS) {
                     tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
                   } else {
-                    tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, subTransaction.address);
+                    tokenInfo = networkTokens[subTransaction.address];
                   }
                   // get token price
                   const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({

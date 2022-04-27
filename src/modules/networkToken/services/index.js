@@ -101,6 +101,19 @@ module.exports = define(
       return networkObj;
     };
 
+    const getTokenMapByNetworkId = async (networkId) => {
+      const networkObj = {};
+      const networkList = await networkTokenRepository.findAllBy(
+        ['id', 'isActive', 'symbol', 'name', 'networkType', 'decimal', 'networkId', 'sourceId', 'source', 'address', 'logoUrl'],
+        { networkId }
+      );
+      for (let network of networkList) {
+        network = network.get({ plain: true });
+        networkObj[web3.toCheckSum(network.address)] = network;
+      }
+      return networkObj;
+    };
+
     const activateNetworkTokens = (dataList) => networkTokenRepository.bulkUpdate(dataList);
 
     const setOrGetCacheByNetworkIdTokenAddress = async (networkId, tokenAddress) => {
@@ -153,6 +166,7 @@ module.exports = define(
       findAllByNetworkType,
       setOrGetCacheByNetworkIdTokenAddress,
       cacheToken,
+      getTokenMapByNetworkId,
     };
   }
 );
