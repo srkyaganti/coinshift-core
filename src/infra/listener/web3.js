@@ -74,17 +74,19 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         const minedTransaction = blockWithTransactions.transactions.find(
           (transaction) => transaction.from === executorAddress && transaction.nonce === nonce
         );
-        const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
-        const transactionStatus =
-          minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
-        if (proxyContract) {
-          transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+        if (minedTransaction) {
+          const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
+          const transactionStatus =
+            minedTransaction.to === originalTransaction.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
+          if (proxyContract) {
+            transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+          }
+          return {
+            transactionReceipt,
+            transactionStatus,
+            endBlockNumber,
+          };
         }
-        return {
-          transactionReceipt,
-          transactionStatus,
-          endBlockNumber,
-        };
       }
     }
   };

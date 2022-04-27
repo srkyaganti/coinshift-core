@@ -202,7 +202,7 @@ module.exports = define(
       } = loggedInUser;
       // validations
       let transactionDetails = await transactionRepository.findBy(
-        ['id', 'accountId', 'executionStatus', 'signingData', 'metadata', 'initiatedAt', 'initiatedBy', 'executedAt', 'executedBy'],
+        ['id', 'accountId', 'executionStatus', 'signingData', 'metadata', 'initiatedAt', 'initiatedBy', 'executedAt', 'executedBy', 'createdAt'],
         {
           id: transactionId,
         }
@@ -230,6 +230,16 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
+      if ([TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(action)) {
+        const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
+          transactionDetails.accountId,
+          transactionDetails.createdAt
+        );
+        if (pastTransactionCount > 0) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Past transactions exist, please execute those transactions firs');
+        }
+      }
+
       const transactionObject = {};
       if (
         !transactionDetails.initiatedBy &&
