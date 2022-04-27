@@ -89,6 +89,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         }
       }
     }
+    throw new Error(`Hash not found between ${startBlockNumber} & ${endBlockNumber}`);
   };
 
   const getTransactionReceipt = async ({ networkId, safeAddress, transactionHash, startBlockNumber, web3RpcInstance, executorAddress }) => {
@@ -102,11 +103,11 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
           reject(error);
         } else if (count < (transaction?.nonce ?? -1) + 1) {
           logger.info(
-            `transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash} and user nonce is ${count} and account nonce is ${transaction?.nonce}`
+            `transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash} and user nonce is ${count} and transaction nonce is ${transaction?.nonce}`
           );
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
-          const endBlockNumber = await web3RpcInstance.eth.getBlockNumber();
+          const endBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) + 1;
           try {
             const receipt = await getTransactionFromBlockIfExists({
               startBlockNumber,

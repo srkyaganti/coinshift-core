@@ -29,6 +29,25 @@ module.exports = define(
     nativeTokenUtilService,
     bigNumber,
   }) => {
+    const isTransactionExecutable = async ({ transactionId }) => {
+      let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      if (!transactionInfo) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      transactionInfo = transactionInfo.get({ plain: true });
+      const {
+        account: { accountAddress, networkId, nonce: coinshiftNonce },
+      } = transactionInfo;
+      const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
+      const isExecutable = blockChainNonce <= coinshiftNonce;
+      let doPastTransactionExist = false;
+      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
+      if (isExecutable) {
+        await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
+      }
+      pastTransactionCount > 0 && (doPastTransactionExist = true);
+      return { isExecutable, doPastTransactionExist };
+    };
     const createTransaction = async (data) => {
       const {
         body: {
@@ -223,16 +242,6 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
-      if ([TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE].includes(action)) {
-        const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
-          transactionDetails.accountId,
-          transactionDetails.createdAt
-        );
-        if (pastTransactionCount > 0) {
-          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Past transactions exist, please execute those transactions firs');
-        }
-      }
-
       const transactionObject = {};
       if (
         !transactionDetails.initiatedBy &&
@@ -328,7 +337,8 @@ module.exports = define(
     };
 
     const _generateSigninData = async (data) => {
-      const { action, userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep } = data;
+      const { action, userActions, currentOwnerSigningAddress, networkId, accountAddress, metadata, signingData, confirmationStep, operations } =
+        data;
       let isSignatureAlreadyTaken = false;
       const sanitizedUserActions = [];
       const userActionMap = new Map();
@@ -359,6 +369,7 @@ module.exports = define(
       }
       logger.info(`Signatures given to generate signindata to execute are :: ${JSON.stringify(sanitizedUserActions)} for action ${action}`);
       const { signingData: execTransactionSigningData } = await gnosisService.encodeExecTransactionCallData({
+        operations,
         networkId,
         safeAddress: accountAddress,
         transaction: { metadata },
@@ -389,6 +400,7 @@ module.exports = define(
       const {
         metadata,
         executionStatus,
+        transaction_operations: operations,
         transaction_user_actions: userActions,
         account: { networkId, accountAddress },
       } = transactionInfo;
@@ -471,6 +483,7 @@ module.exports = define(
       ) {
         signingData = await _generateSigninData({
           userActions,
+          operations,
           currentOwnerSigningAddress,
           networkId,
           accountAddress,
@@ -489,6 +502,7 @@ module.exports = define(
       ) {
         signingData = await _generateSigninData({
           userActions,
+          operations,
           currentOwnerSigningAddress,
           networkId,
           accountAddress,
@@ -508,26 +522,6 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${accountId}`);
       }
       return transactionInfoList;
-    };
-
-    const isTransactionExecutable = async ({ transactionId }) => {
-      let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
-      if (!transactionInfo) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
-      }
-      transactionInfo = transactionInfo.get({ plain: true });
-      const {
-        account: { accountAddress, networkId, nonce: coinshiftNonce },
-      } = transactionInfo;
-      const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
-      const isExecutable = blockChainNonce <= coinshiftNonce;
-      let doPastTransactionExist = false;
-      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
-      if (isExecutable) {
-        await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
-      }
-      pastTransactionCount > 0 && (doPastTransactionExist = true);
-      return { isExecutable, doPastTransactionExist };
     };
 
     const findAllTransactionsBy = async (filters) => {

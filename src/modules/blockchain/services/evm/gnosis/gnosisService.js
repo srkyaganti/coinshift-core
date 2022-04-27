@@ -180,7 +180,7 @@ module.exports = define(
       const proxyContract = await getSafeContract({ safeAddress, networkId });
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
-      const safeTxGas = await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
+      const safeTxGas = 0; // await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
 
       const baseGas = 0;
       const approveTransactionHash = await proxyContract.methods
@@ -198,7 +198,8 @@ module.exports = define(
         gnosisSafeVersionAbi,
         metadata: { ...metadata, data: approveDataHash },
       });
-
+      metadata.operation = 0;
+      metadata.to = safeAddress;
       const eip712RejectedTransactionHash = await signingService.eip712Signer({
         accountAddress: safeAddress,
         networkId,
@@ -226,7 +227,7 @@ module.exports = define(
       };
     };
 
-    const encodeExecTransactionCallData = async ({ networkId, safeAddress, transaction, transactionUserActions = [], owner }) => {
+    const encodeExecTransactionCallData = async ({ operations, networkId, safeAddress, transaction, transactionUserActions = [], owner }) => {
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
       const { owners } = safeOwnersResult[safeAddress][networkId];
 
@@ -257,7 +258,7 @@ module.exports = define(
 
       // TODO: add gasLimit by estimating txn :: Vikram
       // const gasLimit = 1000000;
-      const gasLimit = 10000000;
+      const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
       return {
         signingData: {
           defaultSigningStrategy: {
