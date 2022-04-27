@@ -54,6 +54,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
   }) => {
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
+      logger.info(`Executor transaction nonce :: ${transactionCount} and transaction nonce :: ${nonce}`);
       let proxyContract;
       safeAddress && (proxyContract = await getSafeContract({ safeAddress, networkId }));
       if (transactionCount === nonce + 1) {
@@ -104,17 +105,21 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
           const endBlockNumber = await web3RpcInstance.eth.getBlockNumber();
-          const receipt = await getTransactionFromBlockIfExists({
-            startBlockNumber,
-            endBlockNumber,
-            executorAddress,
-            nonce: transaction.nonce,
-            web3RpcInstance,
-            originalTransaction: transaction,
-            networkId,
-            safeAddress,
-          });
-          resolve(receipt);
+          try {
+            const receipt = await getTransactionFromBlockIfExists({
+              startBlockNumber,
+              endBlockNumber,
+              executorAddress,
+              nonce: transaction.nonce,
+              web3RpcInstance,
+              originalTransaction: transaction,
+              networkId,
+              safeAddress,
+            });
+            resolve(receipt);
+          } catch (error) {
+            reject(error);
+          }
         }
       });
     };

@@ -519,10 +519,8 @@ module.exports = define(
       logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
       await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
       if (diffAddresses.length) {
-        console.log('diffAddresses :: ', diffAddresses);
         const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressOrganisationId(diffAddresses, organisationId);
         const userAccountOrgIdMap = userAccountOrgs.map((userAccountOrg) => userAccountOrg.id);
-        console.log('userAccountOrgIdMap :: ', userAccountOrgIdMap);
         await Promise.all(
           userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrganisationRepository.updateById({ isActive: false }, userAccountOrgId))
         );
