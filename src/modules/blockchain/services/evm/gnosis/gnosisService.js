@@ -22,7 +22,7 @@ module.exports = define(
   }) => {
     const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
     const SIMPLE_SIGN = 'simpleSign';
-    const EIP_721_SIGN = 'eip721Sign';
+    const EIP_721_SIGN = 'eip712Sign';
     const SIGN = 'sign';
 
     const getOwnersAbi = [
@@ -192,14 +192,14 @@ module.exports = define(
         .call();
 
       const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver, safeTxGas, nonce };
-      const eip721ApprovedTransactionHash = await signingService.eip712Signer({
+      const eip712ApprovedTransactionHash = await signingService.eip712Signer({
         accountAddress: safeAddress,
         networkId,
         gnosisSafeVersionAbi,
         metadata: { ...metadata, data: approveDataHash },
       });
 
-      const eip721RejectedTransactionHash = await signingService.eip712Signer({
+      const eip712RejectedTransactionHash = await signingService.eip712Signer({
         accountAddress: safeAddress,
         networkId,
         gnosisSafeVersionAbi,
@@ -218,9 +218,9 @@ module.exports = define(
             [APPROVE]: { type: SIMPLE_SIGN, data: approveTransactionHash },
             [REJECT]: { type: SIMPLE_SIGN, data: rejectTransactionHash },
           },
-          eip721SigningStrategy: {
-            [APPROVE]: { type: EIP_721_SIGN, data: eip721ApprovedTransactionHash },
-            [REJECT]: { type: EIP_721_SIGN, data: eip721RejectedTransactionHash },
+          eip712SigningStrategy: {
+            [APPROVE]: { type: EIP_721_SIGN, data: eip712ApprovedTransactionHash },
+            [REJECT]: { type: EIP_721_SIGN, data: eip712RejectedTransactionHash },
           },
         },
       };
@@ -264,7 +264,7 @@ module.exports = define(
             [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
             [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },
-          eip721SigningStrategy: {
+          eip712SigningStrategy: {
             [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
             [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },

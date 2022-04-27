@@ -84,7 +84,7 @@ module.exports = define(
       transactionRepository.findAllIncomingOutgoingTransactions(accountIds, startDate, endDate);
 
     const transactionSignatureVerification = async ({ signature, originalSignature, signingData, walletAddress, action }) => {
-      const eipSafeTransactionHash = signingData?.eip721SigningStrategy?.[action]?.data;
+      const eipSafeTransactionHash = signingData?.eip712SigningStrategy?.[action]?.data;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       let finalSignature = originalSignature;
       try {

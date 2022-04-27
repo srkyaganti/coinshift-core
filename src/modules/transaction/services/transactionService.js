@@ -416,10 +416,10 @@ module.exports = define(
       ) {
         return { transactionInfo, ...{} };
       }
-      // add current user wallet address to eip721 structured data
+      // add current user wallet address to eip712 structured data
       if (signingData) {
         for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(signingData)) {
-          if (singinStrategy === 'eip721SigningStrategy') {
+          if (singinStrategy === 'eip712SigningStrategy') {
             for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
               signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
             }
@@ -450,14 +450,14 @@ module.exports = define(
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.REJECT;
-          delete signingData.eip721SigningStrategy.REJECT;
+          delete signingData.eip712SigningStrategy.REJECT;
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress !== walletAddress) {
           otherApproveAction.push(userAction);
         }
         if (userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE && userAction.user.walletAddress === walletAddress) {
           delete signingData.defaultSigningStrategy.APPROVE;
-          delete signingData.eip721SigningStrategy.APPROVE;
+          delete signingData.eip712SigningStrategy.APPROVE;
         }
       }
       // get past transactions

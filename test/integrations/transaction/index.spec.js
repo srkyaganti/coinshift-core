@@ -528,16 +528,16 @@ describe('Core Transfer Flow', () => {
 
     // backend - create transaction whole metadata and signindata
     const { transactionId, signingData } = await transactionService.createTransaction(transactionRequestBody);
-    const { eip721SigningStrategy } = signingData;
+    const { eip712SigningStrategy } = signingData;
     // first owner approve
-    const owner1Signature = web3.eipSign(eip721SigningStrategy.APPROVE.data, owner1.privateKey);
+    const owner1Signature = web3.eipSign(eip712SigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner1Signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     // second owner approve
-    const owner2Signature = web3.eipSign(eip721SigningStrategy.APPROVE.data, owner2.privateKey);
+    const owner2Signature = web3.eipSign(eip712SigningStrategy.APPROVE.data, owner2.privateKey);
     await transactionService.captureUserAction({
       transactionId,
       body: { action: 'APPROVE', signature: owner2Signature },
