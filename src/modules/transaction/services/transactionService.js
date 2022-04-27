@@ -39,7 +39,7 @@ module.exports = define(
         account: { accountAddress, networkId, nonce: coinshiftNonce },
       } = transactionInfo;
       const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
-      const isExecutable = blockChainNonce > coinshiftNonce;
+      const isExecutable = blockChainNonce >= coinshiftNonce;
       let doPastTransactionExist = false;
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
       if (isExecutable) {
