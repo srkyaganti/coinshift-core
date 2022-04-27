@@ -68,15 +68,9 @@ module.exports = define(
         contactId = contact.id;
         await contactRepository.update({ ...contactBody, isActive: true }, contact.id);
       }
-
-      // to be depcrecated once new implementation integration id done
       if (networkIds && networkIds.length) {
         await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
       }
-
-      // if (networkIds && networkIds.length) {
-      //   await contactNetworkService.createOrUpdateContactNetworks(networkIds, contactId);
-      // }
       await entityTaggingService.addResourceTaggingNew(contactId, 'CONTACT', tagIds);
     };
 
@@ -124,21 +118,9 @@ module.exports = define(
       if (tagIds) {
         await entityTaggingService.addResourceTaggingNew(contactId, 'CONTACT', tagIds);
       }
-
-      // to be depcrecated once new implementation integration id done
       if (networkIds && networkIds.length) {
         await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
       }
-
-      // to be depcrecated once new implementation integration id done
-      // if (addedNetworkIds && addedNetworkIds.length) {
-      //   await contactNetworkService.createOrUpdateContactNetworks(addedNetworkIds, contactId);
-      // }
-      //
-      // if (deletedNetworkIds && deletedNetworkIds.length) {
-      //   await contactNetworkService.deActiveMultiContactNetwork(deletedNetworkIds, contactId);
-      // }
-
       const tagsMap = await entityTaggingService.getResourceTagByEntityIds(contactId);
       const tagsArr = [];
       if (tagsMap.size) {
