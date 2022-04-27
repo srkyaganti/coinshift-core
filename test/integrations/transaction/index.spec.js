@@ -94,10 +94,10 @@ describe('Core Transfer Flow', () => {
       body: { action: 'PROPOSAL_APPROVE', notes: 'Yaaay', accountId },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
-    const owner1Signature = web3.sign(signingData.defaultSigningStrategy.APPROVE.data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    const owner1Signature = web3.eipSign(signingData.eip712SigningStrategy.APPROVE[1].data, owner1.privateKey); // generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner1Signature.signature },
+      body: { action: 'APPROVE', signature: owner1Signature },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
   });

@@ -36,7 +36,7 @@ module.exports = define(
         networkId: transactionDetails.account.networkId,
         safeAddress: transactionDetails.account.accountAddress,
         accountId: transactionDetails.accountId,
-        walletAddress: data.walletAddress,
+        walletAddress: data.signingAddress,
       });
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
@@ -45,6 +45,13 @@ module.exports = define(
         await transactionUserService.captureOrReplaceAction([data]);
         await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);
       })();
+      for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(encodeTransactionActionsSignatureDataResponse.signingData)) {
+        if (singinStrategy === 'eip712SigningStrategy') {
+          for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
+            transactionObj.signingData[singinStrategy][actionName] = [data.signingAddress, confirmationObj];
+          }
+        }
+      }
       return { signingData: transactionObj.signingData };
     };
 
