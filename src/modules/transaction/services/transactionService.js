@@ -39,27 +39,18 @@ module.exports = define(
         account: { accountAddress, networkId, nonce: coinshiftNonce },
       } = transactionInfo;
       const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
-      const isExecutable = blockChainNonce <= coinshiftNonce;
+      const isExecutable = blockChainNonce > coinshiftNonce;
       let doPastTransactionExist = false;
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
       if (isExecutable) {
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
       }
       pastTransactionCount > 0 && (doPastTransactionExist = true);
-      return { isExecutable, doPastTransactionExist };
+      return { isExecutable: !isExecutable, doPastTransactionExist };
     };
     const createTransaction = async (data) => {
       const {
-        body: {
-          accountId,
-          origin,
-          operations: operationsInput,
-          notes = '',
-          feMetaData,
-          transactionType,
-          isProposal,
-          tagIds,
-        },
+        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, tagIds },
         user: {
           id: loggedInUserId,
           walletAddress,
@@ -416,6 +407,21 @@ module.exports = define(
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
+      // append pending users in user action object, dont do in listing
+      const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
+      for (const currentUser of users) {
+        const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
+        if (currentUserAction.length === 0) {
+          userActions.push({
+            signature: null,
+            action:
+              executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
+                ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
+                : TRANSACTION.USER_ACTION_STATUS.PENDING,
+            user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
+          });
+        }
+      }
       if (
         [
           TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
@@ -434,21 +440,6 @@ module.exports = define(
               signingData[singinStrategy][actionName] = [walletAddress, confirmationObj];
             }
           }
-        }
-      }
-      // append pending users in user action object, dont do in listing
-      const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
-      for (const currentUser of users) {
-        const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
-        if (currentUserAction.length === 0) {
-          userActions.push({
-            signature: null,
-            action:
-              executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
-                ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
-                : TRANSACTION.USER_ACTION_STATUS.PENDING,
-            user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
-          });
         }
       }
       const currentOwner = owners.filter((owner) => owner === walletAddress);
