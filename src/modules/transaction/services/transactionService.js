@@ -35,6 +35,9 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
+      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.SUBMITTED].includes(transactionInfo.executionStatus)) {
+        return { isExecutable: false, doPastTransactionExist: false };
+      }
       const {
         account: { accountAddress, networkId, nonce: coinshiftNonce },
       } = transactionInfo;
@@ -464,13 +467,6 @@ module.exports = define(
       // get past transactions
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
       // append approve execute object in signin data only once
-      console.log(
-        'currentOwnerSigningAddress :: ',
-        transactionInfo.executionStatus,
-        pastTransactionCount,
-        otherApproveAction.length,
-        currentOwnerSigningAddress
-      );
       if (
         transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
         pastTransactionCount === 0 &&
@@ -489,7 +485,6 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
         });
       }
-      console.log(signingData);
       // append reject execute object in signin data only once
       if (
         transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
