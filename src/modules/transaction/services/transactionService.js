@@ -35,7 +35,11 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
-      if ([TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.SUBMITTED].includes(transactionInfo.executionStatus)) {
+      if (
+        [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.SUBMITTED, TRANSACTION.EXECUTION_STATUS.PROPOSAL].includes(
+          transactionInfo.executionStatus
+        )
+      ) {
         return { isExecutable: false, doPastTransactionExist: false };
       }
       const {
