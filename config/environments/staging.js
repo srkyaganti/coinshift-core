@@ -68,6 +68,7 @@ module.exports = {
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
       wsUrl: `wss://mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       pollTimeInMs: 5000,
+      shortName: 'eth',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -88,6 +89,7 @@ module.exports = {
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
       wsUrl: `wss://rinkeby.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       pollTimeInMs: 1000,
+      shortName: 'rin',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -108,6 +110,7 @@ module.exports = {
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/polygon/mainnet/ws`,
       pollTimeInMs: 1000,
+      shortName: 'matic',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -128,6 +131,7 @@ module.exports = {
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet/ws`,
       pollTimeInMs: 1000,
+      shortName: 'bnb',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -148,6 +152,7 @@ module.exports = {
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
       pollTimeInMs: 1000,
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
+      shortName: 'avax',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -168,6 +173,7 @@ module.exports = {
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
       pollTimeInMs: 1000,
+      shortName: 'arb1',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -188,6 +194,7 @@ module.exports = {
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
       wsUrl: `wss://rpc.xdaichain.com/wss`,
       pollTimeInMs: 1000,
+      shortName: 'gno',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
@@ -208,6 +215,7 @@ module.exports = {
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://ws-mainnet.optimism.io`,
       pollTimeInMs: 1000,
+      shortName: 'oeth',
       token: {
         defaultSymbol: 'DEFAULT_SYMBOL',
         defaultLogo: 'defaultLogo',
