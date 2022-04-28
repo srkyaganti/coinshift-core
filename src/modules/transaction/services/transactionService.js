@@ -416,17 +416,20 @@ module.exports = define(
       }
       // append pending users in user action object, dont do in listing
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
-      for (const currentUser of users) {
-        const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
-        if (currentUserAction.length === 0) {
-          userActions.push({
-            signature: null,
-            action:
-              executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
-                ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
-                : TRANSACTION.USER_ACTION_STATUS.PENDING,
-            user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
-          });
+
+      if (transactionInfo.account && transactionInfo.account.origin && transactionInfo.account.origin !== TRANSACTION.ORIGIN.ZAPPER) {
+        for (const currentUser of users) {
+          const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
+          if (currentUserAction.length === 0) {
+            userActions.push({
+              signature: null,
+              action:
+                executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
+                  ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
+                  : TRANSACTION.USER_ACTION_STATUS.PENDING,
+              user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
+            });
+          }
         }
       }
       if (
