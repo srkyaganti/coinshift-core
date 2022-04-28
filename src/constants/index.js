@@ -43,6 +43,7 @@ const CACHE_EXPIRY = {
   SAFE_BLOCKCHAIN: 1000 * 60 * 5, // 10 minutes
   SAFE_BALANCE: 1000 * 60 * 2, // 10 minutes
   TOKEN_PRICE: 1000 * 60 * 60 * 10, // 23 hours
+  HISTORIC_PRICE: 1000 * 60 * 60 * 1, // 23 hours
 };
 
 const TOKEN_EXPIRY = {
@@ -59,7 +60,7 @@ const TRANSACTION = {
     GNOSIS_API: 'GNOSIS_API',
     MULTISAFE_CORE: 'MULTISAFE_CORE',
     COINSHIFT_CORE: 'COINSHIFT_CORE',
-    ZAPPER: 'ZAPPER'
+    ZAPPER: 'ZAPPER',
   },
   EXECUTION_PLATFORM: {
     GNOSIS: 'GNOSIS',

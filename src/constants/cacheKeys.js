@@ -5,4 +5,5 @@ module.exports = {
   tokensInfo: (networkId) => `TOKENS_INFO_${networkId}`,
   safeOwnersBlockchain: (walletAddress) => `SAFE_BLOCKCHAIN_${walletAddress}`,
   safeBalance: (accountAddress, networkId) => `SAFE_BALANCE_${accountAddress}_${networkId}`,
+  historicPrice: (sourceId, timestamp) => `HISTORIC_PRICE_${sourceId}_${timestamp}`,
 };
