@@ -113,5 +113,21 @@ module.exports = () => {
     }
   });
 
+  router.get('/transaction', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user: {
+          id,
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Pull transaction history for user :: ${id} and organisation ${organisationId}`);
+      await organisationService.getHistoricBalance({ organisationId });
+      res.status(Status.OK).json(Success('Fetching transaction history periodically'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };
