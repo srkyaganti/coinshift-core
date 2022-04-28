@@ -61,7 +61,7 @@ module.exports = define(
         },
       } = data;
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
-      const userList = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
+      // const userList = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
       const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
       // create proposal if not signer
@@ -606,7 +606,7 @@ module.exports = define(
 
     const updateTransaction = async (data) => {
       const {
-        body: { addedTagNames = [], deletedTagIds = [], notes = '', tagIds },
+        body: { notes = '', tagIds },
         transactionId,
       } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'executionStatus'], {
@@ -616,7 +616,7 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      if (transactionDetails && transactionId && tagIds && tagIds.length) {
+      if (transactionDetails && transactionId && tagIds) {
         await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
       }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
