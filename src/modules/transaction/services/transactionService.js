@@ -40,7 +40,7 @@ module.exports = define(
           transactionInfo.executionStatus
         )
       ) {
-        return { isExecutable: false, doPastTransactionExist: false };
+        return { isExecutable: true, doPastTransactionExist: false };
       }
       const {
         account: { accountAddress, networkId, metadata },
@@ -56,6 +56,14 @@ module.exports = define(
       pastTransactionCount > 0 && (doPastTransactionExist = true);
       return { isExecutable: !isExecutable, doPastTransactionExist };
     };
+
+    // const test = async () => {
+    //   const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: '0x90406CF0FC58e868Ae58818aA5D6C2cEbFCd589b', networkId: 137 });
+    //   console.log(blockChainNonce);
+    // };
+
+    // test();
+
     const createTransaction = async (data) => {
       const {
         body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, tagIds },
