@@ -43,7 +43,8 @@ module.exports = define(
         return { isExecutable: true, doPastTransactionExist: false };
       }
       const {
-        account: { accountAddress, networkId, metadata },
+        account: { accountAddress, networkId },
+        metadata,
       } = transactionInfo;
       const coinshiftNonce = metadata?.input?.APPROVE?.nonce ?? 0;
       const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
