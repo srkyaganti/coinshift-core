@@ -113,7 +113,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/transaction', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/transaction/history', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: {
