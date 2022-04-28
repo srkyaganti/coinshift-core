@@ -16,8 +16,8 @@ module.exports = define(
       let currentPrice = 0;
       tokenAddress = web3.toCheckSum(tokenAddress);
       let result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
+      let tokenInfo;
       if (!result) {
-        let tokenInfo;
         if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
         } else {
@@ -32,6 +32,13 @@ module.exports = define(
           `Getting Fiat Price from api ${tokenAddress} having networkId ${networkId} and tokenAddress :: ${tokenAddress} is ${currentPrice}`
         );
       } else {
+        if (tokenAddress === ZERO_ADDRESS) {
+          tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+          tokenAddress = tokenInfo.nativeTokenPriceTokenAddress;
+        } else {
+          tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
+          tokenAddress = tokenInfo.address;
+        }
         result = await cache.hget(cacheKeys.tokenPrices(networkId), tokenAddress);
         result = JSON.parse(result);
         currentPrice = result?.currentPrice;
