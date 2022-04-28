@@ -54,7 +54,7 @@ module.exports = define(
                   // get token price
                   const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({
                     networkId,
-                    tokenAddress: subTransaction.address,
+                    tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
                   });
                   tokenAddresses.push(subTransaction.address);
                   const operationDetails = {

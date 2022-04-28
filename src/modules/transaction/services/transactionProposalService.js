@@ -15,6 +15,7 @@ module.exports = define(
     logger,
     eventService,
     userAccountOrgUtilService,
+    accountService,
   }) => {
     const _proposalApprove = async ({ transactionUserAction: data, transactionDetails }) => {
       // generate SigninData
@@ -40,10 +41,12 @@ module.exports = define(
       });
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
+      const nonce = transactionObj.metadata?.input?.APPROVE?.nonce;
       transactionObj.signingData = encodeTransactionActionsSignatureDataResponse.signingData;
       await transaction(async () => {
         await transactionUserService.captureOrReplaceAction([data]);
         await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);
+        await accountService.captureNonce({ accountId: transactionDetails.accountId, nonce });
       })();
       for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(encodeTransactionActionsSignatureDataResponse.signingData)) {
         if (singinStrategy === 'eip712SigningStrategy') {
