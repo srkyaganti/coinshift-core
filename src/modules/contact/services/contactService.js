@@ -26,18 +26,20 @@ module.exports = define(
           }
         }
       }
-      const contactInstancesObj = await contactRepository.findAllBy(['id', 'address'], { address: Array.from(tagMap.keys()) });
+      const contactInstancesObj = await contactRepository.findAllBy(['id', 'address', 'organisationId'], { address: Array.from(tagMap.keys()) });
       const contactsInstances = await transaction(async () => {
         const bulkInstances = await contactRepository.bulkCreate(contactsBody);
         await contactRepository.bulkUpdate(contactsBody);
         return bulkInstances;
       })();
       for (const [address, tagNames] of tagMap.entries()) {
-        const contactsInstance = contactInstancesObj.filter((entityId) => entityId.address === address);
+        const contactsInstance = contactInstancesObj.filter((entityId) => entityId.address === address && entityId.organisationId === organisationId);
         if (contactsInstance.length) {
           entityTagIdMap.set([contactsInstance?.[0].id], tagNames);
         } else {
-          const contactObj = contactsInstances.find((contactInstance) => contactInstance.address === address);
+          const contactObj = contactsInstances.find(
+            (contactInstance) => contactInstance.address === address && contactInstance.organisationId === organisationId
+          );
           const entityId = contactObj.id;
           entityTagIdMap.set(entityId, tagNames);
         }
@@ -71,7 +73,7 @@ module.exports = define(
       if (networkIds && networkIds.length) {
         await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
       }
-      await entityTaggingService.addResourceTaggingNew(contactId, 'CONTACT', tagIds);
+      await entityTaggingService.addResourceTaggingByIds(contactId, 'CONTACT', tagIds);
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -116,7 +118,7 @@ module.exports = define(
       await contactRepository.update(data, contactId);
 
       if (tagIds) {
-        await entityTaggingService.addResourceTaggingNew(contactId, 'CONTACT', tagIds);
+        await entityTaggingService.addResourceTaggingByIds(contactId, 'CONTACT', tagIds);
       }
       if (networkIds) {
         await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);

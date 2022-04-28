@@ -167,7 +167,7 @@ module.exports = define(
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
         if (transactionId && tagIds && tagIds.length) {
-          await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
+          await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
         }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
         owners.length === 1 &&
@@ -621,7 +621,7 @@ module.exports = define(
       }
       transactionDetails = transactionDetails.get({ plain: true });
       if (transactionDetails && transactionId && tagIds) {
-        await entityTaggingService.addResourceTaggingNew(transactionId, TAG_TYPES.TRANSACTION, tagIds);
+        await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
       }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
     };

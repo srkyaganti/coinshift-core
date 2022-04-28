@@ -5,7 +5,7 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
     const { tags, entityType, colorCode } = data;
     const tagArr = [];
     tags.forEach((tag) => {
-      tagArr.push({ name: tag, organisationId, entityType, colorCode });
+      tagArr.push({ name: tag, alias: tag.toUpperCase(), organisationId, entityType, colorCode });
     });
     return tagRepository.bulkCreate(tagArr);
   };
@@ -62,8 +62,8 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
     return tagsInstances.map((tag) => tag.id);
   };
 
-  const getTagByNameAndOrganisationId = async (entityType, tagName) => {
-    const tagsInstances = await tagRepository.findAllBy(['id', 'name'], { entityType, name: tagName });
+  const getTagByNameAndOrganisationId = async (entityType, organisationId, tagName) => {
+    const tagsInstances = await tagRepository.findAllBy(['id', 'name'], { entityType, organisationId, name: tagName });
     return tagsInstances.map((tag) => ({ id: tag.id, name: tag.name }));
   };
 

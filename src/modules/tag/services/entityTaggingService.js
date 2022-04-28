@@ -43,6 +43,23 @@ module.exports = define(
       return result;
     };
 
+    const addResourceTaggingByIds = async (entityId, entityType, tagIds) => {
+      const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
+      if (tagMappingObject && tagMappingObject.addedTags.tagIds && tagMappingObject.addedTags.tagIds.length) {
+        const tagsToBeMapped = [];
+        for (const item of tagMappingObject.addedTags.tagIds) {
+          tagsToBeMapped.push({ entityId, entityType, tagId: item, isActive: true });
+        }
+        await transaction(async () => {
+          await entityTaggingRepository.bulkCreate(tagsToBeMapped);
+          await entityTaggingRepository.bulkUpdate(tagsToBeMapped, ['isActive']);
+        })();
+      }
+      if (tagMappingObject && tagMappingObject.deletedTags.tagIds && tagMappingObject.deletedTags.tagIds.length) {
+        await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags.tagIds });
+      }
+    };
+
     const addResourceTagging = async (data) => {
       const { entityId, entityType, tagNames, validate, organisationId } = data;
       let { tagIds } = data;
@@ -59,7 +76,7 @@ module.exports = define(
         }
       }
       if (!!tagNames && Array.isArray(tagNames) && tagNames.length) {
-        let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, tagNames);
+        let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, organisationId, tagNames);
         const alreadyCreatedTagNames = [];
         for (const createdTag of createdTags) {
           if (tagNames.includes(createdTag.name)) {
@@ -74,25 +91,7 @@ module.exports = define(
           tagIds.push(...ids);
         }
       }
-      const tagsArr = [];
-      // find all mapped TagIds and the make inactive all those Id which are not there in the tagIds array
-      // the below commented code can remove lines 80 -88
-      // const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
-      // if (tagMappingObject && tagMappingObject.addedTags && tagMappingObject.addedTags.length) {
-      //   await entityTaggingRepository.bulkCreate(tagsArr);
-      // }
-      // if (tagMappingObject && tagMappingObject.deletedTags && tagMappingObject.deletedTags.length) {
-      //   await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags });
-      // }
-      for (const tagId of tagIds) {
-        tagsArr.push({ entityId, entityType, tagId });
-      }
-      if (tagsArr.length) {
-        await entityTaggingRepository.bulkCreate(tagsArr);
-        await Promise.all(
-          tagsArr.map((tags) => entityTaggingRepository.updateByEntityIdEntityType({ isActive: true }, tags.entityId, tags.entityType))
-        );
-      }
+      addResourceTaggingByIds(entityId, entityType, tagIds);
     };
 
     const getResourceTagByEntityIds = async (ids) => {
@@ -112,28 +111,11 @@ module.exports = define(
       return tagsMap;
     };
 
-    const addResourceTaggingNew = async (entityId, entityType, tagIds) => {
-      const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
-      if (tagMappingObject && tagMappingObject.addedTags.tagIds && tagMappingObject.addedTags.tagIds.length) {
-        const tagsToBeMapped = [];
-        for (const item of tagMappingObject.addedTags.tagIds) {
-          tagsToBeMapped.push({ entityId, entityType, tagId: item, isActive: true });
-        }
-        await transaction(async () => {
-          await entityTaggingRepository.bulkCreate(tagsToBeMapped);
-          await entityTaggingRepository.bulkUpdate(tagsToBeMapped, ['isActive']);
-        })();
-      }
-      if (tagMappingObject && tagMappingObject.deletedTags.tagIds && tagMappingObject.deletedTags.tagIds.length) {
-        await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags.tagIds });
-      }
-    };
-
     return {
       addResourceTagging,
       getResourceTagByEntityIds,
       removeTag,
-      addResourceTaggingNew,
+      addResourceTaggingByIds,
     };
   }
 );
