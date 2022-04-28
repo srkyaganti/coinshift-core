@@ -79,7 +79,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         accountId,
         executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
         createdAt: {
-          [Op.gt]: dateTime,
+          [Op.lt]: dateTime,
         },
       },
     });
