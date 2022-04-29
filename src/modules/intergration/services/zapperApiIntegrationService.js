@@ -2,7 +2,16 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'zapperApiIntegrationService',
-  ({ config, nativeTokenUtilService, web3, logger, date, tokenPricesService, constants: { URLS, ZERO_ADDRESS, TRANSACTION }, httpClient }) => {
+  ({
+    config,
+    nativeTokenUtilService,
+    web3,
+    logger,
+    date,
+    coinGeckoApiIntegrationService,
+    constants: { URLS, ZERO_ADDRESS, TRANSACTION },
+    httpClient,
+  }) => {
     const networkEnum = {
       137: 'polygon',
       1: 'ethereum',
@@ -52,8 +61,9 @@ module.exports = define(
                     tokenInfo = networkTokens[subTransaction.address];
                   }
                   // get token price
-                  const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({
-                    networkId,
+                  const fiatConversionRate = await coinGeckoApiIntegrationService.getHistoricChangesLinearly({
+                    sourceId: tokenInfo.sourceId,
+                    historicDate: transactionData.timeStamp,
                     tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
                   });
                   tokenAddresses.push(subTransaction.address);

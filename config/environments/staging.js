@@ -70,8 +70,8 @@ module.exports = {
       pollTimeInMs: 5000,
       shortName: 'eth',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -91,8 +91,8 @@ module.exports = {
       pollTimeInMs: 1000,
       shortName: 'rin',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -112,8 +112,8 @@ module.exports = {
       pollTimeInMs: 1000,
       shortName: 'matic',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -133,8 +133,8 @@ module.exports = {
       pollTimeInMs: 1000,
       shortName: 'bnb',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -154,8 +154,8 @@ module.exports = {
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
       shortName: 'avax',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -175,8 +175,8 @@ module.exports = {
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -196,8 +196,8 @@ module.exports = {
       pollTimeInMs: 1000,
       shortName: 'gno',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,
@@ -217,8 +217,8 @@ module.exports = {
       pollTimeInMs: 1000,
       shortName: 'oeth',
       token: {
-        defaultSymbol: 'DEFAULT_SYMBOL',
-        defaultLogo: 'defaultLogo',
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
         TRANSFER: 40000,

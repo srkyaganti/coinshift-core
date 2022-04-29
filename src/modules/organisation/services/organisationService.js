@@ -2,7 +2,15 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'organisationService',
-  ({ organisationRepository, CustomError, constants: { RUNTIME_ERROR, GAS_PREFERENCES }, logger, utils }) => {
+  ({
+    organisationRepository,
+    CustomError,
+    transactionHistoryService,
+    constants: { RUNTIME_ERROR, GAS_PREFERENCES },
+    logger,
+    utils,
+    userAccountOrgUtilService,
+  }) => {
     const createOrganisationSlug = (organisationName) => {
       organisationName = organisationName.replace(/[^a-zA-Z0-9 ]/g, '');
       return `${utils.createSlug(organisationName)}-${utils.randomNumber()}`;
@@ -88,6 +96,14 @@ module.exports = define(
       return null;
     };
 
+    const getHistoricBalance = async ({ organisationId }) => {
+      const userOrgAccounts = await userAccountOrgUtilService.getUserAccountOrgByOrgId(organisationId);
+      const accountAddresses = userOrgAccounts.map((userOrgAccount) => userOrgAccount.account.accountAddress);
+      for (const accountAddress of accountAddresses) {
+        transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
+      }
+    };
+
     return {
       bulkCreateOrganization,
       createOrganization,
@@ -97,6 +113,7 @@ module.exports = define(
       updateOrganisation,
       createOrganisationSlug,
       findOrgById,
+      getHistoricBalance,
     };
   }
 );

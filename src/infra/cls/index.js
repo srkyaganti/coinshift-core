@@ -13,14 +13,6 @@ module.exports = () => {
 
   const getResourceContext = () => httpContext.get('resource');
 
-  const getAllContext = () => ({ user: getUserContext(), requestId: getRequestId(), resource: getResourceContext() });
-
-  const setAllContext = ({ user, resource, requestId }) => {
-    setUserContext(user);
-    setRequestId(requestId);
-    setResourceContext(resource);
-  };
-
   const setPagination = (pageNo, pageSize) => {
     const PAGE_SIZE_LIMIT = 50;
     if (pageNo && pageSize) {
@@ -54,6 +46,28 @@ module.exports = () => {
   const setRequestIp = (requestIp) => httpContext.set('requestIp', requestIp);
 
   const getRequestIp = () => httpContext.get('requestIp');
+
+  const getAllContext = () => ({
+    meta: { user: getUserContext() },
+    requestId: getRequestId(),
+    request: {
+      resource: getResourceContext(),
+      body: getRequestBody(),
+      query: getRequestQuery(),
+      params: getRequestParams(),
+      requestIp: getRequestIp(),
+    },
+  });
+
+  const setAllContext = ({ meta, request, requestId }) => {
+    setUserContext(meta.user);
+    setRequestId(requestId);
+    setResourceContext(request.resource);
+    setRequestBody(request.body);
+    setRequestQuery(request.query);
+    setRequestParams(request.params);
+    setRequestIp(request.requestIp);
+  };
 
   return {
     setUserContext,

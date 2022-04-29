@@ -40,13 +40,16 @@ module.exports = define(
         transactionItem.accountId = accountId;
         let { transactionOperations } = transactionItem;
         const transactionObj = omit(['transactionOperations'], transactionItem);
+        const hashExist = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash });
         await transaction(async () => {
-          const transactionCreated = await transactionRepository.create(transactionObj);
-          transactionOperations = transactionOperations.map((transactionOperation) => ({
-            ...transactionOperation,
-            transactionId: transactionCreated.id,
-          }));
-          await transactionOperationRepository.bulkCreate(transactionOperations);
+          if (!hashExist) {
+            const transactionCreated = await transactionRepository.create(transactionObj);
+            transactionOperations = transactionOperations.map((transactionOperation) => ({
+              ...transactionOperation,
+              transactionId: transactionCreated.id,
+            }));
+            await transactionOperationRepository.bulkCreate(transactionOperations);
+          }
         })();
       }
     };

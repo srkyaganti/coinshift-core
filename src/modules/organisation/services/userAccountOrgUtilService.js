@@ -65,6 +65,8 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
   const getUserAccountOrgByUserIdAccountIdOrgId = (userId, accountId, organisationId) =>
     userAccountOrganisationRepository.findUsersByUserIdAccountIdOrganisationId(userId, accountId, organisationId);
 
+  const getUserAccountOrgByOrgId = (organisationId) => userAccountOrganisationRepository.findAccountAddressesByOrganisationId(organisationId);
+
   const portfolioFilter = async ({ userOrgAccount, accountAddresses }) => {
     let filterAccountIds = [];
     let accountIds = [];
@@ -80,6 +82,7 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
 
   return {
     getUserOrgAccountInfoMapByWalletAddress,
+    getUserAccountOrgByOrgId,
     portfolioFilter,
     getUserOrgAccountInfoMapByUserId,
     getUsersByOrgIdAccountId,

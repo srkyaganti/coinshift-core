@@ -118,7 +118,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
               originalTransaction: transaction,
               networkId,
               safeAddress,
-            });
+            }).then(res => res).catch(err => {throw err});
             resolve(receipt);
           } catch (error) {
             reject(error);

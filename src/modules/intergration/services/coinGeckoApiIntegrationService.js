@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 const coinResourceFile = require('resources/network-tokens/coins.json');
 const symbolResourceFile = require('resources/network-tokens/symbols.json');
 
-module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logger, constants: { URLS }, httpClient }) => {
+module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date, utils, logger, constants: { URLS, cacheKeys }, httpClient }) => {
   const PAGE_SIZE = 250;
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
   const TIMEOUT = 20000;
@@ -140,7 +140,27 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, utils, logg
     }
   };
 
+  const getHistoricChangesLinearly = async ({ sourceId, historicDate }) => {
+    const price = await cache.get(cacheKeys.historicPrice(sourceId, historicDate));
+    if (!!price) {
+      return price;
+    }
+    const response = await httpClient
+      .get({
+        url: `${URLS.COINGECKO.HISTORIC_PRICE_URL}/${sourceId}/history`,
+        data: { date: date.timestampToMomentDate(historicDate).format('DD-MM-YYYY'), x_cg_pro_api_key: config.apiKeys.coinGecko },
+        headers: APPLICATION_JSON_HEADERS,
+        options: { timeout: TIMEOUT },
+      })
+      .catch((err) => {
+        throw err;
+      });
+    await cache.set(cacheKeys.historicPrice(sourceId, historicDate), response.data.market_data.current_price.usd);
+    return response.data.market_data.current_price.usd;
+  };
+
   return {
+    getHistoricChangesLinearly,
     getAllCoins,
     getAllLogos,
     getAllCoinPrices,

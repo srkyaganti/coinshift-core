@@ -36,9 +36,13 @@ module.exports = define(
       }
       transactionInfo = transactionInfo.get({ plain: true });
       if (
-        [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.SUBMITTED, TRANSACTION.EXECUTION_STATUS.PROPOSAL].includes(
-          transactionInfo.executionStatus
-        )
+        [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          TRANSACTION.EXECUTION_STATUS.PROPOSAL,
+          TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
+        ].includes(transactionInfo.executionStatus)
       ) {
         return { isExecutable: true, doPastTransactionExist: false };
       }
@@ -57,13 +61,6 @@ module.exports = define(
       pastTransactionCount > 0 && (doPastTransactionExist = true);
       return { isExecutable: !isExecutable, doPastTransactionExist };
     };
-
-    // const test = async () => {
-    //   const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: '0x90406CF0FC58e868Ae58818aA5D6C2cEbFCd589b', networkId: 137 });
-    //   console.log(blockChainNonce);
-    // };
-
-    // test();
 
     const createTransaction = async (data) => {
       const {
@@ -166,7 +163,7 @@ module.exports = define(
           operation.token.logoUrl = tokenInfo.logoUrl;
           // store token amount and fiatBalance
           const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: operation.token.address });
-          const fiatBalance = fiatConversionRate * operation.amount;
+          const fiatBalance = bigNumber.wrap(fiatConversionRate * operation.amount).toFixed(5);
           operation.fiatConversion = fiatConversionRate;
           operation.fiatBalance = fiatBalance;
           totalFiatBalance += fiatBalance;
@@ -198,7 +195,7 @@ module.exports = define(
             account: accountDetails,
             user: { id: loggedInUserId },
             organisation: { id: organisationId },
-            transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).decimalPlaces(5).toNumber(), id: transactionId },
+            transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
             notificationType: notifications.NOTIFICATION_TYPES.PUSH,
           });
           break;
@@ -448,6 +445,7 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.SUBMITTED,
           TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
           TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
         return { transactionInfo, ...{} };
