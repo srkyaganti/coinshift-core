@@ -159,7 +159,7 @@ module.exports = define(
           operation.token.logoUrl = tokenInfo.logoUrl;
           // store token amount and fiatBalance
           const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: operation.token.address });
-          const fiatBalance = fiatConversionRate * operation.amount;
+          const fiatBalance = bigNumber.wrap(fiatConversionRate * operation.amount).toFixed(5);
           operation.fiatConversion = fiatConversionRate;
           operation.fiatBalance = fiatBalance;
           totalFiatBalance += fiatBalance;
@@ -191,7 +191,7 @@ module.exports = define(
             account: accountDetails,
             user: { id: loggedInUserId },
             organisation: { id: organisationId },
-            transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).decimalPlaces(5).toNumber(), id: transactionId },
+            transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
             notificationType: notifications.NOTIFICATION_TYPES.PUSH,
           });
           break;
