@@ -93,8 +93,15 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
   };
 
   const getTransactionReceipt = async ({ networkId, safeAddress, transactionHash, startBlockNumber, web3RpcInstance, executorAddress }) => {
-    const transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+    let transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
     logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
+    const attempt = 5;
+    if (!transaction) {
+      while (attempt < 0 && !transaction) {
+        transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+        attempt--;
+      }
+    }
     const timeout = config.networks[networkId].pollTimeInMs;
     const transactionReceiptAsync = (resolve, reject) => {
       web3RpcInstance.eth.getTransactionCount(executorAddress, 'latest', async (error, count) => {
@@ -118,7 +125,11 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
               originalTransaction: transaction,
               networkId,
               safeAddress,
-            }).then(res => res).catch(err => {throw err});
+            })
+              .then((res) => res)
+              .catch((err) => {
+                throw err;
+              });
             resolve(receipt);
           } catch (error) {
             reject(error);
