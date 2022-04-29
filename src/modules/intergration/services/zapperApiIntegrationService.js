@@ -62,7 +62,7 @@ module.exports = define(
                   }
                   // get token price
                   const fiatConversionRate = await coinGeckoApiIntegrationService.getHistoricChangesLinearly({
-                    sourceId: tokenInfo.sourceId,
+                    sourceId: tokenInfo?.sourceId,
                     historicDate: transactionData.timeStamp,
                     tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
                   });
