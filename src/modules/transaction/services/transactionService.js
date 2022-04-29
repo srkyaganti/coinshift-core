@@ -36,9 +36,12 @@ module.exports = define(
       }
       transactionInfo = transactionInfo.get({ plain: true });
       if (
-        [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.SUBMITTED, TRANSACTION.EXECUTION_STATUS.PROPOSAL].includes(
-          transactionInfo.executionStatus
-        )
+        [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          TRANSACTION.EXECUTION_STATUS.PROPOSAL,
+          TRANSACTION.EXECUTION_STATUS.DISCARD,
+        ].includes(transactionInfo.executionStatus)
       ) {
         return { isExecutable: true, doPastTransactionExist: false };
       }
