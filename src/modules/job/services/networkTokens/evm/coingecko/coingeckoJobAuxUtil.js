@@ -1,4 +1,3 @@
-const { mergeDeepLeft } = require('ramda');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -52,9 +51,9 @@ module.exports = define(
     }
 
     const getDecimalInfoMap = async ({ networkTokenMappingForDecimalInfo, TOKEN_DECIMAL_ABI_BATCH_SIZE }) => {
-      const decimalInfoMap = {};
-      const promisesArr = [];
+      let decimalInfoMap = {};
       for (const [networkId, addresses] of Object.entries(networkTokenMappingForDecimalInfo)) {
+        const promisesArr = [];
         const chunkAddresses = utils.chunk(addresses, TOKEN_DECIMAL_ABI_BATCH_SIZE);
         logger.info(`Started getting decimal for networkId ${networkId} of total length of addresses ${addresses.length}`);
         for (const a of chunkAddresses) {
@@ -64,7 +63,10 @@ module.exports = define(
           logger.error(`Error while collecting decimal for networkId ${networkId}`, err);
         });
         const decimals = decimalPromises && decimalPromises.flat();
-        decimals && mergeDeepLeft(decimalInfoMap, decimals);
+        if (decimals && decimals.length > 0) {
+          const [decimals0] = decimals;
+          decimalInfoMap = { ...decimalInfoMap, ...decimals0 };
+        }
       }
       return decimalInfoMap;
     };
