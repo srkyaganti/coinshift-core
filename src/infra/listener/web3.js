@@ -101,7 +101,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         if (error) {
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
-        } else if (count < (transaction?.nonce ?? -1) + 1) {
+        } else if (transaction && count < (transaction?.nonce ?? -1) + 1) {
           logger.info(
             `transaction receipt not found or blockNumber requirement not met for transactionHash: ${transactionHash} and user nonce is ${count} and transaction nonce is ${transaction?.nonce}`
           );
