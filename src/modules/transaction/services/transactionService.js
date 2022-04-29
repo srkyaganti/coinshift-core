@@ -534,10 +534,10 @@ module.exports = define(
     const findAllTransactionsBy = async (filters) => {
       let orderBy = 'createdAt';
       const statusEnum = {
-        QUEUED: ['CREATED', 'SUBMITTED'],
-        HISTORY: ['SUCCESSFUL', 'FAILED'],
-        PROPOSAL: ['PROPOSAL'],
-        DISCARD: ['DISCARD'],
+        QUEUED: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+        HISTORY: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED],
+        PROPOSAL: [TRANSACTION.EXECUTION_STATUS.PROPOSAL],
+        DISCARD: [TRANSACTION.EXECUTION_STATUS.DISCARD],
       };
       const orderByEnum = {
         QUEUED: 'createdAt',
