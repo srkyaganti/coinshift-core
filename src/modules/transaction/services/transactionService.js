@@ -41,6 +41,7 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.SUBMITTED,
           TRANSACTION.EXECUTION_STATUS.PROPOSAL,
           TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
         return { isExecutable: true, doPastTransactionExist: false };
@@ -444,6 +445,7 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.SUBMITTED,
           TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
           TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
         return { transactionInfo, ...{} };

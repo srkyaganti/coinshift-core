@@ -140,8 +140,14 @@ module.exports = define(
             const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
             const transactionFeesNumber = parseFloat(transactionFees);
             transactionDetails.metadata.endBlockNumber = endBlockNumber;
+            let coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.FAILED;
+            if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+              coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.REJECTED;
+            } else if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+              coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
+            }
             const updateTransactionData = {
-              executionStatus: transactionReceiptStatus ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
+              executionStatus: coinshiftCoreStatus,
               transactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
