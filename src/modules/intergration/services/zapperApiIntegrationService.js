@@ -61,11 +61,16 @@ module.exports = define(
                     tokenInfo = networkTokens[subTransaction.address];
                   }
                   // get token price
-                  const fiatConversionRate = await coinGeckoApiIntegrationService.getHistoricChangesLinearly({
-                    sourceId: tokenInfo?.sourceId,
-                    historicDate: transactionData.timeStamp,
-                    tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
-                  });
+                  const fiatConversionRate = await coinGeckoApiIntegrationService
+                    .getHistoricChangesLinearly({
+                      sourceId: tokenInfo?.sourceId,
+                      historicDate: transactionData.timeStamp,
+                      tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
+                    })
+                    .catch((err) => {
+                      logger.error(err);
+                      return 0;
+                    });
                   tokenAddresses.push(subTransaction.address);
                   const operationDetails = {
                     type: TRANSACTION.OPERATIONS.TRANSFER,
