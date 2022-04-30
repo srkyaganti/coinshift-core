@@ -162,8 +162,6 @@ module.exports = define(
       return nonce;
     };
 
-    getTransactionNonce({ safeAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df', networkId: 4 });
-
     const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
       const { transactionUtilService } = container.cradle;
       const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
