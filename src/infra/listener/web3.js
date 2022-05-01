@@ -64,11 +64,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
           if (proxyContract) {
             transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
           }
-          return {
-            transactionReceipt,
-            transactionStatus: 'ORIGINAL',
-            endBlockNumber,
-          };
+          return { transactionReceipt, transactionStatus: 'ORIGINAL', endBlockNumber };
         }
         const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
         const minedTransaction = blockWithTransactions.transactions.find(
@@ -81,11 +77,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
           if (proxyContract) {
             transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
           }
-          return {
-            transactionReceipt,
-            transactionStatus,
-            endBlockNumber,
-          };
+          return { transactionReceipt, transactionStatus, endBlockNumber };
         }
       }
     }
@@ -116,6 +108,7 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         } else {
           const endBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) + 1;
           try {
+            logger.info(`StartBlockNumber and endblockNumber are ${startBlockNumber} and ${endBlockNumber} for transactionId ${transactionHash}`);
             const receipt = await getTransactionFromBlockIfExists({
               startBlockNumber,
               endBlockNumber,
@@ -137,7 +130,6 @@ module.exports = ({ logger, config, web3, gnosisAssets }) => {
         }
       });
     };
-
     return new Promise(transactionReceiptAsync);
   };
 

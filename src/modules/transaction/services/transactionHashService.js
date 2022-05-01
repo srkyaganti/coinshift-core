@@ -16,6 +16,7 @@ module.exports = define(
     transactionRepository,
     transactionOperationService,
     transactionHashLogService,
+    lock,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId, walletAddress, organisationId } = data;
@@ -92,6 +93,8 @@ module.exports = define(
     };
 
     const captureTransactionHash = async ({ data }) => {
+      logger.info(`Fetching transaction status from blockchain for transaction id ${data.transactionId} started`);
+      const jobLock = await lock.constructRedisLock();
       const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
       let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
         id: transactionId,
@@ -101,14 +104,19 @@ module.exports = define(
         return;
       }
       transactionDetails = transactionDetails.get({ plain: true });
+      try {
+        await lock.lockResource(jobLock, transactionDetails.id, 600000); // 10 minutes locking
+      } catch (error) {
+        logger.warn(`${transactionId} is still processing`, error);
+        return;
+      }
       const accountInfo = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountInfo) {
         logger.error(`Account not exist for given ${transactionId.accountId}`);
         return;
       }
-
-      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
-        logger.error(`Transaction is marked as complete, Someone is spoofing`);
+      if (transactionDetails.executionStatus !== TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
+        logger.error(`Transaction is marked as ${transactionDetails.executionStatus}, Someone is spoofing`);
         return;
       }
       const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({

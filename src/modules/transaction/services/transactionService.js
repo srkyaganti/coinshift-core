@@ -322,7 +322,6 @@ module.exports = define(
           loggedInUser,
           action,
         });
-        logger.info(`TransactionDetails :: ${JSON.stringify(transactionDetails)}`);
       } else if (Object.keys(transactionObject).length) {
         await transactionRepository.update(transactionObject, transactionId);
       }
