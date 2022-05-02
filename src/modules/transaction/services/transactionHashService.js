@@ -41,7 +41,7 @@ module.exports = define(
           entityType: transactionAction.entityType,
           entityId,
           transactionHash,
-          callData: transactionAction.callData,
+          metadata: transactionAction.metadata,
           walletAddress,
           organisationId,
         };
@@ -50,7 +50,7 @@ module.exports = define(
     };
 
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
-      const { entityType, entityId, transactionHash, callData, startBlockNumber, walletAddress, organisationId } = data;
+      const { entityType, entityId, transactionHash, metadata, startBlockNumber, walletAddress, organisationId } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
       const accountInfo = await accountService.findAccountByAccountId(entityId);
       if (!accountInfo) {
@@ -61,13 +61,21 @@ module.exports = define(
         logger.error(`Account address already captured for ${entityId}`);
         return;
       }
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[callData.defaultSigningStrategy.defaultAction.networkId].networkRpcUrl);
+      const jobLock = await lock.constructRedisLock();
+      try {
+        await lock.lockResource(jobLock, transactionHash, 600000); // 10 minutes locking
+      } catch (error) {
+        logger.warn(`${transactionHash} is still processing`, error);
+        return;
+      }
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[metadata.defaultSigningStrategy.defaultAction.networkId].networkRpcUrl);
       const transactionMined = await web3Listener.getTransactionReceipt({
         networkId: accountInfo.networkId,
         transactionHash,
         web3RpcInstance,
         startBlockNumber,
         executorAddress: walletAddress,
+        metadata: metadata.metadata.input,
       });
       const { transactionReceipt: response } = transactionMined;
       // const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
@@ -103,13 +111,13 @@ module.exports = define(
         logger.error(`Transaction not exist for given ${transactionId}`);
         return;
       }
-      transactionDetails = transactionDetails.get({ plain: true });
       try {
-        await lock.lockResource(jobLock, transactionDetails.id, 600000); // 10 minutes locking
+        await lock.lockResource(jobLock, transactionHash, 600000); // 10 minutes locking
       } catch (error) {
-        logger.warn(`${transactionId} is still processing`, error);
+        logger.warn(`${transactionHash} is still processing`, error);
         return;
       }
+      transactionDetails = transactionDetails.get({ plain: true });
       const accountInfo = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountInfo) {
         logger.error(`Account not exist for given ${transactionId.accountId}`);
@@ -126,6 +134,10 @@ module.exports = define(
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
+          const metadata =
+            action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE
+              ? transactionDetails.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE]
+              : transactionDetails.metadata.input[TRANSACTION.USER_ACTION_STATUS.REJECT];
           const transactionObj = await web3Listener.getTransactionReceipt({
             networkId,
             transactionHash,
@@ -133,6 +145,7 @@ module.exports = define(
             startBlockNumber,
             executorAddress: walletAddress,
             safeAddress: accountInfo.accountAddress,
+            metadata,
           });
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);

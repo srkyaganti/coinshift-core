@@ -8,10 +8,10 @@ module.exports = define('transactionEntityActionLogService', ({ transactionEntit
   const completeTransactionAction = async (entityId) => transactionEntityActionLogRepository.update('COMPLETE', entityId);
 
   const findTransactionActionById = async (entityId) =>
-    transactionEntityActionLogRepository.findBy(['entityId', 'entityType', 'callData'], { entityId });
+    transactionEntityActionLogRepository.findBy(['entityId', 'entityType', 'metadata'], { entityId });
 
   const findTransactionActionByIds = async (entityIds) =>
-    transactionEntityActionLogRepository.findAllBy(['entityId', 'entityType', 'callData'], { entityId: entityIds });
+    transactionEntityActionLogRepository.findAllBy(['entityId', 'entityType', 'metadata'], { entityId: entityIds });
 
   return { createBulkTransactionAction, findTransactionActionByIds, executeTransactionAction, completeTransactionAction, findTransactionActionById };
 });

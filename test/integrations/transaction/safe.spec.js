@@ -69,13 +69,14 @@ describe('Safe Creation', () => {
       walletAddress,
       organisationId: organisation.id,
     });
+    console.log('callDataResponse :: ', JSON.stringify(callDataResponse));
     const callData = callDataResponse[0].defaultSigningStrategy.defaultAction.calldata;
     const { entityId } = callDataResponse[0];
     await accountRepository.update({ createdBy: adminUserId }, entityId);
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       {
-        to: gnosisAssets.latest.proxyFactory.networkAddresses[4],
+        to: gnosisAssets.latest.proxyFactory.networkAddresses[networkId],
         gas: 2250000,
         data: callData,
         gasPrice: 2 * 10 ** 11,
