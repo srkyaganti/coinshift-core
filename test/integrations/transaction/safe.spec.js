@@ -69,7 +69,6 @@ describe('Safe Creation', () => {
       walletAddress,
       organisationId: organisation.id,
     });
-    console.log('callDataResponse :: ', JSON.stringify(callDataResponse));
     const callData = callDataResponse[0].defaultSigningStrategy.defaultAction.calldata;
     const { entityId } = callDataResponse[0];
     await accountRepository.update({ createdBy: adminUserId }, entityId);

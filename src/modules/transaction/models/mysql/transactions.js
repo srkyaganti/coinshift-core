@@ -8,6 +8,10 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
+      organisationId: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
       accountId: {
         type: DataTypes.UUID,
         allowNull: false,

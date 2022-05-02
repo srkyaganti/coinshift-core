@@ -151,7 +151,17 @@ module.exports = define(
       }
     };
 
+    const getContactByWalletAddressAndOrgId = async ({ walletAddress, organisationId }) => {
+      const contactMap = new Map();
+      const contacts = await contactRepository.findAllBy(['name', 'email', 'address'], { address: walletAddress, organisationId });
+      for (const contact of contacts) {
+        contactMap.set(contact.address, { name: contact.name, email: contact.email });
+      }
+      return contactMap;
+    };
+
     return {
+      getContactByWalletAddressAndOrgId,
       addContactsInBulk,
       getAllContactsByOrgId,
       updateContact,

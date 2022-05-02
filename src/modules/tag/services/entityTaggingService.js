@@ -111,11 +111,29 @@ module.exports = define(
       return tagsMap;
     };
 
+    const getResourceTagByEntityIdsOrganisationId = async ({ ids, organisationId }) => {
+      const tagsMap = new Map();
+      const entityTags = await entityTaggingRepository.findAllByOrganisationIdEntityId({ ids, organisationId });
+      for (let entityTag of entityTags) {
+        entityTag = entityTag.get({ plain: true });
+        if (entityTag.tag) {
+          const tagObj = {
+            label: entityTag.tag.name,
+            value: entityTag.tag.id,
+            colorCode: entityTag.tag.colorCode,
+          };
+          tagsMap.has(entityTag.entityId) ? tagsMap.get(entityTag.entityId).push(tagObj) : tagsMap.set(entityTag.entityId, [tagObj]);
+        }
+      }
+      return tagsMap;
+    };
+
     return {
       addResourceTagging,
       getResourceTagByEntityIds,
       removeTag,
       addResourceTaggingByIds,
+      getResourceTagByEntityIdsOrganisationId,
     };
   }
 );

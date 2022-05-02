@@ -32,6 +32,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     transactionModel.findOne({
       attributes: [
         'id',
+        'organisationId',
         'origin',
         'direction',
         'executionStatus',
@@ -51,7 +52,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         {
           model: transactionUserActionModel,
           attributes: ['signature', 'action'],
-          include: { model: userModel, attributes: ['walletAddress', 'name', 'email', 'id'] },
+          include: { model: userModel, attributes: ['walletAddress', 'id'] },
         },
         { model: transactionOperationModel, attributes: ['type', 'details', 'groupId'] },
         { model: accountModel, attributes: ['threshold', 'networkId', 'accountAddress', 'nonce'] },

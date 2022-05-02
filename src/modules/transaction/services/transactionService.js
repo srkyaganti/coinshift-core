@@ -2,11 +2,13 @@ const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
 const { omit } = require('ramda');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'transactionService',
   ({
     accountService,
+    contactService,
     config,
     userAccountOrgUtilService,
     tokenPricesService,
@@ -98,6 +100,7 @@ module.exports = define(
       let metadata = '';
       const transactionPayload = {
         accountId,
+        organisationId,
         origin,
         executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
         direction: TRANSACTION.DIRECTION.OUTGOING,
@@ -217,13 +220,28 @@ module.exports = define(
       } = loggedInUser;
       // validations
       let transactionDetails = await transactionRepository.findBy(
-        ['id', 'accountId', 'executionStatus', 'signingData', 'metadata', 'initiatedAt', 'initiatedBy', 'executedAt', 'executedBy', 'createdAt'],
+        [
+          'id',
+          'organisationId',
+          'accountId',
+          'executionStatus',
+          'signingData',
+          'metadata',
+          'initiatedAt',
+          'initiatedBy',
+          'executedAt',
+          'executedBy',
+          'createdAt',
+        ],
         {
           id: transactionId,
         }
       );
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      if (transactionDetails.organisationId !== organisationId) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to do any confirmation`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
       const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
@@ -410,19 +428,31 @@ module.exports = define(
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
-      const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
+      const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
+      if (transactionInfo.organisationId !== organisationId) {
+        delete transactionInfo.metadata;
+        delete transactionInfo.signingData;
+      }
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
-      // append pending users in user action object, dont do in listing
+
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
+      const approvalWalletAddress = users.map((approvalUser) => approvalUser.walletAddress);
+      const contactMap = await contactService.getContactByWalletAddressAndOrgId({ walletAddress: approvalWalletAddress, organisationId });
       const transactionOrigin = transactionInfo.account.origin;
+      // add contact name in user actions
+      for (const userAction of userActions) {
+        userAction.user.name = transactionInfo.organisationId === organisationId ? contactMap.get(userAction.user.walletAddress)?.name : '';
+        userAction.user.email = transactionInfo.organisationId === organisationId ? contactMap.get(userAction.user.walletAddress)?.email : '';
+      }
+      // append pending users in user action object, dont do in listing
       if (transactionOrigin !== TRANSACTION.ORIGIN.ZAPPER) {
         for (const currentUser of users) {
           const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
@@ -433,7 +463,12 @@ module.exports = define(
                 executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
                   ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
                   : TRANSACTION.USER_ACTION_STATUS.PENDING,
-              user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
+              user: {
+                walletAddress: currentUser.walletAddress,
+                name: transactionInfo.organisationId === organisationId ? contactMap.get(currentUser.walletAddress)?.name : '',
+                email: transactionInfo.organisationId === organisationId ? contactMap.get(currentUser.walletAddress)?.email : '',
+                id: currentUser.id,
+              },
             });
           }
         }
@@ -531,10 +566,17 @@ module.exports = define(
     };
 
     const findAllTransactionsBy = async (filters) => {
+      const { organisationId } = filters;
+      let isHistory = false;
       let orderBy = 'createdAt';
       const statusEnum = {
         QUEUED: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
-        HISTORY: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED],
+        HISTORY: [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.FAILED,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
+          // TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+        ],
         PROPOSAL: [TRANSACTION.EXECUTION_STATUS.PROPOSAL],
         DISCARD: [TRANSACTION.EXECUTION_STATUS.DISCARD],
       };
@@ -547,16 +589,33 @@ module.exports = define(
       if (filters.status && Object.keys(statusEnum).includes(filters.status)) {
         const statuses = statusEnum[filters.status.toUpperCase()];
         orderBy = orderByEnum[filters.status.toUpperCase()] ?? 'createdAt';
+        if (filters.status === 'HISTORY') {
+          isHistory = true;
+          delete filters.organisationId;
+        }
         filters.status = statuses;
       }
       if (filters.accountAddresses) {
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
-      const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
+      let sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
+      if (isHistory) {
+        sequelizeWhere = {
+          [Op.or]: [
+            sequelizeWhere,
+            {
+              execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+              organisationId,
+            },
+          ],
+        };
+      }
+      console.log('sequelizeWhere :: ', sequelizeWhere);
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
           'id',
+          'organisationId',
           'accountId',
           'transactionHash',
           'transactionType',
@@ -599,7 +658,7 @@ module.exports = define(
         transactionFiatBalanceMap
       );
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
-      const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
+      const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: Array.from(transactionObj.keys()), organisationId });
       const userMap = await userService.getUserMapByUserIds([...createdByIds, ...initiatedByIds, ...proposedByIds, ...executedByIds]);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
@@ -614,6 +673,7 @@ module.exports = define(
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
 
         delete transactionDetail.accountId;
+        delete transactionDetail.organisationId;
       }
       return transactionDetails;
     };

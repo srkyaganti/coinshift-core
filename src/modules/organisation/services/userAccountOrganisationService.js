@@ -574,11 +574,10 @@ module.exports = define(
     };
 
     const getTransactionsByOrgIdWithFilters = async (filters) => {
-      const accountAddresses = filters?.organisationId;
-      const fetchedAccounts = await userAccountOrganisationRepository.findAccountsByOrganisationId(accountAddresses);
+      const organisationId = filters?.organisationId;
+      const fetchedAccounts = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
       // get transaction details
       filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.accountId);
-      delete filters.organisationId;
       if (filters.accountId.length) {
         return transactionService.findAllTransactionsBy(filters);
       }
