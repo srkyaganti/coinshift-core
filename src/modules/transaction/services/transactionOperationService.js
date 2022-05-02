@@ -24,7 +24,7 @@ module.exports = define(
       transactionOperations.forEach((transactionOperation) => {
         transactionOperation = transactionOperation.get({ plain: true });
         const attributes = omit(['transactionId', 'createdBy', 'updatedBy', 'isActive'], transactionOperation);
-        if (transactionOperation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(transactionOperation.type)) {
           const fiatBalance = transactionOperation?.details?.fiatBalance ?? 0;
           if (transactionFiatBalanceMap.has(transactionOperation.transactionId)) {
             const totalFiatBalance = bigNumber.add(transactionFiatBalanceMap.get(transactionOperation.transactionId), fiatBalance).toNumber();
@@ -70,7 +70,7 @@ module.exports = define(
     const syncTransactionOperations = async ({ id: transactionId }) => {
       const transactionOperations = await transactionOperationRepository.findAllBy(['id', 'transactionId', 'type', 'details'], { transactionId });
       for (const transactionOperation of transactionOperations) {
-        if ([TRANSACTION.OPERATIONS.TRANSFER].includes(transactionOperation.type)) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(transactionOperation.type)) {
           const data = { operation: transactionOperation.details, transactionOperationId: transactionOperation.id };
           logger.info(
             `Capture fiatValue ${JSON.stringify(data)} for transactionId :: ${transactionId} with transactionOperationId :: ${
@@ -93,7 +93,7 @@ module.exports = define(
       const fiatBalance = fiatConversionRate * amount;
       operation.fiatConversion = fiatConversionRate;
       operation.fiatBalance = fiatBalance;
-      await transactionOperationRepository.update({ details: operation }, transactionOperationId);
+      // await transactionOperationRepository.update({ details: operation }, transactionOperationId);
     };
 
     const findTransferOperationsByTransactionId = async ({ transactionId, type }) =>

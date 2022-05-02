@@ -121,7 +121,7 @@ module.exports = define(
       }
       const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
         transactionId: transactionDetails.id,
-        type: TRANSACTION.OPERATIONS.TRANSFER,
+        type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
       });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);

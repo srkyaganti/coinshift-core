@@ -51,7 +51,7 @@ module.exports = define(
       operations = Array.isArray(operations) ? operations : [operations];
       const transferOperations = await decorateTransferOperations({
         networkId,
-        operations: operations.filter(({ type }) => type === TRANSACTION.OPERATIONS.TRANSFER),
+        operations: operations.filter(({ type }) => [TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(type)),
       });
       const ownerManagementOperations = await decorateOwnerManagementOperations({
         networkId,
