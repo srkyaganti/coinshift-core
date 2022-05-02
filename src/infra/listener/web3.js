@@ -84,20 +84,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
     throw new Error(`Hash not found between ${startBlockNumber} & ${endBlockNumber}`);
   };
 
-  const getTransactionReceipt = async ({
-    networkId,
-    safeAddress,
-    transactionHash,
-    startBlockNumber,
-    web3RpcInstance,
-    executorAddress,
-    blockConfirmations = 12,
-  }) => {
-    //TODO: replace getting txn from blockchain with internal data because we need the following fields only
-    //1. nonce
-    //2. to
-    //3. input/calldata
-
+  const getTransactionReceipt = async ({ networkId, safeAddress, transactionHash, startBlockNumber, web3RpcInstance, executorAddress }) => {
     let transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
     let attempt = 20;
     const timeout = config.networks[networkId].pollTimeInMs;
@@ -111,14 +98,10 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
         await utils.sleep(timeout);
       }
     }
-
-    let firstConfirmedBlock;
-
     logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
     const transactionReceiptAsync = (resolve, reject) => {
       web3RpcInstance.eth.getTransactionCount(executorAddress, 'latest', async (error, count) => {
         if (error) {
-          //TODO: build a logic to retry this few times before giving up with exponential backoff and total retry count :: Vikram
           logger.error(`error when fetching transaction receipt for transactionHash: ${transactionHash} with error`, error);
           reject(error);
         } else if (transaction && count < (transaction?.nonce ?? -1) + 1) {
@@ -127,20 +110,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
           );
           setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
         } else {
-          if (!firstConfirmedBlock) {
-            const firstConfirmedBlock = await web3RpcInstance.eth.getBlockNumber();
-            while (true) {
-              await utils.sleep(timeout);
-              const latestBlock = await web3RpcInstance.eth.getBlockNumber();
-              if (latestBlock - firstConfirmedBlock > blockConfirmations) {
-                break;
-              }
-            }
-            setTimeout(() => transactionReceiptAsync(resolve, reject), 0);
-          }
-
           const endBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) + 1;
-
           try {
             logger.info(`StartBlockNumber and endblockNumber are ${startBlockNumber} and ${endBlockNumber} for transactionId ${transactionHash}`);
             const receipt = await getTransactionFromBlockIfExists({
