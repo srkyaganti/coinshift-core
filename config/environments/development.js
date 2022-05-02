@@ -121,7 +121,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 400000,
+        ADD_SAFE: 300000,
         BASE_GAS: 100000,
       },
     },
