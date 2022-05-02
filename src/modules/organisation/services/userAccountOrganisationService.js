@@ -210,10 +210,18 @@ module.exports = define(
               logger.info(`Error while creating callData`, err.message);
               throw err;
             });
+
           const [transactionActionArr, response] = [[], []];
-          for (const [accountId, callData] of callDataObj) {
-            transactionActionArr.push({ entityId: accountId, entityType: 'ACCOUNT', callData, action: 'SAFE_CREATION', status: 'CREATED' });
-            response.push({ entityId: accountId, ...callData });
+          for (const [accountId, accountData] of callDataObj) {
+            transactionActionArr.push({
+              entityId: accountId,
+              entityType: 'ACCOUNT',
+              action: 'SAFE_CREATION',
+              status: 'CREATED',
+              metadata: accountData,
+            });
+            console.log('accountData :: ', JSON.stringify(accountData));
+            response.push({ entityId: accountId, ...accountData });
           }
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           return response;

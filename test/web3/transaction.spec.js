@@ -93,7 +93,7 @@ describe('Web3 Transaction', () => {
     const transactionAction = await transactionEntityActionLogService.findTransactionActionById(accountId);
     // backend
     const {
-      callData: {
+      metadata: {
         defaultSigningStrategy: { defaultAction },
       },
     } = transactionAction;

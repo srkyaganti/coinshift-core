@@ -140,6 +140,7 @@ module.exports = define(
       const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
 
       return {
+        metadata: { input: { to: proxyFactoryContractAddress, networkId, data: calldata } },
         defaultSigningStrategy: { defaultAction: { type: SIGN, networkId, calldata, gasLimit, to: proxyFactoryContractAddress } },
       };
     };
