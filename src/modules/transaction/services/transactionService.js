@@ -611,7 +611,6 @@ module.exports = define(
           ],
         };
       }
-      console.log('sequelizeWhere :: ', sequelizeWhere);
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
           'id',

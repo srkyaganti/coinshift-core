@@ -220,7 +220,6 @@ module.exports = define(
               status: 'CREATED',
               metadata: accountData,
             });
-            console.log('accountData :: ', JSON.stringify(accountData));
             response.push({ entityId: accountId, ...accountData });
           }
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
