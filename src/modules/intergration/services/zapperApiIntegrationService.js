@@ -28,7 +28,7 @@ module.exports = define(
       const [transactionTransformerList, tokenAddresses] = [[], []];
       if (zapperNetwork) {
         const url = `${URLS.ZAPPER.PAST_TRANSACTION_LIST_URL}?address=${accountAddress}&addresses[]=${accountAddress}&network=${zapperNetwork}&api_key=${apiKey}`;
-        const axiosConfig = { url, params: {}, data: {}, headers: {} };
+        const axiosConfig = { url, params: {}, data: {}, headers: {}, options: { timeout: 20000 } };
         const transactionHistory = await httpClient.get(axiosConfig);
         logger.info(`URL is ${url}`);
         if (transactionHistory.status === 200) {

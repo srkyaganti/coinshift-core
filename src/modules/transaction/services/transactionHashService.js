@@ -63,7 +63,7 @@ module.exports = define(
       }
       const jobLock = await lock.constructRedisLock();
       try {
-        await lock.lockResource(jobLock, transactionHash, 600000); // 10 minutes locking
+        await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking
       } catch (error) {
         logger.warn(`${transactionHash} is still processing`, error);
         return;
@@ -112,7 +112,7 @@ module.exports = define(
         return;
       }
       try {
-        await lock.lockResource(jobLock, transactionHash, 600000); // 10 minutes locking
+        await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking
       } catch (error) {
         logger.warn(`${transactionHash} is still processing`, error);
         return;
