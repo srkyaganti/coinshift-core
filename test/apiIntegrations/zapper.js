@@ -1,7 +1,7 @@
 const { services, logger } = require('../factory');
 
 describe('Integrations', () => {
-  it.only('Transaction history', async () => {
+  it('Transaction history', async () => {
     const zapperApiIntegrationService = services('zapperApiIntegrationService');
     const networkTokenService = services('networkTokenService');
     const safeAddress = '0x9E68D31fA10AB3702495c77bB2fb5263975B2625';
