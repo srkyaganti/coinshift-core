@@ -9,6 +9,7 @@ const { nanoid } = require('nanoid');
 const { htmlToText: htT } = require('html-to-text');
 const slugify = require('slugify');
 const referralCodeGenerator = require('referral-code-generator');
+const util = require('util');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -145,6 +146,8 @@ module.exports = ({ logger }) => {
     return finalSignature;
   };
 
+  const sleep = util.promisify(setTimeout);
+
   return {
     chunk,
     getUUID,
@@ -169,5 +172,6 @@ module.exports = ({ logger }) => {
     parseToJSON,
     generateURIStringFromObject,
     addPaddingToSignature,
+    sleep,
   };
 };
