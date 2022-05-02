@@ -150,7 +150,7 @@ module.exports = define(
       }
       let totalFiatBalance = 0;
       for (const operation of operations) {
-        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].include(operation.type)) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
           // store icon, symbol
           let tokenInfo;
           if (operation?.token?.address === ZERO_ADDRESS) {

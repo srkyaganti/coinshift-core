@@ -55,8 +55,6 @@ module.exports = {
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
       operations: Joi.array().required().items(_transferSchema),
       feMetaData: Joi.object().optional(),
-      addedTagNames: Joi.array().items().optional(),
-      deletedTagIds: Joi.array().items().optional(),
       tagIds: Joi.array().items().optional(),
       transactionType: Joi.string()
         .valid(...Object.values(TRANSACTION.TRANSACTION_TYPES))
@@ -86,8 +84,6 @@ module.exports = {
   updateTransaction: Joi.object()
     .required()
     .keys({
-      addedTagNames: Joi.array().items().optional(),
-      deletedTagIds: Joi.array().items().optional(),
       tagIds: Joi.array().items().optional(),
       notes: Joi.string().allow('').optional(),
     }),
