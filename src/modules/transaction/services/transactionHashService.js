@@ -16,6 +16,7 @@ module.exports = define(
     transactionRepository,
     transactionOperationService,
     transactionHashLogService,
+    transactionUtilService,
     lock,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
@@ -150,19 +151,12 @@ module.exports = define(
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);
           const {
-            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, gasUsed, effectiveGasPrice, status: transactionReceiptStatus },
+            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, status: transactionReceiptStatus },
             transactionStatus,
             endBlockNumber,
           } = transactionObj;
           if (transaction) {
-            const gasPrice = effectiveGasPrice
-              ? parseInt(effectiveGasPrice, 10)
-              : (await web3RpcInstance.eth.getTransaction(transactionHash)).gasPrice;
-
-            const gasUsedBn = web3.web3.utils.toBN(gasUsed);
-            const gasPriceBn = web3.web3.utils.toBN(gasPrice);
-            const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
-            const transactionFeesNumber = parseFloat(transactionFees);
+            const transactionFeesNumber = await transactionUtilService.calculateTransactionFee(networkId, transactionHash);
             transactionDetails.metadata.endBlockNumber = endBlockNumber;
             let coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.FAILED;
             if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {

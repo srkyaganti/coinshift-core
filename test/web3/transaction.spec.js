@@ -122,4 +122,36 @@ describe('Web3 Transaction', () => {
       data: { entityType: 'ACCOUNT', entityId: accountId, transactionHash, callData: transactionAction.callData },
     });
   });
+
+  it('Binance Transaction Fee', async () => {
+    const web3 = infra('web3');
+    const networkId = 56;
+    const transactionHash = '0x1271df413df4e8a42595ee7e30ae3bc33cd9dac1307a676319bcf2c26970b850';
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const { gasPrice } = await web3RpcInstance.eth.getTransaction(transactionHash);
+    const { gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
+    logger.info(`Gas Used ${(gasPrice * gasUsed) / 10 ** 18}`);
+  });
+
+  it('Arbitrum Transaction Fee', async () => {
+    const web3 = infra('web3');
+    const networkId = 42161;
+    const transactionHash = '0x5afcdcdea5dc36b4d22a0210a6e45d2f59d8e0776931519b17f7ee04628afc17';
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const { effectiveGasPrice, gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
+    logger.info(`Gas Used ${(effectiveGasPrice * gasUsed) / 10 ** 18}`);
+  });
+
+  it('Optimism Transaction Fee', async () => {
+    const web3 = infra('web3');
+    const networkId = 10;
+    const transactionHash = '0xfeae03b933967fc16a1b20baaf2ad4d29a941749990527993d82f4176a85dcd3';
+    const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const transactionResponse = await web3RpcInstance.eth.getTransaction(transactionHash);
+    const transactionReceiptResponse = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
+    const { gasPrice } = transactionResponse;
+    const { l1FeeScalar, l1GasPrice, l1GasUsed, gasUsed } = transactionReceiptResponse;
+    console.log(gasPrice / 10 ** 18, gasUsed, parseInt(l1GasPrice, 16), parseInt(l1GasUsed, 16), l1FeeScalar);
+    console.log(((gasPrice / 10 ** 18) ** gasUsed + parseInt(l1GasPrice, 16) * parseInt(l1GasUsed, 16) * l1FeeScalar) / 10 ** 18);
+  });
 });

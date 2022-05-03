@@ -9,7 +9,11 @@ const ops = Object.keys(ownerOperations);
 const _transferSchema = Joi.object()
   .required()
   .keys({
-    name: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required().default('ORGANIC'), otherwise: Joi.string().forbidden() }),
+    name: Joi.when('type', {
+      is: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+      then: Joi.string().optional().default(''),
+      otherwise: Joi.string().forbidden(),
+    }),
     type: Joi.string()
       .valid(...Object.keys(TRANSACTION.OPERATIONS))
       .required(),
