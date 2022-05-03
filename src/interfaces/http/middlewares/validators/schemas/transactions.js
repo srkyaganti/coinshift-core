@@ -10,6 +10,7 @@ const _transferSchema = Joi.object()
   .keys({
     type: Joi.string().valid().required(TRANSACTION.OPERATIONS.TRANSFER),
     to: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    name: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required().default('ORGANIC'), otherwise: Joi.string().forbidden() }),
     tokenAddress: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     amount: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     ownerAddress: Joi.when('type', {
