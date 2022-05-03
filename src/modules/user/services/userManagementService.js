@@ -3,14 +3,14 @@ const { Op } = require('sequelize');
 
 module.exports = define(
   'userManagementService',
-  ({ userOrganisationRepository, constants: { sequelizeSearch }, utils, logger, userRepository, roleManagementService, userOrganisationService }) => {
+  ({ userOrganisationRepository, constants: { sequelizeSearch, ORGANISATION_STATUS }, utils, logger, userRepository, roleManagementService, userOrganisationService }) => {
     const _transformer = (userDetails) =>
       userDetails.map((userDetail) => ({
         id: userDetail.id,
         role: userDetail.user_organisations[0].role_master.role,
         status: userDetail.user_organisations[0].status,
         walletAddress: userDetail.walletAddress,
-        name: userDetail.name,
+        name: userDetail.user_organisations[0].status !== ORGANISATION_STATUS.INVITED ? userDetail.name : '',
         email: userDetail.email,
         accounts: userDetail.user_organisations.map((userOrg) => userOrg.user_account_organisations).flat(),
       }));
