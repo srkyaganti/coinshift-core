@@ -169,7 +169,7 @@ module.exports = define(
           const fiatBalance = bigNumber.wrap(fiatConversionRate * operation.amount).toFixed(5);
           operation.fiatConversion = fiatConversionRate;
           operation.fiatBalance = fiatBalance;
-          totalFiatBalance += fiatBalance;
+          totalFiatBalance = bigNumber.add(totalFiatBalance, fiatBalance).toFixed(5);
         }
       }
       let transactionId = '';
@@ -475,9 +475,12 @@ module.exports = define(
           }
         }
       }
+      let totalFiatBalance = 0;
       for (const operation of operations) {
+        totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
         operation.details.name = transactionInfo.organisationId === organisationId ? contactMap.get(operation.details.to)?.name : '';
       }
+      transactionInfo.totalFiatBalance = totalFiatBalance;
       // fetch contact names from contact
       if (
         [
