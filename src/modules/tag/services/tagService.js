@@ -14,7 +14,8 @@ module.exports = define('tagService', ({ tagRepository, CustomError, constants: 
     data.name = data.tag;
     data.alias = data.tag.toUpperCase();
     try {
-      return tagRepository.create({ ...data, organisationId });
+      const result = await tagRepository.create({ ...data, organisationId });
+      return result;
     } catch (err) {
       const message = err.message ? err.message : 'Something went wrong';
       if (err.original && err.original.code && err.original.code === 'ER_DUP_ENTRY') {
@@ -33,7 +34,8 @@ module.exports = define('tagService', ({ tagRepository, CustomError, constants: 
       data.alias = data.name.toUpperCase();
     }
     try {
-      return tagRepository.update(data, tagId);
+      const result = await tagRepository.update(data, tagId);
+      return result;
     } catch (err) {
       const message = err.message ? err.message : 'Something went wrong';
       if (err.original && err.original.code && err.original.code === 'ER_DUP_ENTRY') {
