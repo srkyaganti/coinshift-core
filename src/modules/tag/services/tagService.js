@@ -32,7 +32,15 @@ module.exports = define('tagService', ({ tagRepository, CustomError, constants: 
     if (data.name) {
       data.alias = data.name.toUpperCase();
     }
-    await tagRepository.update(data, tagId);
+    try {
+      await tagRepository.update(data, tagId);
+    } catch (err) {
+      const message = err.message ? err.message : 'Something went wrong';
+      if (err.original && err.original.code && err.original.code === 'ER_DUP_ENTRY') {
+        throw new CustomError(TAG_ALREADY_EXIST.code, TAG_ALREADY_EXIST.status, 'Tag already exists');
+      }
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, message);
+    }
   };
 
   const getAllTags = async ({ organisationId, entityType }) => {
