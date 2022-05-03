@@ -96,6 +96,16 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
   }) => {
     const timeout = config.networks[networkId].pollTimeInMs;
     let firstConfirmedBlock;
+
+    // TODO: add retries for this line for 3 times with 2000 delay
+    const transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+
+    if (!transaction) {
+      // if after retries transaction is null
+      // add alerts
+      // build an admin API to manually retry the txn status
+    }
+
     const transactionReceiptAsync = (resolve, reject) => {
       web3RpcInstance.eth.getTransactionCount(executorAddress, 'latest', async (error, count) => {
         if (error) {
@@ -130,7 +140,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
               networkId,
               safeAddress,
               transactionHash,
-              userNonce: count,
+              userNonce: transaction.nonce,
             })
               .then((res) => res)
               .catch((err) => {
