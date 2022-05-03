@@ -8,7 +8,6 @@ module.exports = define(
   'transactionService',
   ({
     accountService,
-    contactService,
     config,
     userAccountOrgUtilService,
     tokenPricesService,
@@ -437,6 +436,7 @@ module.exports = define(
       if (transactionInfo.organisationId !== organisationId) {
         delete transactionInfo.metadata;
         delete transactionInfo.signingData;
+        delete transactionInfo.notes;
       }
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
@@ -448,8 +448,10 @@ module.exports = define(
       for (const userAction of userActions) {
         const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
         if (!!currentUser) {
-          userAction.user.name = currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
-          userAction.user.email = currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+          userAction.user.name =
+            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+          userAction.user.email =
+            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
         }
       }
 
@@ -466,8 +468,8 @@ module.exports = define(
                   : TRANSACTION.USER_ACTION_STATUS.PENDING,
               user: {
                 walletAddress: currentUser.walletAddress,
-                name: currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
-                email: currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
+                name: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
+                email: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
                 id: currentUser.id,
               },
             });
@@ -477,6 +479,9 @@ module.exports = define(
       let totalFiatBalance = 0;
       for (const operation of operations) {
         totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
+        if (transactionInfo.organisationId !== organisationId) {
+          delete operation.details.name;
+        }
       }
       transactionInfo.totalFiatBalance = totalFiatBalance;
       // fetch contact names from contact
