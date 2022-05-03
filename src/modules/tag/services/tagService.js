@@ -29,6 +29,9 @@ module.exports = define('tagService', ({ tagRepository, CustomError, constants: 
       data.name = data.tag;
       data.alias = data.tag.toUpperCase();
     }
+    if (data.name) {
+      data.alias = data.name.toUpperCase();
+    }
     await tagRepository.update(data, tagId);
   };
 
