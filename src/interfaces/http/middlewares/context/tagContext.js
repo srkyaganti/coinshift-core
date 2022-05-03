@@ -16,6 +16,6 @@ module.exports = {
     '/V1/tags/entity/remove': { schema: removeTag, module: MODULE, actionName: 'REMOVE_TAG', description: 'remove tags to user' },
   },
   put: {
-    '/V1/tags': { schema: updateTag, module: MODULE, actionName: 'UPDATE_TAG', description: 'Update Tag' },
+    '/V1/tags/:tagId': { schema: updateTag, module: MODULE, actionName: 'UPDATE_TAG', description: 'Update Tag' },
   },
 };

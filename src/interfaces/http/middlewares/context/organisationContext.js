@@ -86,6 +86,11 @@ module.exports = {
       actionName: 'LIST_ORGANISATION_TRANSACTIONS',
       description: 'Show all transactions of users for given organisation',
     },
+    '/V1/organisations/transaction/history': {
+      module: MODULE,
+      actionName: 'TRANSACTION_HISTORY',
+      description: 'Get transaction Historic balance of user',
+    },
     '/V1/users/organisations/exist': {
       schema: userExistForOganisation,
       module: MODULE,

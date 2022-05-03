@@ -2,17 +2,32 @@ const Joi = require('joi');
 const { TRANSACTION } = require('src/constants');
 const { omit } = require('ramda');
 
-const ownerOperations = omit([TRANSACTION.OPERATIONS.TRANSFER], TRANSACTION.OPERATIONS);
+const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
+const ownerOperations = omit(transactionTransferOptions, TRANSACTION.OPERATIONS);
 const ops = Object.keys(ownerOperations);
 
 const _transferSchema = Joi.object()
   .required()
   .keys({
-    type: Joi.string().valid().required(TRANSACTION.OPERATIONS.TRANSFER),
-    to: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     name: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required().default('ORGANIC'), otherwise: Joi.string().forbidden() }),
-    tokenAddress: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    amount: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    type: Joi.string()
+      .valid(...Object.keys(TRANSACTION.OPERATIONS))
+      .required(),
+    to: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
+    tokenAddress: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
+    amount: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
     ownerAddress: Joi.when('type', {
       is: Joi.valid(...ops),
       then: Joi.string().required(),

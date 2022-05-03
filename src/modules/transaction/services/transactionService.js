@@ -152,7 +152,7 @@ module.exports = define(
       }
       let totalFiatBalance = 0;
       for (const operation of operations) {
-        if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
           // store icon, symbol
           let tokenInfo;
           if (operation?.token?.address === ZERO_ADDRESS) {
@@ -191,7 +191,7 @@ module.exports = define(
       })();
       // notification only for transfer operation
       for (const operation of operations) {
-        if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
           const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
           await eventService.publishAppEvent(eventName, {
             account: accountDetails,
@@ -245,7 +245,7 @@ module.exports = define(
       transactionDetails = transactionDetails.get({ plain: true });
       const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
         transactionId: transactionDetails.id,
-        type: TRANSACTION.OPERATIONS.TRANSFER,
+        type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
       });
       // user should be signer
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
