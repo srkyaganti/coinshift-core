@@ -10,7 +10,7 @@ module.exports = define(
         role: userDetail.user_organisations[0].role_master.role,
         status: userDetail.user_organisations[0].status,
         walletAddress: userDetail.walletAddress,
-        name: userDetail.user_organisations[0].status !== ORGANISATION_STATUS.INVITED ? userDetail.name : '',
+        name: userDetail.user_organisations[0].status === ORGANISATION_STATUS.CREATED ? userDetail.name : '',
         email: userDetail.email,
         accounts: userDetail.user_organisations.map((userOrg) => userOrg.user_account_organisations).flat(),
       }));
