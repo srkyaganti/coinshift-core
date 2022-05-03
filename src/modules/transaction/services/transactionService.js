@@ -247,6 +247,13 @@ module.exports = define(
         transactionId: transactionDetails.id,
         type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
       });
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          `Transaction has been marked as ${TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE}`
+        );
+      }
       // user should be signer
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
