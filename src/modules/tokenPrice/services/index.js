@@ -20,6 +20,8 @@ module.exports = define(
       if (!result) {
         if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+          tokenAddress = tokenInfo.nativeTokenPriceTokenAddress;
+          networkId = tokenInfo.nativeTokenPriceNetworkId;
         } else {
           tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
         }
@@ -35,6 +37,7 @@ module.exports = define(
         if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
           tokenAddress = tokenInfo.nativeTokenPriceTokenAddress;
+          networkId = tokenInfo.nativeTokenPriceNetworkId;
         } else {
           tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
           tokenAddress = tokenInfo.address;
