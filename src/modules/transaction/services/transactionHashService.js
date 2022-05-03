@@ -155,7 +155,10 @@ module.exports = define(
             endBlockNumber,
           } = transactionObj;
           if (transaction) {
-            const gasPrice = parseInt(effectiveGasPrice, 10);
+            const gasPrice = effectiveGasPrice
+              ? parseInt(effectiveGasPrice, 10)
+              : (await web3RpcInstance.eth.getTransaction(transactionHash)).gasPrice;
+
             const gasUsedBn = web3.web3.utils.toBN(gasUsed);
             const gasPriceBn = web3.web3.utils.toBN(gasPrice);
             const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
