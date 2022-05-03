@@ -427,7 +427,6 @@ module.exports = define(
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
-      await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
@@ -445,6 +444,9 @@ module.exports = define(
 
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
       const approvalWalletAddress = users.map((approvalUser) => approvalUser.walletAddress);
+      for (const operation of operations) {
+        approvalWalletAddress.push(operation.details.to);
+      }
       const contactMap = await contactService.getContactByWalletAddressAndOrgId({ walletAddress: approvalWalletAddress, organisationId });
       const transactionOrigin = transactionInfo.account.origin;
       // add contact name in user actions
@@ -473,6 +475,10 @@ module.exports = define(
           }
         }
       }
+      for (const operation of operations) {
+        operation.details.name = transactionInfo.organisationId === organisationId ? contactMap.get(operation.details.to)?.name : '';
+      }
+      // fetch contact names from contact
       if (
         [
           TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,

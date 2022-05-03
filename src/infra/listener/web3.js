@@ -54,12 +54,11 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
     transactionHash,
   }) => {
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
-      logger.info(startBlockNumber, endBlockNumber, executorAddress, web3RpcInstance, userNonce, metadata, safeAddress, networkId, transactionHash);
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
-      logger.info(`Executor transaction nonce :: ${transactionCount} and transaction nonce :: ${userNonce}`);
+      logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce}`);
       let proxyContract;
       safeAddress && (proxyContract = await getSafeContract({ safeAddress, networkId }));
-      if (transactionCount === userNonce + 1) {
+      if (transactionCount >= userNonce) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(transactionHash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
