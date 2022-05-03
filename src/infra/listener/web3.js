@@ -106,15 +106,13 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
     logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
     if (!transaction) {
       let attempt = 20;
-      while (attempt < 0 && !transaction) {
-        while (attempt > 0) {
-          transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
-          if (!!transaction) {
-            break;
-          }
-          attempt--;
-          await utils.sleep(timeout);
+      while (attempt > 0 && !transaction) {
+        transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+        if (!!transaction) {
+          break;
         }
+        attempt--;
+        await utils.sleep(timeout);
       }
     }
 
