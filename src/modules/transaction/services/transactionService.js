@@ -445,6 +445,14 @@ module.exports = define(
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
       const transactionOrigin = transactionInfo.account.origin;
 
+      for (const userAction of userActions) {
+        const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
+        if (!!currentUser) {
+          userAction.user.name = currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+          userAction.user.email = currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+        }
+      }
+
       // append pending users in user action object, dont do in listing
       if (transactionOrigin !== TRANSACTION.ORIGIN.ZAPPER) {
         for (const currentUser of users) {
