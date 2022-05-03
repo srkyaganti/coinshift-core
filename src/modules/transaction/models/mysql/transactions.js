@@ -10,7 +10,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       organisationId: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
       accountId: {
         type: DataTypes.UUID,

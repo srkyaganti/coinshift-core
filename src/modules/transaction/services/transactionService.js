@@ -443,17 +443,8 @@ module.exports = define(
       }
 
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
-      const approvalWalletAddress = users.map((approvalUser) => approvalUser.walletAddress);
-      for (const operation of operations) {
-        approvalWalletAddress.push(operation.details.to);
-      }
-      const contactMap = await contactService.getContactByWalletAddressAndOrgId({ walletAddress: approvalWalletAddress, organisationId });
       const transactionOrigin = transactionInfo.account.origin;
-      // add contact name in user actions
-      for (const userAction of userActions) {
-        userAction.user.name = transactionInfo.organisationId === organisationId ? contactMap.get(userAction.user.walletAddress)?.name : '';
-        userAction.user.email = transactionInfo.organisationId === organisationId ? contactMap.get(userAction.user.walletAddress)?.email : '';
-      }
+
       // append pending users in user action object, dont do in listing
       if (transactionOrigin !== TRANSACTION.ORIGIN.ZAPPER) {
         for (const currentUser of users) {
@@ -467,8 +458,8 @@ module.exports = define(
                   : TRANSACTION.USER_ACTION_STATUS.PENDING,
               user: {
                 walletAddress: currentUser.walletAddress,
-                name: transactionInfo.organisationId === organisationId ? contactMap.get(currentUser.walletAddress)?.name : '',
-                email: transactionInfo.organisationId === organisationId ? contactMap.get(currentUser.walletAddress)?.email : '',
+                name: currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
+                email: currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
                 id: currentUser.id,
               },
             });
@@ -478,7 +469,6 @@ module.exports = define(
       let totalFiatBalance = 0;
       for (const operation of operations) {
         totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
-        operation.details.name = transactionInfo.organisationId === organisationId ? contactMap.get(operation.details.to)?.name : '';
       }
       transactionInfo.totalFiatBalance = totalFiatBalance;
       // fetch contact names from contact

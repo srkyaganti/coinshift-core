@@ -27,10 +27,10 @@ module.exports = define(
         if (transactionOperation.type === TRANSACTION.OPERATIONS.TRANSFER) {
           const fiatBalance = transactionOperation?.details?.fiatBalance ?? 0;
           if (transactionFiatBalanceMap.has(transactionOperation.transactionId)) {
-            const totalFiatBalance = bigNumber.add(transactionFiatBalanceMap.get(transactionOperation.transactionId), fiatBalance).toNumber();
+            const totalFiatBalance = bigNumber.add(transactionFiatBalanceMap.get(transactionOperation.transactionId), fiatBalance).toFixed(5);
             transactionFiatBalanceMap.set(transactionOperation.transactionId, totalFiatBalance);
           } else {
-            transactionFiatBalanceMap.set(transactionOperation.transactionId, bigNumber.wrap(fiatBalance).toNumber());
+            transactionFiatBalanceMap.set(transactionOperation.transactionId, bigNumber.wrap(fiatBalance).toFixed(5));
           }
         }
         if (!transactionOperationsMap.has(transactionOperation.transactionId)) {

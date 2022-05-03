@@ -13,7 +13,7 @@ describe('Integrations', () => {
 
   it('Web2 Transaction history', async () => {
     const transactionHistoryService = services('transactionHistoryService');
-    const safeAddress = '0x68A99f89E475a078645f4BAC491360aFe255Dff1';
+    const safeAddress = '0x1351F258e2904072578Df3A66CA0B9e46D0Cd9b6';
     const results = await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress: safeAddress });
     logger.info(JSON.stringify(results));
   });
