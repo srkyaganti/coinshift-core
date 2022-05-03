@@ -58,7 +58,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
       logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce}`);
       let proxyContract;
       safeAddress && (proxyContract = await getSafeContract({ safeAddress, networkId }));
-      if (transactionCount >= userNonce) {
+      if (transactionCount === userNonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(transactionHash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
@@ -98,12 +98,24 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
     let firstConfirmedBlock;
 
     // TODO: add retries for this line for 3 times with 2000 delay
-    const transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+    let transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
 
+    // if after retries transaction is null
+    // add alerts
+    // build an admin API to manually retry the txn status
+    logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
     if (!transaction) {
-      // if after retries transaction is null
-      // add alerts
-      // build an admin API to manually retry the txn status
+      let attempt = 20;
+      while (attempt < 0 && !transaction) {
+        while (attempt > 0) {
+          transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+          if (!!transaction) {
+            break;
+          }
+          attempt--;
+          await utils.sleep(timeout);
+        }
+      }
     }
 
     const transactionReceiptAsync = (resolve, reject) => {
