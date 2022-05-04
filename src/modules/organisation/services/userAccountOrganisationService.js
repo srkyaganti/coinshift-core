@@ -91,7 +91,9 @@ module.exports = define(
           tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
           return tokenObj;
         });
-      accountBalanceInfo.push(nativeBalance);
+      if (nativeBalance.balance > 0) {
+        accountBalanceInfo.push(nativeBalance);
+      }
       if (accountBalanceInfo.length) {
         await cache.set(
           cacheKeys.safeBalance(accountAddress, networkId),
