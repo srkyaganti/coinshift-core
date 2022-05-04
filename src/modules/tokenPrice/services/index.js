@@ -59,8 +59,6 @@ module.exports = define(
       return currentPrice ?? 0;
     };
 
-    getPricesByNetworkIdTokenAddress({ networkId: 137, tokenAddress: '0x0000000000000000000000000000000000000000' });
-
     const bulkPromisesByNetworkIdTokenAddress = async ({ networkId, tokenAddress }) => {
       let currentPrice = 0;
       let result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);

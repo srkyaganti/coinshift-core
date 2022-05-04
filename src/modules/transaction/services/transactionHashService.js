@@ -112,12 +112,7 @@ module.exports = define(
         logger.error(`Transaction not exist for given ${transactionId}`);
         return;
       }
-      try {
-        await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking
-      } catch (error) {
-        logger.warn(`${transactionHash} is still processing`, error);
-        return;
-      }
+      await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking
       transactionDetails = transactionDetails.get({ plain: true });
       const accountInfo = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountInfo) {
