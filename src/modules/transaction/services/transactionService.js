@@ -176,7 +176,7 @@ module.exports = define(
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
         if (transactionId && tagIds && tagIds.length) {
-          await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
+          await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
         }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
         owners.length === 1 &&
@@ -434,6 +434,7 @@ module.exports = define(
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
+      console.log('tags :: ', tags);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
@@ -711,11 +712,8 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      if (transactionDetails.organisationId !== organisationId) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to update the transaction`);
-      }
       if (transactionDetails && transactionId && tagIds) {
-        await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
+        await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
       }
       await transactionRepository.update({ notes: xss(notes) }, transactionId);
     };

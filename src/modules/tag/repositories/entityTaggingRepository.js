@@ -23,6 +23,17 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
       },
     });
 
+  const findAllByOrganisationIdEntityIdEntityType = ({ entityId, entityType, organisationId }) =>
+    entityTagModel.findAll({
+      attributes: ['entityId', 'tagId', 'id', 'isActive'],
+      where: { isActive: true, entityId, entityType },
+      include: {
+        where: { isActive: true, organisationId },
+        model: tagModel,
+        attributes: ['id', 'name', 'colorCode'],
+      },
+    });
+
   const findAllByOrganisationIdEntityId = ({ ids, organisationId }) =>
     entityTagModel.findAll({
       attributes: ['entityId', 'tagId'],
@@ -50,5 +61,6 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
     bulkUpdate,
     findAllWithTagsBy,
     updateByEntityIdEntityType,
+    findAllByOrganisationIdEntityIdEntityType,
   };
 });
