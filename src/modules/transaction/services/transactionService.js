@@ -29,6 +29,7 @@ module.exports = define(
     transactionHashLogService,
     nativeTokenUtilService,
     bigNumber,
+    transactionNotesService,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -104,7 +105,6 @@ module.exports = define(
         executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
         direction: TRANSACTION.DIRECTION.OUTGOING,
         executionStatus,
-        notes: xss(notes),
         metadata,
         signingData,
         feMetaData,
@@ -179,6 +179,9 @@ module.exports = define(
           await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
         }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
+        if (notes) {
+          await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
+        }
         owners.length === 1 &&
           (await transactionUserService.createTransactionUser({
             transactionId,
@@ -447,7 +450,11 @@ module.exports = define(
       if (transactionInfo.organisationId !== organisationId) {
         delete transactionInfo.metadata;
         delete transactionInfo.signingData;
-        delete transactionInfo.notes;
+        // delete transactionInfo.notes;
+      }
+      const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId, organisationId });
+      if (transactionNote) {
+        transactionInfo.notes = transactionNote.notes;
       }
 
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
@@ -715,7 +722,9 @@ module.exports = define(
       if (transactionDetails && transactionId && tagIds) {
         await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
       }
-      await transactionRepository.update({ notes: xss(notes) }, transactionId);
+      if (notes) {
+        await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
+      }
     };
 
     const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);
