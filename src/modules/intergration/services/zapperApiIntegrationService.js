@@ -90,7 +90,7 @@ module.exports = define(
                   const operationDetails = {
                     type: operationTransferType,
                     details: {
-                      to: transactionData.destination,
+                      to: '',
                       amount: subTransaction.amount,
                       fiatConversion: fiatConversionRate,
                       fiatBalance: fiatConversionRate * subTransaction.amount,
