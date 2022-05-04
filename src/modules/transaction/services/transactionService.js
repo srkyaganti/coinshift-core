@@ -437,7 +437,6 @@ module.exports = define(
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
-      console.log('tags :: ', tags);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
@@ -454,7 +453,7 @@ module.exports = define(
       }
       const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId, organisationId });
       if (transactionNote) {
-        transactionInfo.notes = transactionNote.notes;
+        transactionInfo.notes = transactionNote?.[0]?.notes;
       }
 
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
@@ -722,9 +721,7 @@ module.exports = define(
       if (transactionDetails && transactionId && tagIds) {
         await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
       }
-      if (notes) {
-        await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
-      }
+      await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
     };
 
     const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);

@@ -6,7 +6,7 @@ module.exports = define('transactionNotesService', ({ transactionNotesRepository
   const updateTransactionNotes = (data, whereClause) => transactionNotesRepository.update(data, whereClause);
 
   const getTransactionByTransactionIdOrgId = ({ transactionId, organisationId }) =>
-    transactionNotesRepository.findAllBy(['createdBy', 'created_at', 'transactionHash'], { transactionId, organisationId });
+    transactionNotesRepository.findAllBy(['createdBy', 'created_at', 'id', 'notes'], { transactionId, organisationId });
 
   const createOrUpdate = async (data) => {
     const { transactionId, organisationId, notes } = data;
