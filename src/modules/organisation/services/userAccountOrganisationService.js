@@ -242,7 +242,6 @@ module.exports = define(
 
     const _transformer = async (userAccDetails, walletAddress, accountAddresses) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
-      let accountTokenBalanceMap;
       // map wallet to account
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
@@ -287,12 +286,8 @@ module.exports = define(
           }
         }
       });
-      if (accountIds.length) {
-        accountTokenBalanceMap = await accountTokenBalanceService.getAccountsTokenBalances(accountIds);
-      }
       for (const [accountId, userAccount] of transformedResult) {
-        const balances = accountTokenBalanceMap.get(accountId);
-        formattedResponse.push({ accountId, ...userAccount, ...balances });
+        formattedResponse.push({ accountId, ...userAccount });
       }
       return formattedResponse;
     };

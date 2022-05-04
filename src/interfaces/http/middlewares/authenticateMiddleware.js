@@ -37,9 +37,7 @@ module.exports =
       let id = payload?.id;
       let user = await userService.findUserByUserId(id);
       if (!user) {
-        return res
-          .status(ENTITY_NOT_FOUND.status)
-          .send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status, data: 'User not found' }));
+        return res.status(UNAUTHORIZED).send(Fail({ code: ENTITY_NOT_FOUND.code, status: UNAUTHORIZED, data: 'User not found' }));
       }
       if (organisationSlug) {
         user = { ...user, id };
