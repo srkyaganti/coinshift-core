@@ -16,7 +16,6 @@ module.exports = define(
       let currentPrice = 0;
       tokenAddress = web3.toCheckSum(tokenAddress);
       let result = await cache.hexist(cacheKeys.tokenPrices(networkId), tokenAddress);
-      console.log(result);
       let tokenInfo;
       if (!result) {
         if (tokenAddress === ZERO_ADDRESS) {

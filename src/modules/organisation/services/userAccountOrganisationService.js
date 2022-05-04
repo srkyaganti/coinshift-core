@@ -21,7 +21,6 @@ module.exports = define(
     logger,
     cache,
     roleManagementService,
-    accountTokenBalanceService,
     eventService,
     gnosisService,
     transactionEntityActionLogService,
@@ -32,6 +31,79 @@ module.exports = define(
     config,
     nativeTokenUtilService,
   }) => {
+    const updateAccountBalanceCacheEventHandler = async ({ data }) => {
+      const { accountAddress, networkId, tokenPrice } = data;
+      const networkType = 'evm';
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
+
+      const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
+      const [networkBalancesPromises, tokenPricePromises] = [[], []];
+      for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
+        if (balance > 0) {
+          logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
+          networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
+          Object.keys(tokenPrice) && tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
+        }
+      }
+      // Temp implementation to get native token balance
+      const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
+      const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+      const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
+      let nativeTokenPrice = 0;
+      if (nativeTokenPriceNetworkId && nativeTokenPriceTokenAddress) {
+        nativeTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
+          networkId: nativeTokenPriceNetworkId,
+          tokenAddress: nativeTokenPriceTokenAddress,
+        });
+      }
+      const nativeBalance = {
+        tokenInfo: nativeTokenInfo,
+        balance,
+        fiatConversion: nativeTokenPrice,
+        fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
+      };
+      // bulk promises token prices
+      if (tokenPricePromises.length) {
+        const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
+        resolvedPricesPromises
+          .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
+          .forEach((tokenPriceObj) => {
+            tokenPriceObj = tokenPriceObj.value;
+            if (!tokenPrice[tokenPriceObj.networkId]) {
+              tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
+            } else {
+              tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
+            }
+          });
+      }
+      // bulk promises network token amount
+      const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
+      const accountBalanceInfo = resolvedPromises
+        .filter((networkBalances) => networkBalances.status === 'fulfilled' && networkBalances.value.address !== nativeTokenPriceTokenAddress)
+        .map((networkBalances) => {
+          const tokenObj = {};
+          const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
+          tokenObj.tokenInfo = sanitizedBalance;
+          tokenObj.balance = tokensInfo[sanitizedBalance.address];
+          tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
+          tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
+          return tokenObj;
+        });
+      accountBalanceInfo.push(nativeBalance);
+      if (accountBalanceInfo.length) {
+        await cache.set(
+          cacheKeys.safeBalance(accountAddress, networkId),
+          JSON.stringify({ networkId, balance: accountBalanceInfo }),
+          CACHE_EXPIRY.SAFE_BALANCE
+        );
+        return { networkId, balance: accountBalanceInfo };
+        // safeBalances.push({ networkId, balance: accountBalanceInfo });
+      }
+      return {};
+    };
+
     const _formUserOrganisationArr = ({ createdUsers, alreadyCreatedUsers, userOrgMap, organisationId, memberRole }) => {
       const [userOrganisationArr, alreadyUserOrganisationArr] = [[], []];
       // create new user organisation
@@ -390,82 +462,21 @@ module.exports = define(
       return result;
     };
 
-    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokens, tokenPrice = {} }) => {
-      const networkType = 'evm';
-      if (!tokens) {
-        tokens = await networkTokenService.findAllByFilters({
-          networkType,
-          networkId: networkIds.length > 1 ? networkIds : networkIds[0],
-          isActive: true,
-        });
-      }
-      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
+    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokenPrice = {} }) => {
       const safeBalances = [];
       for (const networkId of networkIds) {
-        // const safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
-        // if (safeBalance) {
-        //   safeBalances.push(JSON.parse(safeBalance));
-        //   continue;
-        // }
-        const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
-        const [networkBalancesPromises, tokenPricePromises] = [[], []];
-        for (const [tokenAddress, balance] of Object.entries(tokensInfo)) {
-          if (balance > 0) {
-            logger.info(`Get balances and tokenInfo for account ${accountAddress} having networkId ${networkId} and tokenAddress ${tokenAddress}`);
-            networkBalancesPromises.push(networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress));
-            Object.keys(tokenPrice) && tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
-          }
+        let safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
+        if (safeBalance) {
+          logger.info(`Fetching balance from cache`);
+          safeBalances.push(JSON.parse(safeBalance));
+          await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, { accountAddress, networkId, tokenPrice });
+          continue;
         }
-        // Temp implementation to get native token balance
-        const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-        const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
-        const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
-        const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
-        let nativeTokenPrice = 0;
-        if (nativeTokenPriceNetworkId && nativeTokenPriceTokenAddress) {
-          nativeTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
-            networkId: nativeTokenPriceNetworkId,
-            tokenAddress: nativeTokenPriceTokenAddress,
-          });
+        // for safety side, if cache got flushed
+        safeBalance = await updateAccountBalanceCacheEventHandler({ data: { accountAddress, networkId, tokenPrice } });
+        if (Object.keys(safeBalance).length) {
+          safeBalances.push(safeBalance);
         }
-        const nativeBalance = {
-          tokenInfo: nativeTokenInfo,
-          balance,
-          fiatConversion: nativeTokenPrice,
-          fiatBalance: bigNumber.multiply(balance, nativeTokenPrice).decimalPlaces(5).toNumber(),
-        };
-        // bulk promises token prices
-        if (tokenPricePromises.length) {
-          const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
-          resolvedPricesPromises
-            .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
-            .forEach((tokenPriceObj) => {
-              tokenPriceObj = tokenPriceObj.value;
-              if (!tokenPrice[tokenPriceObj.networkId]) {
-                tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
-              } else {
-                tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
-              }
-            });
-        }
-        // bulk promises network token amount
-        const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
-        const accountBalanceInfo = resolvedPromises
-          .filter((networkBalances) => networkBalances.status === 'fulfilled' && networkBalances.value.address !== nativeTokenPriceTokenAddress)
-          .map((networkBalances) => {
-            const tokenObj = {};
-            const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
-            tokenObj.tokenInfo = sanitizedBalance;
-            tokenObj.balance = tokensInfo[sanitizedBalance.address];
-            tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
-            tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
-            return tokenObj;
-          });
-        if (nativeBalance.balance > 0) {
-          accountBalanceInfo.push(nativeBalance);
-        }
-        accountBalanceInfo.length && safeBalances.push({ networkId, balance: accountBalanceInfo });
-        await cache.set(cacheKeys.safeBalance(accountAddress, networkId), JSON.stringify(accountBalanceInfo), CACHE_EXPIRY.SAFE_BALANCE);
       }
       return safeBalances;
     };
@@ -756,6 +767,10 @@ module.exports = define(
       getTransactionsByOrgIdWithFilters,
       getAggregateBalanceOfOrganisation,
       getIncomingOutGoingBalanceOfOrganisation,
+      updateAccountBalanceCacheEventHandler: eventService.subscribeToAppEvent(
+        [events.UPDATE_ACCOUNT_BALANCE_CACHE],
+        updateAccountBalanceCacheEventHandler
+      ),
       bulkCreateAccountEventHandler: eventService.subscribeToAppEvent([events.BULK_ACCOUNT_IMPORT], bulkCreateAccountEventHandler),
     };
   }
