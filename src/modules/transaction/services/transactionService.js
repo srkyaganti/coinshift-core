@@ -440,13 +440,13 @@ module.exports = define(
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
+      if (transactionInfo?.metadata?.input?.APPROVE) {
+        transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
+      }
       if (transactionInfo.organisationId !== organisationId) {
         delete transactionInfo.metadata;
         delete transactionInfo.signingData;
         delete transactionInfo.notes;
-      }
-      if (transactionInfo?.metadata?.input?.APPROVE) {
-        transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
 
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
@@ -700,14 +700,20 @@ module.exports = define(
       const {
         body: { notes = '', tagIds },
         transactionId,
+        loggedInUser: {
+          organisation: { id: organisationId },
+        },
       } = data;
-      let transactionDetails = await transactionRepository.findBy(['id', 'executionStatus'], {
+      let transactionDetails = await transactionRepository.findBy(['id', 'organisationId', 'executionStatus'], {
         id: transactionId,
       });
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionDetails = transactionDetails.get({ plain: true });
+      if (transactionDetails.organisationId !== organisationId) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to update the transaction`);
+      }
       if (transactionDetails && transactionId && tagIds) {
         await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
       }

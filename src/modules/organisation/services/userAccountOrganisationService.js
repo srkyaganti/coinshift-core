@@ -469,11 +469,12 @@ module.exports = define(
       for (const networkId of networkIds) {
         let safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
         if (safeBalance) {
-          logger.info(`Fetching balance from cache`);
+          logger.info(`Fetching balance from cache for accountAddress :: ${accountAddress}`);
           safeBalances.push(JSON.parse(safeBalance));
           await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, { accountAddress, networkId, tokenPrice });
           continue;
         }
+        logger.info(`Fetching balance from blockchain for accountAddress :: ${accountAddress}`);
         // for safety side, if cache got flushed
         safeBalance = await updateAccountBalanceCacheEventHandler({ data: { accountAddress, networkId, tokenPrice } });
         if (Object.keys(safeBalance).length) {

@@ -144,6 +144,8 @@ module.exports = define('nativeTokenUtilService', ({ web3 }) => {
           source: 'COIN_GECKO',
           priceSource: 'COIN_GECKO',
           priceSourceId: 'xdai',
+          nativeTokenPriceNetworkId: '100',
+          nativeTokenPriceTokenAddress: web3.toCheckSum('0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d'),
         };
       default:
         throw new Error(`Unsupported networkId`);
