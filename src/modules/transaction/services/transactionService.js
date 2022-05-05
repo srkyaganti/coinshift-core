@@ -593,7 +593,7 @@ module.exports = define(
 
     const findAllTransactionsBy = async (filters) => {
       const { organisationId } = filters;
-      let isHistory = false;
+      let [isHistory, isRecentTransaction] = [false, false];
       let orderBy = 'createdAt';
       const statusEnum = {
         QUEUED: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
@@ -621,7 +621,7 @@ module.exports = define(
         }
         filters.status = statuses;
       } else {
-        delete filters.organisationId;
+        isRecentTransaction = true;
       }
       if (filters.accountAddresses) {
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
@@ -634,6 +634,22 @@ module.exports = define(
             sequelizeWhere,
             {
               execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+              organisationId,
+            },
+          ],
+        };
+      } else if (isRecentTransaction) {
+        sequelizeWhere = {
+          [Op.or]: [
+            {
+              execution_status: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.REJECTED, TRANSACTION.EXECUTION_STATUS.FAILED],
+            },
+            {
+              execution_status: [
+                TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                TRANSACTION.EXECUTION_STATUS.CREATED,
+                TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+              ],
               organisationId,
             },
           ],
