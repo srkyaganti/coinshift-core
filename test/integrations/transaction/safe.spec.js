@@ -75,7 +75,7 @@ describe('Safe Creation', () => {
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
     const signedTransaction = await web3RpcInstance.eth.accounts.signTransaction(
       {
-        to: gnosisAssets.latest.proxyFactory.networkAddresses[4],
+        to: gnosisAssets.latest.proxyFactory.networkAddresses[networkId],
         gas: 2250000,
         data: callData,
         gasPrice: 2 * 10 ** 11,

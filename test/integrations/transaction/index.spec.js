@@ -220,7 +220,7 @@ describe('Core Transfer Flow', () => {
         operations: [
           {
             groupId: '11-12123',
-            type: 'TRANSFER',
+            type: 'ERC20_OUTGOING',
             to: owner1.walletAddress,
             amount: 100,
             tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,

@@ -94,7 +94,7 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
       for (let ghostRow of ghostRows) {
         ghostRow = ghostRow.get({ plain: true });
         const transactionActionObj = transactionActionArr.find((transactionAction) => ghostRow.id === transactionAction.entityId);
-        ghostRow.callData = transactionActionObj.callData;
+        ghostRow.callData = transactionActionObj.metadata;
       }
       return ghostRows;
     }

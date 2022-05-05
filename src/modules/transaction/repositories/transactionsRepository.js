@@ -32,6 +32,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     transactionModel.findOne({
       attributes: [
         'id',
+        'organisationId',
         'origin',
         'direction',
         'executionStatus',
@@ -108,12 +109,13 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
         direction: Object.values(TRANSACTION.DIRECTION),
         createdAt: { [Op.between]: [startDate, endDate] },
+        transactionType: { [Op.ne]: TRANSACTION.ZAPPER.EXCHANGE },
       },
       include: [
         {
           model: transactionOperationModel,
           attributes: ['details'],
-          where: { type: TRANSACTION.OPERATIONS.TRANSFER },
+          where: { type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING] },
         },
         {
           model: accountModel,

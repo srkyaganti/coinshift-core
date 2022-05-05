@@ -58,17 +58,5 @@ module.exports = () => {
     }
   });
 
-  router.post('/test/test', async (req, res, next) => {
-    try {
-      const result = await entityTaggingService.addResourceTaggingByIds('123', 'TRANSACTIONs', [
-        'd068f44f-8e8e-4fca-bbb8-52dfd728a2b7',
-        'f65197c5-aecc-4bd1-950f-3cd3425b50a6',
-      ]);
-      res.status(Status.OK).json(Success(result));
-    } catch (e) {
-      next(e);
-    }
-  });
-
   return router;
 };

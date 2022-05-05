@@ -73,7 +73,7 @@ module.exports = define(
       if (networkIds && networkIds.length) {
         await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
       }
-      await entityTaggingService.addResourceTaggingByIds(contactId, 'CONTACT', tagIds);
+      await entityTaggingService.addResourceTaggingByIds(contactId, 'CONTACT', tagIds, organisationId);
     };
 
     const getAllContactsByOrgId = async ({ organisationId, searchParams }) => {
@@ -108,7 +108,7 @@ module.exports = define(
 
     const getContactById = (id) => contactRepository.findBy(['id', 'organisationId', 'name', 'email', 'address', 'isActive'], { id });
 
-    const updateContact = async ({ body: data, contactId }) => {
+    const updateContact = async ({ body: data, contactId, organisationId }) => {
       const { tagIds, networkIds } = data;
       const contact = await getContactById(contactId);
       if (!contact) {
@@ -118,7 +118,7 @@ module.exports = define(
       await contactRepository.update(data, contactId);
 
       if (tagIds) {
-        await entityTaggingService.addResourceTaggingByIds(contactId, 'CONTACT', tagIds);
+        await entityTaggingService.addResourceTaggingByIds(contactId, 'CONTACT', tagIds, organisationId);
       }
       if (networkIds) {
         await contactNetworkService.addOrUpdateContactNetworkMapping(networkIds, contactId);
@@ -151,7 +151,17 @@ module.exports = define(
       }
     };
 
+    const getContactByWalletAddressAndOrgId = async ({ walletAddress, organisationId }) => {
+      const contactMap = new Map();
+      const contacts = await contactRepository.findAllBy(['name', 'email', 'address'], { address: walletAddress, organisationId });
+      for (const contact of contacts) {
+        contactMap.set(contact.address, { name: contact.name, email: contact.email });
+      }
+      return contactMap;
+    };
+
     return {
+      getContactByWalletAddressAndOrgId,
       addContactsInBulk,
       getAllContactsByOrgId,
       updateContact,

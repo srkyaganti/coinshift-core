@@ -26,8 +26,8 @@ module.exports = define(
       await entityTaggingRepository.bulkUpdate(entityTagUpdateArr, ['isActive']);
     };
 
-    const getTagsListForMapping = async (entityId, entityType, tagIds) => {
-      const allMappedTags = await entityTaggingRepository.findAllBy(['id', 'tagId', 'isActive'], { entityId, entityType, isActive: 1 });
+    const getTagsListForMapping = async (entityId, entityType, tagIds, organisationId) => {
+      const allMappedTags = await entityTaggingRepository.findAllByOrganisationIdEntityIdEntityType({ entityId, entityType, organisationId });
       let allMappedTagsIds = [];
       if (allMappedTags && allMappedTags.length) {
         allMappedTagsIds = allMappedTags.map((mappedTag) => mappedTag.tagId);
@@ -43,8 +43,8 @@ module.exports = define(
       return result;
     };
 
-    const addResourceTaggingByIds = async (entityId, entityType, tagIds) => {
-      const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds);
+    const addResourceTaggingByIds = async (entityId, entityType, tagIds, organisationId) => {
+      const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds, organisationId);
       if (tagMappingObject && tagMappingObject.addedTags.tagIds && tagMappingObject.addedTags.tagIds.length) {
         const tagsToBeMapped = [];
         for (const item of tagMappingObject.addedTags.tagIds) {
@@ -91,7 +91,7 @@ module.exports = define(
           tagIds.push(...ids);
         }
       }
-      addResourceTaggingByIds(entityId, entityType, tagIds);
+      addResourceTaggingByIds(entityId, entityType, tagIds, organisationId);
     };
 
     const getResourceTagByEntityIds = async (ids) => {
@@ -111,11 +111,29 @@ module.exports = define(
       return tagsMap;
     };
 
+    const getResourceTagByEntityIdsOrganisationId = async ({ ids, organisationId }) => {
+      const tagsMap = new Map();
+      const entityTags = await entityTaggingRepository.findAllByOrganisationIdEntityId({ ids, organisationId });
+      for (let entityTag of entityTags) {
+        entityTag = entityTag.get({ plain: true });
+        if (entityTag.tag) {
+          const tagObj = {
+            label: entityTag.tag.name,
+            value: entityTag.tag.id,
+            colorCode: entityTag.tag.colorCode,
+          };
+          tagsMap.has(entityTag.entityId) ? tagsMap.get(entityTag.entityId).push(tagObj) : tagsMap.set(entityTag.entityId, [tagObj]);
+        }
+      }
+      return tagsMap;
+    };
+
     return {
       addResourceTagging,
       getResourceTagByEntityIds,
       removeTag,
       addResourceTaggingByIds,
+      getResourceTagByEntityIdsOrganisationId,
     };
   }
 );

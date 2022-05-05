@@ -21,6 +21,10 @@ module.exports = define(
       42161: 'arbitrum',
       100: 'gnosis',
     };
+    const operationTransferTypeEnum = {
+      incoming: TRANSACTION.OPERATIONS.ERC20_INCOMING,
+      outgoing: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+    };
 
     const getTransactionHistory = async (accountAddress, networkId, networkTokens) => {
       const apiKey = config.apiKeys.zapper;
@@ -28,14 +32,19 @@ module.exports = define(
       const [transactionTransformerList, tokenAddresses] = [[], []];
       if (zapperNetwork) {
         const url = `${URLS.ZAPPER.PAST_TRANSACTION_LIST_URL}?address=${accountAddress}&addresses[]=${accountAddress}&network=${zapperNetwork}&api_key=${apiKey}`;
-        const axiosConfig = { url, params: {}, data: {}, headers: {} };
+        const axiosConfig = { url, params: {}, data: {}, headers: {}, options: { timeout: 20000 } };
         const transactionHistory = await httpClient.get(axiosConfig);
         logger.info(`URL is ${url}`);
         if (transactionHistory.status === 200) {
           const transactionList = transactionHistory?.data?.data;
           for (const transactionData of transactionList) {
             const { gas } = transactionData;
-            if (!!transactionData.hash && (transactionData.name.toUpperCase() === 'SEND' || transactionData.name.toUpperCase() === 'RECEIVE')) {
+            if (
+              !!transactionData.hash &&
+              (transactionData.name.toUpperCase() === TRANSACTION.ZAPPER.SEND ||
+                transactionData.name.toUpperCase() === TRANSACTION.ZAPPER.RECEIVE ||
+                transactionData.name.toUpperCase() === TRANSACTION.ZAPPER.EXCHANGE)
+            ) {
               const transactionObj = {
                 origin: 'ZAPPER',
                 transactionHash: transactionData.hash,
@@ -45,7 +54,7 @@ module.exports = define(
                 transactionOperations: [],
                 transactionFee: gas,
                 createdAt: date.timestampToDate(transactionData.timeStamp),
-                transactionType: 'EXTERNAL',
+                transactionType: transactionData.direction.toUpperCase(),
                 createdBy: null,
                 // createdAt: Date.now(),
               };
@@ -77,10 +86,11 @@ module.exports = define(
                     logger.warn(`coingecko source id not found ${tokenInfo?.sourceId}`);
                   }
                   tokenAddresses.push(subTransaction.address);
+                  const operationTransferType = operationTransferTypeEnum[subTransaction.type];
                   const operationDetails = {
-                    type: TRANSACTION.OPERATIONS.TRANSFER,
+                    type: operationTransferType,
                     details: {
-                      to: transactionData.destination,
+                      to: '',
                       amount: subTransaction.amount,
                       fiatConversion: fiatConversionRate,
                       fiatBalance: fiatConversionRate * subTransaction.amount,

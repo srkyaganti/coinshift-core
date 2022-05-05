@@ -150,7 +150,7 @@ describe('Seed Data', async () => {
       sourceId: 'weth',
       priceSource: 'COIN_GECKO',
       priceSourceId: 'weth',
-      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
+      logoUrl: 'https://assets.coingecko.com/coins/images/2518/large/weth.png?1628852295',
       decimal: 18,
     });
     // USDT
@@ -172,8 +172,8 @@ describe('Seed Data', async () => {
       address: '0xeb8f08a975Ab53E34D8a0330E0D34de942C95926',
       networkId: '4',
       networkType: 'evm',
-      symbol: 'USDT',
-      name: 'USDT',
+      symbol: 'USDC',
+      name: 'USDC',
       source: 'COIN_GECKO',
       sourceId: 'usd-coin',
       priceSource: 'COIN_GECKO',

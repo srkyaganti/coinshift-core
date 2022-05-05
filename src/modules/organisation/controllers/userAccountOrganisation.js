@@ -56,6 +56,7 @@ module.exports = () => {
         },
       } = req;
       logger.info(`Transaction listing for ${organisationId}`);
+      filters.organisationId = organisationId;
       const details = await userAccountOrganisationService.getTransactionByAccountIdWithFilters({ ...filters, organisationId });
       res.status(Status.CREATED).json(Success(details));
     } catch (e) {

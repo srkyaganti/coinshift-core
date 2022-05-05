@@ -20,6 +20,8 @@ module.exports = define(
       if (!result) {
         if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+          tokenAddress = web3.toCheckSum(tokenInfo.nativeTokenPriceTokenAddress);
+          networkId = tokenInfo.nativeTokenPriceNetworkId;
         } else {
           tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
         }
@@ -27,14 +29,21 @@ module.exports = define(
           const tokenPriceMap = await coinGeckoEvmSyncTokenPrices.getTokenPrices([tokenInfo]);
           currentPrice = tokenPriceMap?.[networkId]?.[tokenAddress]?.currentPrice;
         }
-        await cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE);
+        if (currentPrice) {
+          await cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE);
+        } else {
+          result = await cache.hget(cacheKeys.tokenPrices(networkId), tokenAddress);
+          result = JSON.parse(result);
+          currentPrice = result?.currentPrice;
+        }
         logger.info(
           `Getting Fiat Price from api ${tokenAddress} having networkId ${networkId} and tokenAddress :: ${tokenAddress} is ${currentPrice}`
         );
       } else {
         if (tokenAddress === ZERO_ADDRESS) {
           tokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
-          tokenAddress = tokenInfo.nativeTokenPriceTokenAddress;
+          tokenAddress = web3.toCheckSum(tokenInfo.nativeTokenPriceTokenAddress);
+          networkId = tokenInfo.nativeTokenPriceNetworkId;
         } else {
           tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(networkId, tokenAddress);
           tokenAddress = tokenInfo.address;

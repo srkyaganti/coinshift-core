@@ -12,7 +12,7 @@ module.exports = define(
   }) => {
     const encodeFactory = async (operation, networkId, safeAddress) => {
       switch (operation.type) {
-        case 'TRANSFER': {
+        case 'ERC20_OUTGOING': {
           return emvOperationEncodingTokenTransfer.encode(operation, networkId, safeAddress);
         }
         case 'ADD_OWNER':

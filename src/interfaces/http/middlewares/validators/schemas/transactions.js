@@ -2,16 +2,36 @@ const Joi = require('joi');
 const { TRANSACTION } = require('src/constants');
 const { omit } = require('ramda');
 
-const ownerOperations = omit([TRANSACTION.OPERATIONS.TRANSFER], TRANSACTION.OPERATIONS);
+const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
+const ownerOperations = omit(transactionTransferOptions, TRANSACTION.OPERATIONS);
 const ops = Object.keys(ownerOperations);
 
 const _transferSchema = Joi.object()
   .required()
   .keys({
-    type: Joi.string().valid().required(TRANSACTION.OPERATIONS.TRANSFER),
-    to: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    tokenAddress: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    amount: Joi.when('type', { is: TRANSACTION.OPERATIONS.TRANSFER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    name: Joi.when('type', {
+      is: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+      then: Joi.string().optional().default(''),
+      otherwise: Joi.string().forbidden(),
+    }),
+    type: Joi.string()
+      .valid(...Object.keys(TRANSACTION.OPERATIONS))
+      .required(),
+    to: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
+    tokenAddress: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
+    amount: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
     ownerAddress: Joi.when('type', {
       is: Joi.valid(...ops),
       then: Joi.string().required(),
@@ -40,8 +60,6 @@ module.exports = {
       executionPlatform: Joi.string().valid('GNOSIS_V1.3.0', 'GNOSIS').required(),
       operations: Joi.array().required().items(_transferSchema),
       feMetaData: Joi.object().optional(),
-      addedTagNames: Joi.array().items().optional(),
-      deletedTagIds: Joi.array().items().optional(),
       tagIds: Joi.array().items().optional(),
       transactionType: Joi.string()
         .valid(...Object.values(TRANSACTION.TRANSACTION_TYPES))
@@ -71,8 +89,6 @@ module.exports = {
   updateTransaction: Joi.object()
     .required()
     .keys({
-      addedTagNames: Joi.array().items().optional(),
-      deletedTagIds: Joi.array().items().optional(),
       tagIds: Joi.array().items().optional(),
       notes: Joi.string().allow('').optional(),
     }),

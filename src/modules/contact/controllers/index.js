@@ -80,9 +80,12 @@ module.exports = () => {
     try {
       const {
         params: { contactId },
+        user: {
+          organisation: { id: organisationId },
+        },
       } = req;
       logger.info(`Delete contact ${contactId}`);
-      await contactService.updateContact({ body: { isActive: false }, contactId });
+      await contactService.updateContact({ body: { isActive: false }, contactId, organisationId });
       res.status(Status.OK).json(Success('Contact Deleted successfully'));
     } catch (e) {
       next(e);

@@ -123,6 +123,7 @@ module.exports = () => {
         query: filters,
       } = req;
       logger.info(`Transaction listing by:: ${organisationId}`);
+      filters.organisationId = organisationId;
       const details = await userAccountOrganisationService.getTransactionsByOrgIdWithFilters({ ...filters, organisationId });
       res.status(Status.OK).json(Success(details));
     } catch (e) {

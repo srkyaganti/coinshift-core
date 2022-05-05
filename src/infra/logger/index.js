@@ -1,11 +1,23 @@
 /* eslint-disable */
 const logger = require('./logger');
 const { omit } = require('ramda');
+const tracer = require('dd-trace')
 
 module.exports = ({ config, cls }) => {
   const getMetaData = () => {
+    const user = cls.getUserContext()
+    let span = tracer.scope().active()
+    if (span == null) {
+      span = tracer.startSpan('web.request')
+    }
+    if (span !== null && user != null) {
+      span.setTag('loginuser.id', user.id)
+      span.setTag('loginuser.walletAddress', user.walletAddress)
+      span.setTag('requestId', cls.getRequestId())
+      span.setTag('requestIp', cls.getRequestIp())
+    }
     const metaData = {
-      meta: { user: cls.getUserContext() },
+      meta: { user},
       requestId: cls.getRequestId(),
       request: {
         resource: omit(['schema', 'isApplicationHeadersRequired'], cls.getResourceContext()),

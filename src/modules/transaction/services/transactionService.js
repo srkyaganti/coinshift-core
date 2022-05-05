@@ -1,7 +1,8 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit } = require('ramda');
+const { omit, filter } = require('ramda');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'transactionService',
@@ -28,6 +29,7 @@ module.exports = define(
     transactionHashLogService,
     nativeTokenUtilService,
     bigNumber,
+    transactionNotesService,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -98,11 +100,11 @@ module.exports = define(
       let metadata = '';
       const transactionPayload = {
         accountId,
+        organisationId,
         origin,
         executionPlatform: TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
         direction: TRANSACTION.DIRECTION.OUTGOING,
         executionStatus,
-        notes: xss(notes),
         metadata,
         signingData,
         feMetaData,
@@ -150,7 +152,7 @@ module.exports = define(
       }
       let totalFiatBalance = 0;
       for (const operation of operations) {
-        if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
           // store icon, symbol
           let tokenInfo;
           if (operation?.token?.address === ZERO_ADDRESS) {
@@ -166,7 +168,7 @@ module.exports = define(
           const fiatBalance = bigNumber.wrap(fiatConversionRate * operation.amount).toFixed(5);
           operation.fiatConversion = fiatConversionRate;
           operation.fiatBalance = fiatBalance;
-          totalFiatBalance += fiatBalance;
+          totalFiatBalance = bigNumber.add(totalFiatBalance, fiatBalance).toFixed(5);
         }
       }
       let transactionId = '';
@@ -174,9 +176,12 @@ module.exports = define(
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
         transactionId = transactionInstance?.id;
         if (transactionId && tagIds && tagIds.length) {
-          await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
+          await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
         }
         await transactionOperationService.createTransactionOperations({ transactionId, operations });
+        if (notes) {
+          await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
+        }
         owners.length === 1 &&
           (await transactionUserService.createTransactionUser({
             transactionId,
@@ -189,7 +194,7 @@ module.exports = define(
       })();
       // notification only for transfer operation
       for (const operation of operations) {
-        if (operation.type === TRANSACTION.OPERATIONS.TRANSFER) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
           const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
           await eventService.publishAppEvent(eventName, {
             account: accountDetails,
@@ -217,7 +222,19 @@ module.exports = define(
       } = loggedInUser;
       // validations
       let transactionDetails = await transactionRepository.findBy(
-        ['id', 'accountId', 'executionStatus', 'signingData', 'metadata', 'initiatedAt', 'initiatedBy', 'executedAt', 'executedBy', 'createdAt'],
+        [
+          'id',
+          'organisationId',
+          'accountId',
+          'executionStatus',
+          'signingData',
+          'metadata',
+          'initiatedAt',
+          'initiatedBy',
+          'executedAt',
+          'executedBy',
+          'createdAt',
+        ],
         {
           id: transactionId,
         }
@@ -225,11 +242,21 @@ module.exports = define(
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
+      if (transactionDetails.organisationId !== organisationId) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to do any confirmation`);
+      }
       transactionDetails = transactionDetails.get({ plain: true });
       const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
         transactionId: transactionDetails.id,
-        type: TRANSACTION.OPERATIONS.TRANSFER,
+        type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
       });
+      if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          `Transaction has been marked as ${TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE}`
+        );
+      }
       // user should be signer
       const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
@@ -409,8 +436,7 @@ module.exports = define(
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
-      await transactionOperationService.getOperationsByTransactionIds([transactionInfo.id], transactionFiatBalanceMap);
-      const tags = await entityTaggingService.getResourceTagByEntityIds([transactionId]);
+      const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
@@ -420,9 +446,30 @@ module.exports = define(
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
-      // append pending users in user action object, dont do in listing
+      if (transactionInfo.organisationId !== organisationId) {
+        delete transactionInfo.metadata;
+        delete transactionInfo.signingData;
+        // delete transactionInfo.notes;
+      }
+      const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId, organisationId });
+      if (transactionNote) {
+        transactionInfo.notes = transactionNote?.[0]?.notes;
+      }
+
       const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
       const transactionOrigin = transactionInfo.account.origin;
+
+      for (const userAction of userActions) {
+        const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
+        if (!!currentUser) {
+          userAction.user.name =
+            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+          userAction.user.email =
+            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+        }
+      }
+
+      // append pending users in user action object, dont do in listing
       if (transactionOrigin !== TRANSACTION.ORIGIN.ZAPPER) {
         for (const currentUser of users) {
           const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
@@ -433,11 +480,25 @@ module.exports = define(
                 executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
                   ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
                   : TRANSACTION.USER_ACTION_STATUS.PENDING,
-              user: { walletAddress: currentUser.walletAddress, name: currentUser.name, email: currentUser.email, id: currentUser.id },
+              user: {
+                walletAddress: currentUser.walletAddress,
+                name: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
+                email: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
+                id: currentUser.id,
+              },
             });
           }
         }
       }
+      let totalFiatBalance = 0;
+      for (const operation of operations) {
+        totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
+        if (transactionInfo.organisationId !== organisationId) {
+          delete operation.details.name;
+        }
+      }
+      transactionInfo.totalFiatBalance = totalFiatBalance;
+      // fetch contact names from contact
       if (
         [
           TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
@@ -531,10 +592,17 @@ module.exports = define(
     };
 
     const findAllTransactionsBy = async (filters) => {
+      const { organisationId } = filters;
+      let [isHistory, isRecentTransaction] = [false, false];
       let orderBy = 'createdAt';
       const statusEnum = {
         QUEUED: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
-        HISTORY: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED],
+        HISTORY: [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.FAILED,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
+          // TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+        ],
         PROPOSAL: [TRANSACTION.EXECUTION_STATUS.PROPOSAL],
         DISCARD: [TRANSACTION.EXECUTION_STATUS.DISCARD],
       };
@@ -547,16 +615,52 @@ module.exports = define(
       if (filters.status && Object.keys(statusEnum).includes(filters.status)) {
         const statuses = statusEnum[filters.status.toUpperCase()];
         orderBy = orderByEnum[filters.status.toUpperCase()] ?? 'createdAt';
+        if (filters.status === 'HISTORY') {
+          isHistory = true;
+          delete filters.organisationId;
+        }
         filters.status = statuses;
+      } else {
+        isRecentTransaction = true;
       }
       if (filters.accountAddresses) {
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
-      const sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
+      let sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
+      if (isHistory) {
+        sequelizeWhere = {
+          [Op.or]: [
+            sequelizeWhere,
+            {
+              execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+              organisationId,
+            },
+          ],
+        };
+      } else if (isRecentTransaction) {
+        sequelizeWhere = {
+          [Op.or]: [
+            {
+              execution_status: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.REJECTED, TRANSACTION.EXECUTION_STATUS.FAILED],
+              accountId: filters.accountId,
+            },
+            {
+              execution_status: [
+                TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                TRANSACTION.EXECUTION_STATUS.CREATED,
+                TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+              ],
+              organisationId,
+              accountId: filters.accountId,
+            },
+          ],
+        };
+      }
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
           'id',
+          'organisationId',
           'accountId',
           'transactionHash',
           'transactionType',
@@ -599,7 +703,7 @@ module.exports = define(
         transactionFiatBalanceMap
       );
       const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
-      const tagMap = await entityTaggingService.getResourceTagByEntityIds(Array.from(transactionObj.keys()));
+      const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: Array.from(transactionObj.keys()), organisationId });
       const userMap = await userService.getUserMapByUserIds([...createdByIds, ...initiatedByIds, ...proposedByIds, ...executedByIds]);
       for (let transactionDetail of transactionDetails.rows) {
         transactionDetail = transactionDetail.get({ plain: true });
@@ -614,6 +718,7 @@ module.exports = define(
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
 
         delete transactionDetail.accountId;
+        delete transactionDetail.organisationId;
       }
       return transactionDetails;
     };
@@ -622,8 +727,11 @@ module.exports = define(
       const {
         body: { notes = '', tagIds },
         transactionId,
+        loggedInUser: {
+          organisation: { id: organisationId },
+        },
       } = data;
-      let transactionDetails = await transactionRepository.findBy(['id', 'executionStatus'], {
+      let transactionDetails = await transactionRepository.findBy(['id', 'organisationId', 'executionStatus'], {
         id: transactionId,
       });
       if (!transactionDetails) {
@@ -631,9 +739,9 @@ module.exports = define(
       }
       transactionDetails = transactionDetails.get({ plain: true });
       if (transactionDetails && transactionId && tagIds) {
-        await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds);
+        await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
       }
-      await transactionRepository.update({ notes: xss(notes) }, transactionId);
+      await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
     };
 
     const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);

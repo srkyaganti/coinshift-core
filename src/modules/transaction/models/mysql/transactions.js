@@ -8,6 +8,10 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
+      organisationId: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
       accountId: {
         type: DataTypes.UUID,
         allowNull: false,
@@ -34,7 +38,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       executionStatus: {
         type: DataTypes.ENUM,
-        values: ['CREATED', 'SUBMITTED', 'SUCCESSFUL', 'FAILED', 'NOT_EXECUTABLE', 'PROPOSAL', 'DISCARD'],
+        values: ['CREATED', 'SUBMITTED', 'SUCCESSFUL', 'FAILED', 'NOT_EXECUTABLE', 'REJECTED', 'PROPOSAL', 'DISCARD'],
         allowNull: false,
       },
       notes: {

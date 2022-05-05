@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_ENUM } }) => {
+module.exports = define('tagService', ({ tagRepository, CustomError, constants: { TAG_ALREADY_EXIST, RUNTIME_ERROR, TAG_STATUS_ENUM } }) => {
   const createTags = (data, organisationId) => {
     const { tags, entityType, colorCode } = data;
     const tagArr = [];
@@ -13,7 +13,16 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
   const createTag = async (data, organisationId) => {
     data.name = data.tag;
     data.alias = data.tag.toUpperCase();
-    return tagRepository.create({ ...data, organisationId });
+    try {
+      const result = await tagRepository.create({ ...data, organisationId });
+      return result;
+    } catch (err) {
+      const message = err.message ? err.message : 'Something went wrong';
+      if (err.original && err.original.code && err.original.code === 'ER_DUP_ENTRY') {
+        throw new CustomError(TAG_ALREADY_EXIST.code, TAG_ALREADY_EXIST.status, 'Tag already exists');
+      }
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, message);
+    }
   };
 
   const updateTag = async (data, tagId) => {
@@ -21,7 +30,19 @@ module.exports = define('tagService', ({ tagRepository, constants: { TAG_STATUS_
       data.name = data.tag;
       data.alias = data.tag.toUpperCase();
     }
-    await tagRepository.update(data, tagId);
+    if (data.name) {
+      data.alias = data.name.toUpperCase();
+    }
+    try {
+      const result = await tagRepository.update(data, tagId);
+      return result;
+    } catch (err) {
+      const message = err.message ? err.message : 'Something went wrong';
+      if (err.original && err.original.code && err.original.code === 'ER_DUP_ENTRY') {
+        throw new CustomError(TAG_ALREADY_EXIST.code, TAG_ALREADY_EXIST.status, 'Tag already exists');
+      }
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, message);
+    }
   };
 
   const getAllTags = async ({ organisationId, entityType }) => {
