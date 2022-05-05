@@ -314,7 +314,7 @@ module.exports = define(
       }
     };
 
-    const _transformer = async (userAccDetails, walletAddress, accountAddresses) => {
+    const _transformer = async (userAccDetails, walletAddress, accountAddresses, organisationId) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       // map wallet to account
       userAccDetails.forEach((userAccDetail) => {
@@ -332,6 +332,10 @@ module.exports = define(
         userAccDetail = userAccDetail.get({ plain: true });
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           return;
+        }
+        if (userAccDetail.user_organisation.organisationId !== organisationId) {
+          delete userAccDetail.user_organisation.user.name;
+          delete userAccDetail.user_organisation.user.email;
         }
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
@@ -369,17 +373,17 @@ module.exports = define(
     const getAccountDetails = async ({ user, accountAddresses }) => {
       const {
         walletAddress,
-        organisation: { id: orgId },
+        organisation: { id: organisationId },
       } = user;
       // Get userOrgId from user_org table through orgId
-      const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(orgId);
+      const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
       const userOrgIdArr = [];
       userOrgDetails.forEach((userOrgDetail) => {
         userOrgIdArr.push(userOrgDetail.id);
       });
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
-      return _transformer(userAccDetails, walletAddress, accountAddresses);
+      return _transformer(userAccDetails, walletAddress, accountAddresses, organisationId);
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>
