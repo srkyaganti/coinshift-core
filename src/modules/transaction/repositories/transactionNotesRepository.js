@@ -1,8 +1,7 @@
 const { define } = require('src/containerHelper');
-const { Op } = require('sequelize');
 
 module.exports = define('transactionNotesRepository', ({ sequelize, constants: { TRANSACTION } }) => {
-  const transactionNotesModel = sequelize.transaction_notes;
+  const transactionNotesModel = sequelize.transaction_note;
 
   const create = async (data) => transactionNotesModel.create(data);
 
