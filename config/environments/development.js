@@ -185,7 +185,7 @@ module.exports = {
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 100_000,
-        BASE_GAS: 1_000_000,
+        BASE_GAS: 500_000,
       },
     },
     100: {
