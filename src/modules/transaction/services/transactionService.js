@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit } = require('ramda');
+const { omit, filter } = require('ramda');
 const { Op } = require('sequelize');
 
 module.exports = define(
@@ -643,6 +643,7 @@ module.exports = define(
           [Op.or]: [
             {
               execution_status: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.REJECTED, TRANSACTION.EXECUTION_STATUS.FAILED],
+              accountId: filters.accountId,
             },
             {
               execution_status: [
@@ -651,6 +652,7 @@ module.exports = define(
                 TRANSACTION.EXECUTION_STATUS.SUBMITTED,
               ],
               organisationId,
+              accountId: filters.accountId,
             },
           ],
         };
