@@ -195,20 +195,18 @@ module.exports = define(
             // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
           }
         } catch (error) {
-          if (!error?.stack?.includes('Redlock._execute')) {
-            logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
-            const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
-            await transactionRepository.update(updateTransactionData, transactionId);
-            if (!!transferOperation) {
-              // transaction reject execute
-              await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_FAILED, {
-                account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
-                user: loggedInUser,
-                organisation: { id: loggedInUser.organisation.id },
-                transaction: transactionDetails,
-                notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-              });
-            }
+          logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
+          const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
+          await transactionRepository.update(updateTransactionData, transactionId);
+          if (!!transferOperation) {
+            // transaction reject execute
+            await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_FAILED, {
+              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+              user: loggedInUser,
+              organisation: { id: loggedInUser.organisation.id },
+              transaction: transactionDetails,
+              notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+            });
           }
         }
       } else {
