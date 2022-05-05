@@ -179,13 +179,13 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 80000,
+        ERC20_OUTGOING: 100_000,
         ADD_OWNER: 0,
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
         ADD_SAFE: 100_000,
-        BASE_GAS: 200000,
+        BASE_GAS: 1_000_000,
       },
     },
     100: {
