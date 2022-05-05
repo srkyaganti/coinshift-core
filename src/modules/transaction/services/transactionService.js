@@ -620,6 +620,8 @@ module.exports = define(
           delete filters.organisationId;
         }
         filters.status = statuses;
+      } else {
+        delete filters.organisationId;
       }
       if (filters.accountAddresses) {
         const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);

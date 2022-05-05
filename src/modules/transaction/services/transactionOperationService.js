@@ -24,7 +24,7 @@ module.exports = define(
       transactionOperations.forEach((transactionOperation) => {
         transactionOperation = transactionOperation.get({ plain: true });
         const attributes = omit(['transactionId', 'createdBy', 'updatedBy', 'isActive'], transactionOperation);
-        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(transactionOperation.type)) {
+        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING].includes(transactionOperation.type)) {
           const fiatBalance = transactionOperation?.details?.fiatBalance ?? 0;
           if (transactionFiatBalanceMap.has(transactionOperation.transactionId)) {
             const totalFiatBalance = bigNumber.add(transactionFiatBalanceMap.get(transactionOperation.transactionId), fiatBalance).toFixed(5);
