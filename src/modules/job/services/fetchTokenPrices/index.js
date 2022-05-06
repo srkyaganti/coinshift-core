@@ -19,6 +19,7 @@ module.exports = define(
     };
 
     const init = async () => {
+      // TODO: get network id list from database and loop it
       const tokens = await networkTokenService.findAll();
       const responses = await getNetworkTypeTokenPrices('evm', tokens);
       const prices = responses;
