@@ -76,6 +76,10 @@ module.exports = {
         is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT),
         then: Joi.required(),
       }),
+      signingType: Joi.when('action', {
+        is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT),
+        then: Joi.required(),
+      }),
       transactionHash: Joi.when('action', {
         is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE, TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE),
         then: Joi.required(),

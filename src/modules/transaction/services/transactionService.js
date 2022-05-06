@@ -213,6 +213,7 @@ module.exports = define(
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, transactionHash } = body;
       let { signature } = body;
+      const { signingType } = body;
       const originalSignature = signature;
       let startBlockNumber;
       const {
@@ -302,6 +303,7 @@ module.exports = define(
           signingData,
           walletAddress,
           action,
+          signingType,
         });
         if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
           transactionObject.createdBy = loggedInUserId;
