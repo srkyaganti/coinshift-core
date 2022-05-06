@@ -161,7 +161,7 @@ module.exports = define(
             }
             const updateTransactionData = {
               executionStatus: coinshiftCoreStatus,
-              transactionHash,
+              transactionHash: transactionReceiptTransactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
               executedBy: loggedInUser.id,
