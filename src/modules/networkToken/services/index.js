@@ -55,7 +55,6 @@ module.exports = define(
         'source',
         'sourceId',
         'logoUrl',
-        'decimal',
         'networkType',
         'decimal',
         'isActive',
@@ -76,7 +75,6 @@ module.exports = define(
           'priceSource',
           'priceSourceId',
           'networkType',
-          'decimal',
           'isActive',
         ],
         filters

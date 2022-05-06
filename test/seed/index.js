@@ -193,7 +193,7 @@ describe('Seed Data', async () => {
     await networkTokenJobService.initTopCoins();
   });
 
-  it('Sync Network Token Prices', async () => {
+  it.only('Sync Network Token Prices', async () => {
     const syncTokenPricesJob = services('syncTokenPricesJob');
     await syncTokenPricesJob.init();
   });
