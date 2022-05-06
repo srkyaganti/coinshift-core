@@ -408,7 +408,7 @@ module.exports = define(
       //   return JSON.parse(safes);
       // }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
-      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddressOrgId(walletAddress, organisationId);
+      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(walletAddress, organisationId);
       for (const coinshiftSafe of coinshiftSafes) {
         safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
       }
