@@ -62,7 +62,10 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(transactionHash, block.transactions)) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          if (proxyContract && transactionReceipt.status) {
+          if (!transactionReceipt.status) {
+            throw new Error(`Execution got reverted on blockchain for transaction hash :: ${transactionHash}`);
+          }
+          if (proxyContract) {
             transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
           }
           return { transactionReceipt, transactionStatus: 'ORIGINAL', endBlockNumber };
@@ -74,7 +77,10 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
         if (minedTransaction) {
           const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
           const transactionStatus = minedTransaction.to === metadata.to && minedTransaction.input === metadata.input ? 'RESUBMITTED' : 'REPLACED';
-          if (proxyContract && transactionReceipt.status) {
+          if (!transactionReceipt.status) {
+            throw new Error(`Execution got reverted on blockchain for transaction hash :: ${minedTransaction.hash}`);
+          }
+          if (proxyContract) {
             transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
           }
           return { transactionReceipt, transactionStatus, endBlockNumber };
