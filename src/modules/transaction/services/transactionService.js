@@ -43,6 +43,7 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.SUBMITTED,
           TRANSACTION.EXECUTION_STATUS.PROPOSAL,
           TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.FAILED,
           TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {

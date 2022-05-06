@@ -94,12 +94,15 @@ module.exports = define(
         if (signingType === 'simpleSign') {
           signature = utils.addPaddingToSignature(signature);
           safeTransactionHash && (address = web3.verify(safeTransactionHash, originalSignature));
+          logger.info(
+            `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+          );
         } else {
           eipSafeTransactionHash?.length && (address = web3.eipVerify(originalSignature, eipSafeTransactionHash));
+          logger.info(
+            `Signature verification recover for safeTransactionHash :: ${eipSafeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+          );
         }
-        logger.info(
-          `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
-        );
         if (![address.toLowerCase()].includes(walletAddress.toLowerCase())) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
         }
