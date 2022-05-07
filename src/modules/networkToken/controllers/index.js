@@ -8,6 +8,7 @@ module.exports = () => {
     response: { Success },
     authenticateMiddleware,
     userContextMiddleware,
+    organizationNetworkTokenService,
   } = container.cradle;
   const { networkTokenService, logger } = container.cradle;
 
@@ -44,6 +45,26 @@ module.exports = () => {
         pageSize: parseInt(pageSize, 10),
       });
       res.status(Status.OK).json(Success(userDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/inactiveTokens', async (req, res, next) => {
+    try {
+      const { query } = req;
+      const inactiveTokens = await networkTokenService.findInactiveTokens(query);
+      res.status(Status.OK).json(Success(inactiveTokens));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/organizationToken', async (req, res, next) => {
+    try {
+      const { query } = req;
+      const result = await organizationNetworkTokenService.createOrganizationNetworkToken(query);
+      res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
     }

@@ -2,7 +2,16 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'networkTokenService',
-  ({ networkTokenRepository, web3, CustomError, constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys }, cache, logger, utils }) => {
+  ({
+    networkTokenRepository,
+    organizationNetworkTokenService,
+    web3,
+    CustomError,
+    constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys },
+    cache,
+    logger,
+    utils,
+  }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
       let networkToken = await networkTokenRepository.findBy(['id'], { address, networkId, source });
@@ -151,6 +160,26 @@ module.exports = define(
     const cacheToken = (tokenInfo) =>
       cache.hset(cacheKeys.tokensInfo(tokenInfo.networkId), tokenInfo.address, JSON.stringify(tokenInfo), CACHE_EXPIRY.TOKEN);
 
+    const findInactiveTokens = async (data) => {
+      const { organizationId } = data;
+
+      // get inactive tokens from networkTokenRepository
+      // filter out tokens from
+      const attributes = ['networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType', 'decimal'];
+
+      const globalInactiveTokens = networkTokenRepository.findAllBy(attributes, { isActive: false });
+
+      if (!organizationId) {
+        // TODO: throw error
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'organizationId is required');
+      }
+
+      const organizationTokens = organizationNetworkTokenService.findAllBy(['networkTokenId'], { organizationId });
+      const organizationTokensSet = new Set(organizationTokens);
+
+      return globalInactiveTokens.filter(({ id }) => organizationTokensSet.has(id));
+    };
+
     return {
       activateNetworkTokens,
       bulkCreateNetworkTokens,
@@ -165,6 +194,7 @@ module.exports = define(
       setOrGetCacheByNetworkIdTokenAddress,
       cacheToken,
       getTokenMapByNetworkId,
+      findInactiveTokens,
     };
   }
 );
