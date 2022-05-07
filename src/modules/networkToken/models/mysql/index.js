@@ -19,7 +19,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       name: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       symbol: {
         type: DataTypes.STRING,
@@ -32,23 +32,23 @@ module.exports = (sequelize, DataTypes) => {
       },
       source: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       sourceId: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       priceSource: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       priceSourceId: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       logoUrl: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       decimal: {
         type: DataTypes.INTEGER,
@@ -61,7 +61,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: true,
+        allowNull: false,
       },
       updatedBy: {
         type: DataTypes.UUID,
