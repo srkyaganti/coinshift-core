@@ -6,7 +6,10 @@ module.exports = define(
     const createOrganizationNetworkToken = async (data) => {
       const {
         tokenAddress,
-        user: { organizationId, userId },
+        user: {
+          organization: { id: organizationId },
+          id: userId,
+        },
       } = data;
       let { networkTokenId } = data;
       const networkId = parseInt(data.networkId, 10);

@@ -9,6 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
     organizationNetworkTokenService,
+    nativeTokenUtilService,
   } = container.cradle;
   const { networkTokenService, logger } = container.cradle;
 
@@ -50,20 +51,30 @@ module.exports = () => {
     }
   });
 
-  router.get('/inactiveTokens', async (req, res, next) => {
+  router.get('/inactiveTokens', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { query } = req;
-      const inactiveTokens = await networkTokenService.findInactiveTokens(query);
+      const { query, user } = req;
+      const inactiveTokens = await networkTokenService.findInactiveTokens({ ...query, user });
       res.status(Status.OK).json(Success(inactiveTokens));
     } catch (e) {
       next(e);
     }
   });
 
-  router.post('/organizationToken', async (req, res, next) => {
+  router.post('/organizationToken', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { query, user } = req;
+      const result = await organizationNetworkTokenService.createOrganizationNetworkToken({ ...query, user });
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/onChainTokenDetails', async (req, res, next) => {
     try {
       const { query } = req;
-      const result = await organizationNetworkTokenService.createOrganizationNetworkToken(query);
+      const result = await nativeTokenUtilService.getTokenInfo(query);
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

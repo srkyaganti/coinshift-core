@@ -161,7 +161,11 @@ module.exports = define(
       cache.hset(cacheKeys.tokensInfo(tokenInfo.networkId), tokenInfo.address, JSON.stringify(tokenInfo), CACHE_EXPIRY.TOKEN);
 
     const findInactiveTokens = async (data) => {
-      const { organizationId } = data;
+      const {
+        user: {
+          organization: { id: organizationId },
+        },
+      } = data;
 
       // get inactive tokens from networkTokenRepository
       // filter out tokens from
