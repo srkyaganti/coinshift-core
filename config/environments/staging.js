@@ -28,7 +28,7 @@ module.exports = {
     },
   },
   WSServerBaseUrl: process.env.WS_BASE_URL,
-  WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
+  WSServerHealthCheckUrl: `${process.env.WS_BASE_URL}/health/check`,
 
   // token definitions
   networkTokens: {
