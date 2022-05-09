@@ -35,13 +35,16 @@ module.exports = define(
       if (data.tag) {
         name = data.tag;
         data.alias = data.tag.toUpperCase();
+        if (!name) {
+          throw new CustomError(BLANK_TAG_NAME.code, BLANK_TAG_NAME.status, 'Blank tag name not allowed');
+        }
       }
       if (data.name) {
         name = data.name;
         data.alias = data.name.toUpperCase();
-      }
-      if (!name) {
-        throw new CustomError(BLANK_TAG_NAME.code, BLANK_TAG_NAME.status, 'Blank tag name not allowed');
+        if (!name) {
+          throw new CustomError(BLANK_TAG_NAME.code, BLANK_TAG_NAME.status, 'Blank tag name not allowed');
+        }
       }
       try {
         const result = await tagRepository.update(data, tagId);
