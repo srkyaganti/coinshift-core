@@ -2,7 +2,7 @@ name: Coinshift backend CI/CD Deployment
 
 on:
   push:
-    branches: [main, develop, stage]
+    branches: [production, develop, stage]
 
 jobs:
   build-and-push:
@@ -55,7 +55,7 @@ jobs:
           aws ecs update-service --cluster staging-cluster --service coinshift-core-jobs --force-new-deployment
 
       - name: 'Deploy prod environment'
-        if: steps.branch-name.outputs.current_branch == 'main'
+        if: steps.branch-name.outputs.current_branch == 'production'
         run: |
           aws ecs update-service --cluster prod-cluster --service coinshift-core --force-new-deployment
           aws ecs update-service --cluster prod-cluster --service coinshift-core-jobs --force-new-deployment
