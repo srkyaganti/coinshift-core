@@ -36,12 +36,10 @@ module.exports = define(
         name = data.tag;
         data.alias = data.tag.toUpperCase();
       }
-      console.log('updateTag-----data', data);
       if (data.name) {
         name = data.name;
         data.alias = data.name.toUpperCase();
       }
-      console.log('updateTag-----naem', name);
       if (!name) {
         throw new CustomError(BLANK_TAG_NAME.code, BLANK_TAG_NAME.status, 'Blank tag name not allowed');
       }
