@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit, filter } = require('ramda');
+const { omit } = require('ramda');
 const { Op } = require('sequelize');
 
 module.exports = define(
@@ -59,6 +59,7 @@ module.exports = define(
       let doPastTransactionExist = false;
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
       if (isExecutable) {
+        logger.info(`blockChainNonce :: ${blockChainNonce} and coinshiftNonce :: ${coinshiftNonce} for transactionId :: ${transactionId}`);
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
       }
       pastTransactionCount > 0 && (doPastTransactionExist = true);

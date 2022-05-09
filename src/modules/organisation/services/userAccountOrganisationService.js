@@ -333,13 +333,13 @@ module.exports = define(
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           return;
         }
-        if (userAccDetail.user_organisation.organisationId !== organisationId) {
-          delete userAccDetail.user_organisation.user.name;
-          delete userAccDetail.user_organisation.user.email;
-        }
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
+            if (transformedResultObj.watchedSafe) {
+              delete userAccDetail.user_organisation.user.name;
+              delete userAccDetail.user_organisation.user.email;
+            }
             if (userAccDetail.isSigner) {
               transformedResultObj.owners.push({
                 ...userAccDetail.user_organisation.user,
@@ -353,6 +353,10 @@ module.exports = define(
               owners: [],
               watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
             };
+            if (!walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress)) {
+              delete userAccDetail.user_organisation.user.name;
+              delete userAccDetail.user_organisation.user.email;
+            }
             userAccDetail.isSigner &&
               userAccountObj.owners.push({
                 ...userAccDetail.user_organisation.user,
