@@ -211,7 +211,7 @@ module.exports = {
     },
     10: {
       networkName: 'optimism',
-      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/eXST1ife-ngYHjGMWlIuGXc7TvOm7ISa`,
+      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://ws-mainnet.optimism.io`,
       pollTimeInMs: 1000,
