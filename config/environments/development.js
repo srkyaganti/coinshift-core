@@ -1,5 +1,6 @@
+/* eslint-disable global-require */
+/* eslint-disable no-unused-expressions */
 const dotenv = require('dotenv');
-const abis = require('resources/abis/evm/erc20.json');
 
 dotenv.config().parsed;
 
@@ -14,8 +15,8 @@ module.exports = {
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
-  awsRegion: process.env.AWS_REGION,
 
+  awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
       appEventSqsName: process.env.APP_EVENT_SQS_NAME,
@@ -26,9 +27,8 @@ module.exports = {
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     },
   },
-
   WSServerBaseUrl: process.env.WS_BASE_URL,
-  WSServerHealthCheckUrl: `${process.env.WS_BASE_URL}/health/check`,
+  WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
 
   // token definitions
   networkTokens: {
@@ -52,7 +52,7 @@ module.exports = {
   },
   abis: {
     evm: {
-      erc20: abis,
+      erc20: require('resources/abis/evm/erc20.json'),
     },
   },
   apiKeys: {
@@ -64,10 +64,10 @@ module.exports = {
     1: {
       networkName: 'mainnet',
       networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      wsUrl: `wss://mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
-      pollTimeInMs: 1000,
+      wsUrl: `wss://mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
+      pollTimeInMs: 5000,
       shortName: 'eth',
       token: {
         defaultSymbol: '',
@@ -86,8 +86,8 @@ module.exports = {
     4: {
       networkName: 'rinkeby',
       networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
-      wsUrl: `wss://rinkeby.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
+      wsUrl: `wss://rinkeby.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'rin',
       token: {
@@ -100,7 +100,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 400000,
+        ADD_SAFE: 40000,
         BASE_GAS: 100000,
       },
     },
@@ -121,7 +121,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 300000,
+        ADD_SAFE: 270000,
         BASE_GAS: 100000,
       },
     },
@@ -150,8 +150,8 @@ module.exports = {
       networkName: 'avalanche',
       networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet`,
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
       pollTimeInMs: 1000,
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
       shortName: 'avax',
       token: {
         defaultSymbol: '',
@@ -169,7 +169,7 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/92a7f078825b4af388916dbe6547d4ec`,
+      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
       wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/6828Yypvt_nae9HFCUQhQpNU_oq_KgXZ`,
       pollTimeInMs: 1000,
@@ -184,8 +184,8 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 100_000,
-        BASE_GAS: 1_000_000,
+        ADD_SAFE: 100000,
+        BASE_GAS: 700_000,
       },
     },
     100: {
@@ -211,7 +211,7 @@ module.exports = {
     },
     10: {
       networkName: 'optimism',
-      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/eXST1ife-ngYHjGMWlIuGXc7TvOm7ISa`,
+      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://ws-mainnet.optimism.io`,
       pollTimeInMs: 1000,

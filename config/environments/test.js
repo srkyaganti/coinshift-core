@@ -28,7 +28,7 @@ module.exports = {
     },
   },
   WSServerBaseUrl: process.env.WS_BASE_URL,
-  WSServerHealthCheckUrl: `${process.env.WS_BASE_URL}/health/check`,
+  WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
 
   // token definitions
   networkTokens: {
@@ -121,7 +121,7 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 40000,
+        ADD_SAFE: 270000,
         BASE_GAS: 100000,
       },
     },
@@ -171,7 +171,7 @@ module.exports = {
       networkName: 'arbitrum',
       networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
+      wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/6828Yypvt_nae9HFCUQhQpNU_oq_KgXZ`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
@@ -179,13 +179,13 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 40000,
+        ERC20_OUTGOING: 100_000,
         ADD_OWNER: 0,
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 49000,
-        BASE_GAS: 200000,
+        ADD_SAFE: 100000,
+        BASE_GAS: 700_000,
       },
     },
     100: {

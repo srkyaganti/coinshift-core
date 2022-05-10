@@ -12,6 +12,7 @@ module.exports = define(
     constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
     config,
+    transactionHashLogRepository,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -74,7 +75,7 @@ module.exports = define(
 
     const getAllTransactionHash = async (transactionHashes) => {
       const transactionhashList = [];
-      const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
+      const createdTransactionHashes = await transactionHashLogRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
       for (const transactionHash of createdTransactionHashes) {
         transactionhashList.push(transactionHash.get({ plain: true }));
       }
