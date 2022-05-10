@@ -169,7 +169,7 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/6828Yypvt_nae9HFCUQhQpNU_oq_KgXZ`,
+      networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/NHH_CjeJmxUl5Kc-WJNjh_LnqfblfPA-`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
       wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
       pollTimeInMs: 1000,
@@ -211,7 +211,7 @@ module.exports = {
     },
     10: {
       networkName: 'optimism',
-      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
+      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/eXST1ife-ngYHjGMWlIuGXc7TvOm7ISa`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://ws-mainnet.optimism.io`,
       pollTimeInMs: 1000,
