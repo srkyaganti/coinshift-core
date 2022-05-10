@@ -46,6 +46,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.JSON,
         allowNull: true,
       },
+      metaInfo: {
+        type: DataTypes.JSON,
+        allowNull: true,
+      },
     },
     {
       underscored: true,

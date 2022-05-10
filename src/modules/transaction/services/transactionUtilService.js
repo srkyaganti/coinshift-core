@@ -25,13 +25,14 @@ module.exports = define(
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-      return operations.map(({ type, to, amount, tokenAddress, groupId }) => ({
+      return operations.map(({ type, to, amount, tokenAddress, groupId, metaInfo }) => ({
         type,
         to,
         amount,
         token: { address: tokenAddress, decimal: supportedTokens[tokenAddress]?.decimal ?? 18 }, // 18 for native token
         groupId,
         networkId,
+        metaInfo,
       }));
     };
 
