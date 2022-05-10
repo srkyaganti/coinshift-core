@@ -52,6 +52,8 @@ const dbConfig = loadDbConfig();
 const appConfig = loadAppConfig();
 const redisConfig = loadRedisConfig();
 
+console.log('INFURA_API_KEY :: ', process.env.INFURA_API_KEY);
+
 const config = {
   dbConfig,
   env: ENV,
