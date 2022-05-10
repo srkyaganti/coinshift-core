@@ -1,6 +1,54 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('biconomyService', ({ httpClient, logger }) => {
+module.exports = define('biconomyService', ({ httpClient, logger, config, utils }) => {
+  const getResubmittedTransactionHash = async ({ networkId, transactionHash }) => {
+    try {
+      const response = await httpClient.get({
+        url: `https://api.biconomy.io/api/v1/meta-tx/resubmitted`,
+        data: {
+          networkId,
+          transactionHash,
+        },
+      });
+
+      if (response.status === 200) {
+        return response.data.newHash;
+      }
+      logger.error(`Failed to get resubmitted transactionHash with message: ${response.message}`);
+      // TODO: throw custom error
+      throw new Error(`Failed to get resubmitted transactionHash with message: ${response.message}`);
+    } catch (error) {
+      logger.error(`Failed to get resubmitted transactionHash`);
+      // TODO: throw custom error
+      throw new Error(`Failed to get resubmitted transactionHash`);
+    }
+  };
+
+  // source: https://ethereum.stackexchange.com/questions/67232/how-to-wait-until-transaction-is-confirmed-web3-js
+  const getTransactionReceiptMined = async ({ transactionHash, networkId, web3 }) => {
+    const timeout = config.networks[networkId].pollTimeInMs;
+
+    await utils.sleep(timeout);
+
+    const transactionReceiptAsync = async (resolve, reject) => {
+      logger.info(`fetching getTransactionReceipt for ${transactionHash}`);
+      try {
+        const receipt = await web3.eth.getTransactionReceipt(transactionHash);
+        if (receipt == null) {
+          transactionHash = await getResubmittedTransactionHash({ networkId, transactionHash });
+          setTimeout(() => transactionReceiptAsync(resolve, reject), timeout);
+        } else {
+          resolve(receipt);
+        }
+      } catch (error) {
+        logger.error(error);
+        reject(error);
+      }
+    };
+
+    return new Promise(transactionReceiptAsync);
+  };
+
   const pushMetaTransaction = async ({ txData, apiId, apiKey }) => {
     try {
       const { to, from, params, gasLimit } = txData;
@@ -116,5 +164,6 @@ module.exports = define('biconomyService', ({ httpClient, logger }) => {
     whitelistSafeAddresses: whitelistAddresses,
     pushMetaTransaction,
     checkMetaTxLimits,
+    getTransactionReceiptMined,
   };
 });
