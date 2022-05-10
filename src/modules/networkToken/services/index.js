@@ -163,25 +163,19 @@ module.exports = define(
     const findInactiveTokens = async (data) => {
       const {
         user: {
-          organization: { id: organizationId },
+          organisation: { id: organisationId },
         },
       } = data;
-
-      // get inactive tokens from networkTokenRepository
-      // filter out tokens from
-      const attributes = ['networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType', 'decimal'];
-
-      const globalInactiveTokens = networkTokenRepository.findAllBy(attributes, { isActive: false });
-
-      if (!organizationId) {
-        // TODO: throw error
+      // get inactive tokens from networkTokenRepository filter out tokens from
+      const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType', 'decimal'];
+      const globalInactiveTokens = await networkTokenRepository.findAllBy(attributes, { isActive: false });
+      if (!organisationId) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'organizationId is required');
       }
-
-      const organizationTokens = organizationNetworkTokenService.findAllBy(['networkTokenId'], { organizationId });
-      const organizationTokensSet = new Set(organizationTokens);
-
-      return globalInactiveTokens.filter(({ id }) => organizationTokensSet.has(id));
+      const organisationNetworkTokens = await organizationNetworkTokenService.findOrganizationNetworkTokenByOrganisationId(organisationId);
+      const orgNetworkTokenIdArray = await organisationNetworkTokens.map((organisationNetworkToken) => organisationNetworkToken.networkTokenId);
+      const inactiveTokens = globalInactiveTokens.filter((globalInactiveToken) => !orgNetworkTokenIdArray.includes(globalInactiveToken.id));
+      return inactiveTokens;
     };
 
     return {

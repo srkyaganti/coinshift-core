@@ -81,5 +81,18 @@ module.exports = () => {
     }
   });
 
+  router.put('/:organizationTokenId ', async (req, res, next) => {
+    try {
+      const {
+        body,
+        params: { organizationTokenId },
+      } = req;
+      const result = await organizationNetworkTokenService.updateOrganizationNetworkToken(body, organizationTokenId);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

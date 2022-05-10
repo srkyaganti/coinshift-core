@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
   const OrganizationNetworkTokens = sequelize.define(
-    'organization_network_token',
+    'organisation_network_token',
     {
       id: {
         type: DataTypes.UUID,
@@ -10,13 +10,18 @@ module.exports = (sequelize, DataTypes) => {
       },
       networkTokenId: {
         type: DataTypes.UUID,
-        unique: 'network_token',
+        unique: 'organisation_token',
         allowNull: false,
       },
-      organizationId: {
+      organisationId: {
         type: DataTypes.UUID,
-        unique: 'organisation',
+        unique: 'organisation_token',
         allowNull: false,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
       createdBy: {
         type: DataTypes.UUID,
@@ -29,5 +34,12 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: true,
     }
   );
+
+  OrganizationNetworkTokens.associate = function (models) {
+    OrganizationNetworkTokens.belongsTo(models.network_token, {
+      foreignKey: 'networkTokenId',
+    });
+  };
+
   return OrganizationNetworkTokens;
 };

@@ -61,7 +61,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       createdBy: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
       updatedBy: {
         type: DataTypes.UUID,
