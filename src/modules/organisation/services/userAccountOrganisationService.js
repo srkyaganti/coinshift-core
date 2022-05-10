@@ -30,12 +30,15 @@ module.exports = define(
     transactionUtilService,
     config,
     nativeTokenUtilService,
+    organizationNetworkTokenService,
   }) => {
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
-      const { accountAddress, networkId, tokenPrice } = data;
+      const { accountAddress, networkId, tokenPrice, organisationId } = data;
       const networkType = 'evm';
       // get org active tokens and merge with network tokens and create new set. @Kamlesh
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      // const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      // eslint-disable-next-line no-use-before-define
+      const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
 
       const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
@@ -473,19 +476,19 @@ module.exports = define(
       return result;
     };
 
-    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokenPrice = {} }) => {
+    const getNetworkTokensForSafe = async ({ organisationId, accountAddress, networkIds, tokenPrice = {} }) => {
       const safeBalances = [];
       for (const networkId of networkIds) {
         let safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
         if (safeBalance) {
           logger.info(`Fetching balance from cache for accountAddress :: ${accountAddress}`);
           safeBalances.push(JSON.parse(safeBalance));
-          await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, { accountAddress, networkId, tokenPrice });
+          await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, { organisationId, accountAddress, networkId, tokenPrice });
           continue;
         }
         logger.info(`Fetching balance from blockchain for accountAddress :: ${accountAddress}`);
         // for safety side, if cache got flushed
-        safeBalance = await updateAccountBalanceCacheEventHandler({ data: { accountAddress, networkId, tokenPrice } });
+        safeBalance = await updateAccountBalanceCacheEventHandler({ data: { organisationId, accountAddress, networkId, tokenPrice } });
         if (Object.keys(safeBalance).length) {
           safeBalances.push(safeBalance);
         }
@@ -691,7 +694,9 @@ module.exports = define(
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
       // get org active tokens and merge with network tokens and create new set. @Kamlesh
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
+      // eslint-disable-next-line no-use-before-define
+      const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId: networkIds });
+      // const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
       const networkGroupedTokens = groupByNetwork(tokens);
       const [tokenPricePromises, tokenPrice] = [[], {}];
       // get token prices
@@ -763,6 +768,22 @@ module.exports = define(
         }
       }
       return { outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
+    };
+
+    // this method gets all active token from network token clubbed with org_network_token
+    const getAllTokenWithOrgTokens = async ({ organisationId, networkType, networkId }) => {
+      let tokens;
+      if (!organisationId) {
+        tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+        return tokens;
+      }
+      const orgTokens = await organizationNetworkTokenService.findOrganizationNetworkTokenByOrganisationId(organisationId);
+      const orgTokenIdArray = orgTokens.map((orgToken) => orgToken.networkTokenId);
+      const organisationNetworkTokens = await networkTokenService.findAllByFilters({ id: orgTokenIdArray });
+      tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      const filteredTokens = await tokens.filter((token) => !orgTokenIdArray.includes(token.id));
+      const finalResult = filteredTokens.concat(organisationNetworkTokens);
+      return finalResult;
     };
 
     return {
