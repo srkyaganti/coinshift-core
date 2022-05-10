@@ -34,6 +34,7 @@ module.exports = define(
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice } = data;
       const networkType = 'evm';
+      // get org active tokens and merge with network tokens and create new set. @Kamlesh
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
 
@@ -689,6 +690,7 @@ module.exports = define(
       const networkGroupedAccounts = groupByNetwork(accounts);
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
+      // get org active tokens and merge with network tokens and create new set. @Kamlesh
       const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
       const networkGroupedTokens = groupByNetwork(tokens);
       const [tokenPricePromises, tokenPrice] = [[], {}];
