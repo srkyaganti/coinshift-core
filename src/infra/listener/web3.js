@@ -53,41 +53,48 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
     networkId,
     transactionHash,
   }) => {
+    let transactionStatus = 'ORIGINAL';
+    let transactionReceipt = null;
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
-      logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce}`);
+      logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce} and blockNumber :: ${blockNumber}`);
       let proxyContract;
       safeAddress && (proxyContract = await getSafeContract({ safeAddress, networkId }));
       if (transactionCount === userNonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(transactionHash, block.transactions)) {
-          const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          if (!transactionReceipt.status) {
-            throw new Error(`Execution got reverted on blockchain for transaction hash :: ${transactionHash}`);
+          transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
+          if (transactionReceipt.status) {
+            if (proxyContract) {
+              transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+            }
+            if (transactionReceipt.status) {
+              return { transactionReceipt, transactionStatus, endBlockNumber };
+            }
+            transactionStatus = 'ORIGINAL';
           }
-          if (proxyContract) {
-            transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-          }
-          return { transactionReceipt, transactionStatus: 'ORIGINAL', endBlockNumber };
         }
         const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
-        const minedTransaction = blockWithTransactions.transactions.find(
-          (transaction) => transaction.from === executorAddress && transaction.nonce === userNonce
-        );
-        if (minedTransaction) {
-          const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
-          const transactionStatus = minedTransaction.to === metadata.to && minedTransaction.input === metadata.input ? 'RESUBMITTED' : 'REPLACED';
-          if (!transactionReceipt.status) {
-            throw new Error(`Execution got reverted on blockchain for transaction hash :: ${minedTransaction.hash}`);
+        const minedTransactions = blockWithTransactions.transactions.filter((transaction) => transaction.from === executorAddress);
+        if (minedTransactions && minedTransactions.length) {
+          for (const minedTransaction of minedTransactions) {
+            transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
+            transactionStatus = minedTransaction.to === metadata.to && minedTransaction.input === metadata.input ? 'RESUBMITTED' : 'REPLACED';
+            if (proxyContract) {
+              transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+            }
+            if (transactionReceipt.status) {
+              return { transactionReceipt, transactionStatus, endBlockNumber };
+            }
           }
-          if (proxyContract) {
-            transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-          }
-          return { transactionReceipt, transactionStatus, endBlockNumber };
         }
       }
     }
-    throw new Error(`Hash not found between ${startBlockNumber} & ${endBlockNumber}`);
+    throw new Error(
+      `Hash not found between ${startBlockNumber} & ${endBlockNumber} or transaction is reverted on blockchain :: ${JSON.stringify(
+        transactionReceipt
+      )}`
+    );
   };
 
   const getTransactionReceipt = async ({

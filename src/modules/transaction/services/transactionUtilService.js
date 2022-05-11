@@ -103,12 +103,12 @@ module.exports = define(
             `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
           );
         } else {
-          eipSafeTransactionHash?.length && (address = web3.eipVerify(originalSignature, eipSafeTransactionHash));
+          address = web3.eipVerify(originalSignature, eipSafeTransactionHash);
           logger.info(
-            `Signature verification recover for safeTransactionHash :: ${eipSafeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+            `Signature verification recover for eipsafeTransactionHash :: ${eipSafeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
           );
         }
-        if (![address.toLowerCase()].includes(walletAddress.toLowerCase())) {
+        if (address.toLowerCase() !== walletAddress.toLowerCase()) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
         }
         if (signingType === 'simpleSign' && address.toLowerCase() === walletAddress.toLowerCase()) {
