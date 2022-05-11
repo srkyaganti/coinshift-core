@@ -169,9 +169,9 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/92a7f078825b4af388916dbe6547d4ec`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
+      wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/6828Yypvt_nae9HFCUQhQpNU_oq_KgXZ`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
