@@ -42,7 +42,7 @@ module.exports = define(
         throw new CustomError(
           ORG_NETWORK_TOKEN_EXIST.code,
           ORG_NETWORK_TOKEN_EXIST.status,
-          `Organisation Network already exist ${activeStatusMessage}`
+          `Organisation Network Token already exist ${activeStatusMessage}`
         );
       }
       return organizationNetworkTokenRepository.create({
