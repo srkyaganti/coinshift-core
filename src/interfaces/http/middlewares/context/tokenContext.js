@@ -1,10 +1,12 @@
-const { create: createToken } = require('../validators/schemas/token');
+const { create: createToken, validateTokenSchema } = require('../validators/schemas/token');
 
 const MODULE = 'NETWORK_TOKEN';
 
 module.exports = {
   post: {
     '/V1/tokens': { schema: createToken, module: MODULE, actionName: 'ADD_TOKEN' },
+    '/V1/tokens/organizationToken': { schema: createToken, module: MODULE, actionName: 'ADD_TOKEN' },
+    '/V1/tokens/validate': { schema: validateTokenSchema, module: MODULE, actionName: 'VALIDATE TOKEN' },
   },
   get: {
     '/V1/tokens': { module: MODULE, actionName: 'LIST_TOKEN' },

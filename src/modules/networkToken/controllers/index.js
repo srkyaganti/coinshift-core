@@ -61,6 +61,16 @@ module.exports = () => {
     }
   });
 
+  router.post('/validate', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { body } = req;
+      const inactiveTokens = await networkTokenService.validateToken(body);
+      res.status(Status.OK).json(Success(inactiveTokens));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.post('/organizationToken', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { query, user } = req;

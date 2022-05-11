@@ -140,6 +140,11 @@ const TAG_STATUS_ENUM = {
   ARCHIVE: { name: 'ARCHIVE', value: 0 },
 };
 
+const TOKEN_DEFAULTS = {
+  DEFAULT_SYMBOL: '',
+  DEFAULT_LOGO: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg'
+}
+
 module.exports = {
   ORGANISATION_STATUS,
   USER_ROLES,
@@ -166,4 +171,5 @@ module.exports = {
   TAG_STATUS_ENUM,
   GAS_PREFERENCES,
   ACCOUNT,
+  TOKEN_DEFAULTS
 };

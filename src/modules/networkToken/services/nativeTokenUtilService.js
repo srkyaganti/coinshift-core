@@ -5,34 +5,39 @@ module.exports = define(
   ({
     web3,
     config,
+    CustomError,
+    constants: { TOKEN_NOT_FOUND, RPC_URL_NOT_FOUND },
     abis: {
       evm: { erc20: erc20Abi },
     },
   }) => {
     const getTokenInfo = async ({ networkId, tokenAddress }) => {
       const rpcUrl = config?.networks[networkId]?.networkRpcUrl;
-
       if (!rpcUrl) {
-        // TODO: throw error
+        throw new CustomError(RPC_URL_NOT_FOUND.code, RPC_URL_NOT_FOUND.status, `RPC Url not found for networkId: ${networkId}`);
       }
-
       const web3RpcInstance = web3.getRpcWeb3Instance(rpcUrl);
-
-      const erc20Contract = new web3RpcInstance.eth.Contract(erc20Abi, tokenAddress);
-
-      const [decimals, symbol, name] = await Promise.all([
-        erc20Contract.methods.decimals().call(),
-        erc20Contract.methods.symbol().call(),
-        erc20Contract.methods.name().call(),
-      ]);
-
-      if (decimals && symbol) {
-        return {
-          success: true,
-          decimals,
-          symbol,
-          name: name ?? symbol,
-        };
+      let erc20Contract;
+      try {
+        erc20Contract = new web3RpcInstance.eth.Contract(erc20Abi, tokenAddress);
+        const [decimals, symbol, name] = await Promise.all([
+          erc20Contract.methods.decimals().call(),
+          erc20Contract.methods.symbol().call(),
+          erc20Contract.methods.name().call(),
+        ]);
+        if (decimals && symbol) {
+          return {
+            success: true,
+            decimals,
+            symbol,
+            name: name ?? symbol,
+          };
+        }
+      } catch (e) {
+        const message = e.message
+          ? e.message
+          : `Something went wrong while fetching token address from blockchain - networkId:${networkId} and tokenContractAddress: ${tokenAddress}`;
+        throw new CustomError(TOKEN_NOT_FOUND.code, TOKEN_NOT_FOUND.status, message);
       }
       return {
         success: false,

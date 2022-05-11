@@ -14,4 +14,8 @@ module.exports = {
     decimal: Joi.number().required(),
     networkType: Joi.string().required(),
   }),
+  validateTokenSchema: Joi.object().keys({
+    networkId: Joi.number().required(),
+    tokenContractAddress: Joi.string().required(),
+  }),
 };

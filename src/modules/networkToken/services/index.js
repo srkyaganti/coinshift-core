@@ -7,10 +7,11 @@ module.exports = define(
     organizationNetworkTokenService,
     web3,
     CustomError,
-    constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys },
+    constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys, TOKEN_NOT_FOUND, TOKEN_DEFAULTS },
     cache,
     logger,
     utils,
+    nativeTokenUtilService,
   }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
@@ -178,6 +179,29 @@ module.exports = define(
       return inactiveTokens;
     };
 
+    const validateToken = async (data) => {
+      const { networkId, tokenContractAddress } = data;
+      // get inactive tokens from networkTokenRepository filter out tokens from
+      const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType'];
+      let networkToken = await networkTokenRepository.findBy(attributes, { networkId, address: tokenContractAddress });
+      if (networkToken) {
+        networkToken = networkToken.get({ plain: true });
+        return { networkTokenId: networkToken.id, ...networkToken };
+      }
+      const { success, decimals, name, symbol } = await nativeTokenUtilService.getTokenInfo({ networkId, tokenAddress: tokenContractAddress });
+      if (!success) {
+        throw new CustomError(TOKEN_NOT_FOUND.code, TOKEN_NOT_FOUND.status, 'Token not found on blockchain');
+      }
+      return {
+        decimal: decimals,
+        name,
+        symbol,
+        address: tokenContractAddress,
+        networkId,
+        logoUrl: TOKEN_DEFAULTS.DEFAULT_LOGO,
+      };
+    };
+
     return {
       activateNetworkTokens,
       bulkCreateNetworkTokens,
@@ -193,6 +217,7 @@ module.exports = define(
       cacheToken,
       getTokenMapByNetworkId,
       findInactiveTokens,
+      validateToken,
     };
   }
 );
