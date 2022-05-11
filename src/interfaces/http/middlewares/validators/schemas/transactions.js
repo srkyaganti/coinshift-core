@@ -44,19 +44,18 @@ const _transferSchema = Joi.object()
     }),
     oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    groupId: Joi.string().optional(),
     metaInfo: Joi.when('type', {
       switch: [
         {
           is: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
           then: Joi.object().keys({
-            version: Joi.string().required(),
-            name: Joi.string().optional(),
-            ens: Joi.string().optional(),
-            tags: Joi.string().optional(),
-            denomination: Joi.string().required(),
-            batchName: Joi.string().optional(),
-            source: Joi.string().required(),
+            version: Joi.string().required().valid('V1'),
+            name: Joi.string().optional().allow(''),
+            ens: Joi.string().optional().allow(''),
+            tags: Joi.array().items(Joi.string().optional().allow('')).optional(),
+            denomination: Joi.string().required().allow(''),
+            batchName: Joi.string().optional().allow(''),
+            source: Joi.string().optional().allow(''),
           }),
         },
         {
@@ -65,7 +64,7 @@ const _transferSchema = Joi.object()
             ownersCount: Joi.number().required(),
             oldThreshold: Joi.number().required(),
             newThreshold: Joi.number().required(),
-            version: Joi.string().required(),
+            version: Joi.string().required().valid('V1'),
           }),
         },
       ],

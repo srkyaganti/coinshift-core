@@ -38,10 +38,6 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: true,
         allowNull: false,
       },
-      groupId: {
-        type: DataTypes.STRING,
-        allowNull: true,
-      },
       details: {
         type: DataTypes.JSON,
         allowNull: true,
