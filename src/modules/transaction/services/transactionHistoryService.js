@@ -14,6 +14,7 @@ module.exports = define(
     networkTokenService,
     eventService,
     constants: { events },
+    transactionHashLogRepository,
   }) => {
     const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
       const { accountAddress } = data;
@@ -41,14 +42,19 @@ module.exports = define(
         let { transactionOperations } = transactionItem;
         const transactionObj = omit(['transactionOperations'], transactionItem);
         const hashExist = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash });
+        const hashLogExist = await transactionHashLogRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash });
         await transaction(async () => {
-          if (!hashExist) {
-            const transactionCreated = await transactionRepository.create(transactionObj);
-            transactionOperations = transactionOperations.map((transactionOperation) => ({
-              ...transactionOperation,
-              transactionId: transactionCreated.id,
-            }));
-            await transactionOperationRepository.bulkCreate(transactionOperations);
+          try {
+            if (!hashExist && !hashLogExist) {
+              const transactionCreated = await transactionRepository.create(transactionObj);
+              transactionOperations = transactionOperations.map((transactionOperation) => ({
+                ...transactionOperation,
+                transactionId: transactionCreated.id,
+              }));
+              await transactionOperationRepository.bulkCreate(transactionOperations);
+            }
+          } catch (error) {
+            logger.error(`Error while capturing transaction hash for ${transactionObj.transactionHash}`, error);
           }
         })();
       }

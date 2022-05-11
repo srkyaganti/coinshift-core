@@ -49,7 +49,7 @@ module.exports = define(
                 origin: 'ZAPPER',
                 transactionHash: transactionData.hash,
                 executionPlatform: 'GNOSIS', // what will be execution platform
-                direction: transactionData.direction.toUpperCase(), // values are incoming/outgoing
+                direction: transactionData.direction.toUpperCase(), // values are incoming/outgoing/exchange
                 executionStatus: transactionData ? TRANSACTION.EXECUTION_STATUS.SUCCESSFUL : TRANSACTION.EXECUTION_STATUS.FAILED,
                 transactionOperations: [],
                 transactionFee: gas,

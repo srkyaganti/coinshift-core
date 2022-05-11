@@ -25,12 +25,11 @@ module.exports = define(
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-      return operations.map(({ type, to, amount, tokenAddress, groupId, metaInfo }) => ({
+      return operations.map(({ type, to, amount, tokenAddress, metaInfo }) => ({
         type,
         to,
         amount,
         token: { address: tokenAddress, decimal: supportedTokens[tokenAddress]?.decimal ?? 18 }, // 18 for native token
-        groupId,
         networkId,
         metaInfo,
       }));
@@ -76,8 +75,12 @@ module.exports = define(
 
     const getAllTransactionHash = async (transactionHashes) => {
       const transactionhashList = [];
-      const createdTransactionHashes = await transactionHashLogRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
+      const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
+      const createdTransactionLogsHashes = await transactionHashLogRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
       for (const transactionHash of createdTransactionHashes) {
+        transactionhashList.push(transactionHash.get({ plain: true }));
+      }
+      for (const transactionHash of createdTransactionLogsHashes) {
         transactionhashList.push(transactionHash.get({ plain: true }));
       }
       return transactionhashList;
