@@ -14,7 +14,7 @@ const gnosisSafeVersionAbi = [
   },
 ];
 
-module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
+module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) => {
   const getSafeContract = async ({ safeAddress, networkId }) => {
     const web3Instance = web3.getWsWeb3Instance(config.networks[parseInt(networkId, 10)].wsUrl);
     const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, safeAddress);
@@ -55,6 +55,11 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
   }) => {
     let transactionStatus = 'ORIGINAL';
     let transactionReceipt = null;
+    const ownersMap = await gnosisService.getSafeOwners({
+      requests: [{ safeAddress, networkId }],
+    });
+    let { owners } = ownersMap?.[safeAddress]?.[networkId] || [];
+    owners = owners.concat([executorAddress]);
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
       logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce} and blockNumber :: ${blockNumber}`);
@@ -75,16 +80,18 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils }) => {
           }
         }
         const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
-        const minedTransactions = blockWithTransactions.transactions.filter((transaction) => transaction.from === executorAddress);
-        if (minedTransactions && minedTransactions.length) {
-          for (const minedTransaction of minedTransactions) {
-            transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
-            transactionStatus = minedTransaction.to === metadata.to && minedTransaction.input === metadata.input ? 'RESUBMITTED' : 'REPLACED';
-            if (proxyContract) {
-              transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-            }
-            if (transactionReceipt.status) {
-              return { transactionReceipt, transactionStatus, endBlockNumber };
+        for (const owner of owners) {
+          const minedTransactions = blockWithTransactions.transactions.filter((transaction) => transaction.from === owner);
+          if (minedTransactions && minedTransactions.length) {
+            for (const minedTransaction of minedTransactions) {
+              transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
+              transactionStatus = minedTransaction.to === metadata.to && minedTransaction.input === metadata.input ? 'RESUBMITTED' : 'REPLACED';
+              if (proxyContract) {
+                transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
+              }
+              if (transactionReceipt.status) {
+                return { transactionReceipt, transactionStatus, endBlockNumber };
+              }
             }
           }
         }
