@@ -184,14 +184,14 @@ module.exports = define(
         if (notes) {
           await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
         }
-        owners.length === 1 &&
-          (await transactionUserService.createTransactionUser({
-            transactionId,
-            userId: loggedInUserId,
-            signingAddress: walletAddress,
-            action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
-            autoApprovedSignature,
-          }));
+        // owners.length === 1 &&
+        //   (await transactionUserService.createTransactionUser({
+        //     transactionId,
+        //     userId: loggedInUserId,
+        //     signingAddress: walletAddress,
+        //     action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
+        //     autoApprovedSignature,
+        //   }));
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
       // notification only for transfer operation
