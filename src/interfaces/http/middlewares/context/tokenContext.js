@@ -8,6 +8,7 @@ module.exports = {
   },
   get: {
     '/V1/tokens': { module: MODULE, actionName: 'LIST_TOKEN' },
+    '/V1/tokens/inactiveTokens': { module: MODULE, actionName: 'LIST_INACTIVE_TOKENS' },
   },
   put: {
     '/V1/tokens/:id': { module: MODULE, actionName: 'UPDATE_TOKEN' },
