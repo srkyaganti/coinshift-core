@@ -168,7 +168,7 @@ module.exports = define(
         },
       } = data;
       // get inactive tokens from networkTokenRepository filter out tokens from
-      const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType', 'decimal'];
+      const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType'];
       const globalInactiveTokens = await networkTokenRepository.findAllBy(attributes, { isActive: false });
       if (!organisationId) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'organizationId is required');
