@@ -4,46 +4,52 @@ module.exports = define(
   'organizationNetworkTokenService',
   ({
     networkTokenRepository,
-    nativeTokenUtilService,
     organizationNetworkTokenRepository,
     CustomError,
-    constants: { NATIVE_TOKEN_NOT_FOUND, ORG_NETWORK_TOKEN_NOT_FOUND },
+    constants: { ORG_NETWORK_TOKEN_NOT_FOUND, ORG_NETWORK_TOKEN_EXIST },
     utils,
   }) => {
-    const createOrganizationNetworkToken = async (data) => {
+    const createOrganisationNetworkToken = async (reqBody) => {
       const {
-        tokenAddress,
+        data,
         user: {
-          organization: { id: organizationId },
+          organization: { id: organisationId },
           id: userId,
         },
-      } = data;
+      } = reqBody;
       let { networkTokenId } = data;
       const networkId = parseInt(data.networkId, 10);
-
       if (!networkTokenId) {
-        const { success, decimals, name, symbol } = await nativeTokenUtilService.getTokenInfo({ networkId, tokenAddress });
-        if (!success) {
-          // TODO: change the error codes
-          throw new CustomError(NATIVE_TOKEN_NOT_FOUND.code, NATIVE_TOKEN_NOT_FOUND.status, 'Network token not found');
+        const networkToken = await networkTokenRepository.findBy(['id'], { networkId, address: data.tokenContractAddress });
+        if (!networkToken) {
+          const networkTokenCreated = await networkTokenRepository.create({
+            networkType: 'evm',
+            networkId,
+            name: data.name,
+            symbol: data.symbol,
+            address: data.tokenContractAddress,
+            decimal: data.decimal,
+            isActive: false,
+            createdBy: userId,
+          });
+          networkTokenId = networkTokenCreated.id;
         }
-        const networkToken = await networkTokenRepository.create({
-          networkType: 'evm',
-          networkId,
-          name,
-          symbol,
-          address: tokenAddress,
-          decimal: decimals,
-          isActive: false,
-          createdBy: userId,
-        });
         networkTokenId = networkToken.id;
       }
-      // TODO: find by network token Id first
+      const orgNetworkToken = await organizationNetworkTokenRepository.findBy(['id', 'isActive'], { organisationId, networkTokenId });
+      if (orgNetworkToken) {
+        const activeStatusMessage = orgNetworkToken.isActive ? 'with active status' : 'with inactive status';
+        throw new CustomError(
+          ORG_NETWORK_TOKEN_EXIST.code,
+          ORG_NETWORK_TOKEN_EXIST.status,
+          `Organisation Network already exist ${activeStatusMessage}`
+        );
+      }
       return organizationNetworkTokenRepository.create({
         networkTokenId,
-        organizationId,
+        organisationId,
         createdBy: userId,
+        isActive: true,
       });
     };
 
@@ -60,7 +66,7 @@ module.exports = define(
     const findOrganizationNetworkTokenByOrganisationId = (organisationId) =>
       organizationNetworkTokenRepository.findAll(['id', 'networkTokenId', 'organisationId'], { organisationId, isActive: true });
 
-    const updateOrganizationNetworkToken = async (data, organizationNetworkTokenId) => {
+    const updateOrganisationNetworkToken = async (data, organizationNetworkTokenId) => {
       const organizationNetworkToken = await organizationNetworkTokenRepository.findBy(['id'], { id: organizationNetworkTokenId });
       if (organizationNetworkToken) {
         organizationNetworkTokenRepository.update(data, organizationNetworkTokenId);
@@ -69,11 +75,11 @@ module.exports = define(
     };
 
     return {
-      createOrganizationNetworkToken,
+      createOrganisationNetworkToken,
       findAll,
       findAllPaginated,
       findAllByFilters,
-      updateOrganizationNetworkToken,
+      updateOrganisationNetworkToken,
       findOrganizationNetworkTokenByOrganisationId,
     };
   }

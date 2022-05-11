@@ -73,8 +73,8 @@ module.exports = () => {
 
   router.post('/organizationToken', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { query, user } = req;
-      const result = await organizationNetworkTokenService.createOrganizationNetworkToken({ ...query, user });
+      const { body, user } = req;
+      const result = await organizationNetworkTokenService.createOrganisationNetworkToken({ data: body, user });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
@@ -91,13 +91,13 @@ module.exports = () => {
     }
   });
 
-  router.put('/:organizationTokenId ', async (req, res, next) => {
+  router.put('/:organisationTokenId ', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         body,
-        params: { organizationTokenId },
+        params: { organisationTokenId },
       } = req;
-      const result = await organizationNetworkTokenService.updateOrganizationNetworkToken(body, organizationTokenId);
+      const result = await organizationNetworkTokenService.updateOrganisationNetworkToken(body, organisationTokenId);
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
