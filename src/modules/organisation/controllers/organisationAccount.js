@@ -13,10 +13,12 @@ module.exports = () => {
 
   router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { body,
+      const {
+        body,
         user: {
           organisation: { id: organisationId },
-        },} = req;
+        },
+      } = req;
       logger.info(`Organisation Account POST payload :: ${JSON.stringify(body)}`);
       await organisationAccountService.createOrUpdateOrganisationAccount({ ...body, organisationId });
       res.status(Status.CREATED).json(Success('Organisation Account Created successfully'));

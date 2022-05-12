@@ -3,7 +3,6 @@ const { Op } = require('sequelize');
 
 module.exports = define('organizationNetworkTokenRepository', ({ sequelize }) => {
   const organisationNetworkTokenModel = sequelize.organisation_network_token;
-  const networkTokenModel = sequelize.network_token;
 
   const create = (data) => organisationNetworkTokenModel.create(data);
 

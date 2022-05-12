@@ -21,11 +21,11 @@ module.exports = define(
     const findOrganizationAccount = async (attributes, search) => organisationAccountRepository.findBy(attributes, search);
 
     const updateOrganisationAccount = async (data) => {
-      const { accountId, organisationId, name } = data;
-      const organisationAccount = await findOrganizationAccount(['id'], { accountId, organisationId });
+      const { accountId, organisationId, accountName } = data;
+      const organisationAccount = await findOrganizationAccount(['id', 'accountName'], { accountId, organisationId });
       if (organisationAccount) {
         const updateAccountObj = {
-          name,
+          accountName,
         };
         organisationAccountRepository.update(updateAccountObj, organisationAccount.id);
       }
@@ -33,11 +33,11 @@ module.exports = define(
     };
 
     const createOrUpdateOrganisationAccount = async (data) => {
-      const { accountId, organisationId, name } = data;
-      const organisationAccount = await findOrganizationAccount(['id', 'name'], { accountId, organisationId, isActive: true });
+      const { accountId, organisationId, accountName } = data;
+      const organisationAccount = await findOrganizationAccount(['id', 'accountName'], { accountId, organisationId, isActive: true });
       if (organisationAccount) {
         const updateAccountObj = {
-          name,
+          accountName,
         };
         await organisationAccountRepository.update(updateAccountObj, organisationAccount.id);
         return organisationAccount;
@@ -45,7 +45,7 @@ module.exports = define(
       const organisationAccountObj = {
         organisationId,
         accountId,
-        name,
+        accountName,
         isActive: true,
       };
       return organisationAccountRepository.create(organisationAccountObj);

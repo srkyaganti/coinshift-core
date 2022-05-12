@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: 'unique_organisation_account',
       },
-      name: {
+      accountName: {
         type: DataTypes.STRING,
         allowNull: true,
       },
