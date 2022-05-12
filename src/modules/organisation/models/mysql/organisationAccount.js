@@ -15,7 +15,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       accountId: {
         type: DataTypes.UUID,
-        allowNull: true,
+        allowNull: false,
         unique: 'unique_organisation_account',
       },
       accountName: {

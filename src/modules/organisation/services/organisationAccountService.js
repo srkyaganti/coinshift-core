@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { omit, difference, groupBy } = require('ramda');
 
 module.exports = define(
   'organisationAccountService',
@@ -51,11 +52,44 @@ module.exports = define(
       return organisationAccountRepository.create(organisationAccountObj);
     };
 
+    const bulkOperationOrganisationAccount = async (orgAccounts, organisationId) => {
+      const accountIds = orgAccounts.map((orgAccount) => orgAccount.accountId);
+      const allMappedOrgAccounts = await organisationAccountRepository.findAllBy(['id', 'accountName', 'accountId', 'organisationId'], {
+        organisationId,
+        isActive: true,
+      });
+      let allMappedOrgAccountIds = [];
+      if (allMappedOrgAccounts && allMappedOrgAccounts.length) {
+        allMappedOrgAccountIds = allMappedOrgAccounts.map((mappedOrgAccount) => mappedOrgAccount.accountId);
+      }
+      const deletedAccountIds = difference(allMappedOrgAccountIds, accountIds);
+      const addedAccountIds = difference(accountIds, allMappedOrgAccountIds);
+      const addedOrgAccounts = [];
+      orgAccounts.forEach((item) => {
+        if (addedAccountIds.includes(item.accountId)) {
+          addedOrgAccounts.push(item);
+        }
+      });
+      const delAccounts = [];
+      allMappedOrgAccounts.forEach((item) => {
+        if (deletedAccountIds.includes(item.accountId)) {
+          delAccounts.push({
+            accountId: item.accountId,
+            organisationId,
+            isActive: false,
+          });
+        }
+      });
+      await organisationAccountRepository.bulkCreate(addedOrgAccounts);
+      await organisationAccountRepository.bulkUpdate(delAccounts, ['isActive']);
+    };
+
     return {
       updateOrganisationAccount,
       createOrganisationAccount,
       findOrganizationAccount,
       createOrUpdateOrganisationAccount,
+      bulkOperationOrganisationAccount,
     };
   }
 );
