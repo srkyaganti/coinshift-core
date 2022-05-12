@@ -3,7 +3,15 @@ const { difference } = require('ramda');
 
 module.exports = define(
   'organisationAccountService',
-  ({ organisationAccountRepository, accountService, CustomError, constants: { RUNTIME_ERROR }, constants }) => {
+  ({
+    organisationAccountRepository,
+    logger,
+    transactionDecorator: { transaction },
+    accountService,
+    CustomError,
+    constants: { RUNTIME_ERROR },
+    constants,
+  }) => {
     const createOrganisationAccount = async (data) => {
       let { accountId } = data;
       const { organisationId, accountAddress } = data;
@@ -80,8 +88,15 @@ module.exports = define(
           });
         }
       });
-      await organisationAccountRepository.bulkCreate(addedOrgAccounts);
-      await organisationAccountRepository.bulkUpdate(delAccounts, ['isActive']);
+      logger.info(`Organisation added are :: ${addedOrgAccounts.length} length`);
+      logger.info(`Organisation removed are :: ${delAccounts.length} length`);
+      await transaction(async () => {
+        if (addedOrgAccounts.length > 0) {
+          await organisationAccountRepository.bulkCreate(addedOrgAccounts);
+          await organisationAccountRepository.bulkUpdate(addedOrgAccounts, ['isActive']);
+        }
+        delAccounts.length > 0 && (await organisationAccountRepository.bulkUpdate(delAccounts, ['isActive']));
+      })();
     };
 
     const getOrgAccountMap = async (accountIds, organisationId) => {

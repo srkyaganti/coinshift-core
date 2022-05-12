@@ -202,7 +202,7 @@ module.exports = define(
       let { walletAddress: creatorWalletAddress } = data;
       try {
         const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-        const [contactArr, callDataPromisesArr] = [[], {}];
+        const [contactArr, callDataPromisesArr, orgAccountArr] = [[], {}, []];
         creatorWalletAddress = web3.toCheckSum(creatorWalletAddress);
         // create accounts
         let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
@@ -219,6 +219,7 @@ module.exports = define(
           // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
           const accountId = createdAccount.id;
+          orgAccountArr.push({ accountId, organisationId, isActive: true });
           accountIds.push(accountId);
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
             walletAddresses: callDataWalletAddress,
@@ -267,6 +268,7 @@ module.exports = define(
             });
             callDataPromisesArr[accountId] = callDataPromise;
           } else if (!!accountAddress) {
+            await organisationAccountService.bulkOperationOrganisationAccount(orgAccountArr, organisationId);
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
             // pull token balance
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
@@ -319,7 +321,7 @@ module.exports = define(
       }
     };
 
-    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap }) => {
+    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       // map wallet to account
       userAccDetails.forEach((userAccDetail) => {
