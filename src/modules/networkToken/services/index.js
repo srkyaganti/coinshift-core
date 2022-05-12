@@ -181,12 +181,14 @@ module.exports = define(
 
     const validateToken = async (data) => {
       const { networkId, tokenContractAddress } = data;
-      // get inactive tokens from networkTokenRepository filter out tokens from
       const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType'];
       let networkToken = await networkTokenRepository.findBy(attributes, { networkId, address: tokenContractAddress });
       if (networkToken) {
         networkToken = networkToken.get({ plain: true });
-        return { networkTokenId: networkToken.id, ...networkToken };
+        const networkTokenId = networkToken.id;
+        delete networkToken.id;
+        networkToken.logoUrl = networkToken.logoUrl ? networkToken.logoUrl : TOKEN_DEFAULTS.DEFAULT_LOGO;
+        return { networkTokenId, ...networkToken };
       }
       const { success, decimals, name, symbol } = await nativeTokenUtilService.getTokenInfo({ networkId, tokenAddress: tokenContractAddress });
       if (!success) {

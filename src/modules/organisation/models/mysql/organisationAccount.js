@@ -18,6 +18,10 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: 'unique_organisation_account',
       },
+      accountName: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: false,

@@ -31,6 +31,7 @@ module.exports = define(
     config,
     nativeTokenUtilService,
     organizationNetworkTokenService,
+    organisationAccountService,
   }) => {
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
@@ -391,6 +392,10 @@ module.exports = define(
       });
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
+      // const orgAccountDetails = await organisationAccountService.findOrganizationAccount(['accountName'], {
+      //   accountId: userAccDetails.accountId,
+      //   organisationId,
+      // });
       return _transformer(userAccDetails, walletAddress, accountAddresses, organisationId);
     };
 

@@ -5,6 +5,7 @@ const {
   patch: organisationPatchContext,
   delete: organisationDeleteContext,
 } = require('./organisationContext');
+const { post: organisationAccountPostContext, put: organisationAccountPutContext } = require('./organisationAccountContext');
 const { post: rbacPostContext, get: rbacGetContext } = require('./rbacContext');
 const { post: accountPostContext, get: accountGetContext } = require('./accountContext');
 const { get: userManagementGetContext, post: userManagementPostContext } = require('./userManagementContext');
@@ -31,6 +32,7 @@ module.exports = {
     ...notificationPostContext,
     ...userManagementPostContext,
     ...whitelistPostContext,
+    ...organisationAccountPostContext,
   },
   get: {
     ...userGetContext,
@@ -48,7 +50,14 @@ module.exports = {
     ...notificationGetContext,
     ...whitelistGetContext,
   },
-  put: { ...tokenPutContext, ...contactPutContext, ...notificationPutContext, ...transactionPutContext, ...tagPutContext },
+  put: {
+    ...tokenPutContext,
+    ...contactPutContext,
+    ...notificationPutContext,
+    ...organisationAccountPutContext,
+    ...transactionPutContext,
+    ...tagPutContext,
+  },
   patch: { ...organisationPatchContext, ...whitelistPatchContext },
   delete: { ...organisationDeleteContext, ...contactDeleteContext, ...tagDeleteContext },
 };
