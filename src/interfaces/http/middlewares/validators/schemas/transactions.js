@@ -52,10 +52,18 @@ const _transferSchema = Joi.object()
             version: Joi.string().required().valid('V1'),
             name: Joi.string().optional().allow(''),
             ens: Joi.string().optional().allow(''),
-            tags: Joi.array().items(Joi.string().optional().allow('')).optional(),
+            tags: Joi.array()
+              .items({
+                label: Joi.string().optional().allow(''),
+                value: Joi.string().optional().allow(''),
+                colorCode: Joi.string().optional().allow(''),
+              })
+              .optional(),
             denomination: Joi.string().required().allow(''),
             batchName: Joi.string().optional().allow(''),
             source: Joi.string().optional().allow(''),
+            fiatAmount: Joi.string().optional().allow(''),
+            fiatCurrency: Joi.string().optional().allow(''),
           }),
         },
         {
