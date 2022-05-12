@@ -18,15 +18,39 @@ module.exports = define(
       return organisation;
     };
 
-    const findOrganizationAccount = async (search) =>
-      organisationAccountRepository.findBy(['id', 'name', 'logo', 'type', 'slug', 'gasPreference'], search);
+    const findOrganizationAccount = async (attributes, search) =>
+      organisationAccountRepository.findBy(attributes, search);
 
-    const updateOrganisationAccount = async ({ organisationAccountId, body }) => organisationAccountRepository.update(body, organisationAccountId);
+    const updateOrganisationAccount = async (data) => {
+      const { accountId, organisationId } = data;
+      const organisationAccount = await findOrganizationAccount(['id'], { accountId, organisationId });
+      if (organisationAccount) {
+        organisationAccountRepository.update(data, organisationAccount.id);
+      }
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organisation Account not found');
+    };
+
+    const createOrUpdateOrganisationAccount = async (data) => {
+      const { accountId, organisationId } = data;
+      const organisationAccount = await findOrganizationAccount(['id'], { accountId, organisationId });
+      if (organisationAccount) {
+        await organisationAccountRepository.update(data, organisationAccount.id);
+        return organisationAccount;
+      } else {
+        const organisationAccountObj = {
+          organisationId,
+          accountId,
+          isActive: true
+        };
+        return organisationAccountRepository.create(organisationAccountObj);
+      }
+    };
 
     return {
       updateOrganisationAccount,
       createOrganisationAccount,
       findOrganizationAccount,
+      createOrUpdateOrganisationAccount
     };
   }
 );

@@ -22,12 +22,20 @@ module.exports = () => {
     }
   });
 
-  router.put('/:id', async (req, res, next) => {
+  router.put('/', async (req, res, next) => {
     try {
-      const { body, params } = req;
-      const { id: organisationAccountId } = params;
-      logger.info(`Organisation Account PUT payload :: ${JSON.stringify(body)} for organisationAccountId :: ${organisationAccountId}`);
-      await organisationAccountService.updateOrganisationAccount(body, organisationAccountId);
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(
+        `Organisation Account PUT payload :: ${JSON.stringify(body)} for organisationAccountId :: ${organisationId} and accountId :: ${
+          body.accountId
+        }`
+      );
+      await organisationAccountService.updateOrganisationAccount({ ...body, organisationId });
       res.status(Status.OK).json(Success('Organisation Account updated successfully'));
     } catch (e) {
       next(e);

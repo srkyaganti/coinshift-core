@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('organisationAccountRepository', ({ sequelize }) => {
-  const organisationAccountModel = sequelize.organisation;
+  const organisationAccountModel = sequelize.organisation_account;
 
   const create = (data) => organisationAccountModel.create(data);
 
