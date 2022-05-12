@@ -54,7 +54,7 @@ const _transferSchema = Joi.object()
             ens: Joi.string().optional().allow(''),
             tags: Joi.array()
               .items({
-                label: Joi.string().optional().allow(''),
+                label: Joi.string().optional().allow(null, ''),
                 value: Joi.string().optional().allow(''),
                 colorCode: Joi.string().optional().allow(''),
               })
