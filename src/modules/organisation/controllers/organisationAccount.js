@@ -27,7 +27,7 @@ module.exports = () => {
     }
   });
 
-  router.put('/', async (req, res, next) => {
+  router.put('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         body,
