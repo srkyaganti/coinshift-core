@@ -142,8 +142,8 @@ const TAG_STATUS_ENUM = {
 
 const TOKEN_DEFAULTS = {
   DEFAULT_SYMBOL: '',
-  DEFAULT_LOGO: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg'
-}
+  DEFAULT_LOGO: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
+};
 
 module.exports = {
   ORGANISATION_STATUS,
@@ -171,5 +171,5 @@ module.exports = {
   TAG_STATUS_ENUM,
   GAS_PREFERENCES,
   ACCOUNT,
-  TOKEN_DEFAULTS
+  TOKEN_DEFAULTS,
 };

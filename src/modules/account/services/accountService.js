@@ -17,41 +17,25 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
   };
 
   const findAccountByAccountAddress = async (accountAddress) =>
-    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], {
+    accountRepository.findBy(['id', 'accountAddress', 'networkId'], {
       accountAddress,
       isActive: true,
     });
 
   const findAccountByAccountId = async (accountId) =>
-    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'threshold', 'createdBy'], {
+    accountRepository.findBy(['id', 'accountAddress', 'networkId', 'threshold', 'createdBy'], {
       id: accountId,
       isActive: true,
     });
 
   const findAccountByAccountIds = async (accountIds) =>
-    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+    accountRepository.findAllBy(['id', 'accountAddress', 'networkId', 'threshold'], {
       id: accountIds,
       isActive: true,
     });
-
-  const getAccountMapByAccountIds = async (accountIds) => {
-    const accountMap = new Map();
-    const accounts = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
-      id: accountIds,
-      isActive: true,
-    });
-    for (const account of accounts) {
-      // TODO - need to check on basis of source
-      if (!account.name) {
-        account.name = 'Gnosis Safe';
-      }
-      accountMap.set(account.id, account);
-    }
-    return accountMap;
-  };
 
   const findAccountByAccountAddresses = async (accountAddresses) =>
-    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+    accountRepository.findAllBy(['id', 'accountAddress', 'networkId', 'threshold'], {
       accountAddress: accountAddresses,
       isActive: true,
     });
@@ -119,7 +103,6 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     getGhostRecords,
     captureNonce,
     markAccountAddressesAsDeactive,
-    getAccountMapByAccountIds,
     captureThreshold,
     findAccountByAccountIds,
   };

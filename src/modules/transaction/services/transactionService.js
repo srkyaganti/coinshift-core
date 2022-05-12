@@ -30,6 +30,7 @@ module.exports = define(
     nativeTokenUtilService,
     bigNumber,
     transactionNotesService,
+    organisationAccountService,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -489,7 +490,7 @@ module.exports = define(
                 name: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
                 email: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
                 id: currentUser.id,
-                userStatus: currentUser.organisation.status
+                userStatus: currentUser.organisation.status,
               },
             });
           }
@@ -708,7 +709,8 @@ module.exports = define(
         Array.from(transactionInitiatorMap.keys()),
         transactionFiatBalanceMap
       );
-      const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
+      const uniqueAccountIds = Array.from(new Set(accountIds));
+      const accountMap = await organisationAccountService.getAccountMapByAccountIds(uniqueAccountIds, organisationId);
       const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: Array.from(transactionObj.keys()), organisationId });
       const userMap = await userService.getUserMapByUserIds([...createdByIds, ...initiatedByIds, ...proposedByIds, ...executedByIds]);
       for (let transactionDetail of transactionDetails.rows) {

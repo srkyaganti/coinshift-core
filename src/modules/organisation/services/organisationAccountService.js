@@ -1,9 +1,9 @@
 const { define } = require('src/containerHelper');
-const { omit, difference, groupBy } = require('ramda');
+const { difference } = require('ramda');
 
 module.exports = define(
   'organisationAccountService',
-  ({ organisationAccountRepository, accountRepository, CustomError, constants: { RUNTIME_ERROR, GAS_PREFERENCES }, logger }) => {
+  ({ organisationAccountRepository, accountService, CustomError, constants: { RUNTIME_ERROR }, constants }) => {
     const createOrganisationAccount = async (data) => {
       let { accountId } = data;
       const { organisationId, accountAddress } = data;
@@ -11,7 +11,7 @@ module.exports = define(
         organisationId,
       };
       if (!accountId) {
-        const account = await accountRepository.findBy(['id'], { accountAddress });
+        const account = await accountService.findAccountByAccountAddress(accountAddress);
         accountId = account.id;
       }
       organisationAccountObj.accountId = accountId;
@@ -84,12 +84,32 @@ module.exports = define(
       await organisationAccountRepository.bulkUpdate(delAccounts, ['isActive']);
     };
 
+    const getAccountMapByAccountIds = async (accountIds, organisationId) => {
+      const accountMap = new Map();
+      const accounts = await accountService.findAccountByAccountIds(accountIds);
+      const orgAccounts = await organisationAccountRepository.findAllBy(['id', 'accountId', 'accountName'], {
+        accountId: accountIds,
+        organisationId,
+        isActive: true,
+      });
+      const orgAccountMap = orgAccounts.reduce((map, obj) => {
+        map[obj.accountId] = obj;
+        return map;
+      }, {});
+      for (const account of accounts) {
+        account.name = orgAccountMap[account.id]?.accountName ?? constants.ACCOUNT.NAME;
+        accountMap.set(account.id, account);
+      }
+      return accountMap;
+    };
+
     return {
       updateOrganisationAccount,
       createOrganisationAccount,
       findOrganizationAccount,
       createOrUpdateOrganisationAccount,
       bulkOperationOrganisationAccount,
+      getAccountMapByAccountIds,
     };
   }
 );
