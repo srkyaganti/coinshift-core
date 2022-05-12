@@ -33,8 +33,9 @@ module.exports = define(
             createdBy: userId,
           });
           networkTokenId = networkTokenCreated.id;
+        } else {
+          networkTokenId = networkToken.id;
         }
-        networkTokenId = networkToken.id;
       }
       const orgNetworkToken = await organizationNetworkTokenRepository.findBy(['id', 'isActive'], { organisationId, networkTokenId });
       if (orgNetworkToken) {
