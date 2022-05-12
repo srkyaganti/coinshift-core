@@ -13,9 +13,12 @@ module.exports = () => {
 
   router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { body } = req;
+      const { body,
+        user: {
+          organisation: { id: organisationId },
+        },} = req;
       logger.info(`Organisation Account POST payload :: ${JSON.stringify(body)}`);
-      await organisationAccountService.createOrganisationAccount(body);
+      await organisationAccountService.createOrUpdateOrganisationAccount({ ...body, organisationId });
       res.status(Status.CREATED).json(Success('Organisation Account Created successfully'));
     } catch (e) {
       next(e);
@@ -35,7 +38,7 @@ module.exports = () => {
           body.accountId
         }`
       );
-      await organisationAccountService.updateOrganisationAccount({ ...body, organisationId });
+      await organisationAccountService.createOrUpdateOrganisationAccount({ ...body, organisationId });
       res.status(Status.OK).json(Success('Organisation Account updated successfully'));
     } catch (e) {
       next(e);

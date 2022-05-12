@@ -186,6 +186,7 @@ module.exports = define(
       let networkToken = await networkTokenRepository.findBy(attributes, { networkId, address: tokenContractAddress });
       if (networkToken) {
         networkToken = networkToken.get({ plain: true });
+        networkToken.logoUrl = networkToken.logoUrl ? networkToken.logoUrl : TOKEN_DEFAULTS.DEFAULT_LOGO;
         return { networkTokenId: networkToken.id, ...networkToken };
       }
       const { success, decimals, name, symbol } = await nativeTokenUtilService.getTokenInfo({ networkId, tokenAddress: tokenContractAddress });

@@ -18,39 +18,44 @@ module.exports = define(
       return organisation;
     };
 
-    const findOrganizationAccount = async (attributes, search) =>
-      organisationAccountRepository.findBy(attributes, search);
+    const findOrganizationAccount = async (attributes, search) => organisationAccountRepository.findBy(attributes, search);
 
     const updateOrganisationAccount = async (data) => {
-      const { accountId, organisationId } = data;
+      const { accountId, organisationId, name } = data;
       const organisationAccount = await findOrganizationAccount(['id'], { accountId, organisationId });
       if (organisationAccount) {
-        organisationAccountRepository.update(data, organisationAccount.id);
+        const updateAccountObj = {
+          name,
+        };
+        organisationAccountRepository.update(updateAccountObj, organisationAccount.id);
       }
       throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organisation Account not found');
     };
 
     const createOrUpdateOrganisationAccount = async (data) => {
-      const { accountId, organisationId } = data;
-      const organisationAccount = await findOrganizationAccount(['id'], { accountId, organisationId });
+      const { accountId, organisationId, name } = data;
+      const organisationAccount = await findOrganizationAccount(['id', 'name'], { accountId, organisationId, isActive: true });
       if (organisationAccount) {
-        await organisationAccountRepository.update(data, organisationAccount.id);
-        return organisationAccount;
-      } else {
-        const organisationAccountObj = {
-          organisationId,
-          accountId,
-          isActive: true
+        const updateAccountObj = {
+          name,
         };
-        return organisationAccountRepository.create(organisationAccountObj);
+        await organisationAccountRepository.update(updateAccountObj, organisationAccount.id);
+        return organisationAccount;
       }
+      const organisationAccountObj = {
+        organisationId,
+        accountId,
+        name,
+        isActive: true,
+      };
+      return organisationAccountRepository.create(organisationAccountObj);
     };
 
     return {
       updateOrganisationAccount,
       createOrganisationAccount,
       findOrganizationAccount,
-      createOrUpdateOrganisationAccount
+      createOrUpdateOrganisationAccount,
     };
   }
 );
