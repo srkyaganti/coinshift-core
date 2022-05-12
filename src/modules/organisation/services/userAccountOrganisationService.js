@@ -17,7 +17,7 @@ module.exports = define(
     accountService,
     userAccountOrgUtilService,
     CustomError,
-    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR, notifications },
+    constants: { ACCOUNT, ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR, notifications },
     logger,
     cache,
     roleManagementService,
@@ -319,7 +319,7 @@ module.exports = define(
       }
     };
 
-    const _transformer = async (userAccDetails, walletAddress, accountAddresses, organisationId) => {
+    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       // map wallet to account
       userAccDetails.forEach((userAccDetail) => {
@@ -335,6 +335,7 @@ module.exports = define(
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
+        userAccDetail.account.name = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           return;
         }
@@ -392,11 +393,9 @@ module.exports = define(
       });
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
-      // const orgAccountDetails = await organisationAccountService.findOrganizationAccount(['accountName'], {
-      //   accountId: userAccDetails.accountId,
-      //   organisationId,
-      // });
-      return _transformer(userAccDetails, walletAddress, accountAddresses, organisationId);
+      const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
+      const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
+      return _transformer({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap });
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>

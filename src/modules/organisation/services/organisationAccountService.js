@@ -84,9 +84,7 @@ module.exports = define(
       await organisationAccountRepository.bulkUpdate(delAccounts, ['isActive']);
     };
 
-    const getAccountMapByAccountIds = async (accountIds, organisationId) => {
-      const accountMap = new Map();
-      const accounts = await accountService.findAccountByAccountIds(accountIds);
+    const getOrgAccountMap = async (accountIds, organisationId) => {
       const orgAccounts = await organisationAccountRepository.findAllBy(['id', 'accountId', 'accountName'], {
         accountId: accountIds,
         organisationId,
@@ -96,6 +94,13 @@ module.exports = define(
         map[obj.accountId] = obj;
         return map;
       }, {});
+      return orgAccountMap;
+    };
+
+    const getAccountMapByAccountIds = async (accountIds, organisationId) => {
+      const accountMap = new Map();
+      const accounts = await accountService.findAccountByAccountIds(accountIds);
+      const orgAccountMap = await getOrgAccountMap(accountIds, organisationId);
       for (const account of accounts) {
         account.name = orgAccountMap[account.id]?.accountName ?? constants.ACCOUNT.NAME;
         accountMap.set(account.id, account);
@@ -110,6 +115,7 @@ module.exports = define(
       createOrUpdateOrganisationAccount,
       bulkOperationOrganisationAccount,
       getAccountMapByAccountIds,
+      getOrgAccountMap,
     };
   }
 );
