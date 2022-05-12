@@ -638,6 +638,7 @@ module.exports = define(
             sequelizeWhere,
             {
               execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+              accountId: filters.accountId,
               organisationId,
             },
           ],

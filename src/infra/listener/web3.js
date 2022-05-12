@@ -125,7 +125,6 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     // if after retries transaction is null
     // add alerts
     // build an admin API to manually retry the txn status
-    logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
     if (!transaction) {
       let attempt = 20;
       while (attempt > 0 && !transaction) {
@@ -137,6 +136,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
         await utils.sleep(timeout);
       }
     }
+    logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
 
     const transactionReceiptAsync = async (resolve, reject) => {
       if (!firstConfirmedBlock) {
