@@ -335,7 +335,7 @@ module.exports = define(
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       userAccDetails.forEach((userAccDetail) => {
         userAccDetail = userAccDetail.get({ plain: true });
-        userAccDetail.account.name = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
+        userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           return;
         }
