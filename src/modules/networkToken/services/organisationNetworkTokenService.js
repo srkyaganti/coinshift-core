@@ -13,7 +13,7 @@ module.exports = define(
       const {
         data,
         user: {
-          organization: { id: organisationId },
+          organisation: { id: organisationId },
           id: userId,
         },
       } = reqBody;
