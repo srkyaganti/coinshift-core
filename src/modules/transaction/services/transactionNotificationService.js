@@ -12,13 +12,17 @@ module.exports = define(
     constants: { events, NOTIFICATION_LIST, ACCOUNT },
     notificationService,
     logger,
-     userAccountOrganisationService
+    organisationAccountService,
   }) => {
     const createTransactionNotificationEventHandler = async ({ eventName, data }) => {
       const { organisation, account, user, notificationType } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       const notificationName = NOTIFICATION_LIST[eventName];
-      const organisationAccount = await userAccountOrganisationService.findOrganizationAccount(['id', 'accountName'], { accountId:account.id, organisationId:organisation.id, isActive: true });
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId: account.id,
+        organisationId: organisation.id,
+        isActive: true,
+      });
       account.name = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
       data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
@@ -41,7 +45,11 @@ module.exports = define(
       const { organisation, account, user, notificationType, transaction } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       const notificationName = NOTIFICATION_LIST[eventName];
-      const organisationAccount = await userAccountOrganisationService.findOrganizationAccount(['id', 'accountName'], { accountId:account.id, organisationId:organisation.id, isActive: true });
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId: account.id,
+        organisationId: organisation.id,
+        isActive: true,
+      });
       account.name = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
       data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
@@ -103,7 +111,11 @@ module.exports = define(
       if (!networkId) {
         networkId = account.networkId;
       }
-      const organisationAccount = await userAccountOrganisationService.findOrganizationAccount(['id', 'accountName'], { accountId:account.id, organisationId, isActive: true });
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId: account.id,
+        organisationId,
+        isActive: true,
+      });
       account.name = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
       data.account = account;
       const notificationName = NOTIFICATION_LIST[eventName];

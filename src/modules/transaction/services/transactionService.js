@@ -31,7 +31,6 @@ module.exports = define(
     bigNumber,
     transactionNotesService,
     organisationAccountService,
-     userAccountOrganisationService
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -73,7 +72,6 @@ module.exports = define(
         body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, tagIds },
         user: {
           id: loggedInUserId,
-          walletAddress,
           organisation: { id: organisationId },
         },
       } = data;
@@ -435,9 +433,10 @@ module.exports = define(
       const {
         metadata,
         executionStatus,
+        accountId,
         transaction_operations: operations,
         transaction_user_actions: userActions,
-        account: { networkId, accountAddress, id: accountId },
+        account: { networkId, accountAddress },
       } = transactionInfo;
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
@@ -449,7 +448,11 @@ module.exports = define(
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
-      const organisationAccount = await userAccountOrganisationService.findOrganizationAccount(['id', 'accountName'], { accountId, organisationId, isActive: true });
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId,
+        organisationId,
+        isActive: true,
+      });
       transactionInfo.account.accountName = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
