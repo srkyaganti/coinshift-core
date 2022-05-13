@@ -699,14 +699,12 @@ module.exports = define(
       const networkGroupedAccounts = groupByNetwork(accounts);
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
-      // get org active tokens and merge with network tokens and create new set. @Kamlesh
       // eslint-disable-next-line no-use-before-define
       const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId: networkIds });
-      // const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
       const networkGroupedTokens = groupByNetwork(tokens);
       const [tokenPricePromises, tokenPrice] = [[], {}];
       // get token prices
-      for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens)) {
+      for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens).flat()) {
         tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
       }
       const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
@@ -724,7 +722,9 @@ module.exports = define(
       const networkIdSet = new Set();
       accounts.forEach(({ accountAddress, networkId }) => {
         networkIdSet.add(networkId);
-        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice }));
+        promises.push(
+          getNetworkTokensForSafe({ organisationId, accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice })
+        );
       });
 
       networkPrices = await Promise.all(promises);
