@@ -9,7 +9,7 @@ module.exports = ({ config, modelLoader, logger }) => {
   const sequelize = new Sequelize(config.dbConfig.database, config.dbConfig.username, config.dbConfig.password, {
     ...config.dbConfig,
     logging: (msg, executionTime) => {
-      if (msg.length < 1000) {
+      if (msg.length < 5000) {
         logger.info(`${msg} ExecutionTime: ${executionTime} ms`);
       }
     },

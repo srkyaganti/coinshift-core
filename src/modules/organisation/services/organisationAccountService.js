@@ -15,9 +15,7 @@ module.exports = define(
     const createOrganisationAccount = async (data) => {
       let { accountId } = data;
       const { organisationId, accountAddress } = data;
-      const organisationAccountObj = {
-        organisationId,
-      };
+      const organisationAccountObj = { organisationId };
       if (!accountId) {
         const account = await accountService.findAccountByAccountAddress(accountAddress);
         accountId = account.id;
@@ -33,9 +31,7 @@ module.exports = define(
       const { accountId, organisationId, accountName } = data;
       const organisationAccount = await findOrganizationAccount(['id', 'accountName'], { accountId, organisationId });
       if (organisationAccount) {
-        const updateAccountObj = {
-          accountName,
-        };
+        const updateAccountObj = { accountName };
         organisationAccountRepository.update(updateAccountObj, organisationAccount.id);
       }
       throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organisation Account not found');
@@ -45,18 +41,11 @@ module.exports = define(
       const { accountId, organisationId, accountName } = data;
       const organisationAccount = await findOrganizationAccount(['id', 'accountName'], { accountId, organisationId, isActive: true });
       if (organisationAccount) {
-        const updateAccountObj = {
-          accountName,
-        };
+        const updateAccountObj = { accountName };
         await organisationAccountRepository.update(updateAccountObj, organisationAccount.id);
         return organisationAccount;
       }
-      const organisationAccountObj = {
-        organisationId,
-        accountId,
-        accountName,
-        isActive: true,
-      };
+      const organisationAccountObj = { organisationId, accountId, accountName, isActive: true };
       return organisationAccountRepository.create(organisationAccountObj);
     };
 
@@ -81,11 +70,7 @@ module.exports = define(
       const delAccounts = [];
       allMappedOrgAccounts.forEach((item) => {
         if (deletedAccountIds.includes(item.accountId)) {
-          delAccounts.push({
-            accountId: item.accountId,
-            organisationId,
-            isActive: false,
-          });
+          delAccounts.push({ accountId: item.accountId, organisationId, isActive: false });
         }
       });
       logger.info(`Organisation added are :: ${addedOrgAccounts.length} length`);
