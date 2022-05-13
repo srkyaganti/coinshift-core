@@ -20,7 +20,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
     logger,
     web3,
     eventService,
@@ -31,6 +31,7 @@ module.exports = define(
     bigNumber,
     transactionNotesService,
     organisationAccountService,
+     userAccountOrganisationService
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -436,7 +437,7 @@ module.exports = define(
         executionStatus,
         transaction_operations: operations,
         transaction_user_actions: userActions,
-        account: { networkId, accountAddress },
+        account: { networkId, accountAddress, id: accountId },
       } = transactionInfo;
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
@@ -448,6 +449,8 @@ module.exports = define(
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
+      const organisationAccount = await userAccountOrganisationService.findOrganizationAccount(['id', 'accountName'], { accountId, organisationId, isActive: true });
+      transactionInfo.account.accountName = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }

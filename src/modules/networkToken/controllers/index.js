@@ -41,11 +41,11 @@ module.exports = () => {
       const { query } = req;
       const { pageNo, pageSize } = query;
       logger.info(`Network Token GET By Paginationn`);
-      const userDetails = await networkTokenService.findAllPaginated({
+      const networkTokens = await networkTokenService.findAllPaginated({
         pageNo: parseInt(pageNo, 10),
         pageSize: parseInt(pageSize, 10),
       });
-      res.status(Status.OK).json(Success(userDetails));
+      res.status(Status.OK).json(Success(networkTokens));
     } catch (e) {
       next(e);
     }
