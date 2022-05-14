@@ -81,7 +81,6 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
           logger.error(`Failed To delete ${eventName} from ${queueName} :: Error :: `, err);
         });
     };
-    // this will be throttled
     // eslint-disable-next-line no-constant-condition
     while (true) {
       await sqs
