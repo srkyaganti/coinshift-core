@@ -67,7 +67,7 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
       MaxNumberOfMessages: opts.maxNumberOfMessages || 10,
       MessageAttributeNames: ['All'],
       QueueUrl: queueUrl,
-      VisibilityTimeout: opts.visibilityTimeout || 150,
+      VisibilityTimeout: opts.visibilityTimeout || 60,
       WaitTimeSeconds: opts.waitTimeSeconds || 10,
     };
     AWS.config.update({ region: config.AWS_REGION });

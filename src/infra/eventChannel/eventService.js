@@ -70,6 +70,7 @@ module.exports = define(
         const listenersArry = eventInstance.rawListeners(eventName);
         if (listenersArry && listenersArry.length) {
           for await (const listenerWrapper of listenersArry) {
+            logger.info(`Function to be called :: ${listenerWrapper.name}`);
             const result = await listenerWrapper({ eventName, data }).catch(async (err) => {
               logger.error(
                 `${listenersArry.length}/${listenersArry.indexOf(listenerWrapper) + 1} :: AppEvent eventName ${eventName}, data :: ${JSON.stringify(
@@ -89,10 +90,9 @@ module.exports = define(
       return eventInstance.publishEvent(`${eventName}`, data);
     };
 
-    // eslint-disable-next-line consistent-return
     const initAppEvents = async () => {
       if (isEventServiceEnabled && isEventServiceEnabled === 'true') {
-        return bindEmitterWithSQS(publishFromAppQueue, aws.sqs.appEventSqsName);
+        bindEmitterWithSQS(publishFromAppQueue, aws.sqs.appEventSqsName);
       }
     };
 
