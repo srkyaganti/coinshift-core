@@ -424,6 +424,16 @@ module.exports = define(
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
       const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(walletAddress, organisationId);
       for (const coinshiftSafe of coinshiftSafes) {
+        const orgAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+          accountId: coinshiftSafe.accountId,
+          organisationId,
+        });
+        if (orgAccount) {
+          coinshiftSafe.account.accountName = orgAccount.accountName ? orgAccount.accountName : ACCOUNT.NAME;
+        } else {
+          coinshiftSafe.account.accountName = ACCOUNT.NAME;
+        }
+
         safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
       }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
@@ -454,6 +464,7 @@ module.exports = define(
             accountAddress,
             networkId: coinshiftSafe?.account?.networkId,
             threshold: coinshiftSafe?.account?.threshold,
+            accountName: coinshiftSafe?.account?.accountName,
             owners: [],
             tokens: [],
             exist: true,
