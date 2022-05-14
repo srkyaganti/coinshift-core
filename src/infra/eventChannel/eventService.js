@@ -22,10 +22,12 @@ module.exports = define(
 
     // eslint-disable-next-line no-unused-vars
     const subscribeEvent = async function (eventNameOrEventArray, fn, opts) {
+      logger.info(`Starting to subscribe :: ${JSON.stringify(eventNameOrEventArray)}`);
       const eventInstance = this.getEventInstance();
       const eventNameArray = Array.isArray(eventNameOrEventArray) ? eventNameOrEventArray : [eventNameOrEventArray];
       if (eventNameArray && eventNameArray.length) {
         Array(...eventNameArray).forEach(async (eventName) => {
+          logger.info(`Starting to subscribe eventName :: ${eventName}`);
           // fn.fnName = opts?.fnName || Symbol(eventName)
           const handlerOpt = {
             apply: async (...args) => {
