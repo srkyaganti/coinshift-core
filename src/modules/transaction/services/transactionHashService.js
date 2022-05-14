@@ -53,7 +53,7 @@ module.exports = define(
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
       const { entityType, entityId, transactionHash, metadata, startBlockNumber, walletAddress, organisationId } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
-      const accountInfo = await accountService.findAccountByAccountId(entityId);
+      let accountInfo = await accountService.findAccountByAccountId(entityId);
       if (!accountInfo) {
         logger.error(`Account not exist for given ${entityId}`);
         return;
@@ -62,6 +62,7 @@ module.exports = define(
         logger.error(`Account address already captured for ${entityId}`);
         return;
       }
+      accountInfo = accountInfo.get({ plain: true });
       const jobLock = await lock.constructRedisLock();
       try {
         await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking

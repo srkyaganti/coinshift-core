@@ -116,7 +116,7 @@ module.exports = define(
         organisationId,
         isActive: true,
       });
-      account.name = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
+      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
       data.account = account;
       const notificationName = NOTIFICATION_LIST[eventName];
       const userDetails = await userService.findUserByUserId(userId);

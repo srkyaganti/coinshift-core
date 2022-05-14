@@ -56,11 +56,14 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
   }) => {
     let transactionStatus = 'ORIGINAL';
     let transactionReceipt = null;
-    const ownersMap = await gnosisService.getSafeOwners({
-      requests: [{ safeAddress, networkId }],
-    });
-    let { owners } = ownersMap?.[safeAddress]?.[networkId] || [];
-    owners = owners.concat([executorAddress]);
+    let ownersArr = [executorAddress];
+    if (safeAddress) {
+      const ownersMap = await gnosisService.getSafeOwners({
+        requests: [{ safeAddress, networkId }],
+      });
+      const { owners } = ownersMap?.[safeAddress]?.[networkId] || [];
+      ownersArr = ownersArr.concat(owners);
+    }
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
       logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce} and blockNumber :: ${blockNumber}`);
@@ -81,7 +84,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
           }
         }
         const blockWithTransactions = await web3RpcInstance.eth.getBlock(blockNumber, true);
-        for (const owner of owners) {
+        for (const owner of ownersArr) {
           const minedTransactions = blockWithTransactions.transactions.filter((transaction) => transaction.from === owner);
           if (minedTransactions && minedTransactions.length) {
             for (const minedTransaction of minedTransactions) {
