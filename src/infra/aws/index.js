@@ -49,7 +49,7 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
     delete message.context?.resource?.schema;
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     const sended = await sqs.sendMessage(params).promise();
-    logger.info(`${JSON.stringify(message)} published to ${queueName}`);
+    logger.info(`Published ${JSON.stringify(message)} to ${queueName}`);
     return sended;
   };
 
