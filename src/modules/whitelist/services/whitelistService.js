@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('whitelistService', ({ userService, whitelistRepository, CustomError, constants: { RUNTIME_ERROR } }) => {
+module.exports = define('whitelistService', ({ userService, eventService, whitelistRepository, CustomError, constants: { RUNTIME_ERROR } }) => {
   const predictUserFlow = async ({ data }) => {
     const { walletAddress } = data;
     let userInfo = await userService.findUserByWalletAddress(walletAddress);
@@ -78,11 +78,27 @@ module.exports = define('whitelistService', ({ userService, whitelistRepository,
   const approveRequest = async (walletAddresses) =>
     Promise.all(walletAddresses.map((walletAddress) => whitelistRepository.update({ status: 'APPROVED' }, walletAddress)));
 
+  // for testing purpose
+  const test = async (index) => {
+    const name = `vikram${index}`;
+    await eventService.publishAppEvent('test', { name });
+  };
+
+  // for testing purpose
+  const test1 = async ({ data }) => {
+    console.log('data', data);
+  };
+
+  // for (let index = 0; index < 10; index++) {
+  //   test(index);
+  // }
+
   return {
     predictUserFlow,
     createWhitelistInvitation,
     getWhitelistedUsers,
     getWhitelistedUserByWalletAddress,
     approveRequest,
+    test1: eventService.subscribeToAppEvent('test', test1),
   };
 });

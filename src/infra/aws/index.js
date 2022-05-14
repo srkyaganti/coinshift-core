@@ -82,7 +82,8 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
         });
     };
     // this will be throttled
-    const pullMsgFromQueue = async () => {
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
       await sqs
         .receiveMessage(params)
         .promise()
@@ -126,14 +127,11 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
               });
             }
           }
-          setImmediate(pullMsgFromQueue, 1000);
         })
         .catch((error) => {
           logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
-          setImmediate(pullMsgFromQueue, 1000);
         });
-    };
-    setImmediate(pullMsgFromQueue, 1000);
+    }
   };
 
   const uploadLargeFileToS3 = async (largeObj, id, opts) => {
