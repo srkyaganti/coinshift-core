@@ -89,6 +89,7 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
         .receiveMessage(params)
         .promise()
         .then(async (data) => {
+          logger.info(`Data Messages :: ${JSON.stringify(data.Messages)}`);
           if (data.Messages && data.Messages.length > 0) {
             for (const message of data.Messages) {
               let messageBody = JSON.parse(message.Body);
