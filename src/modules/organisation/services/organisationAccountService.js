@@ -102,7 +102,9 @@ module.exports = define(
       const accounts = await accountService.findAccountByAccountIds(accountIds);
       const orgAccountMap = await getOrgAccountMap(accountIds, organisationId);
       for (const account of accounts) {
-        account.accountName = orgAccountMap[account.id]?.accountName ?? constants.ACCOUNT.NAME;
+        const orgAccount = orgAccountMap[account.id].get({ plain: true });
+        console.log('orgAccount', orgAccount);
+        account.accountName = orgAccount?.accountName ?? constants.ACCOUNT.NAME;
         accountMap.set(account.id, account);
       }
       return accountMap;
