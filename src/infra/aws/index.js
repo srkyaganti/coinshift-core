@@ -85,54 +85,51 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
     };
     // eslint-disable-next-line no-constant-condition
     while (true) {
-      await sqs
-        .receiveMessage(params)
-        .promise()
-        .then(async (data) => {
+      try {
+        const data = await sqs.receiveMessage(params).promise();
+        if (data.Messages && data.Messages.length > 0) {
           logger.info(`Data Messages :: ${JSON.stringify(data.Messages)}`);
-          if (data.Messages && data.Messages.length > 0) {
-            for (const message of data.Messages) {
-              let messageBody = JSON.parse(message.Body);
-              httpContext.middleware(null, null, async () => {
-                cls.setAllContext(messageBody.context);
-                messageBody = omit(['context'], messageBody);
-                if (messageBody) {
-                  const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
-                  const { eventName } = messageBody;
-                  logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
-                  if (opts && opts.executeAllSync) {
-                    await eventPublisher({ ...messageBody, opts })
-                      .then(async () => {
-                        logger.info(`Running Listeners in Sync for event :: ${eventName}`);
+          for (const message of data.Messages) {
+            let messageBody = JSON.parse(message.Body);
+            httpContext.middleware(null, null, async () => {
+              cls.setAllContext(messageBody.context);
+              messageBody = omit(['context'], messageBody);
+              if (messageBody) {
+                const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
+                const { eventName } = messageBody;
+                logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
+                if (opts && opts.executeAllSync) {
+                  await eventPublisher({ ...messageBody, opts })
+                    .then(async () => {
+                      logger.info(`Running Listeners in Sync for event :: ${eventName}`);
+                      await deleteMsgFromSQS(deleteParams, eventName);
+                    })
+                    .catch(async (error) => {
+                      logger.error(
+                        `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
+                        error
+                      );
+                      if (config.env !== environments.PRODUCTION && !error?.stack?.includes('Redlock._execute')) {
                         await deleteMsgFromSQS(deleteParams, eventName);
-                      })
-                      .catch(async (error) => {
-                        logger.error(
-                          `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
-                          error
-                        );
-                        if (config.env !== environments.PRODUCTION && !error?.stack?.includes('Redlock._execute')) {
-                          await deleteMsgFromSQS(deleteParams, eventName);
-                        }
-                      });
-                  } else {
-                    await eventPublisher(messageBody)
-                      .then(async () => {
-                        logger.info(`Published Event Async:: ${eventName}`);
-                        await deleteMsgFromSQS(deleteParams, eventName);
-                      })
-                      .catch((error) => {
-                        logger.error(`Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
-                      });
-                  }
+                      }
+                    });
+                } else {
+                  await eventPublisher(messageBody)
+                    .then(async () => {
+                      logger.info(`Published Event Async:: ${eventName}`);
+                      await deleteMsgFromSQS(deleteParams, eventName);
+                    })
+                    .catch((error) => {
+                      logger.error(`Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
+                    });
                 }
-              });
-            }
+              }
+            });
           }
-        })
-        .catch((error) => {
-          logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
-        });
+        }
+      } catch (error) {
+        logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
+      }
     }
   };
 
