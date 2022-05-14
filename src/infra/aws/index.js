@@ -50,6 +50,7 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     const sended = await sqs.sendMessage(params).promise();
     logger.info(`Published ${JSON.stringify(message)} to ${queueName}`);
+    logger.info(`sended :: ${JSON.stringify(sended)}`);
     return sended;
   };
 
