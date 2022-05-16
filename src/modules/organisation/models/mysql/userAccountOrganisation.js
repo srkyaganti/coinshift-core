@@ -18,10 +18,6 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: 'unique_user_account_organisation',
       },
-      isSigner: {
-        type: DataTypes.BOOLEAN,
-        allowNull: true,
-      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: false,

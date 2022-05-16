@@ -145,7 +145,6 @@ module.exports = define(
           userAccountOrganisationArr.push({
             userOrganisationId: createdUserOrganisation.id,
             accountId: createdAccount.id,
-            isSigner: true,
             isActive: true,
           });
         }
@@ -156,7 +155,6 @@ module.exports = define(
           userAccountOrganisationArr.push({
             userOrganisationId: alreadyCreatedUserOrganisation.id,
             accountId: createdAccount.id,
-            isSigner: true,
             isActive: true,
           });
         }
@@ -256,17 +254,14 @@ module.exports = define(
               role: memberRole,
               status: ORGANISATION_STATUS.CREATED,
             });
-            await userAccountOrganisationRepository.bulkCreate([
-              { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
-            ]);
+            await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: userOrg.id, accountId: createdAccount.id }]);
           })();
           if (!isImported) {
-            const callDataPromise = gnosisService.createSafeCallData({
+            callDataPromisesArr[accountId] = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
               ownerAddresses: callDataWalletAddress,
             });
-            callDataPromisesArr[accountId] = callDataPromise;
           } else if (!!accountAddress) {
             await organisationAccountService.bulkOperationOrganisationAccount(orgAccountArr, organisationId);
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
@@ -324,22 +319,25 @@ module.exports = define(
     const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       // map wallet to account
-      userAccDetails.forEach((userAccDetail) => {
+      for (let i = 0; i < userAccDetails.length; i++) {
+        let userAccDetail = userAccDetails[i];
         userAccDetail = userAccDetail.get({ plain: true });
-        if (walletAccountMap.has(userAccDetail.accountId) && userAccDetail.isSigner) {
+        const { networkId, accountAddress } = userAccDetail;
+        const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
+        if (walletAccountMap.has(userAccDetail.accountId) && isSigner) {
           const elements = walletAccountMap.get(userAccDetail.accountId);
           elements.add(userAccDetail.user_organisation.user.walletAddress);
           walletAccountMap.set(userAccDetail.accountId, elements);
-        } else if (userAccDetail.isSigner) {
+        } else if (isSigner) {
           walletAccountMap.set(userAccDetail.accountId, new Set([userAccDetail.user_organisation.user.walletAddress]));
         }
-      });
+      }
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
-      userAccDetails.forEach((userAccDetail) => {
+      for (let userAccDetail of userAccDetails) {
         userAccDetail = userAccDetail.get({ plain: true });
         userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
-          return;
+          continue;
         }
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
@@ -348,11 +346,12 @@ module.exports = define(
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            if (userAccDetail.isSigner) {
+            const { networkId, accountAddress } = userAccDetail;
+            const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
+            if (isSigner) {
               transformedResultObj.owners.push({
                 ...userAccDetail.user_organisation.user,
                 role: userAccDetail.user_organisation.role_master.role,
-                isSigner: userAccDetail.isSigner,
               });
             }
           } else {
@@ -365,17 +364,18 @@ module.exports = define(
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            userAccDetail.isSigner &&
+            const { networkId, accountAddress } = userAccDetail;
+            const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
+            isSigner &&
               userAccountObj.owners.push({
                 ...userAccDetail.user_organisation.user,
                 role: userAccDetail.user_organisation.role_master.role,
-                isSigner: userAccDetail.isSigner,
               });
             transformedResult.set(userAccDetail.accountId, userAccountObj);
             accountIds.push(userAccDetail.accountId);
           }
         }
-      });
+      }
       for (const [accountId, userAccount] of transformedResult) {
         formattedResponse.push({ accountId, ...userAccount });
       }
@@ -407,7 +407,6 @@ module.exports = define(
       const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountId);
       return userOrgAccountInstances.map((userOrgAccountInstance) => ({
         user: userOrgAccountInstance.user_organisation.user.get({ plain: true }),
-        isSigner: userOrgAccountInstance.isSigner,
       }));
     };
 
@@ -481,8 +480,9 @@ module.exports = define(
         const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || [];
         const formOwnerResponse = [];
         if (owners) {
+          // TODO: don't do this
           for (const owner of owners) {
-            formOwnerResponse.push({ walletAddress: owner, isSigner: true });
+            formOwnerResponse.push({ walletAddress: owner });
           }
         }
         item.owners.push(...formOwnerResponse);
@@ -622,11 +622,9 @@ module.exports = define(
 
     const _findOrCreateUserAccountOrganisation = async (data) => {
       const { accountId, userOrganisationId } = data;
-      let userAccountOrg = await userAccountOrganisationRepository.findBy(['id', 'isActive'], { userOrganisationId, accountId });
+      const userAccountOrg = await userAccountOrganisationRepository.findBy(['id', 'isActive'], { userOrganisationId, accountId });
       if (!userAccountOrg) {
-        await userAccountOrganisationRepository.create({ userOrganisationId, accountId, isSigner: true });
-      } else {
-        userAccountOrg = userAccountOrg.get({ plain: true });
+        await userAccountOrganisationRepository.create({ userOrganisationId, accountId });
       }
       await userAccountOrganisationRepository.update({ isActive: true }, accountId, userOrganisationId);
     };

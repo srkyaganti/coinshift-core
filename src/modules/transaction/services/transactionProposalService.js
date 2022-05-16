@@ -108,7 +108,7 @@ module.exports = define(
         transactionDetails.accountId,
         organisationId
       );
-      const isSigner = userAccountOrg?.isSigner;
+      const isSigner = await gnosisService.isSigner(userAccountOrg.accountAddress, userAccountOrg.networkId, userAccountOrg.walletAddress);
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }
@@ -121,8 +121,10 @@ module.exports = define(
       };
       const strategyService = _actionStrategy(action);
       try {
-        const result = strategyService.strategy({ transactionUserAction, transactionDetails: { ...transactionDetails, organisationId } });
-        return result;
+        return strategyService.strategy({
+          transactionUserAction,
+          transactionDetails: { ...transactionDetails, organisationId },
+        });
       } catch (err) {
         logger.error(`Something went wrong `, err.stack);
         throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, err.message);

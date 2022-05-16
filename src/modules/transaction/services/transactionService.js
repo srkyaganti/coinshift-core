@@ -75,25 +75,24 @@ module.exports = define(
           organisation: { id: organisationId },
         },
       } = data;
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
-      // const userList = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
-      // create proposal if not signer
-      // if (isProposal && userList.length === 1) {
-      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You can create transaction directly`);
-      // }
+
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
-      if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
-      }
+
       const accountDetails = await accountService.findAccountByAccountId(accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
       const { networkId, accountAddress } = accountDetails;
+
+      const user = await userService.findUserByUserId(loggedInUserId);
+      const isSigner = await gnosisService.isSigner(accountAddress, networkId, user.walletAddress);
+      if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
+      }
+
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
@@ -184,14 +183,6 @@ module.exports = define(
         if (notes) {
           await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
         }
-        // owners.length === 1 &&
-        //   (await transactionUserService.createTransactionUser({
-        //     transactionId,
-        //     userId: loggedInUserId,
-        //     signingAddress: walletAddress,
-        //     action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
-        //     autoApprovedSignature,
-        //   }));
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
       // notification only for transfer operation
@@ -266,7 +257,8 @@ module.exports = define(
         transactionDetails.accountId,
         organisationId
       );
-      const isSigner = userAccountOrg?.isSigner;
+
+      const isSigner = await gnosisService.isSigner(userAccountOrg.accountAddress, userAccountOrg.networkId, userAccountOrg.walletAddress);
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
       }
@@ -421,6 +413,9 @@ module.exports = define(
       return signingData;
     };
 
+    // TODO: don't show signatures from other users
+    // TODO: always get the signers and threshold from blockchain directly
+    // TODO: filter out user actions while creating auto approval signatures in case the users change
     const getTransactionDetails = async ({ transactionId, user }) => {
       const {
         walletAddress,

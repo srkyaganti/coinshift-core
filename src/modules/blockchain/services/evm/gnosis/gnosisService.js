@@ -350,6 +350,19 @@ module.exports = define(
       }
     };
 
+    const isSigner = async (safeAddress, networkId, signerAddress) => {
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
+      const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
+      try {
+        const owners = await gnosisSafeVersionContract.methods.owners().call();
+        return owners.includes((e) => e === signerAddress);
+      } catch (error) {
+        logger.error(`Error while validating signer for safeAddress :: ${safeAddress}, networkId :: ${networkId}, signerAddress :: ${signerAddress}`);
+        throw error;
+      }
+    };
+
     return {
       createSafeCallData,
       getSafeOwners,
@@ -359,6 +372,7 @@ module.exports = define(
       validateSafeAddress,
       getSafeDetails,
       doSafeExistInNetwork,
+      isSigner,
     };
   }
 );
