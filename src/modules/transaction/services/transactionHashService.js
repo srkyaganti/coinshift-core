@@ -54,7 +54,7 @@ module.exports = define(
           account: accountInfo,
         };
         await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, accountAddressBody);
-        await eventService.publishAppEvent(events.SAFE_CREATION_REQUEST_SUBMISSION, notificationBody);
+        await eventService.publishAppEvent(events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION, notificationBody);
       }
     };
 
