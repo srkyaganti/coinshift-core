@@ -598,14 +598,18 @@ module.exports = define(
       }
 
       transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
-        if (transactionInfo.organisationId !== organisationId && transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
-          operation.details.metaInfo.name = '';
-          operation.details.metaInfo.ens = '';
-          operation.details.metaInfo.tags = [];
+        if (transactionInfo.organisationId !== organisationId) {
+          if (operation.details && operation.details.metaInfo) {
+            operation.details.metaInfo.name = '';
+            operation.details.metaInfo.ens = '';
+            operation.details.metaInfo.tags = [];
+          }
 
-          operation.metaInfo.name = '';
-          operation.metaInfo.ens = '';
-          operation.metaInfo.tags = [];
+          if (operation.metaInfo) {
+            operation.metaInfo.name = '';
+            operation.metaInfo.ens = '';
+            operation.metaInfo.tags = [];
+          }
         }
         return operation;
       });
