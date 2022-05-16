@@ -429,8 +429,12 @@ module.exports = define(
           accountId: coinshiftSafe.accountId,
           organisationId,
         });
-        orgAccount = orgAccount.get({ plain: true });
-        coinshiftSafe.account.accountName = orgAccount?.accountName ?? ACCOUNT.NAME;
+        let accountName = ACCOUNT.NAME;
+        if (orgAccount) {
+          orgAccount = orgAccount.get({ plain: true });
+          accountName = orgAccount?.accountName;
+        }
+        coinshiftSafe.account.accountName = accountName;
         safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
       }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
