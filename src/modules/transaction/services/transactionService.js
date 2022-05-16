@@ -295,6 +295,7 @@ module.exports = define(
         transactionObject.submittedAt = Date.now();
         transactionObject.metadata = transactionDetails.metadata;
         transactionObject.metadata.startBlockNumber = startBlockNumber;
+        transactionObject.transactionHash = transactionHash;
       }
       // signature verification
       const { signingData } = transactionDetails;
