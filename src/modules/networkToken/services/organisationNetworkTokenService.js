@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { ACCOUNT } = require('../../../constants');
 
 module.exports = define(
   'organizationNetworkTokenService',
@@ -6,7 +7,7 @@ module.exports = define(
     networkTokenRepository,
     organizationNetworkTokenRepository,
     CustomError,
-    constants: { ORG_NETWORK_TOKEN_NOT_FOUND, ORG_NETWORK_TOKEN_EXIST },
+    constants: { ORG_NETWORK_TOKEN_NOT_FOUND, ORG_NETWORK_TOKEN_EXIST, TOKEN_DEFAULTS },
     utils,
   }) => {
     const createOrganisationNetworkToken = async (reqBody) => {
@@ -29,6 +30,7 @@ module.exports = define(
             symbol: data.symbol,
             address: data.tokenContractAddress,
             decimal: data.decimal,
+            logoUrl: data.logoUrl ? data.logoUrl : TOKEN_DEFAULTS.DEFAULT_LOGO,
             isActive: false,
             createdBy: userId,
           });
