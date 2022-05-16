@@ -96,6 +96,7 @@ describe('Seed Data', async () => {
           { key: 'account', valueExpr: 'account.name' },
           { key: 'accountAddress', valueExpr: 'account.accountAddress' },
           { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+          { key: 'networkName', valueExpr: 'network.name' },
           { key: 'organisationId', valueExpr: 'organisation.id' },
           { key: 'renderType', valueExpr: "'BELL'" },
           { key: 'title', valueExpr: "'Safe Created'" },
@@ -104,7 +105,31 @@ describe('Seed Data', async () => {
       actionConfig: {},
       rule: 1,
       notificationType: 'push',
-      template: `<%= name %> has created a new  <%= accountAddress %> on <%= networkShortName %>`,
+      template: `<%= name %> has created a new  <%= accountAddress %> on <%= networkName %>`,
+      templateType: 'TEXT',
+    });
+
+    await notificationConfigRepository.createNotificationConfig({
+      name: 'CREATE_SAFE_REQUEST_SUBMITTED',
+      config: {
+        variables: [
+          { key: 'slug', valueExpr: 'organisation.slug' },
+          { key: 'senderId', valueExpr: 'user.id' },
+          { key: 'userId', valueExpr: 'userId' },
+          { key: 'name', valueExpr: 'user.name' },
+          { key: 'account', valueExpr: 'account.name' },
+          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+          { key: 'networkName', valueExpr: 'network.name' },
+          { key: 'organisationId', valueExpr: 'organisation.id' },
+          { key: 'renderType', valueExpr: "'BELL'" },
+          { key: 'title', valueExpr: "'Safe Creation Request Submitted'" },
+        ],
+      },
+      actionConfig: {},
+      rule: 1,
+      notificationType: 'push',
+      template: `Safe creation request has been submitted`,
       templateType: 'TEXT',
     });
 
