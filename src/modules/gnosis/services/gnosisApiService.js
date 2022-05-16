@@ -31,41 +31,46 @@ module.exports = define(
     };
 
     const getOwnerSafes = async ({ owners, networkIds }) => {
-      logger.info(`getsafeOwners ${JSON.stringify({ owners, networkIds })}`);
-      if (!owners) throw new Error('owner is required');
-      owners = Array.isArray(owners) ? owners : [owners];
+      try {
+        logger.info(`getsafeOwners ${JSON.stringify({ owners, networkIds })}`);
+        if (!owners) throw new Error('owner is required');
+        owners = Array.isArray(owners) ? owners : [owners];
 
-      let eligibleNetworkIds;
+        let eligibleNetworkIds;
 
-      if (networkIds) {
-        networkIds = (Array.isArray(networkIds) ? networkIds : [networkIds]).map(parseInt);
-        eligibleNetworkIds = intersection(supportedNetworkIds[EVM], networkIds);
-        if (eligibleNetworkIds.length < networkIds.length) {
-          throw new Error('networkIds are not supported');
+        if (networkIds) {
+          networkIds = (Array.isArray(networkIds) ? networkIds : [networkIds]).map(parseInt);
+          eligibleNetworkIds = intersection(supportedNetworkIds[EVM], networkIds);
+          if (eligibleNetworkIds.length < networkIds.length) {
+            throw new Error('networkIds are not supported');
+          }
+        } else {
+          eligibleNetworkIds = supportedNetworkIds[EVM];
         }
-      } else {
-        eligibleNetworkIds = supportedNetworkIds[EVM];
-      }
 
-      const requests = eligibleNetworkIds
-        .map((networkId) =>
-          owners.map(async (owner) => {
-            try {
-              const url = `${gnosisApis[networkId]}/owners/${owner}/safes/`;
-              const response = await httpClient.get({ url, headers: { accept: 'application/json' }, options: { timeout: 10000 } });
-              if (response.status !== 200) {
-                return { success: false, owner, networkId, error: `request failed with status ${response.status}` };
+        const requests = eligibleNetworkIds
+          .map((networkId) =>
+            owners.map(async (owner) => {
+              try {
+                const url = `${gnosisApis[networkId]}/owners/${owner}/safes/`;
+                const response = await httpClient.get({ url, headers: { accept: 'application/json' }, options: { timeout: 10000 } });
+                if (response.status !== 200) {
+                  return { success: false, owner, networkId, error: `request failed with status ${response.status}` };
+                }
+                return { success: true, owner, networkId, safes: response?.data?.safes || [] };
+              } catch (error) {
+                logger.error(`Error when fetching safes for owner: ${owner} on networkId: ${networkId}`, error);
+                return { success: false, owner, networkId, error };
               }
-              return { success: true, owner, networkId, safes: response?.data?.safes || [] };
-            } catch (error) {
-              logger.error(`Error when fetching safes for owner: ${owner} on networkId: ${networkId}`, error);
-              return { success: false, owner, networkId, error };
-            }
-          })
-        )
-        .flat(1);
+            })
+          )
+          .flat(1);
 
-      return Promise.all(requests);
+        return (await Promise.all(requests)).filter((e) => e.success);
+      } catch (error) {
+        logger.error(error);
+        return [];
+      }
     };
 
     const getAddressFromENS = async ({ ens, networkId }) => {

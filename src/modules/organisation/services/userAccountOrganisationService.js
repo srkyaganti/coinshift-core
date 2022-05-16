@@ -465,7 +465,6 @@ module.exports = define(
           formattGnosisResponse.push({
             accountAddress,
             networkId: coinshiftSafe?.account?.networkId,
-            threshold: coinshiftSafe?.account?.threshold,
             accountName: coinshiftSafe?.account?.accountName,
             owners: [],
             tokens: [],
@@ -477,7 +476,7 @@ module.exports = define(
       }
       // get owners and threshold from gnosis
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
-      const result = formattGnosisResponse.map((item) => {
+      return formattGnosisResponse.map((item) => {
         const { accountAddress, networkId } = item;
         const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || [];
         const formOwnerResponse = [];
@@ -491,8 +490,6 @@ module.exports = define(
         item.watchedSafe = !owners.includes(walletAddress);
         return item;
       });
-      // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
-      return result;
     };
 
     const getNetworkTokensForSafe = async ({ organisationId, accountAddress, networkIds, tokenPrice = {} }) => {
