@@ -34,9 +34,7 @@ module.exports = define(
           };
         }
       } catch (e) {
-        const message = e.message
-          ? e.message
-          : `Something went wrong while fetching token address from blockchain - networkId:${networkId} and tokenContractAddress: ${tokenAddress}`;
+        const message = `Something went wrong while fetching token address for - networkId:${networkId} and tokenContractAddress: ${tokenAddress}`;
         throw new CustomError(TOKEN_NOT_FOUND.code, TOKEN_NOT_FOUND.status, message);
       }
       return {
