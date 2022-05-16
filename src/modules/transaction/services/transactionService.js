@@ -598,7 +598,7 @@ module.exports = define(
       }
 
       transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
-        if (transactionInfo.organisationId !== organisationId) {
+        if (transactionInfo.organisationId !== organisationId && transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
           operation.details.metaInfo.name = '';
           operation.details.metaInfo.ens = '';
           operation.details.metaInfo.tags = [];
