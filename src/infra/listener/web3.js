@@ -149,7 +149,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
           await utils.sleep(timeout);
           const latestBlock = await web3RpcInstance.eth.getBlockNumber();
           logger.info(`latestBlock ${latestBlock} firstConfirmedBlock ${firstConfirmedBlock} blockConfirmations ${blockConfirmations}`);
-          if (latestBlock - firstConfirmedBlock > blockConfirmations) {
+          if (latestBlock - firstConfirmedBlock >= blockConfirmations) {
             break;
           }
         }
