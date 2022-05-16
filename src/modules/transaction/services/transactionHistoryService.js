@@ -45,6 +45,7 @@ module.exports = define(
         const hashLogExist = await transactionHashLogRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash });
         await transaction(async () => {
           try {
+            // TODO in else if direction is chnaged for same hash then update the direction. @kamlesh
             if (!hashExist && !hashLogExist) {
               const transactionCreated = await transactionRepository.create(transactionObj);
               transactionOperations = transactionOperations.map((transactionOperation) => ({

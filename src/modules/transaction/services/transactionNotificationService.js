@@ -121,9 +121,11 @@ module.exports = define(
       const notificationName = NOTIFICATION_LIST[eventName];
       const userDetails = await userService.findUserByUserId(userId);
       const networkShortName = config.networks[networkId].shortName;
+      const { networkName } = config.networks[networkId];
       const organisationDetails = await organisationService.findOrgById(organisationId);
       data.organisation = organisationDetails?.get({ plain: true });
       data.network = { networkShortName };
+      data.network.networkName = networkName;
       data.user = userDetails;
       // const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId });
       logger.info(`safeNotificationEventHandler init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
