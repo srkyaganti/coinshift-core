@@ -125,7 +125,7 @@ module.exports = define(
       const organisationDetails = await organisationService.findOrgById(organisationId);
       data.organisation = organisationDetails?.get({ plain: true });
       data.network = { networkShortName };
-      data.network.networkName = networkName;
+      data.network.name = networkName;
       data.user = userDetails;
       // const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId });
       logger.info(`safeNotificationEventHandler init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
@@ -137,6 +137,9 @@ module.exports = define(
       //   })
       // );
     };
+
+
+
 
     return {
       sendSafeNotification,
