@@ -123,7 +123,7 @@ describe('Seed Data', async () => {
           { key: 'networkName', valueExpr: 'network.name' },
           { key: 'organisationId', valueExpr: 'organisation.id' },
           { key: 'renderType', valueExpr: "'BELL'" },
-          { key: 'title', valueExpr: "' <%= name %> has submitted a create safe transaction. Click here to view on explore.'" },
+          { key: 'title', valueExpr: "'Create Safe Transaction Submitted'" },
         ],
       },
       actionConfig: {
@@ -136,7 +136,7 @@ describe('Seed Data', async () => {
       },
       rule: 1,
       notificationType: 'push',
-      template: `Safe creation request has been submitted`,
+      template: `<%= name %> has submitted a create safe transaction. Click here to view on explore.`,
       templateType: 'TEXT',
     });
 

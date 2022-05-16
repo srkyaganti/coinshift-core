@@ -52,11 +52,13 @@ module.exports = define(
           organisationId,
           userId,
           account: accountInfo,
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
         };
         await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, accountAddressBody);
         await eventService.publishAppEvent(events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION, notificationBody);
       }
     };
+
 
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
       const { entityType, entityId, transactionHash, metadata, startBlockNumber, walletAddress, organisationId } = data;
