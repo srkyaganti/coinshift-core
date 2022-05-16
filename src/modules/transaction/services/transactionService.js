@@ -521,6 +521,27 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
+        if (transactionInfo.organisationId !== organisationId) {
+          delete transactionInfo.feMetaData;
+        }
+
+        transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
+          if (transactionInfo.organisationId !== organisationId) {
+            if (operation.details && operation.details.metaInfo) {
+              operation.details.metaInfo.name = '';
+              operation.details.metaInfo.ens = '';
+              operation.details.metaInfo.tags = [];
+            }
+
+            if (operation.metaInfo) {
+              operation.metaInfo.name = '';
+              operation.metaInfo.ens = '';
+              operation.metaInfo.tags = [];
+            }
+          }
+          return operation;
+        });
+
         return { transactionInfo, ...{} };
       }
       // add current user wallet address to eip712 structured data
