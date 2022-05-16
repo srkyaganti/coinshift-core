@@ -126,7 +126,14 @@ describe('Seed Data', async () => {
           { key: 'title', valueExpr: "'Safe Creation Request Submitted'" },
         ],
       },
-      actionConfig: {},
+      actionConfig: {
+        actionVariables: [
+          {
+            key: 'exploreUrl',
+            valueExpr: 'exploreUrl',
+          },
+        ],
+      },
       rule: 1,
       notificationType: 'push',
       template: `Safe creation request has been submitted`,

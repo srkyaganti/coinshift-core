@@ -49,12 +49,13 @@ module.exports = () => {
       const {
         body,
         user: {
+          id: userId,
           walletAddress,
           organisation: { id: organisationId },
         },
       } = req;
       logger.info(`Capture Transaction Hash`);
-      await transactionHashService.captureTransactionAccountAddress({ data: { ...body, walletAddress, organisationId } });
+      await transactionHashService.captureTransactionAccountAddress({ data: { ...body, walletAddress, organisationId, userId } });
       res.status(Status.CREATED).json(Success('Transaction Action captured successfully'));
     } catch (e) {
       next(e);

@@ -127,19 +127,35 @@ module.exports = define(
       data.network = { networkShortName };
       data.network.name = networkName;
       data.user = userDetails;
-      // const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId });
-      logger.info(`safeNotificationEventHandler init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       return notificationService.sendNotification(notificationName, notificationType, data);
-      // await Promise.all(
-      //   results.map((item) => {
-      //     data.user = userDetails;
-      //     logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
-      //   })
-      // );
     };
 
-
-
+    const safeRequestNotificationEventHandler = async ({ eventName, data }) => {
+      logger.info(`safeRequestNotificationEventHandler init ${eventName}`);
+      const { organisationId, userId, account, transactionHash, notificationType } = data;
+      let { networkId } = data;
+      if (!networkId) {
+        networkId = account.networkId;
+      }
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId: account.id,
+        organisationId,
+        isActive: true,
+      });
+      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
+      data.account = account;
+      const notificationName = NOTIFICATION_LIST[eventName];
+      const userDetails = await userService.findUserByUserId(userId);
+      const networkShortName = config.networks[networkId].shortName;
+      const { networkName, exploreUrl } = config.networks[networkId];
+      const organisationDetails = await organisationService.findOrgById(organisationId);
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.network = { networkShortName };
+      data.network.name = networkName;
+      data.user = userDetails;
+      data.exploreUrl = `${exploreUrl}${transactionHash}`;
+      return notificationService.sendNotification(notificationName, notificationType, data);
+    };
 
     return {
       sendSafeNotification,
@@ -168,6 +184,10 @@ module.exports = define(
       allSafeImportedNotificationEventHandler: eventService.subscribeToAppEvent(
         [events.NOTIFICATION.SAFE.ALL_SAFE_IMPORTED],
         allSafeImportedNotificationEventHandler
+      ),
+      safeRequestNotificationEventHandler: eventService.subscribeToAppEvent(
+        [events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION],
+        safeRequestNotificationEventHandler
       ),
     };
   }

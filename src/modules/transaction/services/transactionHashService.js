@@ -20,7 +20,7 @@ module.exports = define(
     lock,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
-      const { transactionHash, entityId, walletAddress, organisationId } = data;
+      const { transactionHash, entityId, walletAddress, organisationId, userId } = data;
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
       if (!transactionAction) {
@@ -46,7 +46,15 @@ module.exports = define(
           walletAddress,
           organisationId,
         };
+
+        const notificationBody = {
+          transactionHash,
+          organisationId,
+          userId,
+          account: accountInfo,
+        };
         await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, accountAddressBody);
+        await eventService.publishAppEvent(events.SAFE_CREATION_REQUEST_SUBMISSION, notificationBody);
       }
     };
 
