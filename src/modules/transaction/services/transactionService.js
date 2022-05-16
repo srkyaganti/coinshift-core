@@ -592,6 +592,23 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
+
+      if (transactionInfo.organisationId !== organisationId) {
+        delete transactionInfo.feMetaData;
+      }
+
+      transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
+        if (transactionInfo.organisationId !== organisationId) {
+          operation.details.metaInfo.name = '';
+          operation.details.metaInfo.ens = '';
+          operation.details.metaInfo.tags = [];
+
+          operation.metaInfo.name = '';
+          operation.metaInfo.ens = '';
+          operation.metaInfo.tags = [];
+        }
+        return operation;
+      });
       return { transactionInfo, signingData };
     };
 
