@@ -123,7 +123,7 @@ describe('Seed Data', async () => {
           { key: 'networkName', valueExpr: 'network.name' },
           { key: 'organisationId', valueExpr: 'organisation.id' },
           { key: 'renderType', valueExpr: "'BELL'" },
-          { key: 'title', valueExpr: "'Safe Creation Request Submitted'" },
+          { key: 'title', valueExpr: "' <%= name %> has submitted a create safe transaction. Click here to view on explore.'" },
         ],
       },
       actionConfig: {
