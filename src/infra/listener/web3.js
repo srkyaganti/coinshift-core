@@ -117,7 +117,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     web3RpcInstance,
     executorAddress,
     metadata,
-    blockConfirmations = 12,
+    blockConfirmations = 2,
   }) => {
     const timeout = config.networks[networkId].pollTimeInMs;
     let firstConfirmedBlock;
