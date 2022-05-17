@@ -49,15 +49,13 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
 
   const bulkCreateAccounts = async (accounts) => accountRepository.bulkCreate(accounts);
 
-  const createAccountWithoutAddress = async ({ networkId, threshold, source, isImported }) => {
-    const accountObj = { isActive: true, networkId, threshold, source, isImported };
-    let account = await accountRepository.create(accountObj);
-    account = account.get({ plain: true });
-    return account;
+  const createAccountWithoutAddress = async ({ networkId, source, isImported }) => {
+    const account = await accountRepository.create({ isActive: true, networkId, source, isImported });
+    return account.get({ plain: true });
   };
 
-  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) =>
-    createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
+  const findOrCreateAccount = async ({ networkId, accountAddress, source, isImported }) =>
+    createOrActiveAccount({ networkId, accountAddress, source, isImported });
 
   const getGhostRecords = async () => {
     const ghostRows = await accountRepository.findAllByWithLimit(

@@ -294,11 +294,9 @@ module.exports = define(
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
               result.push({ safeAddress, networkId, isValid: false });
-              continue;
             }
           } else {
             logger.error(`safeAddress: ${safeAddress} or networkId: ${networkId} any one of the required parameter is misssing`);
-            continue;
           }
         }
         return result;
@@ -324,11 +322,9 @@ module.exports = define(
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
               result.push({ safeAddress, networkId, owners: [], threshold: 0 });
-              continue;
             }
           } else {
             logger.error(`safeAddress: ${safeAddress} or networkId: ${networkId} any one of the required parameter is misssing`);
-            continue;
           }
         }
         return result;

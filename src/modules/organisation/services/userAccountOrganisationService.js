@@ -182,13 +182,11 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr, contactArr };
     };
 
-    const findAccountByAccountAddress = async ({ isImported, source, accountAddress, networkId, threshold }) => {
+    const findAccountByAccountAddress = async ({ isImported, source, accountAddress, networkId }) => {
       if (accountAddress) {
-        const accountCreated = await accountService.findOrCreateAccount({ networkId, accountAddress, threshold, source, isImported });
-        return accountCreated;
+        return accountService.findOrCreateAccount({ networkId, accountAddress, source, isImported });
       }
-      const accountCreated = await accountService.createAccountWithoutAddress({ networkId, threshold, source, isImported });
-      return accountCreated;
+      return accountService.createAccountWithoutAddress({ networkId, source, isImported });
     };
 
     const bulkCreateAccount = async (data) => {
@@ -203,19 +201,18 @@ module.exports = define(
         const [contactArr, callDataPromisesArr, orgAccountArr] = [[], {}, []];
         creatorWalletAddress = web3.toCheckSum(creatorWalletAddress);
         // create accounts
-        let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
+        const creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
         contactArr.push({ organisationId, address: creatorWalletAddress });
         if (!creatorUserOrg) {
           // edge case
           return null;
         }
-        creatorUserOrg = creatorUserOrg.get({ plain: true });
         const accountIds = [];
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
           const callDataWalletAddress = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
           // walletAddresses.push(creatorWalletAddress);
-          const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
+          const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId });
           const accountId = createdAccount.id;
           orgAccountArr.push({ accountId, organisationId, isActive: true });
           accountIds.push(accountId);
