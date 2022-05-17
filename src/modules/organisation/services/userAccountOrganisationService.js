@@ -639,7 +639,7 @@ module.exports = define(
       const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
       const { operationType, operation, accountId, organisationId } = data;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
-        const { owner: walletAddress, threshold } = operation;
+        const { owner: walletAddress } = operation;
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
         await transaction(async () => {
           const user = await userService.findOrCreateUser({ walletAddress });
@@ -655,22 +655,19 @@ module.exports = define(
             userId: user.id,
             userOrganisationId: userOrg.id,
           });
-          await accountService.captureThreshold({ accountId, threshold });
         })();
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_THRESHOLD) {
-        const { threshold } = operation;
-        await accountService.captureThreshold({ accountId, threshold });
+        logger.info('removed the implementation');
       } else if (operationType === TRANSACTION.OPERATIONS.REMOVE_OWNER) {
-        const { owner: walletAddress, threshold } = operation;
+        const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
           await userService.deactiveUser(user.id);
           const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
           await deactiveUserAccountOrg(userOrganisationId, accountId);
-          await accountService.captureThreshold({ accountId, threshold });
         })();
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_OWNER) {
-        const { owner: walletAddress, threshold } = operation;
+        const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
           // deactive
@@ -691,7 +688,6 @@ module.exports = define(
             userId: newUserCreated.id,
             userOrganisationId: userOrg.id,
           });
-          await accountService.captureThreshold({ accountId, threshold });
         })();
       }
     };

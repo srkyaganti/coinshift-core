@@ -23,19 +23,19 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     });
 
   const findAccountByAccountId = async (accountId) =>
-    accountRepository.findBy(['id', 'accountAddress', 'networkId', 'threshold', 'createdBy'], {
+    accountRepository.findBy(['id', 'accountAddress', 'networkId', 'createdBy'], {
       id: accountId,
       isActive: true,
     });
 
   const findAccountByAccountIds = async (accountIds) =>
-    accountRepository.findAllBy(['id', 'accountAddress', 'networkId', 'threshold'], {
+    accountRepository.findAllBy(['id', 'accountAddress', 'networkId'], {
       id: accountIds,
       isActive: true,
     });
 
   const findAccountByAccountAddresses = async (accountAddresses) =>
-    accountRepository.findAllBy(['id', 'accountAddress', 'networkId', 'threshold'], {
+    accountRepository.findAllBy(['id', 'accountAddress', 'networkId'], {
       accountAddress: accountAddresses,
       isActive: true,
     });
@@ -43,11 +43,6 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
   const captureTransactionHash = async ({ data }) => {
     const { id: accountId, transactionHash } = data;
     await accountRepository.update({ transactionHash }, accountId);
-  };
-
-  const captureThreshold = async (data) => {
-    const { accountId, threshold } = data;
-    await accountRepository.update({ threshold }, accountId);
   };
 
   const addAccountAddress = async ({ accountAddress, transactionHash }) => accountRepository.updateBy({ accountAddress }, { transactionHash });
@@ -61,10 +56,8 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     return account;
   };
 
-  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
-    const account = await createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
-    return account;
-  };
+  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) =>
+    createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
 
   const getGhostRecords = async () => {
     const ghostRows = await accountRepository.findAllByWithLimit(
@@ -103,7 +96,6 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     getGhostRecords,
     captureNonce,
     markAccountAddressesAsDeactive,
-    captureThreshold,
     findAccountByAccountIds,
   };
 });
