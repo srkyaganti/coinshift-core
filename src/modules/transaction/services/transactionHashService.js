@@ -59,7 +59,6 @@ module.exports = define(
       }
     };
 
-
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
       const { entityType, entityId, transactionHash, metadata, startBlockNumber, walletAddress, organisationId } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
