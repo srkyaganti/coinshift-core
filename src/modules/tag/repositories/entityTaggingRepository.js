@@ -26,7 +26,7 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
   const findAllByOrganisationIdEntityIdEntityType = ({ entityId, entityType, organisationId }) =>
     entityTagModel.findAll({
       attributes: ['entityId', 'tagId', 'id', 'isActive'],
-      where: { isActive: true, entityId, entityType, 'tag.organisation_id': organisationId },
+      where: { isActive: true, entityId, entityType },
       include: {
         where: { isActive: true, organisationId },
         model: tagModel,
