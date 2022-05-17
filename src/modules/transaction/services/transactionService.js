@@ -252,11 +252,13 @@ module.exports = define(
         );
       }
       // user should be signer
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
+      let userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
         transactionDetails.accountId,
         organisationId
       );
+
+      userAccountOrg = userAccountOrg.get({ plain: true });
 
       const isSigner = await gnosisService.isSigner(
         userAccountOrg.account.accountAddress,
