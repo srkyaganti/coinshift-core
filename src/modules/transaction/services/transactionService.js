@@ -20,7 +20,18 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
+    constants: {
+      RUNTIME_ERROR,
+      TRANSACTION,
+      sequelizeSearch,
+      events,
+      TAG_TYPES,
+      ZERO_ADDRESS,
+      notifications,
+      ACCOUNT,
+      USER_ROLES,
+      ORGANISATION_STATUS,
+    },
     logger,
     web3,
     eventService,
@@ -31,6 +42,9 @@ module.exports = define(
     bigNumber,
     transactionNotesService,
     organisationAccountService,
+    roleManagementService,
+    userOrganisationService,
+    userAccountOrganisationRepository,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -419,6 +433,32 @@ module.exports = define(
       return signingData;
     };
 
+    const _formUserOrganisationArr = ({ createdUsers, organisationId, memberRole }) => {
+      const userOrganisationArr = [];
+      // create new user organisation
+      createdUsers.forEach((user) => {
+        user = user.get({ plain: true });
+        userOrganisationArr.push({ userId: user.id, organisationId, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING });
+      });
+
+      return userOrganisationArr;
+    };
+
+    const _formUserAccountOrganisationArr = ({ createdUserOrganisations, accountId }) => {
+      const userAccountOrganisationArr = [];
+      // create new user account organisation
+      createdUserOrganisations.forEach((createdUserOrganisation) => {
+        createdUserOrganisation = createdUserOrganisation.get({ plain: true });
+        userAccountOrganisationArr.push({
+          userOrganisationId: createdUserOrganisation.id,
+          accountId,
+          isActive: true,
+        });
+      });
+
+      return userAccountOrganisationArr;
+    };
+
     // TODO: don't show signatures from other users
     // TODO: always get the signers and threshold from blockchain directly
     // TODO: filter out user actions while creating auto approval signatures in case the users change
@@ -444,6 +484,7 @@ module.exports = define(
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
       transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       const userActions = transactionInfo.transaction_user_actions;
 
       let { signingData } = transactionInfo;
@@ -451,6 +492,9 @@ module.exports = define(
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
 
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
@@ -474,7 +518,62 @@ module.exports = define(
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
 
-      const users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+      let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+
+      const existingUsersWalletAddresses = users.map((e) => e.walletAddress);
+      const existingUsersWalletAddressesSet = new Set(existingUsersWalletAddresses);
+      const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
+
+      if (newUsersWalletAddresses.length > 0) {
+        // TODO: bulk create users
+        const newUsersArr = newUsersWalletAddresses.map((e) => ({
+          walletAddress: e,
+          isActive: true,
+        }));
+
+        const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
+
+        await transaction(async () => {
+          // owners flow
+          const createdUsers = await userService.bulkCreateUsers(newUsersArr);
+          // Get all fresh rows to insert
+          const userOrganisationArr = _formUserOrganisationArr({
+            createdUsers,
+            organisationId,
+            memberRole,
+          });
+
+          const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
+
+          // Get all fresh rows to insert
+          const userAccountOrganisationArr = _formUserAccountOrganisationArr({
+            createdUserOrganisations,
+            accountId,
+          });
+
+          await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
+          // await userAccountOrganisationRepository.bulkUpdate(userAccountOrganisationArr);
+
+          // // creator flow
+          // createdUsers.map(async e => {
+          //   const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
+          //     userId: e.id,
+          //     organisationId,
+          //     role: memberRole,
+          //     status: ORGANISATION_STATUS.CREATED,
+          //   });
+          //
+          //   await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: userOrg.id, accountId }]);
+          // });
+        })();
+      }
+
+      users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       const transactionOrigin = transactionInfo.account.origin;
 
       for (const userAction of userActions) {
@@ -488,7 +587,7 @@ module.exports = define(
       }
 
       // append pending users in user action object, dont do in listing
-      if (transactionOrigin !== TRANSACTION.ORIGIN.ZAPPER) {
+      if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
         for (const currentUser of users) {
           const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
           if (currentUserAction.length === 0) {

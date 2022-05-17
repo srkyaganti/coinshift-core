@@ -104,7 +104,7 @@ module.exports = define(
 
     const findUserAccountOrgByWalletAddresses = async (walletAddress) => userRepository.findUserAccountOrgByWalletAddress(walletAddress);
 
-    const bulkCreateUsers = (users) => userRepository.bulkCreate(users);
+    const bulkCreateUsers = (users) => userRepository.bulkCreate(users, { ignoreDuplicates: true });
 
     const login = async (data) => {
       const { walletAddress, signature, signinKey } = data;
