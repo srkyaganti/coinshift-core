@@ -604,8 +604,7 @@ module.exports = define(
           source,
         });
       }
-      const result = await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
-      return result;
+      return bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
