@@ -353,28 +353,30 @@ module.exports = define(
             const {
               account: { networkId, accountAddress },
             } = userAccDetail;
-            const { owners } = safeOwnersResult[accountAddress][networkId];
+            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
             const isSigner = owners.includes(walletAddress);
             if (isSigner) {
               transformedResultObj.owners.push({
                 ...userAccDetail.user_organisation.user,
                 role: userAccDetail.user_organisation.role_master.role,
+                threshold,
               });
             }
           } else {
+            const {
+              account: { networkId, accountAddress },
+            } = userAccDetail;
+            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
               watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
+              threshold,
             };
             if (!walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress)) {
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            const {
-              account: { networkId, accountAddress },
-            } = userAccDetail;
-            const { owners } = safeOwnersResult[accountAddress][networkId];
             const isSigner = owners.includes(walletAddress);
             isSigner &&
               userAccountObj.owners.push({
@@ -399,10 +401,7 @@ module.exports = define(
       } = user;
       // Get userOrgId from user_org table through orgId
       const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
-      const userOrgIdArr = [];
-      userOrgDetails.forEach((userOrgDetail) => {
-        userOrgIdArr.push(userOrgDetail.id);
-      });
+      const userOrgIdArr = userOrgDetails.map((e) => e.id);
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
