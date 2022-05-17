@@ -517,9 +517,11 @@ module.exports = define(
       if (transactionNote) {
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
-
+      transactionInfo.createdBy = transactionInfo.createdBy ? await userService.findUserByUserId(transactionInfo.createdBy) : {};
+      transactionInfo.initiatedBy = transactionInfo.initiatedBy ? await userService.findUserByUserId(transactionInfo.initiatedBy) : {};
+      transactionInfo.proposedBy = transactionInfo.proposedBy ? await userService.findUserByUserId(transactionInfo.proposedBy) : {};
+      transactionInfo.executedBy = transactionInfo.executedBy ? await userService.findUserByUserId(transactionInfo.executedBy) : {};
       let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
-
       const existingUsersWalletAddresses = users.map((e) => e.walletAddress);
       const existingUsersWalletAddressesSet = new Set(existingUsersWalletAddresses);
       const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
