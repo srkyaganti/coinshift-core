@@ -352,7 +352,7 @@ module.exports = define(
       const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
       try {
         const owners = await gnosisSafeVersionContract.methods.getOwners().call();
-        return owners.includes((e) => e === signerAddress);
+        return owners.includes(signerAddress);
       } catch (error) {
         logger.error(`Error while validating signer for safeAddress :: ${safeAddress}, networkId :: ${networkId}, signerAddress :: ${signerAddress}`);
         throw error;

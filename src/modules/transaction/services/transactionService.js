@@ -261,7 +261,7 @@ module.exports = define(
       const isSigner = await gnosisService.isSigner(
         userAccountOrg.account.accountAddress,
         userAccountOrg.account.networkId,
-        userAccountOrg.walletAddress
+        userAccountOrg.user_organisation.user.walletAddress
       );
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
