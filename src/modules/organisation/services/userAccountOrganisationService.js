@@ -315,14 +315,20 @@ module.exports = define(
 
     const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
-      // map wallet to account
+
+      userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
+
+      const safeOwnersResult = await gnosisService.getSafeOwners({
+        requests: userAccDetails.map(({ account: { networkId, accountAddress: safeAddress } }) => ({ safeAddress, networkId })),
+      });
+
       for (let i = 0; i < userAccDetails.length; i++) {
-        let userAccDetail = userAccDetails[i];
-        userAccDetail = userAccDetail.get({ plain: true });
+        const userAccDetail = userAccDetails[i];
         const {
           account: { networkId, accountAddress },
         } = userAccDetail;
-        const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
+        const { owners } = safeOwnersResult[accountAddress][networkId];
+        const isSigner = owners.includes(walletAddress);
         if (walletAccountMap.has(userAccDetail.accountId) && isSigner) {
           const elements = walletAccountMap.get(userAccDetail.accountId);
           elements.add(userAccDetail.user_organisation.user.walletAddress);
@@ -332,8 +338,7 @@ module.exports = define(
         }
       }
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
-      for (let userAccDetail of userAccDetails) {
-        userAccDetail = userAccDetail.get({ plain: true });
+      for (const userAccDetail of userAccDetails) {
         userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           continue;
@@ -348,7 +353,8 @@ module.exports = define(
             const {
               account: { networkId, accountAddress },
             } = userAccDetail;
-            const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
+            const { owners } = safeOwnersResult[accountAddress][networkId];
+            const isSigner = owners.includes(walletAddress);
             if (isSigner) {
               transformedResultObj.owners.push({
                 ...userAccDetail.user_organisation.user,
@@ -368,7 +374,8 @@ module.exports = define(
             const {
               account: { networkId, accountAddress },
             } = userAccDetail;
-            const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
+            const { owners } = safeOwnersResult[accountAddress][networkId];
+            const isSigner = owners.includes(walletAddress);
             isSigner &&
               userAccountObj.owners.push({
                 ...userAccDetail.user_organisation.user,
