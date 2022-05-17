@@ -498,10 +498,16 @@ module.exports = define(
                   : TRANSACTION.USER_ACTION_STATUS.PENDING,
               user: {
                 walletAddress: currentUser.walletAddress,
-                name: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
-                email: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
+                name:
+                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                    ? currentUser.name
+                    : '',
+                email:
+                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                    ? currentUser.email
+                    : '',
                 id: currentUser.id,
-                userStatus: currentUser.organisation.status,
+                userStatus: currentUser?.user_organisations?.[0]?.status,
               },
             });
           }
