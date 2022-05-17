@@ -110,7 +110,7 @@ describe('Seed Data', async () => {
     });
 
     await notificationConfigRepository.createNotificationConfig({
-      name: 'CREATE_SAFE_REQUEST_SUBMITTED',
+      name: 'SAFE_CREATION_REQUEST_SUBMISSION',
       config: {
         variables: [
           { key: 'slug', valueExpr: 'organisation.slug' },
