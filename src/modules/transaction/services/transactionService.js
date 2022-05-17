@@ -435,15 +435,20 @@ module.exports = define(
         executionStatus,
         accountId,
         transaction_operations: operations,
-        transaction_user_actions: userActions,
         account: { networkId, accountAddress },
       } = transactionInfo;
+
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+
+      transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
+      const userActions = transactionInfo.transaction_user_actions;
+
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
