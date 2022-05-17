@@ -114,11 +114,6 @@ module.exports = define(
         userAccountOrg.account.networkId,
         userAccountOrg.user_organisation.user.walletAddress
       );
-      logger.info(isSigner);
-      logger.info(isSigner);
-      logger.info(isSigner);
-      logger.info(isSigner);
-      logger.info(isSigner);
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }

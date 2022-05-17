@@ -19,6 +19,20 @@ module.exports = define('userRepository', ({ sequelize }) => {
 
   const findAllBy = (attributesArr, search) => userModel.findAll({ attributes: attributesArr, where: search });
 
+  const findUserAndOrgInfo = (walletAddresses, organisationId) =>
+    userModel.findAll({
+      where: { walletAddress: walletAddresses },
+      attributes: ['id', 'walletAddress', 'name', 'email'],
+      include: [
+        {
+          attributes: ['id', 'status'],
+          where: { isActive: true, organisationId },
+          model: userOrganisationModel,
+          required: true,
+        },
+      ],
+    });
+
   const findBy = (attributesArr, search) =>
     userModel.findOne({
       attributes: attributesArr,
@@ -107,5 +121,6 @@ module.exports = define('userRepository', ({ sequelize }) => {
     findUserAccountOrgByWalletAddress,
     getUserInfoById,
     genericFindAllBy,
+    findUserAndOrgInfo,
   };
 });

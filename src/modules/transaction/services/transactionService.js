@@ -472,16 +472,16 @@ module.exports = define(
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
 
-      const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
+      const users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
       const transactionOrigin = transactionInfo.account.origin;
 
       for (const userAction of userActions) {
         const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
         if (!!currentUser) {
           userAction.user.name =
-            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
           userAction.user.email =
-            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
         }
       }
 
