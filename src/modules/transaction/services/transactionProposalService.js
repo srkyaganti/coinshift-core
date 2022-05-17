@@ -108,7 +108,11 @@ module.exports = define(
         transactionDetails.accountId,
         organisationId
       );
-      const isSigner = await gnosisService.isSigner(userAccountOrg.accountAddress, userAccountOrg.networkId, userAccountOrg.walletAddress);
+      const isSigner = await gnosisService.isSigner(
+        userAccountOrg.account.accountAddress,
+        userAccountOrg.account.networkId,
+        userAccountOrg.walletAddress
+      );
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to take approval or reject action on transaction`);
       }

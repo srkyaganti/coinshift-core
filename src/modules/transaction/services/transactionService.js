@@ -85,7 +85,9 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
-      const { networkId, accountAddress } = accountDetails;
+      const {
+        account: { networkId, accountAddress },
+      } = accountDetails;
 
       const user = await userService.findUserByUserId(loggedInUserId);
       const isSigner = await gnosisService.isSigner(accountAddress, networkId, user.walletAddress);
@@ -258,7 +260,11 @@ module.exports = define(
         organisationId
       );
 
-      const isSigner = await gnosisService.isSigner(userAccountOrg.accountAddress, userAccountOrg.networkId, userAccountOrg.walletAddress);
+      const isSigner = await gnosisService.isSigner(
+        userAccountOrg.account.accountAddress,
+        userAccountOrg.account.networkId,
+        userAccountOrg.walletAddress
+      );
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
       }

@@ -319,7 +319,9 @@ module.exports = define(
       for (let i = 0; i < userAccDetails.length; i++) {
         let userAccDetail = userAccDetails[i];
         userAccDetail = userAccDetail.get({ plain: true });
-        const { networkId, accountAddress } = userAccDetail;
+        const {
+          account: { networkId, accountAddress },
+        } = userAccDetail;
         const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
         if (walletAccountMap.has(userAccDetail.accountId) && isSigner) {
           const elements = walletAccountMap.get(userAccDetail.accountId);
@@ -343,7 +345,9 @@ module.exports = define(
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            const { networkId, accountAddress } = userAccDetail;
+            const {
+              account: { networkId, accountAddress },
+            } = userAccDetail;
             const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
             if (isSigner) {
               transformedResultObj.owners.push({
@@ -361,7 +365,9 @@ module.exports = define(
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            const { networkId, accountAddress } = userAccDetail;
+            const {
+              account: { networkId, accountAddress },
+            } = userAccDetail;
             const isSigner = await gnosisService.isSigner(accountAddress, networkId, walletAddress);
             isSigner &&
               userAccountObj.owners.push({
