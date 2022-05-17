@@ -85,9 +85,7 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
-      const {
-        account: { networkId, accountAddress },
-      } = accountDetails;
+      const { networkId, accountAddress } = accountDetails;
 
       const user = await userService.findUserByUserId(loggedInUserId);
       const isSigner = await gnosisService.isSigner(accountAddress, networkId, user.walletAddress);
