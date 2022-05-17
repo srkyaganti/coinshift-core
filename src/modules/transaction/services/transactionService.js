@@ -88,13 +88,13 @@ module.exports = define(
       const { networkId, accountAddress } = accountDetails;
 
       const user = await userService.findUserByUserId(loggedInUserId);
-      const isSigner = await gnosisService.isSigner(accountAddress, networkId, user.walletAddress);
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners } = safeOwnersResult[accountAddress][networkId];
+      const isSigner = owners.includes(user.walletAddress);
       if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
 
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners } = safeOwnersResult[accountAddress][networkId];
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let [signingData, nonce] = ['', undefined];
