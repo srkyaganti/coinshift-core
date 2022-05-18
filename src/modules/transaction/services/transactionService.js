@@ -480,6 +480,11 @@ module.exports = define(
         account: { networkId, accountAddress },
       } = transactionInfo;
 
+      if (transactionInfo) {
+        const safeThresholdsResponse = await gnosisService.getSafeThresholds({ requests: [{ safeAddress: accountAddress, networkId }] });
+        transactionInfo.account.threshold = safeThresholdsResponse[accountAddress][networkId];
+      }
+
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
@@ -491,11 +496,6 @@ module.exports = define(
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
-
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
