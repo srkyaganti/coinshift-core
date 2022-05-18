@@ -529,54 +529,20 @@ module.exports = define(
 
       if (newUsersWalletAddresses.length > 0) {
         // TODO: bulk create users
-        const newUsersArr = newUsersWalletAddresses.map((e) => ({
-          walletAddress: e,
-          isActive: true,
-        }));
-
+        const newUsersArr = newUsersWalletAddresses.map((e) => ({ walletAddress: e, isActive: true }));
         const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-
         await transaction(async () => {
           // owners flow
           const createdUsers = await userService.bulkCreateUsers(newUsersArr);
-          // Get all fresh rows to insert
-          const userOrganisationArr = _formUserOrganisationArr({
-            createdUsers,
-            organisationId,
-            memberRole,
-          });
-
-          const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
-
-          // Get all fresh rows to insert
-          const userAccountOrganisationArr = _formUserAccountOrganisationArr({
-            createdUserOrganisations,
-            accountId,
-          });
-
-          await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
-          // await userAccountOrganisationRepository.bulkUpdate(userAccountOrganisationArr);
-
-          // // creator flow
-          // createdUsers.map(async e => {
-          //   const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
-          //     userId: e.id,
-          //     organisationId,
-          //     role: memberRole,
-          //     status: ORGANISATION_STATUS.CREATED,
-          //   });
-          //
-          //   await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: userOrg.id, accountId }]);
-          // });
+          const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation([
+            { organisationId, userId: createdUsers[0]?.id, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING },
+          ]);
+          await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: createdUserOrganisations[0]?.id, accountId }]);
         })();
       }
 
       users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
 
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       const transactionOrigin = transactionInfo.account.origin;
 
       for (const userAction of userActions) {
