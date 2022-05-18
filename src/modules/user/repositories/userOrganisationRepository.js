@@ -19,6 +19,11 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
       where: search,
     });
 
+  const findCount = (whereClause) =>
+    userOrganisationModel.count({
+      where: whereClause,
+    });
+
   const findBy = (attributesArr, search) =>
     userOrganisationModel.findOne({
       attributes: attributesArr,
@@ -105,5 +110,6 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
     findAllUsersByOrgId,
     findRoleByUserIdOrgId,
     findOrgByUserIdOrgSlug,
+    findCount,
   };
 });

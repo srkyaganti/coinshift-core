@@ -162,6 +162,8 @@ module.exports = define(
       const organisationId = organisation?.id;
       const roleDetail = await findRoleByUserIdOrgId(user.id, organisationId);
       const organisationDetail = await organisationService.findOrganizationByOrganizationId(organisationId);
+      const userOrgCount = await userOrganisationRepository.findCount({ organisationId, status: ORGANISATION_STATUS.CREATED });
+      organisationDetail.memberCount = userOrgCount;
       return { organisationDetail, roleDetail };
     };
 
