@@ -543,7 +543,7 @@ module.exports = define(
 
       users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
 
-      const transactionOrigin = transactionInfo.account.origin;
+      const transactionOrigin = transactionInfo.origin;
 
       for (const userAction of userActions) {
         const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
