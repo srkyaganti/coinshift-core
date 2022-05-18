@@ -359,6 +359,63 @@ module.exports = define(
       }
     };
 
+    const getSafeThresholds = async ({ requests }) => {
+      try {
+        requests = Array.isArray(requests) ? requests : [requests];
+        const networkWeb3Mapping = {};
+        const networkMultiCallMapping = {};
+        const networkMultiCallRequestMapping = {};
+
+        requests.forEach(async ({ safeAddress, networkId }) => {
+          const numberNetworkId = parseInt(networkId, 10);
+          let rpcWeb3Instance;
+          if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, numberNetworkId)) {
+            rpcWeb3Instance = networkWeb3Mapping[numberNetworkId];
+          } else {
+            rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
+            networkWeb3Mapping[numberNetworkId] = rpcWeb3Instance;
+            const multiCallContractAddress = config.networks[numberNetworkId].multiCallContract;
+            networkMultiCallMapping[numberNetworkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
+          }
+          const gnosisContract = new rpcWeb3Instance.eth.Contract(getOwnersAbi, safeAddress);
+          const request = {
+            safeAddress,
+            networkId: `${numberNetworkId}`,
+            threshold: gnosisContract.methods.getThreshold(),
+          };
+
+          if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, numberNetworkId)) {
+            networkMultiCallRequestMapping[numberNetworkId].push(request);
+          } else {
+            networkMultiCallRequestMapping[numberNetworkId] = [request];
+          }
+        });
+
+        const multiCallPromises = [];
+        const result = {};
+        for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
+          multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+        }
+        const multiCallResponse = await Promise.all(multiCallPromises);
+        multiCallResponse.flat(2).forEach(({ safeAddress, networkId, threshold }) => {
+          if (Object.prototype.hasOwnProperty.call(result, safeAddress)) {
+            if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
+              result[safeAddress][networkId] = {};
+            }
+            result[safeAddress][networkId] = parseInt(threshold ?? 0, 10);
+          } else {
+            result[safeAddress] = {
+              [networkId]: parseInt(threshold ?? 0, 10),
+            };
+          }
+        });
+        return result;
+      } catch (error) {
+        logger.error(`Error while getting safe owners for request ${JSON.stringify(requests)}`, error);
+        throw error;
+      }
+    };
+
     return {
       createSafeCallData,
       getSafeOwners,
@@ -369,6 +426,7 @@ module.exports = define(
       getSafeDetails,
       doSafeExistInNetwork,
       isSigner,
+      getSafeThresholds,
     };
   }
 );

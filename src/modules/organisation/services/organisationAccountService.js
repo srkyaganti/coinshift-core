@@ -21,8 +21,7 @@ module.exports = define(
         accountId = account.id;
       }
       organisationAccountObj.accountId = accountId;
-      const organisation = await organisationAccountRepository.create(organisationAccountObj);
-      return organisation;
+      return organisationAccountRepository.create(organisationAccountObj);
     };
 
     const findOrganizationAccount = async (attributes, search) => organisationAccountRepository.findBy(attributes, search);
