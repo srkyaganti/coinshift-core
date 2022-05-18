@@ -48,11 +48,13 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
       isActive: true,
     });
 
-    if (account) {
-      const safeThresholdsResponse = await gnosisService.getSafeThresholds({
-        requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
-      });
-      account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
+    if (account?.accountAddress) {
+      if (account) {
+        const safeThresholdsResponse = await gnosisService.getSafeThresholds({
+          requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
+        });
+        account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
+      }
     }
 
     return account;
