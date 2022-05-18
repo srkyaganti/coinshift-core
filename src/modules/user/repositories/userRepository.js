@@ -112,6 +112,11 @@ module.exports = define('userRepository', ({ sequelize }) => {
       ],
     });
 
+  const findCount = () =>
+    userModel.count({
+      where: { isActive: true },
+    });
+
   return {
     create,
     bulkCreate,
@@ -122,5 +127,6 @@ module.exports = define('userRepository', ({ sequelize }) => {
     getUserInfoById,
     genericFindAllBy,
     findUserAndOrgInfo,
+    findCount,
   };
 });

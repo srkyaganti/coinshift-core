@@ -21,11 +21,17 @@ module.exports = define('organisationRepository', ({ sequelize }) => {
 
   const update = (data, organisationId) => organisationModel.update(data, { where: { id: organisationId } });
 
+  const findCount = () =>
+    organisationModel.count({
+      where: { isActive: true },
+    });
+
   return {
     create,
     bulkCreate,
     findAllBy,
     update,
     findBy,
+    findCount,
   };
 });
