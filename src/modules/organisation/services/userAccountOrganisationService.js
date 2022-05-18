@@ -354,14 +354,11 @@ module.exports = define(
               account: { networkId, accountAddress },
             } = userAccDetail;
             const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-            const isSigner = owners.includes(walletAddress);
-            if (isSigner) {
-              transformedResultObj.owners.push({
-                ...userAccDetail.user_organisation.user,
-                role: userAccDetail.user_organisation.role_master.role,
-                threshold,
-              });
-            }
+            transformedResultObj.owners.push({
+              ...userAccDetail.user_organisation.user,
+              role: userAccDetail.user_organisation.role_master.role,
+            });
+            transformedResultObj.threshold = threshold;
           } else {
             const {
               account: { networkId, accountAddress },
@@ -377,12 +374,10 @@ module.exports = define(
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            const isSigner = owners.includes(walletAddress);
-            isSigner &&
-              userAccountObj.owners.push({
-                ...userAccDetail.user_organisation.user,
-                role: userAccDetail.user_organisation.role_master.role,
-              });
+            userAccountObj.owners.push({
+              ...userAccDetail.user_organisation.user,
+              role: userAccDetail.user_organisation.role_master.role,
+            });
             transformedResult.set(userAccDetail.accountId, userAccountObj);
             accountIds.push(userAccDetail.accountId);
           }
