@@ -194,6 +194,7 @@ module.exports = define(
         body: { accounts },
         userId,
         organisationId,
+        internalCall,
       } = data;
       let { walletAddress: creatorWalletAddress } = data;
       try {
@@ -259,7 +260,7 @@ module.exports = define(
               networkId: `${networkId}`,
               ownerAddresses: callDataWalletAddress,
             });
-          } else if (!!accountAddress) {
+          } else if (!!accountAddress && !internalCall) {
             await organisationAccountService.bulkOperationOrganisationAccount(orgAccountArr, organisationId);
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
             // pull token balance
@@ -300,12 +301,13 @@ module.exports = define(
         }
         // add contact
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        await transactionNotificationService.sendAllSafeImportedNotification({
-          userId,
-          accountIds,
-          organisationId,
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-        });
+        !internalCall &&
+          (await transactionNotificationService.sendAllSafeImportedNotification({
+            userId,
+            accountIds,
+            organisationId,
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          }));
         return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
@@ -313,7 +315,7 @@ module.exports = define(
       }
     };
 
-    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap }) => {
+    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap, loggedInUserId, organisationId }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
 
@@ -391,6 +393,7 @@ module.exports = define(
         const { owners } = safeOwnersResult[userAccount.accountAddress][userAccount.networkId];
         const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
         const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
+        const removeOutOwnersWalletAddresses = difference(coinshiftOwners, owners);
         leftOutOwnersWalletAddresses.forEach((leftOutOwnersWalletAddress) => {
           const ownerData = { walletAddress: leftOutOwnersWalletAddress, role: USER_ROLES.MEMBER };
           if (!userAccount.watchedSafe) {
@@ -399,6 +402,26 @@ module.exports = define(
           }
           userAccount.owners.push(ownerData);
         });
+        if (leftOutOwnersWalletAddresses.length > 0 || removeOutOwnersWalletAddresses.length > 0) {
+          const accountList = [
+            {
+              accountAddress: web3.toCheckSum(userAccount.accountAddress),
+              owners: owners.map((owner) => ({ walletAddress: owner })),
+              isImported: true,
+              threshold: userAccount.threshold,
+              networkId: parseInt(userAccount.networkId, 10),
+              source: TRANSACTION.ORIGIN.SOURCE,
+            },
+          ];
+          await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+            body: { accounts: accountList },
+            userId: loggedInUserId,
+            walletAddress,
+            organisationId,
+            safeAddresses: [web3.toCheckSum(userAccount.accountAddress)],
+            internalCall: true,
+          });
+        }
         formattedResponse.push({ accountId, ...userAccount });
       }
       return formattedResponse;
@@ -407,6 +430,7 @@ module.exports = define(
     const getAccountDetails = async ({ user, accountAddresses }) => {
       const {
         walletAddress,
+        id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
       // Get userOrgId from user_org table through orgId
@@ -416,7 +440,7 @@ module.exports = define(
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
       const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
-      return _transformer({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap });
+      return _transformer({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap, loggedInUserId });
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>
@@ -537,6 +561,7 @@ module.exports = define(
         userId,
         walletAddress,
         organisationId,
+        internalCall = false,
       } = data;
       const [safeAddressNetworkArr, safeAddresses] = [[], []];
       for (const account of accounts) {
@@ -565,6 +590,7 @@ module.exports = define(
         walletAddress,
         organisationId,
         safeAddresses,
+        internalCall,
       });
     };
 
@@ -575,13 +601,14 @@ module.exports = define(
         walletAddress,
         organisationId,
         safeAddresses,
+        internalCall,
       } = data;
       const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
       const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress) ?? [];
       const diffAddresses = difference(allSafesAddresses, safeAddresses);
-      logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
-      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
-      if (diffAddresses.length) {
+      !internalCall && logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
+      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall });
+      if (diffAddresses.length && !internalCall) {
         const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressOrganisationId(diffAddresses, organisationId);
         const userAccountOrgIdMap = userAccountOrgs.map((userAccountOrg) => userAccountOrg.id);
         await Promise.all(

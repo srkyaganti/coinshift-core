@@ -465,6 +465,7 @@ module.exports = define(
     const getTransactionDetails = async ({ transactionId, user }) => {
       const {
         walletAddress,
+        id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -496,7 +497,6 @@ module.exports = define(
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
@@ -525,20 +525,29 @@ module.exports = define(
       let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
       const existingUsersWalletAddresses = users.map((e) => e.walletAddress);
       const existingUsersWalletAddressesSet = new Set(existingUsersWalletAddresses);
+      const ownersUsersWalletAddressesSet = new Set(owners);
       const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
+      const removedUserWalletAddresses = existingUsersWalletAddresses.filter((e) => !ownersUsersWalletAddressesSet.has(e));
 
-      if (newUsersWalletAddresses.length > 0) {
-        // TODO: bulk create users
-        const newUsersArr = newUsersWalletAddresses.map((e) => ({ walletAddress: e, isActive: true }));
-        const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-        await transaction(async () => {
-          // owners flow
-          const createdUsers = await userService.bulkCreateUsers(newUsersArr);
-          const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation([
-            { organisationId, userId: createdUsers[0]?.id, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING },
-          ]);
-          await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: createdUserOrganisations[0]?.id, accountId }]);
-        })();
+      if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
+        const accountList = [
+          {
+            accountAddress: web3.toCheckSum(accountAddress),
+            owners: owners.map((owner) => ({ walletAddress: owner })),
+            isImported: true,
+            threshold,
+            networkId: parseInt(networkId, 10),
+            source: TRANSACTION.ORIGIN.SOURCE,
+          },
+        ];
+        await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+          body: { accounts: accountList },
+          userId: loggedInUserId,
+          walletAddress,
+          organisationId,
+          safeAddresses: [web3.toCheckSum(accountAddress)],
+          internalCall: true,
+        });
       }
 
       users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
