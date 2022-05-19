@@ -853,6 +853,13 @@ module.exports = define(
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
+        const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({
+          transactionId: transactionDetail.id,
+          organisationId: transactionDetail.organisationId,
+        });
+        if (transactionNote) {
+          transactionDetail.notes = transactionNote?.[0]?.notes;
+        }
 
         delete transactionDetail.accountId;
         delete transactionDetail.organisationId;
