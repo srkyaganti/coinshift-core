@@ -315,7 +315,6 @@ module.exports = define(
 
     const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
-
       userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
 
       const safeOwnersResult = await gnosisService.getSafeOwners({
@@ -353,7 +352,7 @@ module.exports = define(
             const {
               account: { networkId, accountAddress },
             } = userAccDetail;
-            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+            const { threshold } = safeOwnersResult[accountAddress][networkId];
             transformedResultObj.owners.push({
               ...userAccDetail.user_organisation.user,
               role: userAccDetail.user_organisation.role_master.role,
@@ -384,6 +383,20 @@ module.exports = define(
         }
       }
       for (const [accountId, userAccount] of transformedResult) {
+        const { owners } = safeOwnersResult[userAccount.accountAddress][userAccount.networkId];
+        const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
+        const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
+        leftOutOwnersWalletAddresses.forEach((leftOutOwnersWalletAddress) => {
+          const ownerData = {
+            walletAddress: leftOutOwnersWalletAddress,
+            role: USER_ROLES.MEMBER,
+          };
+          if (!userAccount.watchedSafe) {
+            ownerData.name = null;
+            ownerData.email = null;
+          }
+          userAccount.owners.push(ownerData);
+        });
         formattedResponse.push({ accountId, ...userAccount });
       }
       return formattedResponse;
