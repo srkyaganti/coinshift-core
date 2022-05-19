@@ -349,20 +349,15 @@ module.exports = define(
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            const {
-              account: { networkId, accountAddress },
-            } = userAccDetail;
-            const { threshold } = safeOwnersResult[accountAddress][networkId];
             transformedResultObj.owners.push({
               ...userAccDetail.user_organisation.user,
               role: userAccDetail.user_organisation.role_master.role,
             });
-            transformedResultObj.threshold = threshold;
           } else {
             const {
               account: { networkId, accountAddress },
             } = userAccDetail;
-            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+            const { threshold } = safeOwnersResult[accountAddress][networkId];
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
@@ -387,10 +382,7 @@ module.exports = define(
         const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
         const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
         leftOutOwnersWalletAddresses.forEach((leftOutOwnersWalletAddress) => {
-          const ownerData = {
-            walletAddress: leftOutOwnersWalletAddress,
-            role: USER_ROLES.MEMBER,
-          };
+          const ownerData = { walletAddress: leftOutOwnersWalletAddress, role: USER_ROLES.MEMBER };
           if (!userAccount.watchedSafe) {
             ownerData.name = null;
             ownerData.email = null;
