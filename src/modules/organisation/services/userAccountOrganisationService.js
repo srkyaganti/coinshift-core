@@ -345,6 +345,13 @@ module.exports = define(
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
+            const {
+              account: { networkId, accountAddress },
+            } = userAccDetail;
+            const { owners } = safeOwnersResult[accountAddress][networkId];
+            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
+              continue;
+            }
             if (transformedResultObj.watchedSafe) {
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
@@ -357,7 +364,10 @@ module.exports = define(
             const {
               account: { networkId, accountAddress },
             } = userAccDetail;
-            const { threshold } = safeOwnersResult[accountAddress][networkId];
+            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
+              continue;
+            }
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
