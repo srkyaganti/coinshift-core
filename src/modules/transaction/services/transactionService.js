@@ -809,7 +809,6 @@ module.exports = define(
           'proposedAt',
           'proposedBy',
           'direction',
-          'notes',
           'executionPlatform',
           'origin',
           'createdBy',

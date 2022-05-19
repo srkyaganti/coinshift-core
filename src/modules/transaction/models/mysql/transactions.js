@@ -126,9 +126,6 @@ module.exports = (sequelize, DataTypes) => {
     Transaction.hasMany(models.transaction_hash_log, {
       sourceKey: 'id',
     });
-    Transaction.belongsTo(models.transaction_notes, {
-      sourceKey: 'id',
-    });
   };
 
   return Transaction;

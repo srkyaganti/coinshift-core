@@ -16,18 +16,11 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
-  const findAndCountAll = async (attributesArr, search, orderBy, organisationId) =>
+  const findAndCountAll = async (attributesArr, search, orderBy) =>
     transactionModel.findAndCountAll({
       attributes: attributesArr,
       where: search,
       order: [[orderBy, 'DESC']],
-      include: [
-        {
-          model: transactionNotesModel,
-          attributes: ['notes'],
-          where: { organisationId },
-        },
-      ],
     });
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
