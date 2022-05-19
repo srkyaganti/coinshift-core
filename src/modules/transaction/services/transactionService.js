@@ -821,16 +821,22 @@ module.exports = define(
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
       let userActionCountObj = {};
       const transactionObj = new Map(transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]));
+      const transactionIds = [];
       for (const transactionDetail of transactionDetails.rows) {
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
-
+        transactionIds.push(transactionDetail.id);
         transactionDetail.createdBy && createdByIds.push(transactionDetail.createdBy);
         transactionDetail.initiatedBy && initiatedByIds.push(transactionDetail.initiatedBy);
         transactionDetail.proposedBy && proposedByIds.push(transactionDetail.proposedBy);
         transactionDetail.executedBy && executedByIds.push(transactionDetail.executedBy);
         userActionCountObj[transactionDetail.id] = { approvedCount: 0, rejectedCount: 0 };
         transactionFiatBalanceMap.set(transactionDetail.id, 0);
+      }
+      const transactionNotesMap = new Map();
+      const transactionNotes = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId: transactionIds, organisationId });
+      for (const transactionNote of transactionNotes) {
+        transactionNotesMap.set(transactionNote.transactionId, transactionNote.notes);
       }
       userActionCountObj = await transactionUserService.getUserActionCountByTransactionIds(userActionCountObj);
       const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(
@@ -852,6 +858,7 @@ module.exports = define(
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
+        transactionDetail.notes = transactionNotesMap.get(transactionDetail.id) ?? '';
 
         delete transactionDetail.accountId;
         delete transactionDetail.organisationId;
