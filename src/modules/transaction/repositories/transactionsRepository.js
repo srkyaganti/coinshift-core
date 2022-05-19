@@ -8,6 +8,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const accountModel = sequelize.account;
   const userModel = sequelize.user;
   const transactionHashLogModel = sequelize.transaction_hash_log;
+  const transactionNotesModel = sequelize.transaction_note;
 
   const create = async (data) => transactionModel.create(data);
 
@@ -15,8 +16,19 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
-  const findAndCountAll = async (attributesArr, search, orderBy) =>
-    transactionModel.findAndCountAll({ attributes: attributesArr, where: search, order: [[orderBy, 'DESC']] });
+  const findAndCountAll = async (attributesArr, search, orderBy, organisationId) =>
+    transactionModel.findAndCountAll({
+      attributes: attributesArr,
+      where: search,
+      order: [[orderBy, 'DESC']],
+      include: [
+        {
+          model: transactionNotesModel,
+          attributes: ['notes'],
+          where: { organisationId },
+        },
+      ],
+    });
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
