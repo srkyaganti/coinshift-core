@@ -34,7 +34,6 @@ module.exports = define(
         const url = `${URLS.ZAPPER.PAST_TRANSACTION_LIST_URL}?address=${accountAddress}&addresses[]=${accountAddress}&network=${zapperNetwork}&api_key=${apiKey}`;
         const axiosConfig = { url, params: {}, data: {}, headers: {}, options: { timeout: 20000 } };
         const transactionHistory = await httpClient.get(axiosConfig);
-        logger.info(`URL is ${url}`);
         if (transactionHistory.status === 200) {
           const transactionList = transactionHistory?.data?.data;
           for (const transactionData of transactionList) {
@@ -56,6 +55,7 @@ module.exports = define(
                 createdAt: date.timestampToDate(transactionData.timeStamp),
                 transactionType: transactionData.direction.toUpperCase(),
                 createdBy: null,
+                input: transactionData.input,
                 // createdAt: Date.now(),
               };
               for (const subTransaction of transactionData.subTransactions) {

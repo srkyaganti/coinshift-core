@@ -34,10 +34,17 @@ module.exports = define(
       logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress}`);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList);
       for (const transactionItem of transactionHistory) {
+        const { input } = transactionItem;
+        delete transactionItem.input;
         if (transactionHashes.includes(transactionItem.transactionHash)) {
           logger.info(`Transaction Hash already captured :: ${transactionItem.transactionHash}`);
+          // zapper is marking blockchain wrong transactions, need to update transaction direction.
+          if (input === 'deprecated') {
+            await transactionRepository.updateByTransactionHash({ direction: transactionItem.direction }, transactionItem.transactionHash);
+          }
           continue;
         }
+        logger.info(`Transaction obj for transaction hash :: ${transactionItem.transactionHash} is ${JSON.stringify(transactionItem)}`);
         transactionItem.accountId = accountId;
         let { transactionOperations } = transactionItem;
         const transactionObj = omit(['transactionOperations'], transactionItem);

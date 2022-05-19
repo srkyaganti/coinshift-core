@@ -25,6 +25,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
+  const updateByTransactionHash = async (data, transactionHash) => transactionModel.update(data, { where: { transactionHash } });
+
   const findNonSubmittedTransactionByAccountId = (accountId) =>
     transactionModel.count({
       where: {
@@ -146,5 +148,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
     findAllIncomingOutgoingTransactions,
+    updateByTransactionHash,
   };
 });

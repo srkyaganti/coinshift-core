@@ -78,10 +78,10 @@ module.exports = define(
       const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
       const createdTransactionLogsHashes = await transactionHashLogRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
       for (const transactionHash of createdTransactionHashes) {
-        transactionhashList.push(transactionHash.get({ plain: true }));
+        transactionhashList.push(transactionHash.get({ plain: true })?.transactionHash);
       }
       for (const transactionHash of createdTransactionLogsHashes) {
-        transactionhashList.push(transactionHash.get({ plain: true }));
+        transactionhashList.push(transactionHash.get({ plain: true })?.transactionHash);
       }
       return transactionhashList;
     };
