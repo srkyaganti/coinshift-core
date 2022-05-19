@@ -40,7 +40,10 @@ module.exports = define(
           logger.info(`Transaction Hash already captured :: ${transactionItem.transactionHash}`);
           // zapper is marking blockchain wrong transactions, need to update transaction direction.
           if (input === 'deprecated') {
-            await transactionRepository.updateByTransactionHash({ direction: transactionItem.direction }, transactionItem.transactionHash);
+            await transactionRepository.updateByTransactionHash(
+              { direction: transactionItem.direction, transactionType: transactionItem.direction },
+              transactionItem.transactionHash
+            );
           }
           continue;
         }
