@@ -640,7 +640,7 @@ module.exports = define(
           source,
         });
       }
-      return bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
+      return bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall: false });
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
