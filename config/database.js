@@ -25,8 +25,8 @@ module.exports = {
       write: { host: process.env.DATABASE_HOST },
     },
     pool: {
-      max: 30,
-      min: 0,
+      max: 40,
+      min: 1,
       acquire: 1000000,
       idle: 10000,
     },
@@ -52,8 +52,8 @@ module.exports = {
       write: { host: process.env.DATABASE_HOST },
     },
     pool: {
-      max: 30,
-      min: 0,
+      max: 40,
+      min: 1,
       acquire: 1000000,
       idle: 10000,
     },
