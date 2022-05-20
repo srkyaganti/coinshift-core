@@ -347,6 +347,7 @@ module.exports = define(
         if (userAccDetail.user_organisation) {
           if (userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED) {
             delete userAccDetail.user_organisation.user.name;
+            delete userAccDetail.user_organisation.user.email;
           }
 
           if (transformedResult.has(userAccDetail.accountId)) {
@@ -644,7 +645,7 @@ module.exports = define(
           source,
         });
       }
-      return bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
+      return bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall: false });
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {

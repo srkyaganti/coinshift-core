@@ -39,7 +39,7 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
       attributes: ['entityId', 'tagId'],
       where: { isActive: true, entityId: ids },
       include: {
-        where: { isActive: true, organisationId },
+        where: { organisationId },
         model: tagModel,
         attributes: ['id', 'name', 'colorCode'],
       },
