@@ -1,6 +1,7 @@
 const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
 const semver = require('semver');
+const retry = require('async-retry');
 
 module.exports = define(
   'gnosisService',
@@ -94,7 +95,11 @@ module.exports = define(
         const multiCallPromises = [];
         const result = {};
         for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
-          multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+          multiCallPromises.push(
+            retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
+              retries: 3,
+            })
+          );
         }
         const multiCallResponse = await Promise.all(multiCallPromises);
         multiCallResponse.flat(2).forEach(({ safeAddress, networkId, owners, threshold }) => {
@@ -394,7 +399,11 @@ module.exports = define(
         const multiCallPromises = [];
         const result = {};
         for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
-          multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+          multiCallPromises.push(
+            retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
+              retries: 3,
+            })
+          );
         }
         const multiCallResponse = await Promise.all(multiCallPromises);
         multiCallResponse.flat(2).forEach(({ safeAddress, networkId, threshold }) => {

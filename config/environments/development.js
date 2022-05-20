@@ -63,11 +63,11 @@ module.exports = {
   networks: {
     1: {
       networkName: 'mainnet',
-      networkRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/Bk5Ouj93GrT8hjeTFiOo9Qx3fjrl9VPH`,
+      networkRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/sBCiIXNajxK0JIblrAWc-vH13J1jgaCB`,
       exploreUrl: 'https://etherscan.io/tx/',
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
-      wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/Bk5Ouj93GrT8hjeTFiOo9Qx3fjrl9VPH`,
+      wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/sBCiIXNajxK0JIblrAWc-vH13J1jgaCB`,
       pollTimeInMs: 5000,
       shortName: 'eth',
       token: {
@@ -86,10 +86,10 @@ module.exports = {
     },
     4: {
       networkName: 'rinkeby',
-      networkRpcUrl: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      networkRpcUrl: `https://eth-rinkeby.alchemyapi.io/v2/kZq567SPBK_vU5Cf6Zhybmg0uR3aYW5z`,
       exploreUrl: 'https://rinkeby.etherscan.io/tx/',
       multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
-      wsUrl: `wss://rinkeby.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
+      wsUrl: `wss://eth-rinkeby.alchemyapi.io/v2/kZq567SPBK_vU5Cf6Zhybmg0uR3aYW5z`,
       pollTimeInMs: 1000,
       shortName: 'rin',
       token: {
@@ -108,10 +108,10 @@ module.exports = {
     },
     137: {
       networkName: 'polygon',
-      networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
+      networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/lQixqF7UnLQQ852V5irgB361OUmScoQo`,
       exploreUrl: 'https://polygonscan.com/tx/',
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
-      wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
+      wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/lQixqF7UnLQQ852V5irgB361OUmScoQo`,
       pollTimeInMs: 1000,
       shortName: 'matic',
       token: {
@@ -151,6 +151,7 @@ module.exports = {
       },
     },
     43114: {
+      // TODO: find alternate
       networkName: 'avalanche',
       networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/avalanche/mainnet`,
       exploreUrl: 'https://snowtrace.io/tx/',
@@ -174,10 +175,10 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/arbitrum/mainnet`,
+      networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/vPSAvo4X-gt3S0neTTPysVIBlr0ZdEwA`,
       exploreUrl: 'https://arbiscan.io/tx/',
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/arbitrum/mainnet/ws`,
+      wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/vPSAvo4X-gt3S0neTTPysVIBlr0ZdEwA`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
@@ -218,10 +219,10 @@ module.exports = {
     },
     10: {
       networkName: 'optimism',
-      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
+      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
       exploreUrl: 'https://optimism.io/tx/',
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
-      wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
+      wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
       pollTimeInMs: 1000,
       shortName: 'oeth',
       token: {
