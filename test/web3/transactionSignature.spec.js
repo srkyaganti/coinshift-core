@@ -27,7 +27,7 @@ describe('Transaction Signature', () => {
       gasPrice: 0,
       baseGas: 0,
       gasToken: constants.ZERO_ADDRESS,
-      refundReceiver: constants.ZERO_ADDRESS,
+      refundReceiver: constants.COINSHIFT_ADDRESS,
       safeTxGas: 40000,
       nonce: 301, // hardcode for now
       data: web3.web3.utils.fromAscii('vikram'), // hardcode for now, approve data or reject data

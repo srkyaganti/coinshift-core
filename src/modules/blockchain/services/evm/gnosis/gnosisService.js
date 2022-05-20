@@ -14,6 +14,7 @@ module.exports = define(
     evmOperationEncodingService,
     constants: {
       ZERO_ADDRESS,
+      COINSHIFT_ADDRESS,
       TRANSACTION_PROHIBIT,
       TRANSACTION: { USER_ACTION_STATUS },
     },
@@ -180,7 +181,7 @@ module.exports = define(
       const operation = 1; // DELEGATECALL
       const gasPrice = 0;
       const gasToken = ZERO_ADDRESS;
-      const refundReceiver = ZERO_ADDRESS;
+      const refundReceiver = COINSHIFT_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
       const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
