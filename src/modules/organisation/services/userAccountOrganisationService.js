@@ -347,6 +347,7 @@ module.exports = define(
         if (userAccDetail.user_organisation) {
           if (userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED) {
             delete userAccDetail.user_organisation.user.name;
+            delete userAccDetail.user_organisation.user.email;
           }
 
           if (transformedResult.has(userAccDetail.accountId)) {
