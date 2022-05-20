@@ -485,10 +485,8 @@ module.exports = define(
         const safeThresholdsResponse = await gnosisService.getSafeThresholds({ requests: [{ safeAddress: accountAddress, networkId }] });
         transactionInfo.account.threshold = safeThresholdsResponse[accountAddress][networkId];
       }
-
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-
       transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       const userActions = transactionInfo.transaction_user_actions;
