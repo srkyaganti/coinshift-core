@@ -345,6 +345,10 @@ module.exports = define(
           continue;
         }
         if (userAccDetail.user_organisation) {
+          if (userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED) {
+            delete userAccDetail.user_organisation.user.name;
+          }
+
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
             const {
