@@ -1,6 +1,7 @@
 const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
 const semver = require('semver');
+const retry = require('async-retry');
 
 module.exports = define(
   'gnosisService',
@@ -94,7 +95,11 @@ module.exports = define(
         const multiCallPromises = [];
         const result = {};
         for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
-          multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+          multiCallPromises.push(
+            retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
+              retries: 3,
+            })
+          );
         }
         const multiCallResponse = await Promise.all(multiCallPromises);
         multiCallResponse.flat(2).forEach(({ safeAddress, networkId, owners, threshold }) => {
@@ -135,7 +140,8 @@ module.exports = define(
         .encodeABI();
 
       // const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations: [{ type: 'ADD_SAFE' }], networkId });
-      const gasLimit = await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas();
+      let gasLimit = (await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas()) * 10;
+      gasLimit = gasLimit > 2_000_000 ? 2_000_000 : gasLimit;
 
       const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
 
@@ -294,11 +300,9 @@ module.exports = define(
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
               result.push({ safeAddress, networkId, isValid: false });
-              continue;
             }
           } else {
             logger.error(`safeAddress: ${safeAddress} or networkId: ${networkId} any one of the required parameter is misssing`);
-            continue;
           }
         }
         return result;
@@ -324,11 +328,9 @@ module.exports = define(
             } catch (err) {
               logger.error(`Something went wrong while fetching owners for safeAddress: ${safeAddress} and networkId: ${networkId} `, err);
               result.push({ safeAddress, networkId, owners: [], threshold: 0 });
-              continue;
             }
           } else {
             logger.error(`safeAddress: ${safeAddress} or networkId: ${networkId} any one of the required parameter is misssing`);
-            continue;
           }
         }
         return result;
@@ -350,6 +352,80 @@ module.exports = define(
       }
     };
 
+    const isSigner = async (safeAddress, networkId, signerAddress) => {
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
+      const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
+      try {
+        const owners = await gnosisSafeVersionContract.methods.getOwners().call();
+        return owners.includes(signerAddress);
+      } catch (error) {
+        logger.error(`Error while validating signer for safeAddress :: ${safeAddress}, networkId :: ${networkId}, signerAddress :: ${signerAddress}`);
+        throw error;
+      }
+    };
+
+    const getSafeThresholds = async ({ requests }) => {
+      try {
+        requests = Array.isArray(requests) ? requests : [requests];
+        const networkWeb3Mapping = {};
+        const networkMultiCallMapping = {};
+        const networkMultiCallRequestMapping = {};
+
+        requests.forEach(async ({ safeAddress, networkId }) => {
+          const numberNetworkId = parseInt(networkId, 10);
+          let rpcWeb3Instance;
+          if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, numberNetworkId)) {
+            rpcWeb3Instance = networkWeb3Mapping[numberNetworkId];
+          } else {
+            rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[numberNetworkId].networkRpcUrl);
+            networkWeb3Mapping[numberNetworkId] = rpcWeb3Instance;
+            const multiCallContractAddress = config.networks[numberNetworkId].multiCallContract;
+            networkMultiCallMapping[numberNetworkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
+          }
+          const gnosisContract = new rpcWeb3Instance.eth.Contract(getOwnersAbi, safeAddress);
+          const request = {
+            safeAddress,
+            networkId: `${numberNetworkId}`,
+            threshold: gnosisContract.methods.getThreshold(),
+          };
+
+          if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, numberNetworkId)) {
+            networkMultiCallRequestMapping[numberNetworkId].push(request);
+          } else {
+            networkMultiCallRequestMapping[numberNetworkId] = [request];
+          }
+        });
+
+        const multiCallPromises = [];
+        const result = {};
+        for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
+          multiCallPromises.push(
+            retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
+              retries: 3,
+            })
+          );
+        }
+        const multiCallResponse = await Promise.all(multiCallPromises);
+        multiCallResponse.flat(2).forEach(({ safeAddress, networkId, threshold }) => {
+          if (Object.prototype.hasOwnProperty.call(result, safeAddress)) {
+            if (!Object.prototype.hasOwnProperty.call(result[safeAddress], networkId)) {
+              result[safeAddress][networkId] = {};
+            }
+            result[safeAddress][networkId] = parseInt(threshold ?? 0, 10);
+          } else {
+            result[safeAddress] = {
+              [networkId]: parseInt(threshold ?? 0, 10),
+            };
+          }
+        });
+        return result;
+      } catch (error) {
+        logger.error(`Error while getting safe owners for request ${JSON.stringify(requests)}`, error);
+        throw error;
+      }
+    };
+
     return {
       createSafeCallData,
       getSafeOwners,
@@ -359,6 +435,8 @@ module.exports = define(
       validateSafeAddress,
       getSafeDetails,
       doSafeExistInNetwork,
+      isSigner,
+      getSafeThresholds,
     };
   }
 );

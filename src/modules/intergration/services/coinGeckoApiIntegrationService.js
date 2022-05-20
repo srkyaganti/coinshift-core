@@ -155,8 +155,11 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
       .catch((err) => {
         throw err;
       });
-    await cache.set(cacheKeys.historicPrice(sourceId, historicDate), response.data.market_data.current_price.usd);
-    return response.data.market_data.current_price.usd;
+    if (response?.data?.market_data?.current_price?.usd) {
+      await cache.set(cacheKeys.historicPrice(sourceId, historicDate), response.data.market_data.current_price.usd);
+      return response.data.market_data.current_price.usd;
+    }
+    return 0;
   };
 
   return {

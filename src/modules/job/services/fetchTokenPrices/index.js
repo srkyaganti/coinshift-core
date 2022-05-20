@@ -1,17 +1,23 @@
-/* eslint-disable no-return-await */
 const { define } = require('src/containerHelper');
-// const { groupBy } = require('ramda');
-
-// const groupByNetworkType = groupBy((token) => token.networkType);
-const EXPIRY_IN_MILLIS = 24 * 60 * 60 * 1000; // 1 day
 
 module.exports = define(
   'syncTokenPricesJob',
-  ({ cache, networkTokenService, constants: { cacheKeys, CACHE_EXPIRY }, logger, evmSyncTokenPrices }) => {
+  ({
+    cache,
+    networkTokenService,
+    constants: { cacheKeys, CACHE_EXPIRY },
+    logger,
+    evmSyncTokenPrices,
+    config: {
+      networkTokens: {
+        coinGecko: { networkNameToIdMapping },
+      },
+    },
+  }) => {
     const getNetworkTypeTokenPrices = async (networkType, tokens) => {
       switch (networkType) {
         case 'evm':
-          return await evmSyncTokenPrices.getTokenPrices(tokens);
+          return evmSyncTokenPrices.getTokenPrices(tokens);
         default:
           logger.error(`${networkType} is not supported for syncTokenPricesJob`);
           return {};
@@ -19,21 +25,22 @@ module.exports = define(
     };
 
     const init = async () => {
-      // TODO: get network id list from database and loop it
-      const tokens = await networkTokenService.findAll();
-      const responses = await getNetworkTypeTokenPrices('evm', tokens);
-      const prices = responses;
       const promises = [];
-      for (const [networkId, tokenBalances] of Object.entries(prices)) {
-        for (const [tokenAddress, currentPrice] of Object.entries(tokenBalances)) {
-          if (currentPrice !== null) {
-            promises.push(cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify(currentPrice), CACHE_EXPIRY.TOKEN_PRICE));
+      for (const chainId of Object.values(networkNameToIdMapping)) {
+        const tokens = await networkTokenService.findAllByNetworkId(chainId);
+        const responses = await getNetworkTypeTokenPrices('evm', tokens);
+        const prices = responses;
+        for (const [networkId, tokenBalances] of Object.entries(prices)) {
+          for (const [tokenAddress, currentPrice] of Object.entries(tokenBalances)) {
+            if (currentPrice?.currentPrice !== null) {
+              promises.push(cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify(currentPrice), CACHE_EXPIRY.TOKEN_PRICE));
+            }
           }
         }
       }
+
       await Promise.all(promises);
       logger.info(`Token price synced successfully in redis`);
-      return prices;
     };
 
     return {

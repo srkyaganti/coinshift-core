@@ -31,10 +31,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
-      threshold: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
       source: {
         type: DataTypes.STRING,
         allowNull: false,

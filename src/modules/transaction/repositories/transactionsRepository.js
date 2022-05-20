@@ -8,6 +8,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const accountModel = sequelize.account;
   const userModel = sequelize.user;
   const transactionHashLogModel = sequelize.transaction_hash_log;
+  const transactionNotesModel = sequelize.transaction_note;
 
   const create = async (data) => transactionModel.create(data);
 
@@ -16,9 +17,15 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
   const findAndCountAll = async (attributesArr, search, orderBy) =>
-    transactionModel.findAndCountAll({ attributes: attributesArr, where: search, order: [[orderBy, 'DESC']] });
+    transactionModel.findAndCountAll({
+      attributes: attributesArr,
+      where: search,
+      order: [[orderBy, 'DESC']],
+    });
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
+
+  const updateByTransactionHash = async (data, transactionHash) => transactionModel.update(data, { where: { transactionHash } });
 
   const findNonSubmittedTransactionByAccountId = (accountId) =>
     transactionModel.count({
@@ -41,11 +48,15 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         'metadata',
         'feMetaData',
         'createdBy',
+        'executedBy',
+        'proposedBy',
+        'initiatedBy',
         'createdAt',
         'transactionFee',
         'transactionHash',
         'submittedAt',
         'notes',
+        'transactionType',
       ],
       where: { id: transactionId },
       include: [
@@ -54,8 +65,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
           attributes: ['signature', 'action'],
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email', 'id'] },
         },
-        { model: transactionOperationModel, attributes: ['type', 'details', 'groupId'] },
-        { model: accountModel, attributes: ['threshold', 'networkId', 'accountAddress', 'nonce'] },
+        { model: transactionOperationModel, attributes: ['type', 'details', 'metaInfo'] },
+        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
       ],
     });
 
@@ -137,5 +148,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
     findAllIncomingOutgoingTransactions,
+    updateByTransactionHash,
   };
 });

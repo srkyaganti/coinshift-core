@@ -36,8 +36,8 @@ module.exports = () => {
       const {
         params: { notificationId: notificationLogId },
       } = req;
-      const result = await notificationLogService.updateNotificationLogById({ status: NOTIFICATION_STATUS.READ }, notificationLogId);
-      res.status(Status.OK).json(Success(result));
+      await notificationLogService.updateNotificationLogById({ status: NOTIFICATION_STATUS.READ }, notificationLogId);
+      res.status(Status.OK).json(Success('Notification marked as read successfully'));
     } catch (e) {
       next(e);
     }

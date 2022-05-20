@@ -11,7 +11,7 @@ module.exports = (sequelize, DataTypes) => {
     { underscored: true, underscoredAll: true, timestamps: true }
   );
 
-  TransactionNotes.associate = function () {};
+  TransactionNotes.associate = function (models) {};
 
   return TransactionNotes;
 };

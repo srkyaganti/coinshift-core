@@ -46,9 +46,11 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
       queueUrlConfig.set(queueName, queueUrl);
     }
     message.context = cls.getAllContext();
-    delete message.context?.resource?.schema;
+    delete message.context?.request?.resource?.schema;
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     const sended = await sqs.sendMessage(params).promise();
+    logger.info(`Published ${JSON.stringify(message)} to ${queueName}`);
+    logger.info(`sended :: ${JSON.stringify(sended)}`);
     return sended;
   };
 
@@ -65,7 +67,7 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
       MaxNumberOfMessages: opts.maxNumberOfMessages || 10,
       MessageAttributeNames: ['All'],
       QueueUrl: queueUrl,
-      VisibilityTimeout: opts.visibilityTimeout || 150,
+      VisibilityTimeout: opts.visibilityTimeout || 60,
       WaitTimeSeconds: opts.waitTimeSeconds || 10,
     };
     AWS.config.update({ region: config.AWS_REGION });
@@ -81,57 +83,55 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
           logger.error(`Failed To delete ${eventName} from ${queueName} :: Error :: `, err);
         });
     };
-    // this will be throttled
+    // eslint-disable-next-line no-constant-condition
     const pullMsgFromQueue = async () => {
-      await sqs
-        .receiveMessage(params)
-        .promise()
-        .then(async (data) => {
-          if (data.Messages && data.Messages.length > 0) {
-            for (const message of data.Messages) {
-              let messageBody = JSON.parse(message.Body);
-              httpContext.middleware(null, null, async () => {
-                cls.setAllContext(messageBody.context);
-                messageBody = omit(['context'], messageBody);
-                if (messageBody) {
-                  const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
-                  const { eventName } = messageBody;
-                  logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
-                  if (opts && opts.executeAllSync) {
-                    await eventPublisher({ ...messageBody, opts })
-                      .then(async () => {
-                        logger.info(`Running Listeners in Sync for event :: ${eventName}`);
+      try {
+        const data = await sqs.receiveMessage(params).promise();
+        if (data.Messages && data.Messages.length > 0) {
+          logger.info(`Data Messages :: ${JSON.stringify(data.Messages)}`);
+          for (const message of data.Messages) {
+            let messageBody = JSON.parse(message.Body);
+            httpContext.middleware(null, null, async () => {
+              cls.setAllContext(messageBody.context);
+              messageBody = omit(['context'], messageBody);
+              if (messageBody) {
+                const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
+                const { eventName } = messageBody;
+                logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
+                if (opts && opts.executeAllSync) {
+                  await eventPublisher({ ...messageBody, opts })
+                    .then(async () => {
+                      logger.info(`Running Listeners in Sync for event :: ${eventName}`);
+                      await deleteMsgFromSQS(deleteParams, eventName);
+                    })
+                    .catch(async (error) => {
+                      logger.error(
+                        `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
+                        error
+                      );
+                      if (config.env !== environments.PRODUCTION && !error?.stack?.includes('Redlock._execute')) {
                         await deleteMsgFromSQS(deleteParams, eventName);
-                      })
-                      .catch(async (error) => {
-                        logger.error(
-                          `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
-                          error
-                        );
-                        if (config.env !== environments.PRODUCTION && !error?.stack?.includes('Redlock._execute')) {
-                          await deleteMsgFromSQS(deleteParams, eventName);
-                        }
-                      });
-                  } else {
-                    await eventPublisher(messageBody)
-                      .then(async () => {
-                        logger.info(`Published Event Async:: ${eventName}`);
-                        await deleteMsgFromSQS(deleteParams, eventName);
-                      })
-                      .catch((error) => {
-                        logger.error(`Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
-                      });
-                  }
+                      }
+                    });
+                } else {
+                  await eventPublisher(messageBody)
+                    .then(async () => {
+                      logger.info(`Published Event Async:: ${eventName}`);
+                      await deleteMsgFromSQS(deleteParams, eventName);
+                    })
+                    .catch((error) => {
+                      logger.error(`Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
+                    });
                 }
-              });
-            }
+              }
+            });
           }
-          setImmediate(pullMsgFromQueue, 1000);
-        })
-        .catch((error) => {
-          logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
-          setImmediate(pullMsgFromQueue, 1000);
-        });
+        }
+        setImmediate(pullMsgFromQueue, 1000);
+      } catch (error) {
+        logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
+        setImmediate(pullMsgFromQueue, 1000);
+      }
     };
     setImmediate(pullMsgFromQueue, 1000);
   };

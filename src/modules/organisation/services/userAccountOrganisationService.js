@@ -17,7 +17,7 @@ module.exports = define(
     accountService,
     userAccountOrgUtilService,
     CustomError,
-    constants: { ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR, notifications },
+    constants: { ACCOUNT, ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR, notifications },
     logger,
     cache,
     roleManagementService,
@@ -30,11 +30,16 @@ module.exports = define(
     transactionUtilService,
     config,
     nativeTokenUtilService,
+    organizationNetworkTokenService,
+    organisationAccountService,
   }) => {
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
-      const { accountAddress, networkId, tokenPrice } = data;
+      const { accountAddress, networkId, tokenPrice, organisationId } = data;
       const networkType = 'evm';
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      // get org active tokens and merge with network tokens and create new set. @Kamlesh
+      // const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      // eslint-disable-next-line no-use-before-define
+      const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
 
       const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
@@ -140,7 +145,6 @@ module.exports = define(
           userAccountOrganisationArr.push({
             userOrganisationId: createdUserOrganisation.id,
             accountId: createdAccount.id,
-            isSigner: true,
             isActive: true,
           });
         }
@@ -151,7 +155,6 @@ module.exports = define(
           userAccountOrganisationArr.push({
             userOrganisationId: alreadyCreatedUserOrganisation.id,
             accountId: createdAccount.id,
-            isSigner: true,
             isActive: true,
           });
         }
@@ -179,13 +182,11 @@ module.exports = define(
       return { userArr, alreadyCreatedUserArr, contactArr };
     };
 
-    const findAccountByAccountAddress = async ({ isImported, source, accountAddress, networkId, threshold }) => {
+    const findAccountByAccountAddress = async ({ isImported, source, accountAddress, networkId }) => {
       if (accountAddress) {
-        const accountCreated = await accountService.findOrCreateAccount({ networkId, accountAddress, threshold, source, isImported });
-        return accountCreated;
+        return accountService.findOrCreateAccount({ networkId, accountAddress, source, isImported });
       }
-      const accountCreated = await accountService.createAccountWithoutAddress({ networkId, threshold, source, isImported });
-      return accountCreated;
+      return accountService.createAccountWithoutAddress({ networkId, source, isImported });
     };
 
     const bulkCreateAccount = async (data) => {
@@ -193,27 +194,28 @@ module.exports = define(
         body: { accounts },
         userId,
         organisationId,
+        internalCall,
       } = data;
       let { walletAddress: creatorWalletAddress } = data;
       try {
         const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-        const [contactArr, callDataPromisesArr] = [[], {}];
+        const [contactArr, callDataPromisesArr, orgAccountArr] = [[], {}, []];
         creatorWalletAddress = web3.toCheckSum(creatorWalletAddress);
         // create accounts
-        let creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
+        const creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
         contactArr.push({ organisationId, address: creatorWalletAddress });
         if (!creatorUserOrg) {
           // edge case
           return null;
         }
-        creatorUserOrg = creatorUserOrg.get({ plain: true });
         const accountIds = [];
         for (const account of accounts) {
           const { owners, isImported, threshold, networkId, source, accountAddress } = account;
           const callDataWalletAddress = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
           // walletAddresses.push(creatorWalletAddress);
-          const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId, threshold });
+          const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId });
           const accountId = createdAccount.id;
+          orgAccountArr.push({ accountId, organisationId, isActive: true });
           accountIds.push(accountId);
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
             walletAddresses: callDataWalletAddress,
@@ -250,18 +252,16 @@ module.exports = define(
               role: memberRole,
               status: ORGANISATION_STATUS.CREATED,
             });
-            await userAccountOrganisationRepository.bulkCreate([
-              { userOrganisationId: userOrg.id, accountId: createdAccount.id, isSigner: callDataWalletAddress.includes(creatorWalletAddress) },
-            ]);
+            await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: userOrg.id, accountId: createdAccount.id }]);
           })();
           if (!isImported) {
-            const callDataPromise = gnosisService.createSafeCallData({
+            callDataPromisesArr[accountId] = gnosisService.createSafeCallData({
               threshold: `${threshold}`,
               networkId: `${networkId}`,
               ownerAddresses: callDataWalletAddress,
             });
-            callDataPromisesArr[accountId] = callDataPromise;
-          } else if (!!accountAddress) {
+          } else if (!!accountAddress && !internalCall) {
+            await organisationAccountService.bulkOperationOrganisationAccount(orgAccountArr, organisationId);
             const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
             // pull token balance
             await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
@@ -301,12 +301,13 @@ module.exports = define(
         }
         // add contact
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        await transactionNotificationService.sendAllSafeImportedNotification({
-          userId,
-          accountIds,
-          organisationId,
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-        });
+        !internalCall &&
+          (await transactionNotificationService.sendAllSafeImportedNotification({
+            userId,
+            accountIds,
+            organisationId,
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          }));
         return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
@@ -314,61 +315,113 @@ module.exports = define(
       }
     };
 
-    const _transformer = async (userAccDetails, walletAddress, accountAddresses, organisationId) => {
+    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap, loggedInUserId, organisationId }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
-      // map wallet to account
-      userAccDetails.forEach((userAccDetail) => {
-        userAccDetail = userAccDetail.get({ plain: true });
-        if (walletAccountMap.has(userAccDetail.accountId) && userAccDetail.isSigner) {
+      userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
+
+      const safeOwnersResult = await gnosisService.getSafeOwners({
+        requests: userAccDetails.map(({ account: { networkId, accountAddress: safeAddress } }) => ({ safeAddress, networkId })),
+      });
+
+      for (let i = 0; i < userAccDetails.length; i++) {
+        const userAccDetail = userAccDetails[i];
+        const {
+          account: { networkId, accountAddress },
+        } = userAccDetail;
+        const { owners } = safeOwnersResult[accountAddress][networkId];
+        const isSigner = owners.includes(walletAddress);
+        if (walletAccountMap.has(userAccDetail.accountId) && isSigner) {
           const elements = walletAccountMap.get(userAccDetail.accountId);
           elements.add(userAccDetail.user_organisation.user.walletAddress);
           walletAccountMap.set(userAccDetail.accountId, elements);
-        } else if (userAccDetail.isSigner) {
+        } else if (isSigner) {
           walletAccountMap.set(userAccDetail.accountId, new Set([userAccDetail.user_organisation.user.walletAddress]));
         }
-      });
+      }
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
-      userAccDetails.forEach((userAccDetail) => {
-        userAccDetail = userAccDetail.get({ plain: true });
+      for (const userAccDetail of userAccDetails) {
+        userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
-          return;
+          continue;
         }
         if (userAccDetail.user_organisation) {
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
+            const {
+              account: { networkId, accountAddress },
+            } = userAccDetail;
+            const { owners } = safeOwnersResult[accountAddress][networkId];
+            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
+              continue;
+            }
             if (transformedResultObj.watchedSafe) {
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            if (userAccDetail.isSigner) {
-              transformedResultObj.owners.push({
-                ...userAccDetail.user_organisation.user,
-                role: userAccDetail.user_organisation.role_master.role,
-                isSigner: userAccDetail.isSigner,
-              });
-            }
+            transformedResultObj.owners.push({
+              ...userAccDetail.user_organisation.user,
+              role: userAccDetail.user_organisation.role_master.role,
+            });
           } else {
+            const {
+              account: { networkId, accountAddress },
+            } = userAccDetail;
+            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
+              continue;
+            }
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
               watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
+              threshold,
             };
             if (!walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress)) {
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
             }
-            userAccDetail.isSigner &&
-              userAccountObj.owners.push({
-                ...userAccDetail.user_organisation.user,
-                role: userAccDetail.user_organisation.role_master.role,
-                isSigner: userAccDetail.isSigner,
-              });
+            userAccountObj.owners.push({
+              ...userAccDetail.user_organisation.user,
+              role: userAccDetail.user_organisation.role_master.role,
+            });
             transformedResult.set(userAccDetail.accountId, userAccountObj);
             accountIds.push(userAccDetail.accountId);
           }
         }
-      });
+      }
       for (const [accountId, userAccount] of transformedResult) {
+        const { owners } = safeOwnersResult[userAccount.accountAddress][userAccount.networkId];
+        const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
+        const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
+        const removeOutOwnersWalletAddresses = difference(coinshiftOwners, owners);
+        leftOutOwnersWalletAddresses.forEach((leftOutOwnersWalletAddress) => {
+          const ownerData = { walletAddress: leftOutOwnersWalletAddress, role: USER_ROLES.MEMBER };
+          if (!userAccount.watchedSafe) {
+            ownerData.name = null;
+            ownerData.email = null;
+          }
+          userAccount.owners.push(ownerData);
+        });
+        if (leftOutOwnersWalletAddresses.length > 0 || removeOutOwnersWalletAddresses.length > 0) {
+          const accountList = [
+            {
+              accountAddress: web3.toCheckSum(userAccount.accountAddress),
+              owners: owners.map((owner) => ({ walletAddress: owner })),
+              isImported: true,
+              threshold: userAccount.threshold,
+              networkId: parseInt(userAccount.networkId, 10),
+              source: TRANSACTION.ORIGIN.SOURCE,
+            },
+          ];
+          await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+            body: { accounts: accountList },
+            userId: loggedInUserId,
+            walletAddress,
+            organisationId,
+            safeAddresses: [web3.toCheckSum(userAccount.accountAddress)],
+            internalCall: true,
+          });
+        }
         formattedResponse.push({ accountId, ...userAccount });
       }
       return formattedResponse;
@@ -377,17 +430,17 @@ module.exports = define(
     const getAccountDetails = async ({ user, accountAddresses }) => {
       const {
         walletAddress,
+        id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
       // Get userOrgId from user_org table through orgId
       const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
-      const userOrgIdArr = [];
-      userOrgDetails.forEach((userOrgDetail) => {
-        userOrgIdArr.push(userOrgDetail.id);
-      });
+      const userOrgIdArr = userOrgDetails.map((e) => e.id);
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
-      return _transformer(userAccDetails, walletAddress, accountAddresses, organisationId);
+      const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
+      const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
+      return _transformer({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap, loggedInUserId });
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>
@@ -397,7 +450,6 @@ module.exports = define(
       const userOrgAccountInstances = await userAccountOrganisationRepository.findUsersByAccountId(accountId);
       return userOrgAccountInstances.map((userOrgAccountInstance) => ({
         user: userOrgAccountInstance.user_organisation.user.get({ plain: true }),
-        isSigner: userOrgAccountInstance.isSigner,
       }));
     };
 
@@ -412,8 +464,19 @@ module.exports = define(
       //   return JSON.parse(safes);
       // }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
-      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByWalletAddressOrgId(walletAddress, organisationId);
-      for (const coinshiftSafe of coinshiftSafes) {
+      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(walletAddress, organisationId);
+      for (let coinshiftSafe of coinshiftSafes) {
+        coinshiftSafe = coinshiftSafe.get({ plain: true });
+        let orgAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+          accountId: coinshiftSafe.accountId,
+          organisationId,
+        });
+        let accountName = ACCOUNT.NAME;
+        if (orgAccount) {
+          orgAccount = orgAccount.get({ plain: true });
+          accountName = orgAccount?.accountName;
+        }
+        coinshiftSafe.account.accountName = accountName;
         safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
       }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
@@ -424,6 +487,7 @@ module.exports = define(
             formattGnosisResponse.push({
               accountAddress: account,
               networkId: accounts.networkId,
+              accountName: safeMap.get(account)?.account?.accountName ?? ACCOUNT.NAME,
               threshold: 0,
               owners: [],
               tokens: [],
@@ -443,7 +507,7 @@ module.exports = define(
           formattGnosisResponse.push({
             accountAddress,
             networkId: coinshiftSafe?.account?.networkId,
-            threshold: coinshiftSafe?.account?.threshold,
+            accountName: coinshiftSafe?.account?.accountName,
             owners: [],
             tokens: [],
             exist: true,
@@ -454,13 +518,14 @@ module.exports = define(
       }
       // get owners and threshold from gnosis
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
-      const result = formattGnosisResponse.map((item) => {
+      return formattGnosisResponse.map((item) => {
         const { accountAddress, networkId } = item;
         const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || [];
         const formOwnerResponse = [];
         if (owners) {
+          // TODO: don't do this
           for (const owner of owners) {
-            formOwnerResponse.push({ walletAddress: owner, isSigner: true });
+            formOwnerResponse.push({ walletAddress: owner });
           }
         }
         item.owners.push(...formOwnerResponse);
@@ -468,23 +533,21 @@ module.exports = define(
         item.watchedSafe = !owners.includes(walletAddress);
         return item;
       });
-      // await cache.set(cacheKeys.safeOwnersBlockchain(walletAddress), JSON.stringify(result), CACHE_EXPIRY.SAFE_BLOCKCHAIN);
-      return result;
     };
 
-    const getNetworkTokensForSafe = async ({ accountAddress, networkIds, tokenPrice = {} }) => {
+    const getNetworkTokensForSafe = async ({ organisationId, accountAddress, networkIds, tokenPrice = {} }) => {
       const safeBalances = [];
       for (const networkId of networkIds) {
         let safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
         if (safeBalance) {
           logger.info(`Fetching balance from cache for accountAddress :: ${accountAddress}`);
           safeBalances.push(JSON.parse(safeBalance));
-          await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, { accountAddress, networkId, tokenPrice });
+          await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, { organisationId, accountAddress, networkId, tokenPrice });
           continue;
         }
         logger.info(`Fetching balance from blockchain for accountAddress :: ${accountAddress}`);
         // for safety side, if cache got flushed
-        safeBalance = await updateAccountBalanceCacheEventHandler({ data: { accountAddress, networkId, tokenPrice } });
+        safeBalance = await updateAccountBalanceCacheEventHandler({ data: { organisationId, accountAddress, networkId, tokenPrice } });
         if (Object.keys(safeBalance).length) {
           safeBalances.push(safeBalance);
         }
@@ -498,6 +561,7 @@ module.exports = define(
         userId,
         walletAddress,
         organisationId,
+        internalCall = false,
       } = data;
       const [safeAddressNetworkArr, safeAddresses] = [[], []];
       for (const account of accounts) {
@@ -526,6 +590,7 @@ module.exports = define(
         walletAddress,
         organisationId,
         safeAddresses,
+        internalCall,
       });
     };
 
@@ -536,13 +601,14 @@ module.exports = define(
         walletAddress,
         organisationId,
         safeAddresses,
+        internalCall,
       } = data;
       const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
       const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress) ?? [];
       const diffAddresses = difference(allSafesAddresses, safeAddresses);
-      logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
-      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
-      if (diffAddresses.length) {
+      !internalCall && logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
+      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall });
+      if (diffAddresses.length && !internalCall) {
         const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressOrganisationId(diffAddresses, organisationId);
         const userAccountOrgIdMap = userAccountOrgs.map((userAccountOrg) => userAccountOrg.id);
         await Promise.all(
@@ -574,8 +640,7 @@ module.exports = define(
           source,
         });
       }
-      const result = await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId });
-      return result;
+      return bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall: false });
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
@@ -602,11 +667,9 @@ module.exports = define(
 
     const _findOrCreateUserAccountOrganisation = async (data) => {
       const { accountId, userOrganisationId } = data;
-      let userAccountOrg = await userAccountOrganisationRepository.findBy(['id', 'isActive'], { userOrganisationId, accountId });
+      const userAccountOrg = await userAccountOrganisationRepository.findBy(['id', 'isActive'], { userOrganisationId, accountId });
       if (!userAccountOrg) {
-        await userAccountOrganisationRepository.create({ userOrganisationId, accountId, isSigner: true });
-      } else {
-        userAccountOrg = userAccountOrg.get({ plain: true });
+        await userAccountOrganisationRepository.create({ userOrganisationId, accountId });
       }
       await userAccountOrganisationRepository.update({ isActive: true }, accountId, userOrganisationId);
     };
@@ -621,7 +684,7 @@ module.exports = define(
       const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
       const { operationType, operation, accountId, organisationId } = data;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
-        const { owner: walletAddress, threshold } = operation;
+        const { owner: walletAddress } = operation;
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
         await transaction(async () => {
           const user = await userService.findOrCreateUser({ walletAddress });
@@ -637,22 +700,19 @@ module.exports = define(
             userId: user.id,
             userOrganisationId: userOrg.id,
           });
-          await accountService.captureThreshold({ accountId, threshold });
         })();
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_THRESHOLD) {
-        const { threshold } = operation;
-        await accountService.captureThreshold({ accountId, threshold });
+        logger.info('removed the implementation');
       } else if (operationType === TRANSACTION.OPERATIONS.REMOVE_OWNER) {
-        const { owner: walletAddress, threshold } = operation;
+        const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
           await userService.deactiveUser(user.id);
           const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
           await deactiveUserAccountOrg(userOrganisationId, accountId);
-          await accountService.captureThreshold({ accountId, threshold });
         })();
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_OWNER) {
-        const { owner: walletAddress, threshold } = operation;
+        const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
           // deactive
@@ -673,7 +733,6 @@ module.exports = define(
             userId: newUserCreated.id,
             userOrganisationId: userOrg.id,
           });
-          await accountService.captureThreshold({ accountId, threshold });
         })();
       }
     };
@@ -689,11 +748,12 @@ module.exports = define(
       const networkGroupedAccounts = groupByNetwork(accounts);
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
-      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId: networkIds, isActive: true });
+      // eslint-disable-next-line no-use-before-define
+      const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId: networkIds });
       const networkGroupedTokens = groupByNetwork(tokens);
       const [tokenPricePromises, tokenPrice] = [[], {}];
       // get token prices
-      for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens)) {
+      for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens).flat()) {
         tokenPricePromises.push(tokenPricesService.bulkPromisesByNetworkIdTokenAddress({ networkId, tokenAddress }));
       }
       const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
@@ -711,7 +771,9 @@ module.exports = define(
       const networkIdSet = new Set();
       accounts.forEach(({ accountAddress, networkId }) => {
         networkIdSet.add(networkId);
-        promises.push(getNetworkTokensForSafe({ accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice }));
+        promises.push(
+          getNetworkTokensForSafe({ organisationId, accountAddress, networkIds: [networkId], tokens: networkGroupedTokens[networkId], tokenPrice })
+        );
       });
 
       networkPrices = await Promise.all(promises);
@@ -761,6 +823,22 @@ module.exports = define(
         }
       }
       return { outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
+    };
+
+    // this method gets all active token from network token clubbed with org_network_token
+    const getAllTokenWithOrgTokens = async ({ organisationId, networkType, networkId }) => {
+      let tokens;
+      if (!organisationId) {
+        tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+        return tokens;
+      }
+      const orgTokens = await organizationNetworkTokenService.findOrganizationNetworkTokenByOrganisationId(organisationId);
+      const orgTokenIdArray = orgTokens.map((orgToken) => orgToken.networkTokenId);
+      const organisationNetworkTokens = await networkTokenService.findAllByFilters({ id: orgTokenIdArray });
+      tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      const filteredTokens = await tokens.filter((token) => !orgTokenIdArray.includes(token.id));
+      const finalResult = filteredTokens.concat(organisationNetworkTokens);
+      return finalResult;
     };
 
     return {

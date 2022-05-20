@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { Op } = require('sequelize');
 
-module.exports = define('accountService', ({ accountRepository, logger, transactionEntityActionLogService }) => {
+module.exports = define('accountService', ({ accountRepository, logger, transactionEntityActionLogService, gnosisService }) => {
   const createOrActiveAccount = async (data) => {
     const { accountAddress } = data;
     let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'isActive'], { accountAddress });
@@ -9,78 +9,103 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
       logger.info(`Account marked as activate for given ${accountAddress} :: ${JSON.stringify(account)}`);
       const accountObj = { isActive: true, ...data };
       await accountRepository.update(accountObj, account.id);
+
+      const safeThresholdsResponse = await gnosisService.getSafeThresholds({
+        requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
+      });
+      account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
+
       return account;
     }
     const accountObj = { isActive: true, ...data };
     account = await accountRepository.create(accountObj);
+    const safeThresholdsResponse = await gnosisService.getSafeThresholds({
+      requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
+    });
+    account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
     return account;
   };
 
-  const findAccountByAccountAddress = async (accountAddress) =>
-    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId'], {
+  const findAccountByAccountAddress = async (accountAddress) => {
+    const account = await accountRepository.findBy(['id', 'accountAddress', 'networkId'], {
       accountAddress,
       isActive: true,
     });
 
-  const findAccountByAccountId = async (accountId) =>
-    accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'threshold', 'createdBy'], {
+    if (account) {
+      const safeThresholdsResponse = await gnosisService.getSafeThresholds({
+        requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
+      });
+      account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
+    }
+
+    return account;
+  };
+
+  const findAccountByAccountId = async (accountId) => {
+    const account = await accountRepository.findBy(['id', 'accountAddress', 'networkId', 'createdBy'], {
       id: accountId,
       isActive: true,
     });
 
-  const findAccountByAccountIds = async (accountIds) =>
-    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
-      id: accountIds,
-      isActive: true,
-    });
-
-  const getAccountMapByAccountIds = async (accountIds) => {
-    const accountMap = new Map();
-    const accounts = await accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
-      id: accountIds,
-      isActive: true,
-    });
-    for (const account of accounts) {
-      // TODO - need to check on basis of source
-      if (!account.name) {
-        account.name = 'Gnosis Safe';
+    if (account?.accountAddress) {
+      if (account) {
+        const safeThresholdsResponse = await gnosisService.getSafeThresholds({
+          requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
+        });
+        account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
       }
-      accountMap.set(account.id, account);
     }
-    return accountMap;
+
+    return account;
   };
 
-  const findAccountByAccountAddresses = async (accountAddresses) =>
-    accountRepository.findAllBy(['id', 'name', 'accountAddress', 'networkId', 'threshold'], {
+  const findAccountByAccountIds = async (accountIds) => {
+    const accounts = await accountRepository.findAllBy(['id', 'accountAddress', 'networkId'], {
+      id: accountIds,
+      isActive: true,
+    });
+
+    const safeThresholdsRequest = accounts.map(({ accountAddress: safeAddress, networkId }) => ({ safeAddress, networkId }));
+    const safeThresholdsResponse = await gnosisService.getSafeThresholds({ requests: safeThresholdsRequest });
+    accounts.forEach((account) => {
+      account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
+    });
+
+    return accounts;
+  };
+
+  const findAccountByAccountAddresses = async (accountAddresses) => {
+    const accounts = await accountRepository.findAllBy(['id', 'accountAddress', 'networkId'], {
       accountAddress: accountAddresses,
       isActive: true,
     });
+
+    const safeThresholdsRequest = accounts.map(({ accountAddress: safeAddress, networkId }) => ({ safeAddress, networkId }));
+    const safeThresholdsResponse = await gnosisService.getSafeThresholds({ requests: safeThresholdsRequest });
+    accounts.forEach((account) => {
+      account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
+    });
+
+    return accounts;
+  };
 
   const captureTransactionHash = async ({ data }) => {
     const { id: accountId, transactionHash } = data;
     await accountRepository.update({ transactionHash }, accountId);
   };
 
-  const captureThreshold = async (data) => {
-    const { accountId, threshold } = data;
-    await accountRepository.update({ threshold }, accountId);
-  };
-
   const addAccountAddress = async ({ accountAddress, transactionHash }) => accountRepository.updateBy({ accountAddress }, { transactionHash });
 
   const bulkCreateAccounts = async (accounts) => accountRepository.bulkCreate(accounts);
 
-  const createAccountWithoutAddress = async ({ networkId, threshold, source, isImported }) => {
-    const accountObj = { isActive: true, networkId, threshold, source, isImported };
-    let account = await accountRepository.create(accountObj);
-    account = account.get({ plain: true });
-    return account;
+  const createAccountWithoutAddress = async ({ networkId, source, isImported }) => {
+    const account = await accountRepository.create({ isActive: true, networkId, source, isImported });
+    return account.get({ plain: true });
   };
 
-  const findOrCreateAccount = async ({ networkId, accountAddress, threshold, source, isImported }) => {
-    const account = await createOrActiveAccount({ networkId, accountAddress, threshold, source, isImported });
-    return account;
-  };
+  const findOrCreateAccount = async ({ networkId, accountAddress, source, isImported }) =>
+    createOrActiveAccount({ networkId, accountAddress, source, isImported });
 
   const getGhostRecords = async () => {
     const ghostRows = await accountRepository.findAllByWithLimit(
@@ -119,8 +144,6 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     getGhostRecords,
     captureNonce,
     markAccountAddressesAsDeactive,
-    getAccountMapByAccountIds,
-    captureThreshold,
     findAccountByAccountIds,
   };
 });

@@ -1,6 +1,7 @@
 const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
 const { isNil } = require('ramda');
+const retry = require('async-retry');
 
 module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, config, web3, abis }) => {
   const getAccountBalances = async (accounts, tokens) => {
@@ -45,7 +46,11 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
 
       const multiCallPromises = [];
       for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
-        multiCallPromises.push(multiCall.all([networkMultiCallRequestMapping[networkId]]));
+        multiCallPromises.push(
+          retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
+            retries: 3,
+          })
+        );
       }
       const multiCallResponse = await Promise.all(multiCallPromises);
       const result = {};

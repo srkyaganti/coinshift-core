@@ -79,8 +79,11 @@ module.exports = () => {
     try {
       const {
         query: { accountAddress, networkIds },
+        user: {
+          organisation: { id: organisationId },
+        },
       } = req;
-      const accountDetails = await userAccountOrganisationService.getNetworkTokensForSafe({ accountAddress, networkIds });
+      const accountDetails = await userAccountOrganisationService.getNetworkTokensForSafe({ organisationId, accountAddress, networkIds });
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);

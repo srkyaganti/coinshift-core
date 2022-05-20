@@ -8,6 +8,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
     try {
       const wsServerBaseUrl = config.WSServerBaseUrl ? config.WSServerBaseUrl : `http://127.0.0.1:3000`;
       const WSUrl = `${wsServerBaseUrl}/sendMessage`;
+      logger.info(`WSUrl--- ${WSUrl}`);
       const pushNotificationData = clone(notificationData);
       delete pushNotificationData.notificationLogContext;
       const payload = {
@@ -29,7 +30,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
         senderId: nConfig.variables.senderId,
       };
       if (notificationData && notificationData.notificationTrackingId) {
-        logger.info(`push notification success response : ${connectionId} === res data = ${JSON.stringify(res.data)}`);
+        logger.info(`push notification success response === res data = ${JSON.stringify(res.data)}`);
         updatedNotificationLogData.status = notifications.NOTIFICATION_STATUS.SENT;
       }
       if (res.status !== 200 || res.data.statusCode !== 200) {

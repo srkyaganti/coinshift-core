@@ -2,7 +2,17 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'networkTokenService',
-  ({ networkTokenRepository, web3, CustomError, constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys }, cache, logger, utils }) => {
+  ({
+    networkTokenRepository,
+    organizationNetworkTokenService,
+    web3,
+    CustomError,
+    constants: { CACHE_EXPIRY, RUNTIME_ERROR, cacheKeys, TOKEN_NOT_FOUND, TOKEN_DEFAULTS },
+    cache,
+    logger,
+    utils,
+    nativeTokenUtilService,
+  }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
       let networkToken = await networkTokenRepository.findBy(['id'], { address, networkId, source });
@@ -55,7 +65,6 @@ module.exports = define(
         'source',
         'sourceId',
         'logoUrl',
-        'decimal',
         'networkType',
         'decimal',
         'isActive',
@@ -76,7 +85,6 @@ module.exports = define(
           'priceSource',
           'priceSourceId',
           'networkType',
-          'decimal',
           'isActive',
         ],
         filters
@@ -153,6 +161,49 @@ module.exports = define(
     const cacheToken = (tokenInfo) =>
       cache.hset(cacheKeys.tokensInfo(tokenInfo.networkId), tokenInfo.address, JSON.stringify(tokenInfo), CACHE_EXPIRY.TOKEN);
 
+    const findInactiveTokens = async (data) => {
+      const {
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = data;
+      // get inactive tokens from networkTokenRepository filter out tokens from
+      const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType'];
+      const globalInactiveTokens = await networkTokenRepository.findAllBy(attributes, { isActive: false });
+      if (!organisationId) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'organizationId is required');
+      }
+      const organisationNetworkTokens = await organizationNetworkTokenService.findOrganizationNetworkTokenByOrganisationId(organisationId);
+      const orgNetworkTokenIdArray = await organisationNetworkTokens.map((organisationNetworkToken) => organisationNetworkToken.networkTokenId);
+      const inactiveTokens = globalInactiveTokens.filter((globalInactiveToken) => !orgNetworkTokenIdArray.includes(globalInactiveToken.id));
+      return inactiveTokens;
+    };
+
+    const validateToken = async (data) => {
+      const { networkId, tokenContractAddress } = data;
+      const attributes = ['id', 'networkId', 'name', 'symbol', 'address', 'logoUrl', 'decimal', 'networkType'];
+      let networkToken = await networkTokenRepository.findBy(attributes, { networkId, address: tokenContractAddress });
+      if (networkToken) {
+        networkToken = networkToken.get({ plain: true });
+        const networkTokenId = networkToken.id;
+        delete networkToken.id;
+        networkToken.logoUrl = networkToken.logoUrl ? networkToken.logoUrl : TOKEN_DEFAULTS.DEFAULT_LOGO;
+        return { networkTokenId, ...networkToken };
+      }
+      const { success, decimals, name, symbol } = await nativeTokenUtilService.getTokenInfo({ networkId, tokenAddress: tokenContractAddress });
+      if (!success) {
+        throw new CustomError(TOKEN_NOT_FOUND.code, TOKEN_NOT_FOUND.status, 'Token not found on blockchain');
+      }
+      return {
+        decimal: decimals,
+        name,
+        symbol,
+        address: tokenContractAddress,
+        networkId,
+        logoUrl: TOKEN_DEFAULTS.DEFAULT_LOGO,
+      };
+    };
+
     return {
       activateNetworkTokens,
       bulkCreateNetworkTokens,
@@ -167,6 +218,8 @@ module.exports = define(
       setOrGetCacheByNetworkIdTokenAddress,
       cacheToken,
       getTokenMapByNetworkId,
+      findInactiveTokens,
+      validateToken,
     };
   }
 );

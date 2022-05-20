@@ -9,9 +9,9 @@ module.exports = define(
     const createTransactionOperations = async ({ transactionId, operations }) => {
       const data = operations.map((operation) => ({
         type: operation.type,
-        groupId: operation?.groupId,
-        details: omit(['type', 'groupId'], operation),
+        details: omit(['type'], operation),
         transactionId,
+        metaInfo: operation?.metaInfo,
       }));
       return transactionOperationRepository.bulkCreate(data);
     };

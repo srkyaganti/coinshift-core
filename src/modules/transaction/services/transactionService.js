@@ -20,7 +20,18 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications },
+    constants: {
+      RUNTIME_ERROR,
+      TRANSACTION,
+      sequelizeSearch,
+      events,
+      TAG_TYPES,
+      ZERO_ADDRESS,
+      notifications,
+      ACCOUNT,
+      USER_ROLES,
+      ORGANISATION_STATUS,
+    },
     logger,
     web3,
     eventService,
@@ -30,6 +41,10 @@ module.exports = define(
     nativeTokenUtilService,
     bigNumber,
     transactionNotesService,
+    organisationAccountService,
+    roleManagementService,
+    userOrganisationService,
+    userAccountOrganisationRepository,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -43,6 +58,7 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.SUBMITTED,
           TRANSACTION.EXECUTION_STATUS.PROPOSAL,
           TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.FAILED,
           TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
@@ -70,31 +86,29 @@ module.exports = define(
         body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, tagIds },
         user: {
           id: loggedInUserId,
-          walletAddress,
           organisation: { id: organisationId },
         },
       } = data;
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(loggedInUserId, accountId, organisationId);
-      // const userList = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      const isSigner = userAccountOrg?.isSigner;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
-      // create proposal if not signer
-      // if (isProposal && userList.length === 1) {
-      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You can create transaction directly`);
-      // }
+
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
-      if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
-      }
+
       const accountDetails = await accountService.findAccountByAccountId(accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
       const { networkId, accountAddress } = accountDetails;
+
+      const user = await userService.findUserByUserId(loggedInUserId);
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
+      const isSigner = owners.includes(user.walletAddress);
+      if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
+      }
+
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let [signingData, nonce] = ['', undefined];
@@ -183,14 +197,6 @@ module.exports = define(
         if (notes) {
           await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
         }
-        owners.length === 1 &&
-          (await transactionUserService.createTransactionUser({
-            transactionId,
-            userId: loggedInUserId,
-            signingAddress: walletAddress,
-            action: TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE,
-            autoApprovedSignature,
-          }));
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
       // notification only for transfer operation
@@ -214,6 +220,7 @@ module.exports = define(
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, transactionHash } = body;
       let { signature } = body;
+      const { signingType } = body;
       const originalSignature = signature;
       let startBlockNumber;
       const {
@@ -259,12 +266,19 @@ module.exports = define(
         );
       }
       // user should be signer
-      const userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
+      let userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
         loggedInUserId,
         transactionDetails.accountId,
         organisationId
       );
-      const isSigner = userAccountOrg?.isSigner;
+
+      userAccountOrg = userAccountOrg.get({ plain: true });
+
+      const isSigner = await gnosisService.isSigner(
+        userAccountOrg.account.accountAddress,
+        userAccountOrg.account.networkId,
+        userAccountOrg.user_organisation.user.walletAddress
+      );
       if (!isSigner) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
       }
@@ -293,6 +307,7 @@ module.exports = define(
         transactionObject.submittedAt = Date.now();
         transactionObject.metadata = transactionDetails.metadata;
         transactionObject.metadata.startBlockNumber = startBlockNumber;
+        transactionObject.transactionHash = transactionHash;
       }
       // signature verification
       const { signingData } = transactionDetails;
@@ -303,6 +318,7 @@ module.exports = define(
           signingData,
           walletAddress,
           action,
+          signingType,
         });
         if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL) {
           transactionObject.createdBy = loggedInUserId;
@@ -417,9 +433,39 @@ module.exports = define(
       return signingData;
     };
 
+    const _formUserOrganisationArr = ({ createdUsers, organisationId, memberRole }) => {
+      const userOrganisationArr = [];
+      // create new user organisation
+      createdUsers.forEach((user) => {
+        user = user.get({ plain: true });
+        userOrganisationArr.push({ userId: user.id, organisationId, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING });
+      });
+
+      return userOrganisationArr;
+    };
+
+    const _formUserAccountOrganisationArr = ({ createdUserOrganisations, accountId }) => {
+      const userAccountOrganisationArr = [];
+      // create new user account organisation
+      createdUserOrganisations.forEach((createdUserOrganisation) => {
+        createdUserOrganisation = createdUserOrganisation.get({ plain: true });
+        userAccountOrganisationArr.push({
+          userOrganisationId: createdUserOrganisation.id,
+          accountId,
+          isActive: true,
+        });
+      });
+
+      return userAccountOrganisationArr;
+    };
+
+    // TODO: don't show signatures from other users
+    // TODO: always get the signers and threshold from blockchain directly
+    // TODO: filter out user actions while creating auto approval signatures in case the users change
     const getTransactionDetails = async ({ transactionId, user }) => {
       const {
         walletAddress,
+        id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -430,20 +476,34 @@ module.exports = define(
       const {
         metadata,
         executionStatus,
+        accountId,
         transaction_operations: operations,
-        transaction_user_actions: userActions,
         account: { networkId, accountAddress },
       } = transactionInfo;
+
+      if (transactionInfo) {
+        const safeThresholdsResponse = await gnosisService.getSafeThresholds({ requests: [{ safeAddress: accountAddress, networkId }] });
+        transactionInfo.account.threshold = safeThresholdsResponse[accountAddress][networkId];
+      }
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+      transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+      const userActions = transactionInfo.transaction_user_actions;
+
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       transactionInfo.ownersCount = owners.length;
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId,
+        organisationId,
+        isActive: true,
+      });
+      transactionInfo.account.accountName = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
@@ -456,22 +516,54 @@ module.exports = define(
       if (transactionNote) {
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
+      transactionInfo.createdBy = transactionInfo.createdBy ? await userService.findUserByUserId(transactionInfo.createdBy) : {};
+      transactionInfo.initiatedBy = transactionInfo.initiatedBy ? await userService.findUserByUserId(transactionInfo.initiatedBy) : {};
+      transactionInfo.proposedBy = transactionInfo.proposedBy ? await userService.findUserByUserId(transactionInfo.proposedBy) : {};
+      transactionInfo.executedBy = transactionInfo.executedBy ? await userService.findUserByUserId(transactionInfo.executedBy) : {};
+      let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+      const existingUsersWalletAddresses = users.map((e) => e.walletAddress);
+      const existingUsersWalletAddressesSet = new Set(existingUsersWalletAddresses);
+      const ownersUsersWalletAddressesSet = new Set(owners);
+      const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
+      const removedUserWalletAddresses = existingUsersWalletAddresses.filter((e) => !ownersUsersWalletAddressesSet.has(e));
 
-      const users = await userAccountOrgUtilService.getSignersByOrgIdAccountId({ accountId: transactionInfo.accountId, organisationId });
-      const transactionOrigin = transactionInfo.account.origin;
+      if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
+        const accountList = [
+          {
+            accountAddress: web3.toCheckSum(accountAddress),
+            owners: owners.map((owner) => ({ walletAddress: owner })),
+            isImported: true,
+            threshold,
+            networkId: parseInt(networkId, 10),
+            source: TRANSACTION.ORIGIN.SOURCE,
+          },
+        ];
+        await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+          body: { accounts: accountList },
+          userId: loggedInUserId,
+          walletAddress,
+          organisationId,
+          safeAddresses: [web3.toCheckSum(accountAddress)],
+          internalCall: true,
+        });
+      }
+
+      users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+
+      const transactionOrigin = transactionInfo.origin;
 
       for (const userAction of userActions) {
         const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
         if (!!currentUser) {
           userAction.user.name =
-            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
           userAction.user.email =
-            transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '';
+            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
         }
       }
 
       // append pending users in user action object, dont do in listing
-      if (transactionOrigin !== TRANSACTION.ORIGIN.ZAPPER) {
+      if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
         for (const currentUser of users) {
           const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
           if (currentUserAction.length === 0) {
@@ -483,9 +575,16 @@ module.exports = define(
                   : TRANSACTION.USER_ACTION_STATUS.PENDING,
               user: {
                 walletAddress: currentUser.walletAddress,
-                name: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.name : '',
-                email: transactionInfo.organisationId === organisationId && currentUser.organisation.status === 'CREATED' ? currentUser.email : '',
+                name:
+                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                    ? currentUser.name
+                    : '',
+                email:
+                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                    ? currentUser.email
+                    : '',
                 id: currentUser.id,
+                userStatus: currentUser?.user_organisations?.[0]?.status,
               },
             });
           }
@@ -509,6 +608,27 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
+        if (transactionInfo.organisationId !== organisationId) {
+          delete transactionInfo.feMetaData;
+        }
+
+        transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
+          if (transactionInfo.organisationId !== organisationId) {
+            if (operation.details && operation.details.metaInfo) {
+              operation.details.metaInfo.name = '';
+              operation.details.metaInfo.ens = '';
+              operation.details.metaInfo.tags = [];
+            }
+
+            if (operation.metaInfo) {
+              operation.metaInfo.name = '';
+              operation.metaInfo.ens = '';
+              operation.metaInfo.tags = [];
+            }
+          }
+          return operation;
+        });
+
         return { transactionInfo, ...{} };
       }
       // add current user wallet address to eip712 structured data
@@ -580,6 +700,27 @@ module.exports = define(
           confirmationStep: TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE,
         });
       }
+
+      if (transactionInfo.organisationId !== organisationId) {
+        delete transactionInfo.feMetaData;
+      }
+
+      transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
+        if (transactionInfo.organisationId !== organisationId) {
+          if (operation.details && operation.details.metaInfo) {
+            operation.details.metaInfo.name = '';
+            operation.details.metaInfo.ens = '';
+            operation.details.metaInfo.tags = [];
+          }
+
+          if (operation.metaInfo) {
+            operation.metaInfo.name = '';
+            operation.metaInfo.ens = '';
+            operation.metaInfo.tags = [];
+          }
+        }
+        return operation;
+      });
       return { transactionInfo, signingData };
     };
 
@@ -635,6 +776,7 @@ module.exports = define(
             sequelizeWhere,
             {
               execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+              accountId: filters.accountId,
               organisationId,
             },
           ],
@@ -674,7 +816,6 @@ module.exports = define(
           'proposedAt',
           'proposedBy',
           'direction',
-          'notes',
           'executionPlatform',
           'origin',
           'createdBy',
@@ -687,10 +828,11 @@ module.exports = define(
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
       let userActionCountObj = {};
       const transactionObj = new Map(transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]));
+      const transactionIds = [];
       for (const transactionDetail of transactionDetails.rows) {
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
-
+        transactionIds.push(transactionDetail.id);
         transactionDetail.createdBy && createdByIds.push(transactionDetail.createdBy);
         transactionDetail.initiatedBy && initiatedByIds.push(transactionDetail.initiatedBy);
         transactionDetail.proposedBy && proposedByIds.push(transactionDetail.proposedBy);
@@ -698,12 +840,18 @@ module.exports = define(
         userActionCountObj[transactionDetail.id] = { approvedCount: 0, rejectedCount: 0 };
         transactionFiatBalanceMap.set(transactionDetail.id, 0);
       }
+      const transactionNotesMap = new Map();
+      const transactionNotes = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId: transactionIds, organisationId });
+      for (const transactionNote of transactionNotes) {
+        transactionNotesMap.set(transactionNote.transactionId, transactionNote.notes);
+      }
       userActionCountObj = await transactionUserService.getUserActionCountByTransactionIds(userActionCountObj);
       const transactionOperationsMap = await transactionOperationService.getOperationsByTransactionIds(
         Array.from(transactionInitiatorMap.keys()),
         transactionFiatBalanceMap
       );
-      const accountMap = await accountService.getAccountMapByAccountIds(accountIds);
+      const uniqueAccountIds = Array.from(new Set(accountIds));
+      const accountMap = await organisationAccountService.getAccountMapByAccountIds(uniqueAccountIds, organisationId);
       const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: Array.from(transactionObj.keys()), organisationId });
       const userMap = await userService.getUserMapByUserIds([...createdByIds, ...initiatedByIds, ...proposedByIds, ...executedByIds]);
       for (let transactionDetail of transactionDetails.rows) {
@@ -717,6 +865,7 @@ module.exports = define(
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
+        transactionDetail.notes = transactionNotesMap.get(transactionDetail.id) ?? '';
 
         delete transactionDetail.accountId;
         delete transactionDetail.organisationId;
