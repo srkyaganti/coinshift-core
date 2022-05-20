@@ -42,6 +42,12 @@ module.exports = define(
       throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Organization slug already created');
     };
 
+    const checkMetaTransactionStatusForOrganizationId = async (organisationId) => {
+      const response = await organisationRepository.findBy(['metaTransactionsEnabled'], { id: organisationId, isActive: true });
+      logger.info(response);
+      return response;
+    };
+
     const findOrganizationByOrganizationId = async (organisationId) =>
       organisationRepository.findBy(['id', 'name', 'logo', 'type', 'slug', 'gasPreference'], { id: organisationId, isActive: true });
 
@@ -114,6 +120,7 @@ module.exports = define(
       createOrganisationSlug,
       findOrgById,
       getHistoricBalance,
+      checkMetaTransactionStatusForOrganizationId,
     };
   }
 );

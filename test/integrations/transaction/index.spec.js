@@ -61,7 +61,6 @@ describe('Core Transfer Flow', () => {
         origin: 'COINSHIFT_CORE',
         operations: [
           {
-            groupId: '11-12123',
             type: 'TRANSFER',
             to: owner1.walletAddress,
             amount: 100,
@@ -139,7 +138,6 @@ describe('Core Transfer Flow', () => {
         origin: 'COINSHIFT_CORE',
         operations: [
           {
-            groupId: '11-12123',
             type: 'TRANSFER',
             to: owner1.walletAddress,
             amount: 100,
@@ -219,7 +217,6 @@ describe('Core Transfer Flow', () => {
         origin: 'COINSHIFT_CORE',
         operations: [
           {
-            groupId: '11-12123',
             type: 'ERC20_OUTGOING',
             to: owner1.walletAddress,
             amount: 100,
@@ -319,7 +316,6 @@ describe('Core Transfer Flow', () => {
         origin: 'COINSHIFT_CORE',
         operations: [
           {
-            groupId: '11-12123',
             type: 'TRANSFER',
             to: owner1.walletAddress,
             amount: 100,
@@ -590,7 +586,6 @@ describe('Core Transfer Flow', () => {
         origin: 'COINSHIFT_CORE',
         operations: [
           {
-            groupId: '11-12123',
             type: 'TRANSFER',
             to: owner1.walletAddress,
             amount: 100,

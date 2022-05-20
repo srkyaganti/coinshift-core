@@ -63,10 +63,10 @@ module.exports = {
   networks: {
     1: {
       networkName: 'mainnet',
-      networkRpcUrl: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      networkRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/Bk5Ouj93GrT8hjeTFiOo9Qx3fjrl9VPH`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
-      wsUrl: `wss://mainnet.infura.io/ws/v3/${process.env.INFURA_API_KEY}`,
+      wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/Bk5Ouj93GrT8hjeTFiOo9Qx3fjrl9VPH`,
       pollTimeInMs: 5000,
       shortName: 'eth',
       token: {
@@ -106,9 +106,9 @@ module.exports = {
     },
     137: {
       networkName: 'polygon',
-      networkRpcUrl: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/polygon/mainnet/ws`,
+      wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
       pollTimeInMs: 1000,
       shortName: 'matic',
       token: {
@@ -121,15 +121,15 @@ module.exports = {
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 40000,
+        ADD_SAFE: 270000,
         BASE_GAS: 100000,
       },
     },
     56: {
       networkName: 'binance-smart-chain',
-      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet`,
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/bsc/mainnet/archive`,
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/bsc/mainnet/ws`,
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/bsc/mainnet/archive/ws`,
       pollTimeInMs: 1000,
       shortName: 'bnb',
       token: {
@@ -148,10 +148,10 @@ module.exports = {
     },
     43114: {
       networkName: 'avalanche',
-      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet`,
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/avalanche/mainnet`,
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
       pollTimeInMs: 1000,
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/avalanche/mainnet/ws`,
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/avalanche/mainnet/ws`,
       shortName: 'avax',
       token: {
         defaultSymbol: '',
@@ -169,9 +169,9 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://arbitrum-mainnet.infura.io/v3/6828Yypvt_nae9HFCUQhQpNU_oq_KgXZ`,
+      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/arbitrum/mainnet`,
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/${process.env.MORALIS_API_KEY}/arbitrum/mainnet/ws`,
+      wsUrl: `wss://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/arbitrum/mainnet/ws`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
@@ -179,20 +179,20 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 40000,
+        ERC20_OUTGOING: 100_000,
         ADD_OWNER: 0,
         REMOVE_OWNER: 0,
         CHANGE_THRESHOLD: 0,
         SWAP_OWNER: 0,
-        ADD_SAFE: 49000,
-        BASE_GAS: 200000,
+        ADD_SAFE: 100000,
+        BASE_GAS: 700_000,
       },
     },
     100: {
       networkName: 'xdai',
-      networkRpcUrl: `https://rpc.xdaichain.com/`,
+      networkRpcUrl: `https://dawn-winter-sky.xdai.quiknode.pro/7a38899eea8639a920147820b5c8b9aea803cb9f`,
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
-      wsUrl: `wss://rpc.xdaichain.com/wss`,
+      wsUrl: `wss://dawn-winter-sky.xdai.quiknode.pro/7a38899eea8639a920147820b5c8b9aea803cb9f`,
       pollTimeInMs: 1000,
       shortName: 'gno',
       token: {
@@ -213,7 +213,7 @@ module.exports = {
       networkName: 'optimism',
       networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
-      wsUrl: `wss://ws-mainnet.optimism.io`,
+      wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
       pollTimeInMs: 1000,
       shortName: 'oeth',
       token: {

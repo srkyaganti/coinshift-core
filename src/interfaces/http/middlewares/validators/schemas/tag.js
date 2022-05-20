@@ -58,6 +58,7 @@ module.exports = {
   updateTag: Joi.object().keys({
     isActive: Joi.boolean().optional(),
     tag: Joi.string().optional(),
+    name: Joi.string().optional(),
     colorCode: Joi.string().optional(),
   }),
 };

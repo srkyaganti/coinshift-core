@@ -8,6 +8,8 @@ module.exports = () => {
     response: { Success },
     authenticateMiddleware,
     userContextMiddleware,
+    organizationNetworkTokenService,
+    nativeTokenUtilService,
   } = container.cradle;
   const { networkTokenService, logger } = container.cradle;
 
@@ -39,11 +41,64 @@ module.exports = () => {
       const { query } = req;
       const { pageNo, pageSize } = query;
       logger.info(`Network Token GET By Paginationn`);
-      const userDetails = await networkTokenService.findAllPaginated({
+      const networkTokens = await networkTokenService.findAllPaginated({
         pageNo: parseInt(pageNo, 10),
         pageSize: parseInt(pageSize, 10),
       });
-      res.status(Status.OK).json(Success(userDetails));
+      res.status(Status.OK).json(Success(networkTokens));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/inactiveTokens', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { query, user } = req;
+      const inactiveTokens = await networkTokenService.findInactiveTokens({ ...query, user });
+      res.status(Status.OK).json(Success(inactiveTokens));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/validate', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { body } = req;
+      const inactiveTokens = await networkTokenService.validateToken(body);
+      res.status(Status.OK).json(Success(inactiveTokens));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/organizationToken', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { body, user } = req;
+      const result = await organizationNetworkTokenService.createOrganisationNetworkToken({ data: body, user });
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/onChainTokenDetails', async (req, res, next) => {
+    try {
+      const { query } = req;
+      const result = await nativeTokenUtilService.getTokenInfo(query);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.put('/:organisationTokenId ', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        params: { organisationTokenId },
+      } = req;
+      const result = await organizationNetworkTokenService.updateOrganisationNetworkToken(body, organisationTokenId);
+      res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
     }

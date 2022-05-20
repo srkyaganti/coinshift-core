@@ -133,11 +133,17 @@ const NOTIFICATION_LIST = {
   PROPOSAL_DISCARD: 'PROPOSAL_DISCARD',
   TRANSACTION_CONFIRMED: 'TRANSACTION_CONFIRMED',
   TRANSACTION_FAILED: 'TRANSACTION_FAILED',
+  SAFE_CREATION_REQUEST_SUBMISSION: 'SAFE_CREATION_REQUEST_SUBMISSION',
 };
 
 const TAG_STATUS_ENUM = {
   ACTIVE: { name: 'ACTIVE', value: 1 },
   ARCHIVE: { name: 'ARCHIVE', value: 0 },
+};
+
+const TOKEN_DEFAULTS = {
+  DEFAULT_SYMBOL: '',
+  DEFAULT_LOGO: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
 };
 
 module.exports = {
@@ -166,4 +172,5 @@ module.exports = {
   TAG_STATUS_ENUM,
   GAS_PREFERENCES,
   ACCOUNT,
+  TOKEN_DEFAULTS,
 };

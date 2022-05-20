@@ -12,6 +12,7 @@ module.exports = define(
     constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
     config,
+    transactionHashLogRepository,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -24,13 +25,13 @@ module.exports = define(
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-      return operations.map(({ type, to, amount, tokenAddress, groupId }) => ({
+      return operations.map(({ type, to, amount, tokenAddress, metaInfo }) => ({
         type,
         to,
         amount,
         token: { address: tokenAddress, decimal: supportedTokens[tokenAddress]?.decimal ?? 18 }, // 18 for native token
-        groupId,
         networkId,
+        metaInfo,
       }));
     };
 
@@ -75,8 +76,12 @@ module.exports = define(
     const getAllTransactionHash = async (transactionHashes) => {
       const transactionhashList = [];
       const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
+      const createdTransactionLogsHashes = await transactionHashLogRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
       for (const transactionHash of createdTransactionHashes) {
-        transactionhashList.push(transactionHash.get({ plain: true }));
+        transactionhashList.push(transactionHash.get({ plain: true })?.transactionHash);
+      }
+      for (const transactionHash of createdTransactionLogsHashes) {
+        transactionhashList.push(transactionHash.get({ plain: true })?.transactionHash);
       }
       return transactionhashList;
     };
@@ -84,23 +89,29 @@ module.exports = define(
     const getIncomingAndOutgoingTransactions = async (accountIds, startDate, endDate) =>
       transactionRepository.findAllIncomingOutgoingTransactions(accountIds, startDate, endDate);
 
-    const transactionSignatureVerification = async ({ signature, originalSignature, signingData, walletAddress, action }) => {
+    const transactionSignatureVerification = async ({ signature, originalSignature, signingData, walletAddress, action, signingType }) => {
       const eipSafeTransactionHash = signingData?.eip712SigningStrategy?.[action]?.data;
       const safeTransactionHash = signingData?.defaultSigningStrategy?.[action]?.data;
       let finalSignature = originalSignature;
       try {
-        let [address, eipAaddress] = ['', ''];
+        let address = '';
         // for simple signin strategy
-        signature = utils.addPaddingToSignature(signature);
-        safeTransactionHash && (address = web3.verify(safeTransactionHash, originalSignature));
-        eipSafeTransactionHash?.length && (eipAaddress = web3.eipVerify(originalSignature, eipSafeTransactionHash));
-        logger.info(
-          `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and eipAaddress :: ${eipAaddress}  current user wallet address :: ${walletAddress}`
-        );
-        if (![eipAaddress.toLowerCase(), address.toLowerCase()].includes(walletAddress.toLowerCase())) {
+        if (signingType === 'simpleSign') {
+          signature = utils.addPaddingToSignature(signature);
+          safeTransactionHash && (address = web3.verify(safeTransactionHash, originalSignature));
+          logger.info(
+            `Signature verification recover for safeTransactionHash :: ${safeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+          );
+        } else {
+          address = web3.eipVerify(originalSignature, eipSafeTransactionHash);
+          logger.info(
+            `Signature verification recover for eipsafeTransactionHash :: ${eipSafeTransactionHash}  address :: ${address} and current user wallet address :: ${walletAddress}`
+          );
+        }
+        if (address.toLowerCase() !== walletAddress.toLowerCase()) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Signature verification failed');
         }
-        if (address.toLowerCase() === walletAddress.toLowerCase()) {
+        if (signingType === 'simpleSign' && address.toLowerCase() === walletAddress.toLowerCase()) {
           finalSignature = signature;
         }
       } catch (error) {

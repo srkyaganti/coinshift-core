@@ -20,7 +20,7 @@ module.exports = define(
     lock,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
-      const { transactionHash, entityId, walletAddress, organisationId } = data;
+      const { transactionHash, entityId, walletAddress, organisationId, userId } = data;
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
       if (!transactionAction) {
@@ -46,14 +46,23 @@ module.exports = define(
           walletAddress,
           organisationId,
         };
+
+        const notificationBody = {
+          transactionHash,
+          organisationId,
+          userId,
+          account: accountInfo,
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        };
         await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS, accountAddressBody);
+        await eventService.publishAppEvent(events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION, notificationBody);
       }
     };
 
     const captureReceiptByTransactionHashHandler = async ({ data }) => {
       const { entityType, entityId, transactionHash, metadata, startBlockNumber, walletAddress, organisationId } = data;
       logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
-      const accountInfo = await accountService.findAccountByAccountId(entityId);
+      let accountInfo = await accountService.findAccountByAccountId(entityId);
       if (!accountInfo) {
         logger.error(`Account not exist for given ${entityId}`);
         return;
@@ -62,6 +71,7 @@ module.exports = define(
         logger.error(`Account address already captured for ${entityId}`);
         return;
       }
+      accountInfo = accountInfo.get({ plain: true });
       const jobLock = await lock.constructRedisLock();
       try {
         await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking
@@ -161,7 +171,7 @@ module.exports = define(
             }
             const updateTransactionData = {
               executionStatus: coinshiftCoreStatus,
-              transactionHash,
+              transactionHash: transactionReceiptTransactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
               executedBy: loggedInUser.id,

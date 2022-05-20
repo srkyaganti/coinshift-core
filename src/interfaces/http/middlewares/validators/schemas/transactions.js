@@ -44,7 +44,39 @@ const _transferSchema = Joi.object()
     }),
     oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
     newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    groupId: Joi.string().optional(),
+    metaInfo: Joi.when('type', {
+      switch: [
+        {
+          is: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+          then: Joi.object().keys({
+            version: Joi.string().required().valid('V1'),
+            name: Joi.string().optional().allow(''),
+            ens: Joi.string().optional().allow(''),
+            tags: Joi.array()
+              .items({
+                label: Joi.string().optional().allow(''),
+                value: Joi.string().optional().allow(''),
+                colorCode: Joi.string().optional().allow(null, ''),
+              })
+              .optional(),
+            denomination: Joi.string().required().allow(''),
+            batchName: Joi.string().optional().allow(''),
+            source: Joi.string().optional().allow(''),
+            fiatAmount: Joi.string().optional().allow(''),
+            fiatCurrency: Joi.string().optional().allow(''),
+          }),
+        },
+        {
+          is: TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
+          then: Joi.object().keys({
+            ownersCount: Joi.number().required(),
+            oldThreshold: Joi.number().required(),
+            newThreshold: Joi.number().required(),
+            version: Joi.string().required().valid('V1'),
+          }),
+        },
+      ],
+    }),
   });
 
 module.exports = {
@@ -73,6 +105,10 @@ module.exports = {
         .valid(...Object.values(TRANSACTION.USER_ACTION_STATUS))
         .required(),
       signature: Joi.when('action', {
+        is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT),
+        then: Joi.required(),
+      }),
+      signingType: Joi.when('action', {
         is: Joi.valid(TRANSACTION.USER_ACTION_STATUS.APPROVE, TRANSACTION.USER_ACTION_STATUS.REJECT),
         then: Joi.required(),
       }),

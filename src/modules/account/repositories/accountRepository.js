@@ -32,6 +32,11 @@ module.exports = define('accountRepository', ({ sequelize }) => {
 
   const updateBy = (data, fieldObj) => accountModel.update(data, { where: fieldObj });
 
+  const findCount = () =>
+    accountModel.count({
+      where: { isActive: true },
+    });
+
   return {
     create,
     bulkCreate,
@@ -41,5 +46,6 @@ module.exports = define('accountRepository', ({ sequelize }) => {
     updateBy,
     findAllByWithLimit,
     bulkUpdate,
+    findCount,
   };
 });

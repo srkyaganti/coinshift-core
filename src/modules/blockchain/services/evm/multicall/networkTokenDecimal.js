@@ -1,6 +1,7 @@
 const Web3 = require('web3');
 const { MultiCall } = require('eth-multicall');
 const { define } = require('src/containerHelper');
+const retry = require('async-retry');
 
 module.exports = define('networkTokenDecimalAbiService', ({ config, logger, abis }) => {
   const getTokenDecimals = async (networkId, tokenAddresses) => {
@@ -21,7 +22,9 @@ module.exports = define('networkTokenDecimalAbiService', ({ config, logger, abis
         logger.error(`Failed to create token decimals request for address: ${address} with error`, error);
       }
     });
-    const [tokenInfoResult] = await multicall.all([tokenInfo]);
+    const [tokenInfoResult] = await retry(() => multicall.all([tokenInfo]), {
+      retries: 3,
+    });
     for (const token of tokenInfoResult) {
       result[token.uniqueIdentifier] = token.decimals;
     }

@@ -84,15 +84,9 @@ module.exports = define(
       return JSON.parse(info);
     };
 
-    const findUserByWalletAddress = async (walletAddress) => {
-      const user = await userRepository.findBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
-      return user;
-    };
+    const findUserByWalletAddress = async (walletAddress) => userRepository.findBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
 
-    const findUserByUserIds = async (userIds) => {
-      const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
-      return users;
-    };
+    const findUserByUserIds = async (userIds) => userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
 
     const getUserMapByUserIds = async (userIds) => {
       const userMap = new Map();
@@ -103,17 +97,14 @@ module.exports = define(
       return userMap;
     };
 
-    const findUserByWalletAddresses = async (walletAddress) => {
-      const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
-      return users;
-    };
+    const findUserByWalletAddresses = async (walletAddress) => userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });
 
-    const findUserAccountOrgByWalletAddresses = async (walletAddress) => {
-      const userAccountOrgDetails = await userRepository.findUserAccountOrgByWalletAddress(walletAddress);
-      return userAccountOrgDetails;
-    };
+    const findUsersAndOrgDetailsByWalletAddresses = async (walletAddresses, organisationId) =>
+      userRepository.findUserAndOrgInfo(walletAddresses, organisationId);
 
-    const bulkCreateUsers = (users) => userRepository.bulkCreate(users);
+    const findUserAccountOrgByWalletAddresses = async (walletAddress) => userRepository.findUserAccountOrgByWalletAddress(walletAddress);
+
+    const bulkCreateUsers = (users) => userRepository.bulkCreate(users, { ignoreDuplicates: true });
 
     const login = async (data) => {
       const { walletAddress, signature, signinKey } = data;
@@ -187,6 +178,7 @@ module.exports = define(
       deactiveUser,
       getUserMapByUserIds,
       createUserWithoutVerification,
+      findUsersAndOrgDetailsByWalletAddresses,
     };
   }
 );

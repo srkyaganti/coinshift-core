@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.STRING, // [CREATED, PENDING, ACCEPTED, REJECTED]
+        type: DataTypes.STRING, // [PENDING, INVITED, CREATED , REJECTED]
         allowNull: true,
       },
       isActive: {

@@ -56,6 +56,8 @@ module.exports = ({
   apiRouter.use(`/api/V1/notifications`, controller('notification', 'notifications'));
   apiRouter.use(`/api/V1/notification/logs`, controller('notification', 'notificationLogs'));
   apiRouter.use(`/api/V1/whitelist`, controller('whitelist', 'index'));
+  apiRouter.use(`/api/V1/organisationAccount`, controller('organisation', 'organisationAccount'));
+  apiRouter.use(`/api/V1/stats`, controller('stats', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
   process.env.NODE_ENV && process.env.NODE_ENV !== 'production' && router.use('/docs', swaggerUi.serve, swaggerUi.setup(generateSwaggerDoc(router)));

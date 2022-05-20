@@ -33,7 +33,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       direction: {
         type: DataTypes.ENUM,
-        values: ['INCOMING', 'OUTGOING'],
+        values: ['INCOMING', 'OUTGOING', 'EXCHANGE'],
         allowNull: false,
       },
       executionStatus: {
