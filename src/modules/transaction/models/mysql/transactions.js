@@ -15,11 +15,12 @@ module.exports = (sequelize, DataTypes) => {
       accountId: {
         type: DataTypes.UUID,
         allowNull: false,
+        unique: 'unique_account_id_transaction_hash',
       },
       transactionHash: {
         type: DataTypes.STRING,
         allowNull: true,
-        unique: true,
+        unique: 'unique_account_id_transaction_hash',
       },
       origin: {
         type: DataTypes.ENUM,
