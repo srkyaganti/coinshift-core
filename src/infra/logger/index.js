@@ -1,11 +1,12 @@
 /* eslint-disable */
 const logger = require('./logger');
 const { omit } = require('ramda');
-const tracer = require('dd-trace');
+const ddTracer = require('dd-trace');
 
 module.exports = ({ config, cls }) => {
   const getMetaData = () => {
     const user = cls.getUserContext();
+    const tracer = ddTracer.init();
     let span = tracer.scope().active();
     if (span == null) {
       span = tracer.startSpan('web.request');
