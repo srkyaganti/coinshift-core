@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionOperationService',
-  ({ logger, eventService, transactionOperationRepository, tokenPricesService, bigNumber, constants: { events, TRANSACTION } }) => {
+  ({ cls, logger, eventService, transactionOperationRepository, tokenPricesService, bigNumber, constants: { events, TRANSACTION } }) => {
     const createTransactionOperation = async (data) => transactionOperationRepository.create(data);
 
     const createTransactionOperations = async ({ transactionId, operations }) => {
@@ -17,9 +17,12 @@ module.exports = define(
     };
 
     const getOperationsByTransactionIds = async (transactionIds, transactionFiatBalanceMap) => {
-      const transactionOperations = await transactionOperationRepository.findAllBy(['transactionId', 'type', 'details'], {
-        transactionId: transactionIds,
-      });
+      const limit = cls.getPagination()?.limit ?? 0 + 100;
+      const transactionOperations = await transactionOperationRepository.findAllByWithLimit(
+        ['transactionId', 'type', 'details'],
+        { transactionId: transactionIds },
+        limit
+      );
       const transactionOperationsMap = new Map();
       transactionOperations.forEach((transactionOperation) => {
         transactionOperation = transactionOperation.get({ plain: true });

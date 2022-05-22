@@ -16,6 +16,13 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
       where: search,
     });
 
+  const findAllByWithLimit = async (attributesArr, search, limit) =>
+    operationsModel.findAll({
+      attributes: attributesArr,
+      where: search,
+      limit,
+    });
+
   const findBy = async (attributesArr, search) =>
     operationsModel.findOne({
       attributes: attributesArr,
@@ -36,5 +43,6 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
     update,
     bulkUpdate,
     findBy,
+    findAllByWithLimit,
   };
 });

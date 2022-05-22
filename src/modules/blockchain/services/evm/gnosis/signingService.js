@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const semver = require('semver');
 
-module.exports = define('signingService', ({ config, web3, logger }) => {
+module.exports = define('signingService', ({ config, web3, logger, utils }) => {
   // This function returns the types structure for signing offchain messages
   // following EIP712
   const getEip712MessageTypes = (isSafeVersionAbove130) => {
@@ -32,7 +32,7 @@ module.exports = define('signingService', ({ config, web3, logger }) => {
   const eip712Signer = async ({ accountAddress, networkId, gnosisSafeVersionAbi, metadata }) => {
     const web3Instance = web3.getRpcWeb3Instance(config.networks[parseInt(networkId, 10)].networkRpcUrl);
     const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, accountAddress);
-    const safeVersion = await gnosisSafeVersionContract.methods.VERSION().call();
+    const safeVersion = await utils.rpcCall(gnosisSafeVersionContract.methods.VERSION().call(), 5);
     const isSafeVersionAbove130 = semver.satisfies(safeVersion, '>=1.3.0');
     const domain = { verifyingContract: accountAddress, chainId: isSafeVersionAbove130 ? networkId : undefined };
     const types = getEip712MessageTypes(isSafeVersionAbove130);

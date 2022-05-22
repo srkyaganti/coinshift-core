@@ -23,7 +23,7 @@ module.exports = define(
         organisationId: organisation.id,
         isActive: true,
       });
-      account.name = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
+      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
       data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
       const userDetails = await userService.findUserByUserId(user.id);
@@ -50,7 +50,7 @@ module.exports = define(
         organisationId: organisation.id,
         isActive: true,
       });
-      account.name = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
+      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
       data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
       const userDetails = await userService.findUserByUserId(user.id);
