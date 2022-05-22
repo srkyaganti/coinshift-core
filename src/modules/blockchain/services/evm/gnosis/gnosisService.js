@@ -21,6 +21,7 @@ module.exports = define(
     CustomError,
     container,
     signingService,
+    utils,
   }) => {
     const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = USER_ACTION_STATUS;
     const SIMPLE_SIGN = 'simpleSign';
@@ -159,7 +160,7 @@ module.exports = define(
     const getSafeContract = async ({ safeAddress, networkId }) => {
       const web3Instance = web3.getRpcWeb3Instance(config.networks[parseInt(networkId, 10)].networkRpcUrl);
       const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, safeAddress);
-      const safeVersion = await gnosisSafeVersionContract.methods.VERSION().call();
+      const safeVersion = await utils.rpcCall(gnosisSafeVersionContract.methods.VERSION().call(), 5);
 
       const isSafeVersionAbove130 = semver.satisfies(safeVersion, '>=1.3.0');
 
@@ -169,7 +170,8 @@ module.exports = define(
 
     const getTransactionNonce = async ({ safeAddress, networkId }) => {
       const proxyContract = await getSafeContract({ safeAddress, networkId });
-      const nonce = parseInt(await proxyContract.methods.nonce().call(), 10);
+      let nonce = await utils.rpcCall(proxyContract.methods.nonce().call(), 5);
+      nonce = parseInt(nonce, 10);
       logger.info(`Blockchain contract nonce for ${safeAddress} is ${nonce}`);
       return nonce;
     };
@@ -193,13 +195,19 @@ module.exports = define(
       const safeTxGas = 0; // await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
 
       const baseGas = 0;
-      const approveTransactionHash = await proxyContract.methods
-        .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
-        .call();
+      const approveTransactionHash = await utils.rpcCall(
+        proxyContract.methods
+          .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+          .call(),
+        5
+      );
 
-      const rejectTransactionHash = await proxyContract.methods
-        .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
-        .call();
+      const rejectTransactionHash = await utils.rpcCall(
+        proxyContract.methods
+          .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+          .call(),
+        5
+      );
 
       const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver, safeTxGas, nonce };
       const eip712ApprovedTransactionHash = await signingService.eip712Signer({
@@ -349,7 +357,7 @@ module.exports = define(
       const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
       const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
       try {
-        const exist = await gnosisSafeVersionContract.methods.getChainId().call();
+        const exist = await utils.rpcCall(gnosisSafeVersionContract.methods.getChainId().call(), 5);
         return !!exist;
       } catch (error) {
         logger.error(`Error while getting network for safe :: ${safeAddress}`);
@@ -362,7 +370,7 @@ module.exports = define(
       const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
       const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
       try {
-        const owners = await gnosisSafeVersionContract.methods.getOwners().call();
+        const owners = await utils.rpcCall(gnosisSafeVersionContract.methods.getOwners().call(), 5);
         return owners.includes(signerAddress);
       } catch (error) {
         logger.error(`Error while validating signer for safeAddress :: ${safeAddress}, networkId :: ${networkId}, signerAddress :: ${signerAddress}`);

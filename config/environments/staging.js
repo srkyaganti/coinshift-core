@@ -130,10 +130,10 @@ module.exports = {
     },
     56: {
       networkName: 'binance-smart-chain',
-      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/bsc/mainnet/archive`,
+      networkRpcUrl: `https://shy-dark-silence.bsc.quiknode.pro/7ecf479c26973e6169e3bf2ae56ab80b225406a0`,
       exploreUrl: 'https://bscscan.com/tx/',
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/bsc/mainnet/archive/ws`,
+      wsUrl: `wss://shy-dark-silence.bsc.quiknode.pro/7ecf479c26973e6169e3bf2ae56ab80b225406a0`,
       pollTimeInMs: 1000,
       shortName: 'bnb',
       token: {
@@ -153,11 +153,11 @@ module.exports = {
     43114: {
       // TODO: find alternate
       networkName: 'avalanche',
-      networkRpcUrl: `https://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/avalanche/mainnet`,
+      networkRpcUrl: `https://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1`,
       exploreUrl: 'https://snowtrace.io/tx/',
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
       pollTimeInMs: 1000,
-      wsUrl: `wss://speedy-nodes-nyc.moralis.io/5a4e88912d28caf83d8cfc0a/avalanche/mainnet/ws`,
+      wsUrl: `wss://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1`,
       shortName: 'avax',
       token: {
         defaultSymbol: '',
