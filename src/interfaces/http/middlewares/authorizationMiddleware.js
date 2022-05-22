@@ -16,7 +16,8 @@ module.exports =
         .status(UNAUTHORIZED)
         .send(Fail({ code: ENTITY_NOT_FOUND.code, status: ENTITY_NOT_FOUND.status, data: 'Please pass organisation slug' }));
     }
-    const { id: roleId, name: roleName } = role;
+    const { roleId, roleName } = role;
+    console.log('roleName :: ', roleName);
     if (roleName !== USER_ROLES.SUPER_ADMIN) {
       const resourcePermissions = await roleManagementService.getAllResourcesOfGivenRole(roleId);
       if (!resourcePermissions.has(`${req.resource.module}_${req.resource.actionName}`)) {

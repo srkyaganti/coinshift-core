@@ -20,18 +20,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: {
-      RUNTIME_ERROR,
-      TRANSACTION,
-      sequelizeSearch,
-      events,
-      TAG_TYPES,
-      ZERO_ADDRESS,
-      notifications,
-      ACCOUNT,
-      USER_ROLES,
-      ORGANISATION_STATUS,
-    },
+    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
     logger,
     web3,
     eventService,
@@ -42,9 +31,6 @@ module.exports = define(
     bigNumber,
     transactionNotesService,
     organisationAccountService,
-    roleManagementService,
-    userOrganisationService,
-    userAccountOrganisationRepository,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -433,32 +419,6 @@ module.exports = define(
       return signingData;
     };
 
-    const _formUserOrganisationArr = ({ createdUsers, organisationId, memberRole }) => {
-      const userOrganisationArr = [];
-      // create new user organisation
-      createdUsers.forEach((user) => {
-        user = user.get({ plain: true });
-        userOrganisationArr.push({ userId: user.id, organisationId, roleId: memberRole?.id, status: ORGANISATION_STATUS.PENDING });
-      });
-
-      return userOrganisationArr;
-    };
-
-    const _formUserAccountOrganisationArr = ({ createdUserOrganisations, accountId }) => {
-      const userAccountOrganisationArr = [];
-      // create new user account organisation
-      createdUserOrganisations.forEach((createdUserOrganisation) => {
-        createdUserOrganisation = createdUserOrganisation.get({ plain: true });
-        userAccountOrganisationArr.push({
-          userOrganisationId: createdUserOrganisation.id,
-          accountId,
-          isActive: true,
-        });
-      });
-
-      return userAccountOrganisationArr;
-    };
-
     // TODO: don't show signatures from other users
     // TODO: always get the signers and threshold from blockchain directly
     // TODO: filter out user actions while creating auto approval signatures in case the users change
@@ -503,7 +463,7 @@ module.exports = define(
         organisationId,
         isActive: true,
       });
-      transactionInfo.account.accountName = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
+      transactionInfo.account.accountName = organisationAccount?.accountName ?? ACCOUNT.NAME;
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }

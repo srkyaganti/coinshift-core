@@ -220,7 +220,7 @@ module.exports = {
     10: {
       networkName: 'optimism',
       networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
-      exploreUrl: 'https://optimism.io/tx/',
+      exploreUrl: 'https://optimistic.etherscan.io/tx/',
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
       pollTimeInMs: 1000,

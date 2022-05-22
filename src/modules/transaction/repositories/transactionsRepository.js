@@ -8,7 +8,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const accountModel = sequelize.account;
   const userModel = sequelize.user;
   const transactionHashLogModel = sequelize.transaction_hash_log;
-  const transactionNotesModel = sequelize.transaction_note;
 
   const create = async (data) => transactionModel.create(data);
 
@@ -25,7 +24,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
-  const updateByTransactionHash = async (data, transactionHash) => transactionModel.update(data, { where: { transactionHash } });
+  // TODO: to be deleted
+  // const updateByTransactionHash = async (data, transactionHash) => transactionModel.update(data, { where: { transactionHash } });
 
   const findNonSubmittedTransactionByAccountId = (accountId) =>
     transactionModel.count({
@@ -148,6 +148,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
     findAllIncomingOutgoingTransactions,
-    updateByTransactionHash,
+    // updateByTransactionHash,
   };
 });
