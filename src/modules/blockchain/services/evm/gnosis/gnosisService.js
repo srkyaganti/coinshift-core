@@ -142,7 +142,11 @@ module.exports = define(
 
       // const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations: [{ type: 'ADD_SAFE' }], networkId });
       let gasLimit = (await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas()) * 10;
-      gasLimit = gasLimit > 2_000_000 ? 2_000_000 : gasLimit;
+      if (networkId === 42161) {
+        gasLimit = gasLimit > 2_000_000 ? 2_000_000 : gasLimit;
+      } else {
+        gasLimit = gasLimit > 1_500_000 ? 1_500_000 : gasLimit;
+      }
 
       const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
 
