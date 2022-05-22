@@ -98,9 +98,19 @@ module.exports = define(
         const result = {};
         for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
           multiCallPromises.push(
-            retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
-              retries: 3,
-            })
+            retry(
+              async () => {
+                try {
+                  return multiCall.all([networkMultiCallRequestMapping[networkId]]);
+                } catch (error) {
+                  logger.error(`failed to get safeOwners for networkId: ${networkId}`);
+                  throw error;
+                }
+              },
+              {
+                retries: 3,
+              }
+            )
           );
         }
         const multiCallResponse = await Promise.all(multiCallPromises);
