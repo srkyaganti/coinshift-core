@@ -98,9 +98,7 @@
     "slugify": "^1.6.5",
     "swagger-ui-express": "^4.3.0",
     "uuid": "^8.3.2",
-    "web3": "^1.6.1",
-    "web3-eth-abi": "^1.7.3",
-    "web3-utils": "^1.7.3",
+    "web3": "3.0.0-rc.5",
     "winston": "^3.3.3",
     "xss": "^1.0.11"
   },
