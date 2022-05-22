@@ -463,7 +463,7 @@ module.exports = define(
         organisationId,
         isActive: true,
       });
-      transactionInfo.account.accountName = organisationAccount.accountName ? organisationAccount.accountName : ACCOUNT.NAME;
+      transactionInfo.account.accountName = organisationAccount?.accountName ?? ACCOUNT.NAME;
       if (transactionInfo?.metadata?.input?.APPROVE) {
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
