@@ -151,13 +151,12 @@ module.exports = {
       },
     },
     43114: {
-      // TODO: find alternate
       networkName: 'avalanche',
-      networkRpcUrl: `https://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1`,
+      networkRpcUrl: `https://rpc.ankr.com/avalanche/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       exploreUrl: 'https://snowtrace.io/tx/',
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
       pollTimeInMs: 1000,
-      wsUrl: `wss://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1`,
+      wsUrl: `wss://rpc.ankr.com/avalanche/ws/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       shortName: 'avax',
       token: {
         defaultSymbol: '',
