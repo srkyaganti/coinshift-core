@@ -129,7 +129,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     // add alerts
     // build an admin API to manually retry the txn status
     if (!transaction) {
-      let attempt = 20;
+      let attempt = 50;
       while (attempt > 0 && !transaction) {
         transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
         if (!!transaction) {
