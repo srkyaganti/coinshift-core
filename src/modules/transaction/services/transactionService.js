@@ -257,7 +257,9 @@ module.exports = define(
         transactionDetails.accountId,
         organisationId
       );
-
+      if (!userAccountOrg) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
+      }
       userAccountOrg = userAccountOrg.get({ plain: true });
 
       const isSigner = await gnosisService.isSigner(
