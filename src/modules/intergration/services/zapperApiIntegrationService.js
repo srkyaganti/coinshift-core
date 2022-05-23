@@ -32,7 +32,7 @@ module.exports = define(
       const [transactionTransformerList, tokenAddresses] = [[], []];
       if (zapperNetwork) {
         const url = `${URLS.ZAPPER.PAST_TRANSACTION_LIST_URL}?address=${accountAddress}&addresses[]=${accountAddress}&network=${zapperNetwork}&api_key=${apiKey}`;
-        const axiosConfig = { url, params: {}, data: {}, headers: {}, options: { timeout: 20000 } };
+        const axiosConfig = { url, params: {}, data: {}, headers: {}, options: { timeout: 60000 } };
         const transactionHistory = await httpClient.get(axiosConfig);
         if (transactionHistory.status === 200) {
           const transactionList = transactionHistory?.data?.data;
@@ -83,7 +83,9 @@ module.exports = define(
                         return 0;
                       });
                   } else {
-                    logger.warn(`coingecko source id not found ${tokenInfo?.sourceId}`);
+                    logger.warn(
+                      `coingecko source id not found for sourceId ${tokenInfo?.sourceId} and token address ${subTransaction.address} for timestamp ${transactionData.timeStamp}`
+                    );
                   }
                   tokenAddresses.push(subTransaction.address);
                   const operationTransferType = operationTransferTypeEnum[subTransaction.type];
