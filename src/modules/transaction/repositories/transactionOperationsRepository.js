@@ -20,7 +20,12 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
     operationsModel.findAll({
       attributes: attributesArr,
       where: search,
-      include: [],
+      include: [
+        {
+          model: sequelize.transaction,
+          attributes: ['id'],
+        },
+      ],
     });
 
   const findBy = async (attributesArr, search) =>
