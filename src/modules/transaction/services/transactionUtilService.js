@@ -124,13 +124,13 @@ module.exports = define(
           const { gasPrice } = await web3RpcInstance.eth.getTransaction(transactionHash);
           const { gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
           const transactionFee = (gasPrice * gasUsed) / 10 ** 18;
-          logger.info(`Transaction Fee for networkId :: ${networkId} is ${transactionFee}`);
+          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFee}`);
           return transactionFee;
         }
         case 42161: {
           const { effectiveGasPrice, gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
           const transactionFee = (effectiveGasPrice * gasUsed) / 10 ** 18;
-          logger.info(`Transaction Fee for networkId :: ${networkId} is ${transactionFee}`);
+          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFee}`);
           return transactionFee;
         }
         case 10: {
@@ -139,7 +139,7 @@ module.exports = define(
           const { gasPrice } = transactionResponse;
           const { l1FeeScalar, l1GasPrice, l1GasUsed, gasUsed } = transactionReceiptResponse;
           const transactionFee = ((gasPrice / 10 ** 18) ** gasUsed + parseInt(l1GasPrice, 16) * parseInt(l1GasUsed, 16) * l1FeeScalar) / 10 ** 18;
-          logger.info(`Transaction Fee for networkId :: ${networkId} is ${transactionFee}`);
+          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFee}`);
           return transactionFee;
         }
         default: {
@@ -149,6 +149,7 @@ module.exports = define(
           const gasPriceBn = web3.web3.utils.toBN(gasPrice);
           const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
           const transactionFeesNumber = parseFloat(transactionFees);
+          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFeesNumber}`);
           return transactionFeesNumber;
         }
       }
