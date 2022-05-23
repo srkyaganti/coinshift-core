@@ -6,7 +6,7 @@ const symbolResourceFile = require('resources/network-tokens/symbols.json');
 module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date, utils, logger, constants: { URLS, cacheKeys }, httpClient }) => {
   const PAGE_SIZE = 250;
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
-  const TIMEOUT = 20000;
+  const TIMEOUT = 60000;
 
   const getAllCoins = async () => {
     if (config.env === 'development' && READ_FILE) {
