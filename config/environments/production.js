@@ -130,10 +130,10 @@ module.exports = {
     },
     56: {
       networkName: 'binance-smart-chain',
-      networkRpcUrl: `https://shy-dark-silence.bsc.quiknode.pro/7ecf479c26973e6169e3bf2ae56ab80b225406a0`,
+      networkRpcUrl: `https://rpc.ankr.com/bsc/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       exploreUrl: 'https://bscscan.com/tx/',
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
-      wsUrl: `wss://shy-dark-silence.bsc.quiknode.pro/7ecf479c26973e6169e3bf2ae56ab80b225406a0`,
+      wsUrl: `wss://rpc.ankr.com/bsc/ws/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       pollTimeInMs: 1000,
       shortName: 'bnb',
       token: {
