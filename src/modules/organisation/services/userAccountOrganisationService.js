@@ -167,7 +167,7 @@ module.exports = define(
       const [userArr, alreadyCreatedUserArr] = [[], []];
       owners.forEach((owner) => {
         // New users
-        if (!userMap.has(owner.walletAddress)) {
+        if (!userMap.has(web3.toCheckSum(owner.walletAddress))) {
           userArr.push({
             walletAddress: owner.walletAddress,
             name: owner.name,
@@ -262,9 +262,9 @@ module.exports = define(
             });
           } else if (!!accountAddress && !internalCall) {
             await organisationAccountService.bulkOperationOrganisationAccount(orgAccountArr, organisationId);
-            const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
+            // const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
             // pull token balance
-            await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+            // await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
             // import safe notification
