@@ -149,7 +149,7 @@ module.exports = ({ logger }) => {
 
   const rpcCall = (fn, retries = 5) => retry(() => fn, { retries });
 
-  const sleep = util.promisify(setTimeout);
+  const sleep = (ms) => util.promisify(setTimeout)(ms);
 
   return {
     chunk,
