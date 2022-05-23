@@ -38,9 +38,14 @@ module.exports = define(
           }
         }
       }
-
-      await Promise.all(promises);
-      logger.info(`Token price synced successfully in redis`);
+      try {
+        await Promise.all(promises);
+        logger.info(
+          `All token prices are synced successfully in redis for networks ${JSON.stringify(Object.values(networkNameToIdMapping).join(','))}`
+        );
+      } catch (error) {
+        logger.error(`Error while syncing tokens in coinshift`, error);
+      }
     };
 
     return {
