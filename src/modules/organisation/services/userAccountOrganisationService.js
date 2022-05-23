@@ -167,13 +167,14 @@ module.exports = define(
       const [userArr, alreadyCreatedUserArr] = [[], []];
       owners.forEach((owner) => {
         // New users
-        if (!userMap.has(web3.toCheckSum(owner.walletAddress))) {
+        const walletAddress = web3.toCheckSum(owner.walletAddress);
+        if (!userMap.has(walletAddress)) {
           userArr.push({
-            walletAddress: owner.walletAddress,
+            walletAddress,
             name: owner.name,
             user_additional_info: { isVerified: 0 },
           });
-          contactArr.push({ address: owner.walletAddress, organisationId });
+          contactArr.push({ address: walletAddress, organisationId });
         }
       });
       for (const user of userMap.values()) {
