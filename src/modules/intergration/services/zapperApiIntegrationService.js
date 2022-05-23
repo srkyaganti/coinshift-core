@@ -83,7 +83,9 @@ module.exports = define(
                         return 0;
                       });
                   } else {
-                    logger.warn(`coingecko source id not found for sourceId ${tokenInfo?.sourceId} and token address ${subTransaction.address}`);
+                    logger.warn(
+                      `coingecko source id not found for sourceId ${tokenInfo?.sourceId} and token address ${subTransaction.address} for timestamp ${transactionData.timeStamp}`
+                    );
                   }
                   tokenAddresses.push(subTransaction.address);
                   const operationTransferType = operationTransferTypeEnum[subTransaction.type];
