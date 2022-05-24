@@ -34,7 +34,6 @@ module.exports = define(
                 logger.info(`eventName :: ${eventName}, args :: ${args} Error:: `, e);
                 throw e;
               });
-              logger.info(`Emitting eventName :: ${eventName}`);
               await eventInstance.emit(`${eventName}-done`);
               return result;
             },
