@@ -53,12 +53,17 @@ module.exports = define(
       const {
         account: { accountAddress, networkId },
         metadata,
+        organisationId,
       } = transactionInfo;
       const coinshiftNonce = metadata?.input?.APPROVE?.nonce ?? 0;
-      const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
+      const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId, organisationId });
       const isExecutable = blockChainNonce > coinshiftNonce;
       let doPastTransactionExist = false;
-      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
+      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
+        transactionInfo.accountId,
+        transactionInfo.createdAt,
+        organisationId
+      );
       if (isExecutable) {
         logger.info(`blockChainNonce :: ${blockChainNonce} and coinshiftNonce :: ${coinshiftNonce} for transactionId :: ${transactionId}`);
         await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
@@ -117,6 +122,7 @@ module.exports = define(
           networkId,
           safeAddress: accountDetails.accountAddress,
           accountId,
+          organisationId,
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
@@ -511,7 +517,6 @@ module.exports = define(
       }
 
       users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
-
       const transactionOrigin = transactionInfo.origin;
 
       for (const userAction of userActions) {
@@ -623,7 +628,11 @@ module.exports = define(
         }
       }
       // get past transactions
-      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(transactionInfo.accountId, transactionInfo.createdAt);
+      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
+        transactionInfo.accountId,
+        transactionInfo.createdAt,
+        organisationId
+      );
       // append approve execute object in signin data only once
       if (
         transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&

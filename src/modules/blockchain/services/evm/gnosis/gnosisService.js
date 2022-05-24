@@ -186,7 +186,7 @@ module.exports = define(
       return nonce;
     };
 
-    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId }) => {
+    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId, organisationId }) => {
       const { transactionUtilService } = container.cradle;
       const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
       const rejectDataHash = '0x';
@@ -200,7 +200,11 @@ module.exports = define(
       const refundReceiver = COINSHIFT_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
-      const nonce = await transactionUtilService.getTransactionNonce({ account: { id: accountId, accountAddress: safeAddress }, networkId });
+      const nonce = await transactionUtilService.getTransactionNonce({
+        account: { id: accountId, accountAddress: safeAddress },
+        networkId,
+        organisationId,
+      });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
       const safeTxGas = 0; // await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
 
