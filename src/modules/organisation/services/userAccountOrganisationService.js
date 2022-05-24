@@ -174,8 +174,8 @@ module.exports = define(
             name: owner.name,
             user_additional_info: { isVerified: 0 },
           });
-          contactArr.push({ address: walletAddress, organisationId });
         }
+        contactArr.push({ address: walletAddress, organisationId });
       });
       for (const user of userMap.values()) {
         alreadyCreatedUserArr.push({ userId: user.id });
