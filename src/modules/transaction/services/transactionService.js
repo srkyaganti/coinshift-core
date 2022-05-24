@@ -553,7 +553,7 @@ module.exports = define(
                     ? currentUser.email
                     : '',
                 id: currentUser.id,
-                userStatus: currentUser?.user_organisations?.[0]?.status,
+                userStatus: currentUser?.user_organisations?.[0]?.status ?? 'PENDING',
               },
             });
           }
