@@ -529,6 +529,13 @@ module.exports = define(
         }
       }
 
+      users = users && users.length ? users : [];
+      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
+        users.push({
+          walletAddress: newUserwalletAddress,
+        });
+      });
+
       // append pending users in user action object, dont do in listing
       if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
         for (const currentUser of users) {
@@ -551,7 +558,7 @@ module.exports = define(
                     ? currentUser.email
                     : '',
                 id: currentUser.id,
-                userStatus: currentUser?.user_organisations?.[0]?.status,
+                userStatus: currentUser?.user_organisations?.[0]?.status ?? 'PENDING',
               },
             });
           }
