@@ -683,7 +683,13 @@ module.exports = define(
         }
         return operation;
       });
-      return { transactionInfo, signingData };
+
+      const loggedInUser = await userService.findUserByUserId(loggedInUserId);
+
+      if (owners.includes(loggedInUser.walletAddress)) {
+        return { transactionInfo, signingData };
+      }
+      return { transactionInfo };
     };
 
     // used for gnosis, dont use this
