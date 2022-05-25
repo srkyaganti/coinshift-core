@@ -342,11 +342,10 @@ module.exports = define(
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       for (const userAccDetail of userAccDetails) {
         userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
-        let accountAddresses;
-        if (accountAddressesNetworkIds && accountAddressesNetworkIds.length > 0) {
-          accountAddresses = accountAddressesNetworkIds.map((accountAddressesNetworkId) => accountAddressesNetworkId.split('_')[1]);
-        }
-        if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
+        if (
+          accountAddressesNetworkIds &&
+          !accountAddressesNetworkIds.includes(`${userAccDetail.account.networkId}_${userAccDetail.account.accountAddress}`)
+        ) {
           continue;
         }
         if (userAccDetail.user_organisation) {
