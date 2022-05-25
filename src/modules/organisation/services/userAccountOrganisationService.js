@@ -174,8 +174,8 @@ module.exports = define(
             name: owner.name,
             user_additional_info: { isVerified: 0 },
           });
-          contactArr.push({ address: walletAddress, organisationId });
         }
+        contactArr.push({ address: walletAddress, organisationId });
       });
       for (const user of userMap.values()) {
         alreadyCreatedUserArr.push({ userId: user.id });
@@ -267,7 +267,7 @@ module.exports = define(
             // pull token balance
             // await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
-            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
+            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
             // import safe notification
             await transactionNotificationService.sendSafeNotification({
               userId,
@@ -278,6 +278,8 @@ module.exports = define(
             });
           }
         }
+        // add contact
+        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
         if (Object.keys(callDataPromisesArr).length) {
           const callDataObj = await Promise.all(Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData]))
             .then(Object.values)
@@ -300,8 +302,6 @@ module.exports = define(
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           return response;
         }
-        // add contact
-        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
         !internalCall &&
           (await transactionNotificationService.sendAllSafeImportedNotification({
             userId,
@@ -316,7 +316,7 @@ module.exports = define(
       }
     };
 
-    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap, loggedInUserId, organisationId }) => {
+    const _transformer = async ({ userAccDetails, walletAddress, accountAddressesNetworkIds, orgAccounMap, loggedInUserId, organisationId }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
 
@@ -342,7 +342,10 @@ module.exports = define(
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       for (const userAccDetail of userAccDetails) {
         userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
-        if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
+        if (
+          accountAddressesNetworkIds &&
+          !accountAddressesNetworkIds.includes(`${userAccDetail.account.networkId}_${userAccDetail.account.accountAddress}`)
+        ) {
           continue;
         }
         if (userAccDetail.user_organisation) {
@@ -446,7 +449,14 @@ module.exports = define(
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
       const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
-      return _transformer({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap, loggedInUserId });
+      return _transformer({
+        userAccDetails,
+        walletAddress,
+        accountAddressesNetworkIds: accountAddresses,
+        organisationId,
+        orgAccounMap,
+        loggedInUserId,
+      });
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>
@@ -650,8 +660,9 @@ module.exports = define(
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
+      // accountAddresses is networkid_accountAddress
       const accountAddresses = filters?.accountAddresses;
-      const fetchedAccounts = await accountService.findAccountByAccountAddresses(accountAddresses);
+      const fetchedAccounts = await accountService.findAccountByAccountAddressesNetworkId(accountAddresses);
       // get transaction details
       filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.id);
       if (filters.accountId.length) {

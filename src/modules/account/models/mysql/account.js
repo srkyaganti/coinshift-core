@@ -15,7 +15,7 @@ module.exports = (sequelize, DataTypes) => {
       accountAddress: {
         type: DataTypes.STRING,
         allowNull: true,
-        unique: true,
+        unique: 'account_network_id',
       },
       transactionHash: {
         type: DataTypes.STRING,
@@ -29,7 +29,8 @@ module.exports = (sequelize, DataTypes) => {
       },
       networkId: {
         type: DataTypes.INTEGER,
-        allowNull: false,
+        allowNull: true,
+        unique: 'account_network_id',
       },
       source: {
         type: DataTypes.STRING,

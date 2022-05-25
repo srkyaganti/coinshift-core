@@ -16,7 +16,7 @@ const gnosisSafeVersionAbi = [
 
 module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) => {
   const getSafeContract = async ({ safeAddress, networkId }) => {
-    const web3Instance = web3.getWsWeb3Instance(config.networks[parseInt(networkId, 10)].wsUrl);
+    const web3Instance = await web3.getWsWeb3Instance(config.networks[parseInt(networkId, 10)].wsUrl);
     const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, safeAddress);
     const safeVersion = await utils.rpcCall(gnosisSafeVersionContract.methods.VERSION().call(), 5);
     const isSafeVersionAbove130 = semver.satisfies(safeVersion, '>=1.3.0');

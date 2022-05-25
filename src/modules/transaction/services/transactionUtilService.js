@@ -12,7 +12,6 @@ module.exports = define(
     constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
     config,
-    transactionHashLogRepository,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -66,9 +65,9 @@ module.exports = define(
       return result;
     };
 
-    const getTransactionNonce = async ({ account, networkId }) => {
+    const getTransactionNonce = async ({ account, networkId, organisationId }) => {
       const { id, accountAddress } = account;
-      const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id);
+      const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id, organisationId);
       const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
       return count + nonce;
     };

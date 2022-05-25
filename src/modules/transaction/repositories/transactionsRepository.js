@@ -27,10 +27,11 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   // TODO: to be deleted
   // const updateByTransactionHash = async (data, transactionHash) => transactionModel.update(data, { where: { transactionHash } });
 
-  const findNonSubmittedTransactionByAccountId = (accountId) =>
+  const findNonSubmittedTransactionByAccountId = (accountId, organisationId) =>
     transactionModel.count({
       where: {
         accountId,
+        organisationId,
         executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
       },
     });
@@ -85,10 +86,11 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
-  const findPastTransactionsByAccountId = (accountId, dateTime) =>
+  const findPastTransactionsByAccountId = (accountId, dateTime, organisationId) =>
     transactionModel.count({
       where: {
         accountId,
+        organisationId,
         executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
         createdAt: {
           [Op.lt]: dateTime,

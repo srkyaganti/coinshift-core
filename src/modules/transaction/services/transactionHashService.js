@@ -93,7 +93,7 @@ module.exports = define(
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0]?.address;
       if (accountAddress !== '0x0000000000000000000000000000000000001010') {
-        await accountService.addAccountAddress({ accountAddress, transactionHash });
+        await accountService.addAccountAddress({ accountAddress, transactionHash, networkId: accountInfo.networkId });
         await transactionEntityActionLogService.completeTransactionAction(entityId);
         // Exceptional use cases
         if (entityType === 'ACCOUNT' && !!accountAddress) {

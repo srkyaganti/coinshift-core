@@ -38,6 +38,7 @@ module.exports = define(
         safeAddress: transactionDetails.account.accountAddress,
         accountId: transactionDetails.accountId,
         walletAddress: data.signingAddress,
+        organisationId: transactionDetails.organisationId,
       });
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
