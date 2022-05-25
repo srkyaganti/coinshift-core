@@ -316,7 +316,7 @@ module.exports = define(
       }
     };
 
-    const _transformer = async ({ userAccDetails, walletAddress, accountAddresses, orgAccounMap, loggedInUserId, organisationId }) => {
+    const _transformer = async ({ userAccDetails, walletAddress, accountAddressesNetworkIds, orgAccounMap, loggedInUserId, organisationId }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
 
@@ -342,6 +342,10 @@ module.exports = define(
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       for (const userAccDetail of userAccDetails) {
         userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
+        let accountAddresses;
+        if (accountAddressesNetworkIds && accountAddressesNetworkIds.length > 0) {
+          accountAddresses = accountAddressesNetworkIds.map((accountAddressesNetworkId) => accountAddressesNetworkId.split()[1]);
+        }
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           continue;
         }
@@ -446,7 +450,14 @@ module.exports = define(
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
       const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
-      return _transformer({ userAccDetails, walletAddress, accountAddresses, organisationId, orgAccounMap, loggedInUserId });
+      return _transformer({
+        userAccDetails,
+        walletAddress,
+        accountAddressesNetworkIds: accountAddresses,
+        organisationId,
+        orgAccounMap,
+        loggedInUserId,
+      });
     };
 
     const findOrgAccountByUserOrgIdAccountId = async (userOrganisationId, accountId) =>
