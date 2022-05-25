@@ -3,8 +3,8 @@ const { Op } = require('sequelize');
 
 module.exports = define('accountService', ({ accountRepository, logger, transactionEntityActionLogService, gnosisService }) => {
   const createOrActiveAccount = async (data) => {
-    const { accountAddress } = data;
-    let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'isActive'], { accountAddress });
+    const { accountAddress, networkId } = data;
+    let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'isActive'], { accountAddress, networkId });
     if (account) {
       logger.info(`Account marked as activate for given ${accountAddress} :: ${JSON.stringify(account)}`);
       const accountObj = { isActive: true, ...data };
@@ -26,9 +26,11 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     return account;
   };
 
-  const findAccountByAccountAddress = async (accountAddress) => {
+  // TODO: change function name
+  const findAccountByAccountAddressAndNetworkId = async (accountAddress, networkId) => {
     const account = await accountRepository.findBy(['id', 'accountAddress', 'networkId'], {
       accountAddress,
+      networkId,
       isActive: true,
     });
 
@@ -75,9 +77,18 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     return accounts;
   };
 
-  const findAccountByAccountAddresses = async (accountAddresses) => {
+  // TODO: change function name
+  const findAccountByAccountAddressesNetworkId = async (accountAddresses) => {
+    const accountNetworkSequelize = [];
+    for (const accountAddressNetworkId of accountAddresses) {
+      const [networkId, accountAddress] = accountAddressNetworkId.split('_');
+      accountNetworkSequelize.push({
+        networkId,
+        accountAddress,
+      });
+    }
     const accounts = await accountRepository.findAllBy(['id', 'accountAddress', 'networkId'], {
-      accountAddress: accountAddresses,
+      [Op.or]: accountNetworkSequelize,
       isActive: true,
     });
 
@@ -95,7 +106,8 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     await accountRepository.update({ transactionHash }, accountId);
   };
 
-  const addAccountAddress = async ({ accountAddress, transactionHash }) => accountRepository.updateBy({ accountAddress }, { transactionHash });
+  const addAccountAddress = async ({ accountAddress, transactionHash, networkId }) =>
+    accountRepository.updateBy({ accountAddress }, { transactionHash, networkId });
 
   const bulkCreateAccounts = async (accounts) => accountRepository.bulkCreate(accounts);
 
@@ -134,8 +146,8 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
   return {
     createOrActiveAccount,
     bulkCreateAccounts,
-    findAccountByAccountAddress,
-    findAccountByAccountAddresses,
+    findAccountByAccountAddressAndNetworkId,
+    findAccountByAccountAddressesNetworkId,
     createAccountWithoutAddress,
     findAccountByAccountId,
     addAccountAddress,
