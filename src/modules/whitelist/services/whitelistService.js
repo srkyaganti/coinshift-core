@@ -81,7 +81,7 @@ module.exports = define(
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to register');
           }
           if (flowFlag === WHITELISTING_FLAGS.CREATE_ORGANISATION) {
-            throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Not allowed to craeted org');
+            throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Not allowed to created org');
           }
         }
       }
