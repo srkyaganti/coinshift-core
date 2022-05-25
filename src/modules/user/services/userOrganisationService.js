@@ -8,7 +8,7 @@ module.exports = define(
     userAccountOrgUtilService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR, ROLE_NOT_FOUND },
+    constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR, ROLE_NOT_FOUND, WHITELISTING_FLAGS },
     CustomError,
     roleManagementService,
     userService,
@@ -189,7 +189,7 @@ module.exports = define(
     const createUserAndOrganisation = async (data) => {
       const { organisationName, userId, walletAddress } = data;
       const { whitelistService } = container.cradle;
-      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress);
+      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress, WHITELISTING_FLAGS.CREATE_ORGANISATION);
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
       await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
