@@ -528,6 +528,12 @@ module.exports = define(
             transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
         }
       }
+      users = users && users.length ? users : [];
+      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
+        users.push({
+          walletAddress: newUserwalletAddress,
+        });
+      });
 
       users = users && users.length ? users : [];
       newUsersWalletAddresses.forEach((newUserwalletAddress) => {
