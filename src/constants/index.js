@@ -146,9 +146,15 @@ const TOKEN_DEFAULTS = {
   DEFAULT_LOGO: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
 };
 
+const WHITELISTING_FLAGS = {
+  CREATE_USER: 'CREATE_USER',
+  CREATE_ORGANISATION: 'CREATE_ORGANISATION',
+};
+
 const COINSHIFT_ADDRESS = `0x5970892478aC8987B7069819eE307D0C255528cc`;
 
 module.exports = {
+  WHITELISTING_FLAGS,
   ORGANISATION_STATUS,
   USER_ROLES,
   TOKEN_EXPIRY,

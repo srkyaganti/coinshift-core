@@ -6,7 +6,15 @@ module.exports = define(
     userRepository,
     userVerificationService,
     CustomError,
-    constants: { cacheKeys, SIGNATURE_VERIFICATION_FAILED, USER_ALREADY_CREATED, SIGNUP_PROCESS_INCOMPLETE, USER_NOT_EXIST, CACHE_EXPIRY },
+    constants: {
+      cacheKeys,
+      SIGNATURE_VERIFICATION_FAILED,
+      USER_ALREADY_CREATED,
+      SIGNUP_PROCESS_INCOMPLETE,
+      USER_NOT_EXIST,
+      CACHE_EXPIRY,
+      WHITELISTING_FLAGS,
+    },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
     logger,
@@ -29,7 +37,7 @@ module.exports = define(
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);
       const { whitelistService } = container.cradle;
-      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress);
+      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress, WHITELISTING_FLAGS.CREATE_USER);
       let createdUser;
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });
