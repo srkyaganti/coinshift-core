@@ -278,6 +278,8 @@ module.exports = define(
             });
           }
         }
+        // add contact
+        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
         if (Object.keys(callDataPromisesArr).length) {
           const callDataObj = await Promise.all(Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData]))
             .then(Object.values)
@@ -300,8 +302,6 @@ module.exports = define(
           await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
           return response;
         }
-        // add contact
-        await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
         !internalCall &&
           (await transactionNotificationService.sendAllSafeImportedNotification({
             userId,
