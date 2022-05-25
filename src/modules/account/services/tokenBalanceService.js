@@ -10,7 +10,7 @@ module.exports = define(
       const accountBalances = [];
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances(accounts, tokens);
       for (const [accountAddress, accountNetworkTokens] of Object.entries(allTokenInfo)) {
-        const accountInfo = await accountService.findAccountByAccountAddress(accountAddress);
+        const accountInfo = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress, networkId);
         if (!accountInfo) {
           logger.error(`Account not found for ${accountAddress}`);
           continue;

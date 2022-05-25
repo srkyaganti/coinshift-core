@@ -12,12 +12,13 @@ module.exports = define(
     constants: { RUNTIME_ERROR },
     constants,
   }) => {
+    // DEPRECATED
     const createOrganisationAccount = async (data) => {
       let { accountId } = data;
       const { organisationId, accountAddress } = data;
       const organisationAccountObj = { organisationId };
       if (!accountId) {
-        const account = await accountService.findAccountByAccountAddress(accountAddress);
+        const account = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress);
         accountId = account.id;
       }
       organisationAccountObj.accountId = accountId;

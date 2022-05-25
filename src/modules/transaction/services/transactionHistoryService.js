@@ -16,13 +16,13 @@ module.exports = define(
     constants: { events },
   }) => {
     const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
-      const { accountAddress } = data;
-      const account = await accountService.findAccountByAccountAddress(accountAddress);
+      const { accountAddress, networkId } = data;
+      const account = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress, networkId);
       if (!account) {
         logger.error('Account not found');
         return;
       }
-      const { networkId, id: accountId } = account.get({ plain: true });
+      const { id: accountId } = account.get({ plain: true });
       const networkTokens = await networkTokenService.getTokenMapByNetworkId(networkId);
       const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(
         accountAddress,
@@ -71,9 +71,9 @@ module.exports = define(
       }
     };
 
-    const pullTransactionHistoryBySafeAddress = async ({ accountAddress }) => {
-      logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress}`);
-      await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress });
+    const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId }) => {
+      logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress} with networkId :: ${networkId}`);
+      await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress, networkId });
     };
 
     return {

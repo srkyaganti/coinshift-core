@@ -750,7 +750,7 @@ module.exports = define(
         isRecentTransaction = true;
       }
       if (filters.accountAddresses) {
-        const accounts = await accountService.findAccountByAccountAddresses(filters.accountAddresses);
+        const accounts = await accountService.findAccountByAccountAddressesNetworkId(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
       let sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);

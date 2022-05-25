@@ -104,9 +104,9 @@ module.exports = define(
 
     const getHistoricBalance = async ({ organisationId }) => {
       const userOrgAccounts = await userAccountOrgUtilService.getUserAccountOrgByOrgId(organisationId);
-      const accountAddresses = userOrgAccounts.map((userOrgAccount) => userOrgAccount.account.accountAddress);
-      for (const accountAddress of accountAddresses) {
-        transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
+      const accountArr = userOrgAccounts.map((userOrgAccount) => userOrgAccount.account);
+      for (const accountObj of accountArr) {
+        transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress: accountObj.accountAddress, networkId: accountObj.networkId });
       }
     };
 

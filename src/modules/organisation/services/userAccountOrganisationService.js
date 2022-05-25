@@ -267,7 +267,7 @@ module.exports = define(
             // pull token balance
             // await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
-            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress });
+            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
             // import safe notification
             await transactionNotificationService.sendSafeNotification({
               userId,
@@ -650,8 +650,9 @@ module.exports = define(
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
+      // accountAddresses is networkid_accountAddress
       const accountAddresses = filters?.accountAddresses;
-      const fetchedAccounts = await accountService.findAccountByAccountAddresses(accountAddresses);
+      const fetchedAccounts = await accountService.findAccountByAccountAddressesNetworkId(accountAddresses);
       // get transaction details
       filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.id);
       if (filters.accountId.length) {

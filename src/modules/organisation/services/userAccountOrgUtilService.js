@@ -71,7 +71,7 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     let filterAccountIds = [];
     let accountIds = [];
     if (accountAddresses) {
-      const filterAccounts = await accountService.findAccountByAccountAddresses(accountAddresses);
+      const filterAccounts = await accountService.findAccountByAccountAddressesNetworkId(accountAddresses);
       filterAccountIds = filterAccounts.map((filterAccount) => filterAccount.id);
       accountIds = userOrgAccount.filter((account) => filterAccountIds.includes(account.accountId)).map((account) => account.accountId);
     } else {
