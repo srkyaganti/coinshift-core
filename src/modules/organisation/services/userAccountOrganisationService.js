@@ -344,7 +344,7 @@ module.exports = define(
         userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         let accountAddresses;
         if (accountAddressesNetworkIds && accountAddressesNetworkIds.length > 0) {
-          accountAddresses = accountAddressesNetworkIds.map((accountAddressesNetworkId) => accountAddressesNetworkId.split()[1]);
+          accountAddresses = accountAddressesNetworkIds.map((accountAddressesNetworkId) => accountAddressesNetworkId.split('_')[1]);
         }
         if (accountAddresses && !accountAddresses.includes(userAccDetail.account.accountAddress)) {
           continue;

@@ -4,7 +4,7 @@ describe('Transaction', () => {
   // eslint-disable-next-line no-promise-executor-return
   const delay = async (time) => new Promise(() => setTimeout(() => {}, time));
   it('Pending transaction', async () => {
-    const web3RpcInstance = web3.getWsWeb3Instance(config.networks[4].wsUrl);
+    const web3RpcInstance = await web3.getWsWeb3Instance(config.networks[4].wsUrl);
     const promise = new Promise((resolve, reject) => {
       web3RpcInstance.eth
         .subscribe('pendingTransactions', (error, result) => {
