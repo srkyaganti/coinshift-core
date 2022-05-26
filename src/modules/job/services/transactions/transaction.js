@@ -30,7 +30,7 @@ module.exports = define(
           account = account.get({ plain: true });
           const { accountAddress, networkId } = account;
           try {
-            await lock.lockResource(redisLock, `${accountAddress}_${networkId}`, 1000 * 60 * 5).catch((err) => err);
+            await lock.lockResource(redisLock, `${accountAddress}_${networkId}`, 1000 * 60 * 5);
             await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
             // eslint-disable-next-line no-empty
           } catch (error) {}
