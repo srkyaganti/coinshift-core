@@ -245,6 +245,12 @@ module.exports = define(
       if (transactionDetails.organisationId !== organisationId) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to do any confirmation`);
       }
+      if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+        const executedUserAction = await transactionUserService.getExecutedActionByTransactionIdAction(transactionDetails.id, action);
+        if (executedUserAction.length > 0) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction Execution has already been started`);
+        }
+      }
       transactionDetails = transactionDetails.get({ plain: true });
       const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
         transactionId: transactionDetails.id,
