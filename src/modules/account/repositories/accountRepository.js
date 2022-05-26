@@ -15,11 +15,12 @@ module.exports = define('accountRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const findAllByWithLimit = (attributesArr, search, limit) =>
+  const findAllByWithLimit = (attributesArr, search, offset, limit) =>
     accountModel.findAll({
       attributes: attributesArr,
       where: search,
       limit,
+      offset,
     });
 
   const findBy = (attributesArr, search) =>
