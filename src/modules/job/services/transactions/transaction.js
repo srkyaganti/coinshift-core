@@ -29,7 +29,7 @@ module.exports = define(
           const redisLock = await lock.constructRedisLock();
           account = account.get({ plain: true });
           const { accountAddress, networkId } = account;
-          await lock.lockResource(redisLock, `${accountAddress}_${networkId}`, 1000 * 5);
+          await lock.lockResource(redisLock, `${accountAddress}_${networkId}`, 1000 * 60 * 5);
           await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
         }
         offset += limit;
