@@ -1,21 +1,44 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('transactionJob', ({ logger, transactionService, eventService, constants: { events } }) => {
-  const updateStaleTransactions = async () => {
-    const submittedTransactions = await transactionService.getSubmittedTransactions();
-    for (let submittedTransaction of submittedTransactions) {
-      submittedTransaction = submittedTransaction.get({ plain: true });
-      logger.info(`Getting transaction status for transactionId ${submittedTransaction.id}`);
-      for (const transactionHashLog of submittedTransaction.transaction_hash_logs) {
-        const body = {
-          transactionId: submittedTransaction.id,
-          transactionHash: transactionHashLog.transactionHash,
-          networkId: submittedTransaction.account.networkId,
-        };
-        await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, body);
+module.exports = define(
+  'transactionJob',
+  ({ logger, accountService, transactionHistoryService, transactionService, eventService, constants: { events } }) => {
+    const updateStaleTransactions = async () => {
+      const submittedTransactions = await transactionService.getSubmittedTransactions();
+      for (let submittedTransaction of submittedTransactions) {
+        submittedTransaction = submittedTransaction.get({ plain: true });
+        logger.info(`Getting transaction status for transactionId ${submittedTransaction.id}`);
+        for (const transactionHashLog of submittedTransaction.transaction_hash_logs) {
+          const body = {
+            transactionId: submittedTransaction.id,
+            transactionHash: transactionHashLog.transactionHash,
+            networkId: submittedTransaction.account.networkId,
+          };
+          await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, body);
+        }
       }
-    }
-  };
+    };
 
-  return { updateStaleTransactions };
-});
+    const pullPastTransactions = async () => {
+      let offset = 0;
+      const limit = 100;
+      let accounts = await accountService.getAccountsToSyncPastTransactions({ offset, limit });
+      let lastCount = accounts.length;
+      while (lastCount <= limit) {
+        for (let account of accounts) {
+          account = account.get({ plain: true });
+          const { accountAddress, networkId } = account;
+          await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
+        }
+        offset += limit;
+        accounts = await accountService.getAccountsToSyncPastTransactions({ offset, limit });
+        lastCount = accounts.length;
+        if (lastCount === 0) {
+          break;
+        }
+      }
+    };
+
+    return { updateStaleTransactions, pullPastTransactions };
+  }
+);
