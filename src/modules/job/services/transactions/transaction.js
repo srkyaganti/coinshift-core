@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionJob',
-  ({ logger, accountService, transactionHistoryService, transactionService, eventService, constants: { events } }) => {
+  ({ lock, logger, accountService, transactionHistoryService, transactionService, eventService, constants: { events } }) => {
     const updateStaleTransactions = async () => {
       const submittedTransactions = await transactionService.getSubmittedTransactions();
       for (let submittedTransaction of submittedTransactions) {
@@ -26,8 +26,10 @@ module.exports = define(
       let lastCount = accounts.length;
       while (lastCount <= limit) {
         for (let account of accounts) {
+          const redisLock = await lock.constructRedisLock();
           account = account.get({ plain: true });
           const { accountAddress, networkId } = account;
+          await lock.lockResource(redisLock, `${accountAddress}_${networkId}`, 1000 * 5);
           await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
         }
         offset += limit;
