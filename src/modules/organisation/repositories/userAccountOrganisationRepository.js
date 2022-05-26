@@ -288,7 +288,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           required: true,
         },
         {
-          attributes: ['id', 'accountAddress'],
+          attributes: ['id', 'accountAddress', 'networkId'],
           where: { isActive: true, accountAddress: { [Op.ne]: null } },
           model: accountModel,
           required: true,
