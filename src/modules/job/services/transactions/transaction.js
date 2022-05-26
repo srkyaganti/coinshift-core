@@ -31,9 +31,9 @@ module.exports = define(
           const { accountAddress, networkId } = account;
           try {
             await lock.lockResource(redisLock, `${accountAddress}_${networkId}`, 1000 * 60 * 5).catch((err) => err);
+            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
             // eslint-disable-next-line no-empty
           } catch (error) {}
-          await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
         }
         offset += limit;
         accounts = await accountService.getAccountsToSyncPastTransactions({ offset, limit });
