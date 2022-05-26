@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { Op } = require('sequelize');
 
-module.exports = define('accountService', ({ accountRepository, logger, transactionEntityActionLogService, gnosisService }) => {
+module.exports = define('accountService', ({ accountRepository, logger, gnosisService }) => {
   const createOrActiveAccount = async (data) => {
     const { accountAddress, networkId } = data;
     let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'isActive'], { accountAddress, networkId });
@@ -119,24 +119,13 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
   const findOrCreateAccount = async ({ networkId, accountAddress, source, isImported }) =>
     createOrActiveAccount({ networkId, accountAddress, source, isImported });
 
-  const getGhostRecords = async () => {
-    const ghostRows = await accountRepository.findAllByWithLimit(
-      ['id', 'transactionHash'],
-      { accountAddress: null, transactionHash: { [Op.ne]: null } },
-      50
+  const getAccountsToSyncPastTransactions = async ({ offset, limit }) =>
+    accountRepository.findAllByWithLimit(
+      ['id', 'networkId', 'accountAddress'],
+      { accountAddress: { [Op.ne]: null }, networkId: { [Op.ne]: 4 } },
+      offset,
+      limit
     );
-    const accountIds = ghostRows.map((ghostRow) => ghostRow.id);
-    if (accountIds.length) {
-      const transactionActionArr = await transactionEntityActionLogService.findTransactionActionByIds(accountIds);
-      for (let ghostRow of ghostRows) {
-        ghostRow = ghostRow.get({ plain: true });
-        const transactionActionObj = transactionActionArr.find((transactionAction) => ghostRow.id === transactionAction.entityId);
-        ghostRow.callData = transactionActionObj.metadata;
-      }
-      return ghostRows;
-    }
-    return [];
-  };
 
   const captureNonce = async ({ accountId, nonce }) => accountRepository.update({ nonce }, accountId);
 
@@ -153,7 +142,7 @@ module.exports = define('accountService', ({ accountRepository, logger, transact
     addAccountAddress,
     captureTransactionHash,
     findOrCreateAccount,
-    getGhostRecords,
+    getAccountsToSyncPastTransactions,
     captureNonce,
     markAccountAddressesAsDeactive,
     findAccountByAccountIds,
