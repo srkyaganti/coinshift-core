@@ -61,9 +61,7 @@ module.exports =
                               errorField.replace(/['"]/g, '');
                             }
                           })
-                        : error?.context?.label
-                        ? error.context.label
-                        : '',
+                        : error?.context?.label ?? '',
                     }),
                     error.details
                   ),
