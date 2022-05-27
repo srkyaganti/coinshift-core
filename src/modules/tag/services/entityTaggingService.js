@@ -92,7 +92,11 @@ module.exports = define(
           }
         }
         const leftOutTagNames = difference(tagNamesUpperCase, alreadyCreatedTagNames);
-        logger.info(`leftOutTagNames :: ${leftOutTagNames.length}`);
+        logger.info(
+          `tagNamesUpperCase :: ${JSON.stringify(tagNamesUpperCase)} and alreadyCreatedTagNames :: ${JSON.stringify(
+            alreadyCreatedTagNames
+          )} and leftOutTagNames :: ${JSON.stringify(leftOutTagNames)}`
+        );
         if (leftOutTagNames.length) {
           createdTags = await tagService.createTags({ entityType, tags: leftOutTagNames, actualTagNameMap }, organisationId);
           const ids = createdTags.map((createdTag) => createdTag.id);
