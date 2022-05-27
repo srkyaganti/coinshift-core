@@ -480,7 +480,7 @@ module.exports = define(
       //   return JSON.parse(safes);
       // }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
-      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(walletAddress, organisationId);
+      const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(organisationId);
       for (let coinshiftSafe of coinshiftSafes) {
         coinshiftSafe = coinshiftSafe.get({ plain: true });
         let orgAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
@@ -493,25 +493,27 @@ module.exports = define(
           accountName = orgAccount?.accountName;
         }
         coinshiftSafe.account.accountName = accountName;
-        safeMap.set(coinshiftSafe.account.accountAddress, coinshiftSafe);
+        safeMap.set(`${coinshiftSafe.account.accountAddress}_${coinshiftSafe.account.networkId}`, coinshiftSafe);
       }
       const accountDetails = await gnosisApiService.getOwnerSafes({ owners: walletAddress });
       // add gnosis safes to list
       for (const accounts of accountDetails) {
         if (accounts.safes) {
           for (const account of accounts.safes) {
+            console.log('account :: ', account, accounts.networkId);
+            console.log(safeMap?.get(`${account}_${accounts.networkId}`));
             formattGnosisResponse.push({
               accountAddress: account,
               networkId: accounts.networkId,
-              accountName: safeMap.get(account)?.account?.accountName ?? ACCOUNT.NAME,
+              accountName: safeMap.get(`${account}_${accounts.networkId}`)?.account?.accountName ?? ACCOUNT.NAME,
               threshold: 0,
               owners: [],
               tokens: [],
-              exist: safeMap.has(account),
+              exist: safeMap.has(`${account}_${accounts.networkId}`),
               watchedSafe: false,
             });
-            if (safeMap.has(account)) {
-              safeMap.delete(account);
+            if (safeMap.has(`${account}_${accounts.networkId}`)) {
+              safeMap.delete(`${account}_${accounts.networkId}`);
             }
             gnosisOwnersList.push({ safeAddress: account, networkId: accounts.networkId });
           }
@@ -519,7 +521,8 @@ module.exports = define(
       }
       // add watchlisted safes to the list
       if (safeMap.size) {
-        for (const [accountAddress, coinshiftSafe] of safeMap.entries()) {
+        for (const [accountAddressNetworkId, coinshiftSafe] of safeMap.entries()) {
+          const accountAddress = accountAddressNetworkId.split('_')[0];
           formattGnosisResponse.push({
             accountAddress,
             networkId: coinshiftSafe?.account?.networkId,
@@ -579,10 +582,10 @@ module.exports = define(
         organisationId,
         internalCall = false,
       } = data;
-      const [safeAddressNetworkArr, safeAddresses] = [[], []];
+      const [safeAddressNetworkArr, safeAddressesNetworkIds] = [[], []];
       for (const account of accounts) {
         safeAddressNetworkArr.push({ safeAddress: account.accountAddress, networkId: account.networkId });
-        safeAddresses.push(account.accountAddress);
+        safeAddressesNetworkIds.push(`${account.accountAddress}_${account.networkId}`);
       }
       const list = await gnosisService.getSafeOwners({ requests: safeAddressNetworkArr });
       const accountList = [];
@@ -605,7 +608,7 @@ module.exports = define(
         userId,
         walletAddress,
         organisationId,
-        safeAddresses,
+        safeAddressesNetworkIds,
         internalCall,
       });
     };
@@ -616,16 +619,24 @@ module.exports = define(
         userId,
         walletAddress,
         organisationId,
-        safeAddresses,
+        safeAddressesNetworkIds,
         internalCall,
       } = data;
       const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
-      const allSafesAddresses = allSafes.map((allSafe) => allSafe.account.accountAddress) ?? [];
-      const diffAddresses = difference(allSafesAddresses, safeAddresses);
-      !internalCall && logger.info(`Soft delete these addresses :: ${JSON.stringify(diffAddresses)}`);
+      const allSafesAddresses = allSafes.map((allSafe) => `${allSafe.account.accountAddress}_${allSafe.account.networkId}`) ?? [];
+      const diffAddressesNetworkIds = difference(allSafesAddresses, safeAddressesNetworkIds);
+      !internalCall && logger.info(`Soft delete these addresses with networks :: ${JSON.stringify(diffAddressesNetworkIds)}`);
       await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall });
-      if (diffAddresses.length && !internalCall) {
-        const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressOrganisationId(diffAddresses, organisationId);
+      if (diffAddressesNetworkIds.length && !internalCall) {
+        const sequelizeObj = [];
+        for (const diffAddressesNetworkId of diffAddressesNetworkIds) {
+          const [accountAddress, networkId] = diffAddressesNetworkId.split('_');
+          sequelizeObj.push({ accountAddress, networkId, isActive: true });
+        }
+        const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressNetworkIdOrganisationId(
+          sequelizeObj,
+          organisationId
+        );
         const userAccountOrgIdMap = userAccountOrgs.map((userAccountOrg) => userAccountOrg.id);
         await Promise.all(
           userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrganisationRepository.updateById({ isActive: false }, userAccountOrgId))
