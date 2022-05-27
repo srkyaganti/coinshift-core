@@ -7,8 +7,10 @@ module.exports = define(
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);
       let userInfo = await userService.findUserByWalletAddress(walletAddress);
+
+      const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
+
       if (!userInfo) {
-        const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
         if (!userExistInWhitelist) {
           // show join feature flow
           return {
@@ -35,7 +37,7 @@ module.exports = define(
         // show sign up flow
       }
       userInfo = userInfo.get({ plain: true });
-      const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
+
       if (!userInfo.user_additional_info.isAuthenticated) {
         // show sign up flow
         return {
