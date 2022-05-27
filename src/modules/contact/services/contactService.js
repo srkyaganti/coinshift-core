@@ -15,6 +15,9 @@ module.exports = define(
     constants: { events, sequelizeSearch, ENTITY_NOT_FOUND, DUPLICATE_FOUND },
   }) => {
     const addContactsInBulk = async ({ body: contactsBody, organisationId }) => {
+      for (const contactBody of contactsBody) {
+        contactBody.tagNames = (contactBody?.tagNames ?? []).filter((tag) => tag.trim().length > 0);
+      }
       contactsBody = contactsBody.map((contact) => ({ ...contact, isActive: true, organisationId }));
       const [tagMap, entityTagIdMap] = [new Map(), new Map()];
       for (const contact of contactsBody) {
