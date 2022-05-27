@@ -55,8 +55,15 @@ module.exports =
                   details: map(
                     (error) => ({
                       message: error.message.replace(/['"]/g, ''),
-                      field:
-                        error.path && error.path.length ? error?.path?.[0]?.replace(/['"]/g, '') : error?.context?.peers ? error.context.peers : '',
+                      field: error?.path?.length
+                        ? error?.path?.find((errorField) => {
+                            if (typeof errorField === 'string') {
+                              errorField.replace(/['"]/g, '');
+                            }
+                          })
+                        : error?.context?.label
+                        ? error.context.label
+                        : '',
                     }),
                     error.details
                   ),
