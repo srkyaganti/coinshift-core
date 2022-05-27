@@ -253,7 +253,7 @@ module.exports = define(
               role: memberRole,
               status: ORGANISATION_STATUS.CREATED,
             });
-            await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: userOrg.id, accountId: createdAccount.id }]);
+            await userAccountOrganisationRepository.bulkCreate([{ userOrganisationId: userOrg.id, accountId: createdAccount.id, isActive: true }]);
           })();
           if (!isImported) {
             callDataPromisesArr[accountId] = gnosisService.createSafeCallData({
@@ -500,8 +500,6 @@ module.exports = define(
       for (const accounts of accountDetails) {
         if (accounts.safes) {
           for (const account of accounts.safes) {
-            console.log('account :: ', account, accounts.networkId);
-            console.log(safeMap?.get(`${account}_${accounts.networkId}`));
             formattGnosisResponse.push({
               accountAddress: account,
               networkId: accounts.networkId,

@@ -166,11 +166,12 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId'],
       subQuery: false,
+      // put isActive query later when data is proper
       where: { '$user_organisation.user.wallet_address$': walletAddress },
       include: [
         {
           where: { accountAddress: { [Op.ne]: null }, isActive: true },
-          attributes: ['accountAddress', 'networkId', 'source'],
+          attributes: ['accountAddress', 'networkId'],
           required: true,
           model: accountModel,
         },
@@ -194,7 +195,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       subQuery: false,
       include: [
         {
-          where: { accountAddress: { [Op.ne]: null } },
+          where: { accountAddress: { [Op.ne]: null }, isActive: true },
           attributes: ['accountAddress', 'networkId', 'source'],
           required: true,
           model: accountModel,
@@ -202,7 +203,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
         {
           attributes: ['id', 'organisationId', 'role_id'],
           model: userOrganisationModel,
-          where: { organisationId },
+          where: { organisationId, isActive: true },
           required: true,
           include: [
             { model: userModel, attributes: ['walletAddress', 'name', 'email'] },
