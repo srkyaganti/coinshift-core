@@ -2,9 +2,10 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'whitelistService',
-  ({ userService, userOrganisationService, whitelistRepository, CustomError, constants: { RUNTIME_ERROR, WHITELISTING_FLAGS } }) => {
+  ({ userService, web3, whitelistRepository, CustomError, constants: { RUNTIME_ERROR, WHITELISTING_FLAGS } }) => {
     const predictUserFlow = async ({ data }) => {
-      const { walletAddress } = data;
+      let { walletAddress } = data;
+      walletAddress = web3.toCheckSum(walletAddress);
       let userInfo = await userService.findUserByWalletAddress(walletAddress);
       if (!userInfo) {
         const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
@@ -42,7 +43,7 @@ module.exports = define(
           createOrganisation: false,
         };
       }
-      const canCreateOrganisation = userExistInWhitelist?.address === userInfo.walletAddress;
+      const canCreateOrganisation = web3.toCheckSum(userExistInWhitelist?.address) === web3.toCheckSum(userInfo.walletAddress);
       // show login
       return {
         flow: 'LOGIN',
