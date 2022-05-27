@@ -1,6 +1,7 @@
 // /*eslint-disable */
 const { includes } = require('ramda');
 const semver = require('semver');
+const retry = require('async-retry');
 
 const gnosisSafeVersionAbi = [
   {
@@ -141,28 +142,47 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     }
     logger.info(`Transaction Object :: ${JSON.stringify(transaction)}`);
 
+    const userNonce = transaction.nonce;
+
     const transactionReceiptAsync = async (resolve, reject) => {
-      if (!firstConfirmedBlock) {
-        firstConfirmedBlock = await web3RpcInstance.eth.getBlockNumber();
-        /* eslint no-constant-condition: ["error", { "checkLoops": false }] */
-        while (true) {
-          await utils.sleep(timeout);
-          const latestBlock = await web3RpcInstance.eth.getBlockNumber();
-          logger.info(`latestBlock ${latestBlock} firstConfirmedBlock ${firstConfirmedBlock} blockConfirmations ${blockConfirmations}`);
-          if (latestBlock - firstConfirmedBlock >= blockConfirmations) {
-            break;
-          }
-        }
-        setTimeout(() => transactionReceiptAsync(resolve, reject), 0);
-      }
-
-      const endBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) + 1;
-
       try {
-        logger.info(`StartBlockNumber and endblockNumber are ${startBlockNumber} and ${endBlockNumber} for transactionId ${transactionHash}`);
+        let transactionCount = Number.MAX_SAFE_INTEGER;
+        let attempts = 50;
+
+        do {
+          await utils.sleep(5000);
+          transactionCount = await retry(() => web3RpcInstance.eth.getTransactionCount(executorAddress), {
+            retries: 3,
+          });
+          attempts--;
+          if (attempts === 0) {
+            logger.error(
+              `unable to get txn confirmation using getTransactionCount of executorAddress for  transactionHash: ${transactionHash} and networkId: ${networkId}`
+            );
+            throw new Error(
+              `unable to get txn confirmation using getTransactionCount of executorAddress for  transactionHash: ${transactionHash} and networkId: ${networkId}`
+            );
+          }
+        } while (transactionCount < userNonce + 1);
+
+        if (!firstConfirmedBlock) {
+          firstConfirmedBlock = await web3RpcInstance.eth.getBlockNumber();
+          /* eslint no-constant-condition: ["error", { "checkLoops": false }] */
+          while (true) {
+            await utils.sleep(timeout);
+            const latestBlock = await web3RpcInstance.eth.getBlockNumber();
+            logger.info(`latestBlock ${latestBlock} firstConfirmedBlock ${firstConfirmedBlock} blockConfirmations ${blockConfirmations}`);
+            if (latestBlock - firstConfirmedBlock >= blockConfirmations) {
+              break;
+            }
+          }
+          setTimeout(() => transactionReceiptAsync(resolve, reject), 0);
+        }
+
+        logger.info(`StartBlockNumber and endblockNumber are ${startBlockNumber} and ${firstConfirmedBlock} for transactionId ${transactionHash}`);
         const receipt = await getTransactionFromBlockIfExists({
           startBlockNumber,
-          endBlockNumber,
+          endBlockNumber: firstConfirmedBlock,
           executorAddress,
           web3RpcInstance,
           metadata,
@@ -170,15 +190,16 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
           networkId,
           safeAddress,
           transactionHash,
-          userNonce: transaction.nonce,
+          userNonce,
         })
           .then((res) => res)
           .catch((err) => {
             throw err;
           });
         resolve(receipt);
-      } catch (err) {
-        reject(err);
+      } catch (error) {
+        logger.error(error);
+        reject(error);
       }
     };
     return new Promise(transactionReceiptAsync);
