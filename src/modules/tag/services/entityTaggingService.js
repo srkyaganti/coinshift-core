@@ -10,6 +10,7 @@ module.exports = define(
     resourceTaggingUtilService,
     CustomError,
     constants: { RUNTIME_ERROR },
+    logger,
   }) => {
     const removeTag = async ({ entityId, entityType, tagIds }) => {
       const entityTagUpdateArr = [];
@@ -64,6 +65,7 @@ module.exports = define(
       const { entityId, entityType, tagNames, validate, organisationId } = data;
       let { tagIds } = data;
       !tagIds && (tagIds = []);
+      const actualTagNameMap = new Map();
       if (validate) {
         let isResourceValid = await resourceTaggingUtilService.validateResourceDef(entityId, entityType);
         if (!isResourceValid) {
@@ -76,17 +78,23 @@ module.exports = define(
         }
       }
       if (!!tagNames && Array.isArray(tagNames) && tagNames.length) {
-        let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, organisationId, tagNames);
+        const tagNamesUpperCase = [];
+        for (const tagName of tagNames) {
+          actualTagNameMap.set(tagName.toUpperCase(), tagName);
+          tagNamesUpperCase.push(tagName.toUpperCase());
+        }
+        let createdTags = await tagService.getTagByNameAndOrganisationId(entityType, organisationId, tagNamesUpperCase);
         const alreadyCreatedTagNames = [];
         for (const createdTag of createdTags) {
-          if (tagNames.includes(createdTag.name)) {
-            alreadyCreatedTagNames.push(createdTag.name);
+          if (tagNamesUpperCase.includes(createdTag.alias)) {
+            alreadyCreatedTagNames.push(createdTag.alias);
             tagIds.push(createdTag.id);
           }
         }
-        const leftOutTagNames = difference(tagNames, alreadyCreatedTagNames);
+        const leftOutTagNames = difference(tagNamesUpperCase, alreadyCreatedTagNames);
+        logger.info(`leftOutTagNames :: ${leftOutTagNames.length}`);
         if (leftOutTagNames.length) {
-          createdTags = await tagService.createTags({ entityType, tags: leftOutTagNames }, organisationId);
+          createdTags = await tagService.createTags({ entityType, tags: leftOutTagNames, actualTagNameMap }, organisationId);
           const ids = createdTags.map((createdTag) => createdTag.id);
           tagIds.push(...ids);
         }
