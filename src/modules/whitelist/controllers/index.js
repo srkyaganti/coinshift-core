@@ -47,7 +47,7 @@ module.exports = () => {
     }
   });
 
-  router.patch('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/', adminMiddleware, async (req, res, next) => {
     try {
       const {
         body: { walletAddresses },
