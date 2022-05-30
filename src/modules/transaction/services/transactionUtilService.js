@@ -143,7 +143,7 @@ module.exports = define(
         }
         default: {
           const { effectiveGasPrice, gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          const gasPrice = parseInt(effectiveGasPrice, 10);
+          const gasPrice = parseInt(effectiveGasPrice, 16);
           const gasUsedBn = web3.web3.utils.toBN(gasUsed);
           const gasPriceBn = web3.web3.utils.toBN(gasPrice);
           const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');

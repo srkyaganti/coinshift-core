@@ -17,7 +17,7 @@ const gnosisSafeVersionAbi = [
 
 module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) => {
   const getSafeContract = async ({ safeAddress, networkId }) => {
-    const web3Instance = await web3.getWsWeb3Instance(config.networks[parseInt(networkId, 10)].wsUrl);
+    const web3Instance = web3.getWsWeb3Instance(config.networks[parseInt(networkId, 10)].wsUrl);
     const gnosisSafeVersionContract = new web3Instance.eth.Contract(gnosisSafeVersionAbi, safeAddress);
     const safeVersion = await utils.rpcCall(gnosisSafeVersionContract.methods.VERSION().call(), 5);
     const isSafeVersionAbove130 = semver.satisfies(safeVersion, '>=1.3.0');
@@ -25,22 +25,42 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     return new web3Instance.eth.Contract(gnosisAbi, safeAddress);
   };
 
-  const listenforGnosisEvents = async (proxyContract, fromBlock) => {
-    try {
-      return new Promise((resolve) => {
-        proxyContract.events.ExecutionSuccess({ fromBlock }, (err) => {
-          err && resolve(false);
-          resolve(true);
-        });
-        proxyContract.events.ExecutionFailure({ fromBlock }, (err) => {
-          err && resolve(false);
-          resolve(false);
-        });
-      });
-    } catch (error) {
-      logger.error(`Error while calling blockchain `, error);
-      return false;
-    }
+  const listenforGnosisEvents = async ({ safeAddress, networkId, fromBlock }) => {
+    let attempt = 0;
+    const retryEvent = async (resolve, reject) => {
+      const proxyContract = await getSafeContract({ safeAddress, networkId });
+      attempt++;
+      try {
+        return new Promise((res) => {
+          proxyContract.events.ExecutionSuccess({ fromBlock }, (err) => {
+            if (err) {
+              logger.error(`Websocket connection for getting gnosis tx event`, err);
+              if (attempt > 5) {
+                utils.sleep(5000).then(() => retryEvent(resolve, reject));
+              }
+              res(false);
+            }
+            res(true);
+          });
+          proxyContract.events.ExecutionFailure({ fromBlock }, (err) => {
+            if (err) {
+              logger.error(`Websocket connection for getting gnosis tx event`, err);
+              if (attempt > 5) {
+                utils.sleep(5000).then(() => retryEvent(resolve, reject));
+              }
+              res(false);
+            }
+            res(false);
+          });
+        })
+          .then((result) => resolve(result))
+          .catch((err) => reject(err));
+      } catch (error) {
+        logger.error(`Error while calling blockchain `, error);
+        return false;
+      }
+    };
+    return new Promise(retryEvent);
   };
 
   const getTransactionFromBlockIfExists = async ({
@@ -68,16 +88,14 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     for (let blockNumber = startBlockNumber; blockNumber <= endBlockNumber; blockNumber++) {
       const transactionCount = await web3RpcInstance.eth.getTransactionCount(executorAddress, blockNumber);
       logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce} and blockNumber :: ${blockNumber}`);
-      let proxyContract;
-      safeAddress && (proxyContract = await getSafeContract({ safeAddress, networkId }));
       if (transactionCount === userNonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
         if (includes(transactionHash, block.transactions)) {
           transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
           if (transactionReceipt.status) {
-            if (proxyContract) {
-              transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-            }
+            logger.info(`Transaction Receipt status :: ${transactionReceipt.status}`);
+            transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
+            logger.info(`Transaction Gnosis event status :: ${transactionReceipt.status}`);
             if (transactionReceipt.status) {
               return { transactionReceipt, transactionStatus, endBlockNumber };
             }
@@ -89,12 +107,12 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
           const minedTransactions = blockWithTransactions.transactions.filter((transaction) => transaction.from === owner);
           if (minedTransactions && minedTransactions.length) {
             for (const minedTransaction of minedTransactions) {
+              logger.info(`Transaction Receipt status :: ${transactionReceipt.status}`);
               transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
               transactionStatus =
                 minedTransaction.to === metadata.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
-              if (proxyContract) {
-                transactionReceipt.status = await listenforGnosisEvents(proxyContract, startBlockNumber);
-              }
+              transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
+              logger.info(`Transaction Gnosis event status :: ${transactionReceipt.status}`);
               if (transactionReceipt.status) {
                 return { transactionReceipt, transactionStatus, endBlockNumber };
               }
