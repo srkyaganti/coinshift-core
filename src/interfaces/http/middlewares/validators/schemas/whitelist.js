@@ -5,7 +5,7 @@ module.exports = {
     .required()
     .keys({
       walletAddress: Joi.string().required(),
-      email: Joi.string().required(),
+      email: Joi.string().optional(),
       twitter: Joi.string().allow('').optional(),
       discord: Joi.string().allow('').optional(),
       telegram: Joi.string().allow('').optional(),
