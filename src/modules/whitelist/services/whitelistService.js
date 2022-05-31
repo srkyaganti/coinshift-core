@@ -58,7 +58,7 @@ module.exports = define(
       const socialHandlers = { twitter: data?.twitter, discord: data?.discord, telegram: data?.telegram };
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
       if (!userExistInWhitelist) {
-        await whitelistRepository.create({ address: walletAddress, email, socialHandlers, status: 'PENDING' });
+        await whitelistRepository.create({ address: walletAddress, email, socialHandlers, status: 'APPROVED' });
       } else if (userExistInWhitelist.status === 'APPROVED') {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You already sended the invitation');
       } else {
