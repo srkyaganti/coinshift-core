@@ -19,7 +19,7 @@ module.exports = define(
       56: 'binance-smart-chain',
       43114: 'avalanche',
       42161: 'arbitrum',
-      100: 'gnosis',
+      // 100: 'gnosis',
     };
     const operationTransferTypeEnum = {
       incoming: TRANSACTION.OPERATIONS.ERC20_INCOMING,

@@ -7,6 +7,7 @@ module.exports = () => {
   const {
     response: { Success },
     authenticateMiddleware,
+    authorizationMiddleware,
     userContextMiddleware,
   } = container.cradle;
   const { organisationService, userManagementService, date, userAccountOrganisationService, logger } = container.cradle;
@@ -95,7 +96,7 @@ module.exports = () => {
     }
   });
 
-  router.delete('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.delete('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         user: {

@@ -4,9 +4,12 @@ module.exports = define(
   'tagService',
   ({ tagRepository, CustomError, constants: { TAG_ALREADY_EXIST, BLANK_TAG_NAME, RUNTIME_ERROR, TAG_STATUS_ENUM } }) => {
     const createTags = (data, organisationId) => {
-      const { tags, entityType, colorCode } = data;
+      const { tags, entityType, colorCode, actualTagNameMap } = data;
       const tagArr = [];
       tags.forEach((tag) => {
+        if (actualTagNameMap) {
+          tag = actualTagNameMap.get(tag);
+        }
         tagArr.push({ name: tag, alias: tag.toUpperCase(), organisationId, entityType, colorCode });
       });
       return tagRepository.bulkCreate(tagArr);
@@ -97,8 +100,8 @@ module.exports = define(
     };
 
     const getTagByNameAndOrganisationId = async (entityType, organisationId, tagName) => {
-      const tagsInstances = await tagRepository.findAllBy(['id', 'name'], { entityType, organisationId, name: tagName });
-      return tagsInstances.map((tag) => ({ id: tag.id, name: tag.name }));
+      const tagsInstances = await tagRepository.findAllBy(['id', 'name', 'alias'], { entityType, organisationId, alias: tagName });
+      return tagsInstances.map((tag) => ({ id: tag.id, name: tag.name, alias: tag.alias }));
     };
 
     return {
