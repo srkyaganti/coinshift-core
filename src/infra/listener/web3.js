@@ -24,22 +24,42 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
     return new web3Instance.eth.Contract(gnosisAbi, safeAddress);
   };
 
-  const listenforGnosisEvents = async (proxyContract, fromBlock) => {
-    try {
-      return new Promise((resolve) => {
-        proxyContract.events.ExecutionSuccess({ fromBlock }, (err) => {
-          err && resolve(false);
-          resolve(true);
+  const listenforGnosisEvents = async ({ safeAddress, networkId, fromBlock }) => {
+    let attempt = 0;
+    const retryEvent = async (resolve, reject) => {
+      const executionEvent = async (proxyContract) =>
+        new Promise((res) => {
+          proxyContract.events.ExecutionSuccess({ fromBlock }, async (err, event) => {
+            if (err) {
+              logger.error(`Websocket connection for getting gnosis tx event`, err);
+              if (attempt > 5) {
+                setTimeout(() => retryEvent(resolve, reject), 5000);
+              }
+              res(false);
+            }
+            if (event) {
+              res(true);
+            }
+          });
+          proxyContract.events.ExecutionFailure({ fromBlock }, async (err, event) => {
+            if (err) {
+              logger.error(`Websocket connection for getting gnosis tx event`, err);
+              if (attempt > 5) {
+                setTimeout(() => retryEvent(resolve, reject), 5000);
+              }
+              res(false);
+            }
+            if (event) {
+              res(true);
+            }
+          });
         });
-        proxyContract.events.ExecutionFailure({ fromBlock }, (err) => {
-          err && resolve(false);
-          resolve(false);
-        });
-      });
-    } catch (error) {
-      logger.error(`Error while calling blockchain `, error);
-      return false;
-    }
+      const proxyContract = await getSafeContract({ safeAddress, networkId });
+      attempt++;
+      const gnosisEvent = await executionEvent(proxyContract);
+      resolve(gnosisEvent);
+    };
+    return new Promise(retryEvent);
   };
 
   const getTransactionFromBlockIfExists = async ({
@@ -124,6 +144,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
 
     // TODO: add retries for this line for 3 times with 2000 delay
     let transaction = await web3RpcInstance.eth.getTransaction(transactionHash);
+    const userNonce = transaction.nonce;
 
     // if after retries transaction is null
     // add alerts
@@ -170,12 +191,10 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
           networkId,
           safeAddress,
           transactionHash,
-          userNonce: transaction.nonce,
-        })
-          .then((res) => res)
-          .catch((err) => {
-            throw err;
-          });
+          userNonce,
+        }).catch((err) => {
+          throw err;
+        });
         resolve(receipt);
       } catch (err) {
         reject(err);

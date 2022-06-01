@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "start": "NODE_PATH=. node start.js",
-    "start_local": "NODE_PATH=. nodemon start.js",
+    "start_local": "NODE_PATH=. NODE_ENV=local nodemon start.js",
+    "start_dev": "NODE_PATH=. NODE_ENV=development nodemon start.js",
     "start_stage": "NODE_PATH=. NODE_ENV=staging node start.js",
     "start_prod": "NODE_PATH=. NODE_ENV=production node start.js",
     "test": " NODE_PATH=. NODE_ENV=test npx mocha test/setup.js",
