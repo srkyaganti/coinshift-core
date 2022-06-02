@@ -2,9 +2,11 @@ const Joi = require('joi');
 const { TRANSACTION } = require('src/constants');
 const { omit } = require('ramda');
 
-const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
-const ownerOperations = omit(transactionTransferOptions, TRANSACTION.OPERATIONS);
-const ops = Object.keys(ownerOperations);
+// const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
+// const ownerOperations = omit(transactionTransferOptions, TRANSACTION.OPERATIONS);
+// const ops = Object.keys(ownerOperations);
+const ops = [TRANSACTION.OPERATIONS.ADD_OWNER, TRANSACTION.OPERATIONS.REMOVE_OWNER];
+const opsThreshold = [TRANSACTION.OPERATIONS.ADD_OWNER, TRANSACTION.OPERATIONS.REMOVE_OWNER, TRANSACTION.OPERATIONS.CHANGE_THRESHOLD];
 
 const _transferSchema = Joi.object()
   .required()
@@ -38,7 +40,7 @@ const _transferSchema = Joi.object()
       otherwise: Joi.string().forbidden(),
     }),
     threshold: Joi.when('type', {
-      is: Joi.valid(...ops),
+      is: Joi.valid(...opsThreshold),
       then: Joi.number().required(),
       otherwise: Joi.number().forbidden(),
     }),

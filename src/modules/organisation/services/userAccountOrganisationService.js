@@ -733,8 +733,10 @@ module.exports = define(
         const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
-          await userService.deactiveUser(user.id);
-          const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
+          // await userService.deactiveUser(user.id);
+          // const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
+          const userOrg = userOrganisationService.findUserOrgByUserIdOrgId(user.id, organisationId);
+          const userOrganisationId = userOrg.id;
           await deactiveUserAccountOrg(userOrganisationId, accountId);
         })();
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_OWNER) {
@@ -742,8 +744,11 @@ module.exports = define(
         const user = await userService.findUserByWalletAddress(walletAddress);
         await transaction(async () => {
           // deactive
-          await userService.deactiveUser(user.id);
-          const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
+          // await userService.deactiveUser(user.id);
+          // const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
+          // TODO @kamlesh
+          const userOrganisation = userOrganisationService.findUserOrgByUserIdOrgId(user.id, organisationId);
+          const userOrganisationId = userOrganisation.id;
           await deactiveUserAccountOrg(userOrganisationId, accountId);
           // create new user
           const newUserCreated = await userService.findOrCreateUser({ walletAddress });
