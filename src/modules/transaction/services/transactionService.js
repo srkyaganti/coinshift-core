@@ -501,25 +501,32 @@ module.exports = define(
       const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
       const removedUserWalletAddresses = existingUsersWalletAddresses.filter((e) => !ownersUsersWalletAddressesSet.has(e));
 
-      if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
-        const accountList = [
-          {
-            accountAddress: web3.toCheckSum(accountAddress),
-            owners: owners.map((owner) => ({ walletAddress: owner })),
-            isImported: true,
-            threshold,
-            networkId: parseInt(networkId, 10),
-            source: TRANSACTION.ORIGIN.SOURCE,
-          },
-        ];
-        await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
-          body: { accounts: accountList },
-          userId: loggedInUserId,
-          walletAddress,
-          organisationId,
-          safeAddresses: [web3.toCheckSum(accountAddress)],
-          internalCall: true,
-        });
+      // TODO @kamlesh not to perform the below code in case of onwer operations
+
+      if (
+        transactionInfo.source === TRANSACTION.ORIGIN.COINSHIFT_CORE &&
+        transactionInfo.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT
+      ) {
+        if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
+          const accountList = [
+            {
+              accountAddress: web3.toCheckSum(accountAddress),
+              owners: owners.map((owner) => ({ walletAddress: owner })),
+              isImported: true,
+              threshold,
+              networkId: parseInt(networkId, 10),
+              source: TRANSACTION.ORIGIN.SOURCE,
+            },
+          ];
+          await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+            body: { accounts: accountList },
+            userId: loggedInUserId,
+            walletAddress,
+            organisationId,
+            safeAddresses: [web3.toCheckSum(accountAddress)],
+            internalCall: true,
+          });
+        }
       }
 
       users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
