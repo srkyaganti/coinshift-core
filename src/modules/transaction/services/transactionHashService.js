@@ -115,9 +115,12 @@ module.exports = define(
       logger.info(`Fetching transaction status from blockchain for transaction id ${data.transactionId} started`);
       const jobLock = await lock.constructRedisLock();
       const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
-      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
-        id: transactionId,
-      });
+      let transactionDetails = await transactionRepository.findBy(
+        ['id', 'organisationId', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'],
+        {
+          id: transactionId,
+        }
+      );
       if (!transactionDetails) {
         logger.error(`Transaction not exist for given ${transactionId}`);
         return;

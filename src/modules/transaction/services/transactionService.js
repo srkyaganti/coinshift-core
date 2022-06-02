@@ -500,7 +500,6 @@ module.exports = define(
       const ownersUsersWalletAddressesSet = new Set(owners);
       const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
       const removedUserWalletAddresses = existingUsersWalletAddresses.filter((e) => !ownersUsersWalletAddressesSet.has(e));
-
       if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
         const accountList = [
           {

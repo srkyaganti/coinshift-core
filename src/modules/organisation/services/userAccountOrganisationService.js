@@ -735,23 +735,23 @@ module.exports = define(
         await transaction(async () => {
           // await userService.deactiveUser(user.id);
           // const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
-          const userOrg = userOrganisationService.findUserOrgByUserIdOrgId(user.id, organisationId);
+          const userOrg = await userOrganisationService.findUserOrgByUserIdOrgId(user.id, organisationId);
           const userOrganisationId = userOrg.id;
           await deactiveUserAccountOrg(userOrganisationId, accountId);
         })();
-      } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_OWNER) {
-        const { owner: walletAddress } = operation;
-        const user = await userService.findUserByWalletAddress(walletAddress);
+      } else if (operationType === TRANSACTION.OPERATIONS.REPLACE_OWNER) {
+        const { newOwner, oldOwner } = operation;
+        const user = await userService.findUserByWalletAddress(oldOwner);
         await transaction(async () => {
           // deactive
           // await userService.deactiveUser(user.id);
           // const { id: userOrganisationId } = await userOrganisationService.deactiveUserOrg(user.id, organisationId);
           // TODO @kamlesh
-          const userOrganisation = userOrganisationService.findUserOrgByUserIdOrgId(user.id, organisationId);
+          const userOrganisation = await userOrganisationService.findUserOrgByUserIdOrgId(user.id, organisationId);
           const userOrganisationId = userOrganisation.id;
           await deactiveUserAccountOrg(userOrganisationId, accountId);
           // create new user
-          const newUserCreated = await userService.findOrCreateUser({ walletAddress });
+          const newUserCreated = await userService.findOrCreateUser({ walletAddress: newOwner });
           const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
             organisationId,
             userId: newUserCreated.id,

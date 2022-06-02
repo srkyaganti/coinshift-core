@@ -45,8 +45,7 @@ describe('Core Owner Management Flow', () => {
     };
 
     const owner3 = {
-      privateKey: '0x6a59db3b7d91d8aa25311cc0f6baf91b8ad8e972826cad33e682183bc7b1bc8e',
-      walletAddress: '0x075b79b91aa7616F4D07Ae3043f3d235B3361fC7',
+      walletAddress: '0x52691206116B9B8869c6CD90391eabDB582C98a4',
     };
 
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
@@ -80,8 +79,8 @@ describe('Core Owner Management Flow', () => {
     const owner1Signature = generateSign(web3, defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner1Signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE', signature: owner1Signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
 
     // second owner approve
@@ -100,8 +99,8 @@ describe('Core Owner Management Flow', () => {
     const { transactionHash } = submittedTransaction;
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE_EXECUTE', transactionHash },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE_EXECUTE', transactionHash },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
     logger.info(`addOwner transaction hash :: ${transactionHash}`);
@@ -134,8 +133,7 @@ describe('Core Owner Management Flow', () => {
     };
 
     const owner3 = {
-      privateKey: '0x6a59db3b7d91d8aa25311cc0f6baf91b8ad8e972826cad33e682183bc7b1bc8e',
-      walletAddress: '0x075b79b91aa7616F4D07Ae3043f3d235B3361fC7',
+      walletAddress: '0x52691206116B9B8869c6CD90391eabDB582C98a4',
     };
 
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
@@ -169,11 +167,12 @@ describe('Core Owner Management Flow', () => {
     const { defaultSigningStrategy: removeOwnerDefaultSigningStrategy } = removeOwnerSigningData;
 
     // first owner approve
-    const removeOwnerOwner1Signature = generateSign(web3, removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    // const removeOwnerOwner1Signature = generateSign(web3, removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    const removeOwnerOwner1 = web3.sign(removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId: removeOwnerTransactionId,
-      body: { action: 'APPROVE', signature: removeOwnerOwner1Signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE', signature: removeOwnerOwner1.signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
 
     // second owner approve
@@ -196,8 +195,8 @@ describe('Core Owner Management Flow', () => {
     const { transactionHash: removeOwnerTransactionHash } = removeOwnerSubmittedTransaction;
     await transactionService.captureUserAction({
       transactionId: removeOwnerTransactionId,
-      body: { action: 'APPROVE_EXECUTE', transactionHash: removeOwnerTransactionHash },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE_EXECUTE', transactionHash: removeOwnerTransactionHash },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
     logger.info(`remove transaction hash :: ${removeOwnerTransactionHash}`);
@@ -227,11 +226,6 @@ describe('Core Owner Management Flow', () => {
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
     };
 
-    const owner3 = {
-      privateKey: '0x6a59db3b7d91d8aa25311cc0f6baf91b8ad8e972826cad33e682183bc7b1bc8e',
-      walletAddress: '0x075b79b91aa7616F4D07Ae3043f3d235B3361fC7',
-    };
-
     const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
     const organisationObj = await organisationRepository.findAllBy(['id'], {});
     const walletAddresses = await userService.findUserByWalletAddresses([owner1.walletAddress, owner2.walletAddress]);
@@ -251,7 +245,9 @@ describe('Core Owner Management Flow', () => {
       body: {
         accountId,
         origin: 'COINSHIFT_CORE',
-        operations: [{ type: 'REPLACE_OWNER', oldOwner: owner2.walletAddress, newOwner: owner3.walletAddress }],
+        operations: [
+          { type: 'REPLACE_OWNER', oldOwner: '0x52691206116B9B8869c6CD90391eabDB582C98a4', newOwner: '0xE1DA1226312149549cc306c3C8A34937eeEdA41B' },
+        ],
         notes: 'test notes',
       },
     };
@@ -263,11 +259,12 @@ describe('Core Owner Management Flow', () => {
     const { defaultSigningStrategy: removeOwnerDefaultSigningStrategy } = removeOwnerSigningData;
 
     // first owner approve
-    const removeOwnerOwner1Signature = generateSign(web3, removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    // const removeOwnerOwner1Signature = generateSign(web3, removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
+    const removeOwnerOwner1 = web3.sign(removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId: removeOwnerTransactionId,
-      body: { action: 'APPROVE', signature: removeOwnerOwner1Signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE', signature: removeOwnerOwner1.signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
 
     // second owner approve
@@ -288,11 +285,11 @@ describe('Core Owner Management Flow', () => {
     const removeOwnerSubmittedTransaction = await web3RpcInstance.eth.sendSignedTransaction(removeOnwerSignedTransaction.rawTransaction);
     logger.info(`submittedTransaction :: ${JSON.stringify(removeOwnerSubmittedTransaction)}`);
     const { transactionHash: removeOwnerTransactionHash } = removeOwnerSubmittedTransaction;
-    // await transactionService.captureUserAction({
-    //   transactionId: removeOwnerTransactionId,
-    //   body: { action: 'APPROVE_EXECUTE', transactionHash: removeOwnerTransactionHash },
-    //   loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
-    // });
+    await transactionService.captureUserAction({
+      transactionId: removeOwnerTransactionId,
+      body: { signingType: 'simpleSign', action: 'APPROVE_EXECUTE', transactionHash: removeOwnerTransactionHash },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
+    });
 
     logger.info(`replace transaction hash :: ${removeOwnerTransactionHash}`);
     // end of remove owner
@@ -352,8 +349,8 @@ describe('Core Owner Management Flow', () => {
     const removeOwnerOwner1Signature = generateSign(web3, removeOwnerDefaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId: removeOwnerTransactionId,
-      body: { action: 'APPROVE', signature: removeOwnerOwner1Signature },
-      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE', signature: removeOwnerOwner1Signature },
+      loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
 
     // second owner approve
@@ -376,8 +373,8 @@ describe('Core Owner Management Flow', () => {
     const { transactionHash: removeOwnerTransactionHash } = removeOwnerSubmittedTransaction;
     await transactionService.captureUserAction({
       transactionId: removeOwnerTransactionId,
-      body: { action: 'APPROVE_EXECUTE', transactionHash: removeOwnerTransactionHash },
-      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress },
+      body: { signingType: 'simpleSign', action: 'APPROVE_EXECUTE', transactionHash: removeOwnerTransactionHash },
+      loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 
     logger.info(`change threshold transaction hash :: ${removeOwnerTransactionHash}`);
