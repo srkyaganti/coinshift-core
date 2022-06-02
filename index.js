@@ -1,10 +1,9 @@
 const { resolve } = require('src/container');
+const tracer = require('dd-trace').init();
 
 const app = resolve('app');
 
-const tracer = require('dd-trace').init();
-
-const environment = process.env.NODE_ENV || 'development';
+const environment = process.env.NODE_ENV || 'local';
 if (environment.indexOf('staging') >= 0 || environment.indexOf('development') >= 0 || environment.indexOf('production') >= 0) {
   tracer.init({
     analytics: true,
