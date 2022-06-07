@@ -32,6 +32,7 @@ module.exports = define(
     nativeTokenUtilService,
     organizationNetworkTokenService,
     organisationAccountService,
+    cls,
   }) => {
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
@@ -707,6 +708,7 @@ module.exports = define(
     };
 
     const changeThresholdOrManageUsers = async ({ data }) => {
+      const loggedInUser = cls.getUserContext();
       const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
       const { operationType, operation, accountId, organisationId } = data;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
@@ -727,8 +729,22 @@ module.exports = define(
             userOrganisationId: userOrg.id,
           });
         })();
+        const eventName = events.NOTIFICATION.TRANSACTION.ADD_OWNER;
+        await eventService.publishAppEvent(eventName, {
+          account: { id: accountId },
+          user: loggedInUser,
+          organisation: { id: organisationId },
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_THRESHOLD) {
         logger.info('removed the implementation');
+        const eventName = events.NOTIFICATION.TRANSACTION.CHANGE_THRESHOLD;
+        await eventService.publishAppEvent(eventName, {
+          account: { id: accountId },
+          user: loggedInUser,
+          organisation: { id: organisationId },
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
       } else if (operationType === TRANSACTION.OPERATIONS.REMOVE_OWNER) {
         const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
@@ -739,6 +755,13 @@ module.exports = define(
           const userOrganisationId = userOrg.id;
           await deactiveUserAccountOrg(userOrganisationId, accountId);
         })();
+        const eventName = events.NOTIFICATION.TRANSACTION.REMOVE_OWNER;
+        await eventService.publishAppEvent(eventName, {
+          account: { id: accountId },
+          user: loggedInUser,
+          organisation: { id: organisationId },
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
       } else if (operationType === TRANSACTION.OPERATIONS.REPLACE_OWNER) {
         const { newOwner, oldOwner } = operation;
         const user = await userService.findUserByWalletAddress(oldOwner);
@@ -765,6 +788,13 @@ module.exports = define(
             userOrganisationId: userOrg.id,
           });
         })();
+        const eventName = events.NOTIFICATION.TRANSACTION.REMOVE_OWNER;
+        await eventService.publishAppEvent(eventName, {
+          account: { id: accountId },
+          user: loggedInUser,
+          organisation: { id: organisationId },
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
       }
     };
 

@@ -28,6 +28,9 @@ module.exports = {
       // confirmation
       TRANSACTION_CONFIRMED: 'TRANSACTION_CONFIRMED',
       TRANSACTION_FAILED: 'TRANSACTION_FAILED',
+      // owner operations
+      ADD_OWNER: 'ADD_OWNER',
+      REMOVE_OWNER: 'REMOVE_OWNER',
     },
     SAFE: {
       IMPORT_SAFE: 'IMPORT_SAFE',

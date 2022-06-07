@@ -234,6 +234,7 @@ module.exports = define(
           'executedAt',
           'executedBy',
           'createdAt',
+          'transactionType',
         ],
         {
           id: transactionId,
@@ -376,7 +377,7 @@ module.exports = define(
           account: { id: transactionDetails.accountId, networkId, name: accountDetails.name, accountAddress: accountDetails.accountAddress },
           user: loggedInUser,
           organisation: { id: organisationId },
-          transaction: { id: transactionId },
+          transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
         });
       }

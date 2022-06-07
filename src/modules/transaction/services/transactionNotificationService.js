@@ -9,7 +9,7 @@ module.exports = define(
     eventService,
     config,
     userService,
-    constants: { events, NOTIFICATION_LIST, ACCOUNT },
+    constants: { events, NOTIFICATION_LIST, ACCOUNT, TRANSACTION },
     notificationService,
     logger,
     organisationAccountService,
@@ -44,7 +44,17 @@ module.exports = define(
     const createTransactionConfirmationNotificationEventHandler = async ({ eventName, data }) => {
       const { organisation, account, user, notificationType, transaction } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
-      const notificationName = NOTIFICATION_LIST[eventName];
+      let notificationName = NOTIFICATION_LIST[eventName];
+      if (
+        [
+          TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+          TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+        ].includes(transaction.transactionType)
+      ) {
+        notificationName = `${transaction.transactionType}_${NOTIFICATION_LIST[eventName]}`;
+      }
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId: account.id,
         organisationId: organisation.id,
@@ -157,6 +167,34 @@ module.exports = define(
       return notificationService.sendNotification(notificationName, notificationType, data);
     };
 
+    const ownerManagementEventHandler = async ({ eventName, data }) => {
+      logger.info(`ownerManagementEventHandler init ${eventName}`);
+      const { organisation, account, user, notificationType } = data;
+      let { networkId } = data;
+      if (!networkId) {
+        networkId = account.networkId;
+      }
+      const { id: organisationId } = organisation;
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId: account.id,
+        organisationId,
+        isActive: true,
+      });
+      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
+      data.account = account;
+      const notificationName = NOTIFICATION_LIST[eventName];
+      const userDetails = await userService.findUserByUserId(userId);
+      const networkShortName = config.networks[networkId].shortName;
+      const { networkName, exploreUrl } = config.networks[networkId];
+      const organisationDetails = await organisationService.findOrgById(organisationId);
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.network = { networkShortName };
+      data.network.name = networkName;
+      data.user = userDetails;
+      data.exploreUrl = `${exploreUrl}${transactionHash}`;
+      return notificationService.sendNotification(notificationName, notificationType, data);
+    };
+
     return {
       sendSafeNotification,
       sendAllSafeImportedNotification,
@@ -188,6 +226,15 @@ module.exports = define(
       safeRequestNotificationEventHandler: eventService.subscribeToAppEvent(
         [events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION],
         safeRequestNotificationEventHandler
+      ),
+      ownerManagementEventHandler: eventService.subscribeToAppEvent(
+        [
+          events.NOTIFICATION.TRANSACTION.ADD_OWNER,
+          events.NOTIFICATION.TRANSACTION.REMOVE_OWNER,
+          events.NOTIFICATION.TRANSACTION.CHANGE_THRESHOLD,
+          events.NOTIFICATION.TRANSACTION.REPLACE_OWNER,
+        ],
+        ownerManagementEventHandler
       ),
     };
   }
