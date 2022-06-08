@@ -116,7 +116,7 @@ module.exports = define(
       const jobLock = await lock.constructRedisLock();
       const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
       let transactionDetails = await transactionRepository.findBy(
-        ['id', 'organisationId', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'],
+        ['id', 'organisationId', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata', 'transactionHash'],
         {
           id: transactionId,
         }
@@ -194,7 +194,7 @@ module.exports = define(
               });
             })();
             // TODO: sync owner management operations, put condition here for owner management
-            await transactionOperationService.syncOwnerManagement(transactionDetails);
+            await transactionOperationService.syncOwnerManagement({ transactionHash, ...transactionDetails });
             // transaction approve execute
             if (!!transferOperation) {
               await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_CONFIRMED, {

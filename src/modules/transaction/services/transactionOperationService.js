@@ -45,7 +45,7 @@ module.exports = define(
       return transactionOperationsMap;
     };
 
-    const syncOwnerManagement = async ({ id: transactionId, accountId, organisationId }) => {
+    const syncOwnerManagement = async ({ id: transactionId, accountId, organisationId, transactionHash }) => {
       const transactionOperations = await transactionOperationRepository.findAllBy(['id', 'transactionId', 'type', 'details'], { transactionId });
       const ownerOperations = [
         TRANSACTION.OPERATIONS.ADD_OWNER,
@@ -56,7 +56,14 @@ module.exports = define(
       ];
       for (const transactionOperation of transactionOperations) {
         if (ownerOperations.includes(transactionOperation.type)) {
-          const data = { operationType: transactionOperation.type, operation: transactionOperation.details, accountId, organisationId };
+          const data = {
+            operationType: transactionOperation.type,
+            operation: transactionOperation.details,
+            accountId,
+            organisationId,
+            transactionHash,
+            transactionId,
+          };
           logger.info(
             `Sync owner action ${JSON.stringify(data)} for transactionId :: ${transactionId} with transactionOperationId :: ${
               transactionOperation.id

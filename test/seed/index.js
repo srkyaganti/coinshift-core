@@ -159,6 +159,30 @@ describe('Seed Data', async () => {
       templateType: 'TEXT',
     });
 
+    await notificationConfigRepository.createNotificationConfig({
+      name: 'ADD_OWNER',
+      config: {
+        variables: [
+          { key: 'slug', valueExpr: 'organisation.slug' },
+          { key: 'senderId', valueExpr: 'user.id' },
+          { key: 'transactionId', valueExpr: 'transactionId' },
+          { key: 'userId', valueExpr: 'userId' },
+          { key: 'name', valueExpr: 'user.name' },
+          { key: 'accountName', valueExpr: 'account.name' },
+          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+          { key: 'organisationId', valueExpr: 'organisation.id' },
+          { key: 'renderType', valueExpr: "'BELL'" },
+          { key: 'title', valueExpr: "'Transaction initiated'" },
+        ],
+      },
+      actionConfig: {},
+      rule: 1,
+      notificationType: 'push',
+      template: `<%= name %> has initiated a transaction to add owner`,
+      templateType: 'TEXT',
+    });
+
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
       networkId: '4',

@@ -710,7 +710,7 @@ module.exports = define(
     const changeThresholdOrManageUsers = async ({ data }) => {
       const loggedInUser = cls.getUserContext();
       const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-      const { operationType, operation, accountId, organisationId } = data;
+      const { operationType, operation, accountId, organisationId, transactionHash, transactionId } = data;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
         const { owner: walletAddress } = operation;
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
@@ -735,6 +735,8 @@ module.exports = define(
           user: loggedInUser,
           organisation: { id: organisationId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          transactionHash,
+          transactionId,
         });
       } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_THRESHOLD) {
         logger.info('removed the implementation');
@@ -744,6 +746,7 @@ module.exports = define(
           user: loggedInUser,
           organisation: { id: organisationId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          transactionHash,
         });
       } else if (operationType === TRANSACTION.OPERATIONS.REMOVE_OWNER) {
         const { owner: walletAddress } = operation;
@@ -761,6 +764,7 @@ module.exports = define(
           user: loggedInUser,
           organisation: { id: organisationId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          transactionHash,
         });
       } else if (operationType === TRANSACTION.OPERATIONS.REPLACE_OWNER) {
         const { newOwner, oldOwner } = operation;
@@ -794,6 +798,7 @@ module.exports = define(
           user: loggedInUser,
           organisation: { id: organisationId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          transactionHash,
         });
       }
     };

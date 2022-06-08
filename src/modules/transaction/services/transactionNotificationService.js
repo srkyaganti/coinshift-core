@@ -1,3 +1,4 @@
+const e = require('express');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -13,6 +14,7 @@ module.exports = define(
     notificationService,
     logger,
     organisationAccountService,
+    accountService,
   }) => {
     const createTransactionNotificationEventHandler = async ({ eventName, data }) => {
       const { organisation, account, user, notificationType } = data;
@@ -99,19 +101,7 @@ module.exports = define(
       data.organisation = organisationDetails?.get({ plain: true });
       data.numberOfAccounts = accountIds.length;
       data.user = userDetails;
-      // const finalResult = [];
-      // for (const accountId of accountIds) {
-      //   const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      //   finalResult.concat(results);
-      // }
       return notificationService.sendNotification(notificationName, notificationType, { userId: data.userId, ...data });
-      // await Promise.all(
-      //   finalResult.map((item) => {
-      //     data.user = userDetails;
-      //     logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
-      //     return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
-      //   })
-      // );
     };
 
     const safeNotificationEventHandler = async ({ eventName, data }) => {
@@ -169,21 +159,28 @@ module.exports = define(
 
     const ownerManagementEventHandler = async ({ eventName, data }) => {
       logger.info(`ownerManagementEventHandler init ${eventName}`);
-      const { organisation, account, user, notificationType } = data;
+      const { organisation, user, notificationType, transactionHash, transactionId } = data;
+      console.log('transactionId', transactionId);
+      let { account } = data;
+      const { id: accountId } = account;
+      if (accountId) {
+        account = await accountService.findAccountByAccountId(accountId);
+      }
       let { networkId } = data;
+
       if (!networkId) {
         networkId = account.networkId;
       }
       const { id: organisationId } = organisation;
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
-        accountId: account.id,
+        accountId,
         organisationId,
         isActive: true,
       });
       account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
       data.account = account;
       const notificationName = NOTIFICATION_LIST[eventName];
-      const userDetails = await userService.findUserByUserId(userId);
+      const userDetails = await userService.findUserByUserId(user.id);
       const networkShortName = config.networks[networkId].shortName;
       const { networkName, exploreUrl } = config.networks[networkId];
       const organisationDetails = await organisationService.findOrgById(organisationId);
@@ -192,7 +189,8 @@ module.exports = define(
       data.network.name = networkName;
       data.user = userDetails;
       data.exploreUrl = `${exploreUrl}${transactionHash}`;
-      return notificationService.sendNotification(notificationName, notificationType, data);
+      console.log('data-----', data);
+      return notificationService.sendNotification(notificationName, notificationType, { userId: user.id, ...data });
     };
 
     return {
