@@ -80,8 +80,12 @@ module.exports = define(
           }
         } else {
           const userInfo = await userService.findUserByWalletAddress(walletAddress);
+          console.log(userInfo.user_additional_info);
           if (flowFlag === WHITELISTING_FLAGS.CREATE_USER && !userInfo) {
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to register');
+          }
+          if (flowFlag === WHITELISTING_FLAGS.CREATE_USER && userInfo && !userInfo.user_additional_info.isAuthenticated) {
+            throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Please do complete signup');
           }
           if (flowFlag === WHITELISTING_FLAGS.CREATE_ORGANISATION) {
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Not allowed to created org');
