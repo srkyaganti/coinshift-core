@@ -149,7 +149,7 @@ module.exports = define(
       } else {
         await transaction(async () => {
           await contactRepository.bulkCreate(data);
-          await contactRepository.bulkUpdate(data);
+          await contactRepository.bulkIsActiveUpdate(data);
         })();
       }
     };
