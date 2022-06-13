@@ -792,7 +792,7 @@ module.exports = define(
             userOrganisationId: userOrg.id,
           });
         })();
-        const eventName = events.NOTIFICATION.TRANSACTION.REMOVE_OWNER;
+        const eventName = events.NOTIFICATION.TRANSACTION.REPLACE_OWNER;
         await eventService.publishAppEvent(eventName, {
           account: { id: accountId },
           user: loggedInUser,

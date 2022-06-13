@@ -160,7 +160,7 @@ module.exports = define(
     const ownerManagementEventHandler = async ({ eventName, data }) => {
       logger.info(`ownerManagementEventHandler init ${eventName}`);
       const { organisation, user, notificationType, transactionHash, transactionId } = data;
-      console.log('transactionId', transactionId);
+      logger.info('transactionId', transactionId);
       let { account } = data;
       const { id: accountId } = account;
       if (accountId) {
@@ -190,7 +190,7 @@ module.exports = define(
       data.user = userDetails;
       data.exploreUrl = `${exploreUrl}${transactionHash}`;
       console.log('data-----', data);
-      return notificationService.sendNotification(notificationName, notificationType, { userId: user.id, ...data });
+      return notificationService.sendNotification(notificationName, notificationType, { userId: user.id, organisationId: organisation.id, ...data });
     };
 
     return {
