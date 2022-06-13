@@ -38,13 +38,13 @@ module.exports = define(
       walletAddress = web3.toCheckSum(walletAddress);
       const { whitelistService } = container.cradle;
       await whitelistService.getWhitelistedUserByWalletAddress(walletAddress, WHITELISTING_FLAGS.CREATE_USER);
-      let createdUser;
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });
       if (user && user?.user_additional_info?.isAuthenticated) {
         logger.info(`User created for given ${walletAddress} :: ${JSON.stringify(user)}`);
         throw new CustomError(USER_ALREADY_CREATED.code, USER_ALREADY_CREATED.status, `User already created for ${walletAddress}. Please login`);
       }
+      let createdUser;
       await _signatureVerificationStep({ walletAddress, signature, signinKey });
       const userObj = {
         walletAddress,
