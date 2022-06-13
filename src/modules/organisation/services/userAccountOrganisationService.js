@@ -720,7 +720,7 @@ module.exports = define(
             organisationId,
             userId: user.id,
             role: memberRole,
-            status: ORGANISATION_STATUS.CREATED,
+            status: ORGANISATION_STATUS.PENDING,
           });
           await _findOrCreateUserAccountOrganisation({
             accountId,
@@ -783,7 +783,7 @@ module.exports = define(
             organisationId,
             userId: newUserCreated.id,
             role: memberRole,
-            status: ORGANISATION_STATUS.CREATED,
+            status: ORGANISATION_STATUS.PENDING,
           });
           await _findOrCreateUserAccountOrganisation({
             accountId,
