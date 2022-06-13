@@ -93,7 +93,7 @@ const _transferSchema = Joi.object()
             oldOwnersCount: Joi.number().required(),
             newOwnersCount: Joi.number().required(),
             oldOwner: Joi.string().required(),
-            oldOwnerName: Joi.string().optional(),
+            oldOwnerName: Joi.string().allow('').optional(),
             oldThreshold: Joi.number().required(),
             newThreshold: Joi.number().required(),
             version: Joi.string().required().valid('V1'),
