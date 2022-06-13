@@ -116,7 +116,7 @@ module.exports = define(
       const jobLock = await lock.constructRedisLock();
       const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
       let transactionDetails = await transactionRepository.findBy(
-        ['id', 'organisationId', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata', 'transactionHash'],
+        ['id', 'organisationId', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata', 'transactionHash', 'transactionType'],
         {
           id: transactionId,
         }
@@ -136,10 +136,10 @@ module.exports = define(
         logger.error(`Transaction is marked as ${transactionDetails.executionStatus}, Someone is spoofing`);
         return;
       }
-      const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
-        transactionId: transactionDetails.id,
-        type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
-      });
+      // const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
+      //   transactionId: transactionDetails.id,
+      //   type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+      // });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
@@ -194,9 +194,13 @@ module.exports = define(
               });
             })();
             // TODO: sync owner management operations, put condition here for owner management
-            await transactionOperationService.syncOwnerManagement({ transactionHash, ...transactionDetails });
+            await transactionOperationService.syncOwnerManagement({
+              transactionHash,
+              transaction: transactionDetails,
+              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+            });
             // transaction approve execute
-            if (!!transferOperation) {
+            if (transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT) {
               await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_CONFIRMED, {
                 account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
                 user: loggedInUser,
@@ -211,7 +215,15 @@ module.exports = define(
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
-          if (!!transferOperation) {
+          if (
+            [
+              TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+              TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+              TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+              TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+              TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+            ].includes(transactionDetails.transactionType)
+          ) {
             // transaction reject execute
             await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_FAILED, {
               account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },

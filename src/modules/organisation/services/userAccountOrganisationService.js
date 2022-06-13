@@ -17,7 +17,18 @@ module.exports = define(
     accountService,
     userAccountOrgUtilService,
     CustomError,
-    constants: { ACCOUNT, ORGANISATION_STATUS, USER_ROLES, TRANSACTION, events, cacheKeys, CACHE_EXPIRY, RUNTIME_ERROR, notifications },
+    constants: {
+      ACCOUNT,
+      ORGANISATION_STATUS,
+      NOTIFICATION_LIST,
+      USER_ROLES,
+      TRANSACTION,
+      events,
+      cacheKeys,
+      CACHE_EXPIRY,
+      RUNTIME_ERROR,
+      notifications,
+    },
     logger,
     cache,
     roleManagementService,
@@ -710,7 +721,8 @@ module.exports = define(
     const changeThresholdOrManageUsers = async ({ data }) => {
       const loggedInUser = cls.getUserContext();
       const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-      const { operationType, operation, accountId, organisationId, transactionHash, transactionId } = data;
+      const { operationType, operation, accountId, organisationId, transactionHash, transactionId, transactionType, account } = data;
+      const eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
         const { owner: walletAddress } = operation;
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
@@ -729,25 +741,6 @@ module.exports = define(
             userOrganisationId: userOrg.id,
           });
         })();
-        const eventName = events.NOTIFICATION.TRANSACTION.ADD_OWNER;
-        await eventService.publishAppEvent(eventName, {
-          account: { id: accountId },
-          user: loggedInUser,
-          organisation: { id: organisationId },
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          transactionHash,
-          transactionId,
-        });
-      } else if (operationType === TRANSACTION.OPERATIONS.CHANGE_THRESHOLD) {
-        logger.info('removed the implementation');
-        const eventName = events.NOTIFICATION.TRANSACTION.CHANGE_THRESHOLD;
-        await eventService.publishAppEvent(eventName, {
-          account: { id: accountId },
-          user: loggedInUser,
-          organisation: { id: organisationId },
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          transactionHash,
-        });
       } else if (operationType === TRANSACTION.OPERATIONS.REMOVE_OWNER) {
         const { owner: walletAddress } = operation;
         const user = await userService.findUserByWalletAddress(walletAddress);
@@ -758,14 +751,6 @@ module.exports = define(
           const userOrganisationId = userOrg.id;
           await deactiveUserAccountOrg(userOrganisationId, accountId);
         })();
-        const eventName = events.NOTIFICATION.TRANSACTION.REMOVE_OWNER;
-        await eventService.publishAppEvent(eventName, {
-          account: { id: accountId },
-          user: loggedInUser,
-          organisation: { id: organisationId },
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          transactionHash,
-        });
       } else if (operationType === TRANSACTION.OPERATIONS.REPLACE_OWNER) {
         const { newOwner, oldOwner } = operation;
         const user = await userService.findUserByWalletAddress(oldOwner);
@@ -792,15 +777,17 @@ module.exports = define(
             userOrganisationId: userOrg.id,
           });
         })();
-        const eventName = events.NOTIFICATION.TRANSACTION.REPLACE_OWNER;
-        await eventService.publishAppEvent(eventName, {
-          account: { id: accountId },
-          user: loggedInUser,
-          organisation: { id: organisationId },
-          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          transactionHash,
-        });
       }
+      await eventService.publishAppEvent(eventName, {
+        account,
+        user: loggedInUser,
+        organisation: { id: organisationId },
+        notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        transactionHash,
+        transactionId,
+        transactionType,
+        transaction: { id: transactionId, transactionType },
+      });
     };
 
     const getAggregateBalanceOfOrganisation = async ({ organisationId, accountAddresses }) => {

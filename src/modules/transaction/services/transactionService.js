@@ -192,18 +192,31 @@ module.exports = define(
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
       // notification only for transfer operation
-      for (const operation of operations) {
-        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
-          const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
-          await eventService.publishAppEvent(eventName, {
-            account: accountDetails,
-            user: { id: loggedInUserId },
-            organisation: { id: organisationId },
-            transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
-            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          });
-          break;
-        }
+      if (TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT === transactionType) {
+        const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
+        await eventService.publishAppEvent(eventName, {
+          account: accountDetails,
+          user: { id: loggedInUserId },
+          organisation: { id: organisationId },
+          transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
+      }
+      if (
+        [
+          TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+        ].includes(transactionType)
+      ) {
+        await eventService.publishAppEvent(transactionType, {
+          account: accountDetails,
+          user: { id: loggedInUserId },
+          organisation: { id: organisationId },
+          transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
+          notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
       }
 
       return { accountId, transactionId, signingData };
@@ -253,10 +266,10 @@ module.exports = define(
         }
       }
       transactionDetails = transactionDetails.get({ plain: true });
-      const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
-        transactionId: transactionDetails.id,
-        type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
-      });
+      // const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
+      //   transactionId: transactionDetails.id,
+      //   type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+      // });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE) {
         throw new CustomError(
           RUNTIME_ERROR.code,
@@ -370,7 +383,15 @@ module.exports = define(
       } else if (Object.keys(transactionObject).length) {
         await transactionRepository.update(transactionObject, transactionId);
       }
-      if (!!transferOperation) {
+      if (
+        [
+          TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+          TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+        ].includes(transactionDetails.transactionType)
+      ) {
         const eventName = action;
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {
