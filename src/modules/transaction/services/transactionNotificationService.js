@@ -189,7 +189,6 @@ module.exports = define(
       data.network.name = networkName;
       data.user = userDetails;
       data.exploreUrl = `${exploreUrl}${transactionHash}`;
-      console.log('data-----', data);
       return notificationService.sendNotification(notificationName, notificationType, { userId: user.id, organisationId: organisation.id, ...data });
     };
 
