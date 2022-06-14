@@ -31,6 +31,8 @@ module.exports = {
       // owner operations
       ADD_OWNER: 'ADD_OWNER',
       REMOVE_OWNER: 'REMOVE_OWNER',
+      CHANGE_THRESHOLD: 'CHANGE_THRESHOLD',
+      REPLACE_OWNER: 'REPLACE_OWNER',
     },
     SAFE: {
       IMPORT_SAFE: 'IMPORT_SAFE',

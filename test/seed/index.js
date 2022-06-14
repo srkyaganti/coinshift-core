@@ -163,7 +163,7 @@ describe('Seed Data', async () => {
       { name: 'ADD_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'add owner' },
       { name: 'REMOVE_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'remove owner' },
       { name: 'REPLACE_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'replace owner' },
-      { name: 'CHANGE_THREHSOLD', title: "'Transaction Initiated'", action: 'initiated', operation: 'change threshold' },
+      { name: 'CHANGE_THRESHOLD', title: "'Transaction Initiated'", action: 'initiated', operation: 'change threshold' },
       { name: 'ADD_OWNER_TRANSACTION_APPROVE', title: "'Transaction Approval'", action: 'approved', operation: 'add owner' },
       { name: 'REMOVE_OWNER_TRANSACTION_APPROVE', title: "'Transaction Approval'", action: 'approved', operation: 'remove owner' },
       { name: 'CHANGE_THRESHOLD_TRANSACTION_APPROVE', title: "'Transaction Approval'", action: 'approved', operation: 'change threshold' },
@@ -211,7 +211,7 @@ describe('Seed Data', async () => {
         actionConfig: {},
         rule: 1,
         notificationType: 'push',
-        template: `<%= name %> has ${notification.action} a transaction to ${notification.operation}`,
+        template: `<%= name %> has ${notification.action} a  to ${notification.operation}`,
         templateType: 'TEXT',
       });
     }
