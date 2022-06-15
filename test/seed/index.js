@@ -208,7 +208,15 @@ describe('Seed Data', async () => {
             { key: 'title', valueExpr: notification.title },
           ],
         },
-        actionConfig: {},
+        actionConfig: {
+          actionVariables: [
+            {
+              key: 'transactionUrl',
+              valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+              isEjs: true,
+            },
+          ],
+        },
         rule: 1,
         notificationType: 'push',
         template: `<%= name %> has ${notification.action} a transaction to ${notification.operation}`,

@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit } = require('ramda');
+const { omit, difference } = require('ramda');
 const { Op } = require('sequelize');
 
 module.exports = define(
@@ -72,6 +72,28 @@ module.exports = define(
       return { isExecutable: !isExecutable, doPastTransactionExist };
     };
 
+    const _manageOwnersValidation = ({ owners, transactionType, operations }) => {
+      switch (transactionType) {
+        case TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER: {
+          const removedOwner = operations.map((operation) => operation.owner);
+          const existence = owners.some((owner) => removedOwner.includes(owner));
+          return { ownerValidation: !existence, message: 'EOA address must be part of safe' };
+        }
+        case TRANSACTION.TRANSACTION_TYPES.ADD_OWNER: {
+          const addedOwners = operations.map((operation) => operation.owner);
+          const existence = owners.some((owner) => addedOwners.includes(owner));
+          return { ownerValidation: existence, message: 'This EOA address is already part of safe' };
+        }
+        case TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER: {
+          const replaceOwners = operations.map((operation) => operation.newOwner);
+          const existence = owners.some((owner) => replaceOwners.includes(owner));
+          return { ownerValidation: existence, message: 'This EOA address is already part of safe' };
+        }
+        default:
+          throw new Error('Implementation not found');
+      }
+    };
+
     const createTransaction = async (data) => {
       const {
         body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, tagIds },
@@ -96,6 +118,16 @@ module.exports = define(
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const isSigner = owners.includes(user.walletAddress);
+      if (
+        [TRANSACTION.TRANSACTION_TYPES.ADD_OWNER, TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER, TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER].includes(
+          transactionType
+        )
+      ) {
+        const { ownerValidation, message } = _manageOwnersValidation({ owners, transactionType, operations: operationsInput });
+        if (ownerValidation) {
+          throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, message);
+        }
+      }
       if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
