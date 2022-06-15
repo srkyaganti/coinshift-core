@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit, difference } = require('ramda');
+const { omit } = require('ramda');
 const { Op } = require('sequelize');
 
 module.exports = define(
@@ -570,7 +570,7 @@ module.exports = define(
           userId: loggedInUserId,
           walletAddress,
           organisationId,
-          safeAddresses: [web3.toCheckSum(accountAddress)],
+          safeAddressesNetworkIds: [`${web3.toCheckSum(accountAddress)}_${parseInt(networkId, 10)}`],
           internalCall: true,
         });
       }
