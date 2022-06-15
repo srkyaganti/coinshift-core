@@ -211,7 +211,7 @@ describe('Seed Data', async () => {
         actionConfig: {},
         rule: 1,
         notificationType: 'push',
-        template: `<%= name %> has ${notification.action} a  to ${notification.operation}`,
+        template: `<%= name %> has ${notification.action} a transaction to ${notification.operation}`,
         templateType: 'TEXT',
       });
     }
