@@ -756,7 +756,7 @@ module.exports = define(
       } else if (operationType === TRANSACTION.OPERATIONS.REPLACE_OWNER) {
         const { newOwner, oldOwner } = operation;
         const user = await userService.findUserByWalletAddress(oldOwner);
-        contactArr.push({ address: oldOwner, organisationId });
+        contactArr.push({ address: newOwner, organisationId });
         await transaction(async () => {
           // deactive
           // await userService.deactiveUser(user.id);
