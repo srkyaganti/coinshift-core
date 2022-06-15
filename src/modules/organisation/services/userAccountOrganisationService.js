@@ -723,9 +723,11 @@ module.exports = define(
       const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
       const { operationType, operation, accountId, organisationId, transactionHash, transactionId, transactionType, account } = data;
       const eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
+      const contactArr = [];
       if (operationType === TRANSACTION.OPERATIONS.ADD_OWNER) {
         const { owner: walletAddress } = operation;
         logger.info(`Add Owner payload :: ${JSON.stringify(operation)}`);
+        contactArr.push({ address: walletAddress, organisationId });
         await transaction(async () => {
           const user = await userService.findOrCreateUser({ walletAddress });
           const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
@@ -754,6 +756,7 @@ module.exports = define(
       } else if (operationType === TRANSACTION.OPERATIONS.REPLACE_OWNER) {
         const { newOwner, oldOwner } = operation;
         const user = await userService.findUserByWalletAddress(oldOwner);
+        contactArr.push({ address: oldOwner, organisationId });
         await transaction(async () => {
           // deactive
           // await userService.deactiveUser(user.id);
@@ -778,6 +781,8 @@ module.exports = define(
           });
         })();
       }
+      contactArr.length > 0 && (await eventService.publishAppEvent(events.ADD_CONTACT, contactArr));
+
       await eventService.publishAppEvent(eventName, {
         account,
         user: loggedInUser,
