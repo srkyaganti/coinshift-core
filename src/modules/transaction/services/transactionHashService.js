@@ -18,6 +18,7 @@ module.exports = define(
     transactionHashLogService,
     transactionUtilService,
     lock,
+    cls,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId, walletAddress, organisationId, userId } = data;
@@ -116,7 +117,18 @@ module.exports = define(
       const jobLock = await lock.constructRedisLock();
       const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
       let transactionDetails = await transactionRepository.findBy(
-        ['id', 'organisationId', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata', 'transactionHash', 'transactionType'],
+        [
+          'id',
+          'organisationId',
+          'accountId',
+          'executionStatus',
+          'metadata',
+          'signingData',
+          'metadata',
+          'transactionHash',
+          'transactionType',
+          'origin',
+        ],
         {
           id: transactionId,
         }
@@ -209,7 +221,6 @@ module.exports = define(
                 notificationType: notifications.NOTIFICATION_TYPES.PUSH,
               });
             }
-            // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
           }
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);

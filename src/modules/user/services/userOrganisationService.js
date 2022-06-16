@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'userOrganisationService',
@@ -255,6 +256,12 @@ module.exports = define(
       return userOrg.get({ plain: true });
     };
 
+    const findUserOrgsByUserIdOrgId = async (searchParams) =>
+      userOrganisationRepository.findAllBy({
+        attributes: ['status'],
+        [Op.or]: searchParams,
+      });
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -272,6 +279,7 @@ module.exports = define(
       deactiveUserOrg,
       createUserWithUserOrganisation,
       deactivateUserOrgMapping,
+      findUserOrgsByUserIdOrgId,
     };
   }
 );

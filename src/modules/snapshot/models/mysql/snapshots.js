@@ -21,7 +21,11 @@ module.exports = (sequelize, DataTypes) =>
         allowNull: false,
       },
       snapshot: {
-        type: DataTypes.STRING, // s3 url
+        type: DataTypes.TEXT,
+        allowNull: false,
+      },
+      snapshotType: {
+        type: DataTypes.STRING, // value s3 url / json
         allowNull: false,
       },
       requestedBy: {

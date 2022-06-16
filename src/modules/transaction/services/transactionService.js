@@ -503,21 +503,13 @@ module.exports = define(
       transactionInfo = transactionInfo.get({ plain: true });
       const {
         metadata,
-        executionStatus,
         accountId,
         transaction_operations: operations,
         account: { networkId, accountAddress },
       } = transactionInfo;
 
-      if (transactionInfo) {
-        const safeThresholdsResponse = await gnosisService.getSafeThresholds({ requests: [{ safeAddress: accountAddress, networkId }] });
-        transactionInfo.account.threshold = safeThresholdsResponse[accountAddress][networkId];
-      }
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-      transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
-      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
-      const userActions = transactionInfo.transaction_user_actions;
+      // const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      // const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
@@ -525,7 +517,7 @@ module.exports = define(
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
-      transactionInfo.ownersCount = owners.length;
+      // transactionInfo.ownersCount = owners.length;
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId,
         organisationId,
@@ -544,96 +536,30 @@ module.exports = define(
       if (transactionNote) {
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
-      transactionInfo.createdBy = transactionInfo.createdBy ? await userService.findUserByUserId(transactionInfo.createdBy) : {};
-      transactionInfo.initiatedBy = transactionInfo.initiatedBy ? await userService.findUserByUserId(transactionInfo.initiatedBy) : {};
-      transactionInfo.proposedBy = transactionInfo.proposedBy ? await userService.findUserByUserId(transactionInfo.proposedBy) : {};
-      transactionInfo.executedBy = transactionInfo.executedBy ? await userService.findUserByUserId(transactionInfo.executedBy) : {};
-      let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
-      const existingUsersWalletAddresses = users.map((e) => e.walletAddress);
-      const existingUsersWalletAddressesSet = new Set(existingUsersWalletAddresses);
-      const ownersUsersWalletAddressesSet = new Set(owners);
-      const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
-      const removedUserWalletAddresses = existingUsersWalletAddresses.filter((e) => !ownersUsersWalletAddressesSet.has(e));
-      if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
-        const accountList = [
-          {
-            accountAddress: web3.toCheckSum(accountAddress),
-            owners: owners.map((owner) => ({ walletAddress: owner })),
-            isImported: true,
-            threshold,
-            networkId: parseInt(networkId, 10),
-            source: TRANSACTION.ORIGIN.SOURCE,
-          },
-        ];
-        await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
-          body: { accounts: accountList },
-          userId: loggedInUserId,
-          walletAddress,
-          organisationId,
-          safeAddressesNetworkIds: [`${web3.toCheckSum(accountAddress)}_${parseInt(networkId, 10)}`],
-          internalCall: true,
-        });
-      }
-
-      users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
-      const transactionOrigin = transactionInfo.origin;
-
-      for (const userAction of userActions) {
-        const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
-        if (!!currentUser) {
-          userAction.user.name =
-            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
-          userAction.user.email =
-            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
-        }
-      }
-      users = users && users.length ? users : [];
-      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
-        users.push({
-          walletAddress: newUserwalletAddress,
-        });
+      transactionInfo = await transactionUtilService.getTransactionSnaphotOrRealTimeData({
+        transactionInfo,
+        networkId,
+        accountAddress,
+        loggedInUserId,
+        walletAddress,
       });
-
-      users = users && users.length ? users : [];
-      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
-        users.push({
-          walletAddress: newUserwalletAddress,
-        });
-      });
-
-      // append pending users in user action object, dont do in listing
-      if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
-        for (const currentUser of users) {
-          const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
-          if (currentUserAction.length === 0) {
-            userActions.push({
-              signature: null,
-              action:
-                executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
-                  ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
-                  : TRANSACTION.USER_ACTION_STATUS.PENDING,
-              user: {
-                walletAddress: currentUser.walletAddress,
-                name:
-                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
-                    ? currentUser.name
-                    : '',
-                email:
-                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
-                    ? currentUser.email
-                    : '',
-                id: currentUser.id,
-                userStatus: currentUser?.user_organisations?.[0]?.status ?? 'PENDING',
-              },
-            });
-          }
-        }
-      }
+      const userActions = transactionInfo.transaction_user_actions;
       let totalFiatBalance = 0;
       for (const operation of operations) {
         totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
         if (transactionInfo.organisationId !== organisationId) {
           delete operation.details.name;
+          if (operation.details && operation.details.metaInfo) {
+            operation.details.metaInfo.name = '';
+            operation.details.metaInfo.ens = '';
+            operation.details.metaInfo.tags = [];
+          }
+
+          if (operation.metaInfo) {
+            operation.metaInfo.name = '';
+            operation.metaInfo.ens = '';
+            operation.metaInfo.tags = [];
+          }
         }
       }
       transactionInfo.totalFiatBalance = totalFiatBalance;
@@ -651,23 +577,6 @@ module.exports = define(
           delete transactionInfo.feMetaData;
         }
 
-        transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
-          if (transactionInfo.organisationId !== organisationId) {
-            if (operation.details && operation.details.metaInfo) {
-              operation.details.metaInfo.name = '';
-              operation.details.metaInfo.ens = '';
-              operation.details.metaInfo.tags = [];
-            }
-
-            if (operation.metaInfo) {
-              operation.metaInfo.name = '';
-              operation.metaInfo.ens = '';
-              operation.metaInfo.tags = [];
-            }
-          }
-          return operation;
-        });
-
         return { transactionInfo, ...{} };
       }
       // add current user wallet address to eip712 structured data
@@ -680,6 +589,9 @@ module.exports = define(
           }
         }
       }
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];
       const [otherApproveAction, otherRejectAction] = [[], []];
@@ -764,10 +676,7 @@ module.exports = define(
         }
         return operation;
       });
-
-      const loggedInUser = await userService.findUserByUserId(loggedInUserId);
-
-      if (owners.includes(loggedInUser.walletAddress)) {
+      if (owners.includes(walletAddress)) {
         return { transactionInfo, signingData };
       }
       return { transactionInfo };
