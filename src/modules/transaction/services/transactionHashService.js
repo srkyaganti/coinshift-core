@@ -116,7 +116,7 @@ module.exports = define(
     const captureTransactionHash = async ({ data }) => {
       logger.info(`Fetching transaction status from blockchain for transaction id ${data.transactionId} started`);
       const jobLock = await lock.constructRedisLock();
-      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
+      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action, owners, threshold } = data;
       let transactionDetails = await transactionRepository.findBy(
         [
           'id',
@@ -143,8 +143,6 @@ module.exports = define(
         logger.error(`Account not exist for given ${transactionId.accountId}`);
         return;
       }
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountInfo.accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountInfo.accountAddress][networkId];
 
       if (transactionDetails.executionStatus !== TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         logger.warn(`Transaction is marked as ${transactionDetails.executionStatus}`);

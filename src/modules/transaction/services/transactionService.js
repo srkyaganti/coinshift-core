@@ -297,6 +297,7 @@ module.exports = define(
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction Execution has already been started`);
         }
       }
+
       transactionDetails = transactionDetails.get({ plain: true });
       // const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
       //   transactionId: transactionDetails.id,
@@ -376,7 +377,7 @@ module.exports = define(
       const { accountAddress, networkId } = accountDetails;
       // fetch owners from blockchain
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners } = safeOwnersResult[accountAddress][networkId];
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       if (currentOwner.length === 0) {
         logger.info(`You are not signer or not part of the account`);
@@ -411,6 +412,8 @@ module.exports = define(
           startBlockNumber,
           loggedInUser,
           action,
+          owners,
+          threshold,
         });
       } else if (Object.keys(transactionObject).length) {
         await transactionRepository.update(transactionObject, transactionId);
