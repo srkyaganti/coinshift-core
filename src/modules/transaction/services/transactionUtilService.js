@@ -255,15 +255,13 @@ module.exports = define(
     };
 
     const createTransactionSnapshot = async ({ data }) => {
-      const { loggedInUserId, walletAddress } = data;
+      const { loggedInUserId, walletAddress, owners, threshold } = data;
       let { transactionInfo } = data;
       const { id: transactionId } = transactionInfo;
       transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       const {
         account: { accountAddress, networkId },
       } = transactionInfo;
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       transactionInfo.account = { accountAddress, networkId };
 
       transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress });
@@ -276,7 +274,7 @@ module.exports = define(
           TRANSACTION.EXECUTION_STATUS.REJECTED,
         ].includes(transactionInfo.executionStatus)
       ) {
-        await eventService.publishAppEvent(events.SNAPSHOT.JSON, {
+        await eventService.publishAppEvent(events.SNAPSHOT.CREATE.JSON, {
           entityId: transactionId,
           entityType: 'TRANSACTION',
           snapshot: {
@@ -311,7 +309,6 @@ module.exports = define(
             const userOrgSearchParams = snapshot.transaction_user_actions.map((user) => [{ userId: user.id, organisationId }]).flat();
             const userOrgDetails = await userOrganisationService.findUserOrgsByUserIdOrgId(userOrgSearchParams);
             const userOrgStatuses = new Map(userOrgDetails.map((userOrg) => [userOrg.id, userOrg.status]));
-            console.log(userOrgStatuses);
             for (const snapShotUserAction of snapshot.transaction_user_actions) {
               const currentUserStatus = userOrgStatuses.get(snapShotUserAction.user.id);
               if (transactionInfo.organisationId !== organisationId && currentUserStatus !== 'CREATED') {

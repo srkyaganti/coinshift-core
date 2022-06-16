@@ -86,7 +86,7 @@ module.exports = define(
     return {
       initiateSnapShot,
       getSnapShotByEntityIdEntityType,
-      captureSnapShotEventHandler: eventService.subscribeToAppEvent([events.SNAPSHOT.JSON], captureSnapShotEventHandler),
+      captureSnapShotEventHandler: eventService.subscribeToAppEvent([events.SNAPSHOT.CREATE.JSON], captureSnapShotEventHandler),
       createSnapShotEventHandler: eventService.subscribeToAppEvent([events.SNAPSHOT_CHANNEL], createSnapShotEventHandler),
     };
   }

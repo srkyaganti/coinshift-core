@@ -19,6 +19,7 @@ module.exports = define(
     transactionUtilService,
     lock,
     cls,
+    gnosisService,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId, walletAddress, organisationId, userId } = data;
@@ -129,9 +130,7 @@ module.exports = define(
           'transactionType',
           'origin',
         ],
-        {
-          id: transactionId,
-        }
+        { id: transactionId }
       );
       if (!transactionDetails) {
         logger.error(`Transaction not exist for given ${transactionId}`);
@@ -144,14 +143,13 @@ module.exports = define(
         logger.error(`Account not exist for given ${transactionId.accountId}`);
         return;
       }
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountInfo.accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountInfo.accountAddress][networkId];
+
       if (transactionDetails.executionStatus !== TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
-        logger.error(`Transaction is marked as ${transactionDetails.executionStatus}, Someone is spoofing`);
+        logger.warn(`Transaction is marked as ${transactionDetails.executionStatus}`);
         return;
       }
-      // const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
-      //   transactionId: transactionDetails.id,
-      //   type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
-      // });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
@@ -245,6 +243,16 @@ module.exports = define(
             });
           }
         }
+        // capture snapshot
+        await eventService.publishAppEvent(events.SNAPSHOT.TRANSACTION, {
+          transactionInfo: transactionDetails,
+          loggedInUserId: cls.getUserContext()?.id,
+          walletAddress: cls.getUserContext()?.walletAddress,
+          accountAddress: accountInfo.accountAddress,
+          networkId: accountInfo.networkId,
+          owners,
+          threshold,
+        });
       } else {
         logger.error(`Transaction is marked as ${transactionDetails.executionStatus}`);
       }
