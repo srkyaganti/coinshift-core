@@ -44,6 +44,7 @@ const CACHE_EXPIRY = {
   SAFE_BALANCE: 1000 * 60 * 30, // 30 minutes
   TOKEN_PRICE: 1000 * 60 * 60 * 10, // 23 hours
   HISTORIC_PRICE: 1000 * 60 * 30, // 30 minutes
+  TIMELINE: 1000 * 60 * 5, // 5 minutes
 };
 
 const TOKEN_EXPIRY = {

@@ -20,7 +20,7 @@ module.exports = define(
     gnosisService,
     CustomError,
     transactionUtilService,
-    constants: { RUNTIME_ERROR, TRANSACTION, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
+    constants: { RUNTIME_ERROR, cacheKeys, TRANSACTION, CACHE_EXPIRY, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
     logger,
     web3,
     eventService,
@@ -31,6 +31,7 @@ module.exports = define(
     bigNumber,
     transactionNotesService,
     organisationAccountService,
+    cache,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -299,10 +300,7 @@ module.exports = define(
       }
 
       transactionDetails = transactionDetails.get({ plain: true });
-      // const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
-      //   transactionId: transactionDetails.id,
-      //   type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
-      // });
+
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE) {
         throw new CustomError(
           RUNTIME_ERROR.code,
@@ -334,6 +332,11 @@ module.exports = define(
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
+      const { accountAddress, networkId } = accountDetails;
+      // fetch owners from blockchain
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+
       const transactionObject = {};
       if (
         !transactionDetails.initiatedBy &&
@@ -374,10 +377,6 @@ module.exports = define(
         }
       }
 
-      const { accountAddress, networkId } = accountDetails;
-      // fetch owners from blockchain
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       if (currentOwner.length === 0) {
         logger.info(`You are not signer or not part of the account`);
@@ -539,6 +538,20 @@ module.exports = define(
       if (transactionNote) {
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+      if (
+        [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+          TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
+        ].includes(transactionInfo.executionStatus)
+      ) {
+        await cache.set(cacheKeys.transactionTimeline(accountAddress, networkId), JSON.stringify({ owners, threshold }), CACHE_EXPIRY.TIMELINE);
+      }
+
       transactionInfo = await transactionUtilService.getTransactionSnaphotOrRealTimeData({
         transactionInfo,
         networkId,
@@ -566,6 +579,7 @@ module.exports = define(
         }
       }
       transactionInfo.totalFiatBalance = totalFiatBalance;
+
       // fetch contact names from contact
       if (
         [
@@ -579,7 +593,6 @@ module.exports = define(
         if (transactionInfo.organisationId !== organisationId) {
           delete transactionInfo.feMetaData;
         }
-
         return { transactionInfo, ...{} };
       }
       // add current user wallet address to eip712 structured data
@@ -592,8 +605,6 @@ module.exports = define(
           }
         }
       }
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
-      const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
       const currentOwner = owners.filter((owner) => owner === walletAddress);
       const currentOwnerSigningAddress = currentOwner[0];

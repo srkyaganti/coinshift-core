@@ -9,13 +9,14 @@ module.exports = define(
     logger,
     web3,
     utils,
-    constants: { RUNTIME_ERROR, events, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
+    constants: { RUNTIME_ERROR, cacheKeys, events, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
     config,
     userService,
     snapShotService,
     container,
     eventService,
+    cache,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -287,6 +288,7 @@ module.exports = define(
           },
         });
       }
+      return transactionInfo;
     };
 
     const getTransactionSnaphotOrRealTimeData = async ({ transactionInfo, accountAddress, networkId, loggedInUserId, walletAddress }) => {
@@ -325,6 +327,12 @@ module.exports = define(
             transactionInfo.account.threshold = snapshot.threshold;
             transactionInfo.ownersCount = snapshot.transaction_user_actions.length;
             return transactionInfo;
+          }
+          let safeDetails = await cache.get(cacheKeys.transactionTimeline(accountAddress, networkId));
+          if (safeDetails) {
+            safeDetails = JSON.parse(safeDetails);
+            const { owners, threshold } = safeDetails;
+            return createTransactionSnapshot({ data: { transactionInfo, loggedInUserId, walletAddress, owners, threshold } });
           }
         }
         const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
