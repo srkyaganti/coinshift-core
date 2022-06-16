@@ -540,15 +540,7 @@ module.exports = define(
       }
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-      if (
-        [
-          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
-          TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
-          TRANSACTION.EXECUTION_STATUS.DISCARD,
-          TRANSACTION.EXECUTION_STATUS.REJECTED,
-        ].includes(transactionInfo.executionStatus)
-      ) {
+      if (TRANSACTION.EXECUTION_STATUS.SUBMITTED === transactionInfo.executionStatus) {
         await cache.set(cacheKeys.transactionTimeline(accountAddress, networkId), JSON.stringify({ owners, threshold }), CACHE_EXPIRY.TIMELINE);
       }
 

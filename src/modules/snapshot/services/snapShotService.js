@@ -77,7 +77,10 @@ module.exports = define(
       const { entityId, entityType } = data;
       let { snapshot } = data;
       snapshot = JSON.stringify(snapshot);
-      await snapShotRepository.create({ entityType, entityId, status: 'COMPLETED', snapshot, snapshotType: 'JSON' });
+      try {
+        await snapShotRepository.create({ entityType, entityId, status: 'COMPLETED', snapshot, snapshotType: 'JSON' });
+        // eslint-disable-next-line no-empty
+      } catch (error) {}
     };
 
     const getSnapShotByEntityIdEntityType = async ({ entityId, entityType }) =>
