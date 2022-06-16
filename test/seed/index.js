@@ -16,15 +16,15 @@ describe('Seed Data', async () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.MEMBER });
     const notificationConfigRepository = repositories('notificationConfigRepository');
     const notifications = [
-      { name: 'CREATE_TRANSACTION', action: 'initiated', title: "'Transaction Initiated'" },
-      { name: 'CREATE_PROPOSAL', action: 'proposed', title: "'Transaction Proposal Initiated'" },
-      { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'" },
-      { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'" },
-      { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'" },
-      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction Rejected'" },
-      { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'" },
-      { name: 'TRANSACTION_CONFIRMED', action: 'confirmed', title: "'Transaction Confirmed'" },
-      { name: 'TRANSACTION_FAILED', action: 'failed', title: "'Transaction Failed'" },
+      { name: 'CREATE_TRANSACTION', action: 'initiated', title: "'Transaction Initiated'", actionName: "'CREATE_TRANSACTION'" },
+      { name: 'CREATE_PROPOSAL', action: 'proposed', title: "'Transaction Proposal Initiated'", actionName: "'CREATE_PROPOSAL'" },
+      { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'", actionName: "'TRANSACTION_APPROVE'" },
+      { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'", actionName: "'TRANSACTION_REJECT'" },
+      { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'", actionName: "'TRANSACTION_APPROVE_EXECUTE'" },
+      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction Rejected'", actionName: "'TRANSACTION_REJECT_EXECUTE'" },
+      { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'", actionName: "'PROPOSAL_DISCARD'" },
+      { name: 'TRANSACTION_CONFIRMED', action: 'confirmed', title: "'Transaction Confirmed'", actionName: "'TRANSACTION_CONFIRMED'" },
+      { name: 'TRANSACTION_FAILED', action: 'failed', title: "'Transaction Failed'", actionName: "'TRANSACTION_FAILED'" },
     ];
     for (const notification of notifications) {
       await notificationConfigRepository.createNotificationConfig({
