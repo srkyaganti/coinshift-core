@@ -90,7 +90,7 @@ module.exports = define(
         const tokenPlainObj = allToken.get({ plain: true });
         tokenPlainObj.isActive = true;
         // Lalit told to do this hack
-        if (!['RGT', 'POSI'].includes(tokenPlainObj.symbol)) {
+        if (!['RGT', 'POSI', 'UBSN'].includes(tokenPlainObj.symbol)) {
           promises.push(networkTokenService.cacheToken(tokenPlainObj));
           allTokens[index] = tokenPlainObj;
         }

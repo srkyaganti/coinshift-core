@@ -78,10 +78,7 @@ module.exports = define(
                         historicDate: transactionData.timeStamp,
                         tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
                       })
-                      .catch((err) => {
-                        logger.error(err);
-                        return 0;
-                      });
+                      .catch(() => 0);
                   } else {
                     logger.warn(
                       `coingecko source id not found for sourceId ${tokenInfo?.sourceId} and token address ${subTransaction.address} for timestamp ${transactionData.timeStamp}`
