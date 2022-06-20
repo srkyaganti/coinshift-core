@@ -353,7 +353,7 @@ describe('Seed Data', async () => {
           variables: [
             { key: 'slug', valueExpr: 'organisation.slug' },
             { key: 'senderId', valueExpr: 'user.id' },
-            { key: 'transactionId', valueExpr: 'transactionId' },
+            { key: 'transactionId', valueExpr: 'transaction.id' },
             { key: 'userId', valueExpr: 'userId' },
             { key: 'name', valueExpr: 'user.name' },
             { key: 'accountName', valueExpr: 'account.name' },
