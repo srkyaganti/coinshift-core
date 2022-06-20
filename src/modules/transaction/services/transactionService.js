@@ -76,16 +76,29 @@ module.exports = define(
     const _manageOwnersValidation = ({ owners, transactionType, operations }) => {
       switch (transactionType) {
         case TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER: {
+          // put it at joi level, later
+          for (const operation of operations) {
+            operation.owner = web3.toCheckSum(operation.owner);
+          }
           const removedOwner = operations.map((operation) => operation.owner);
           const existence = owners.some((owner) => removedOwner.includes(owner));
           return { ownerValidation: !existence, message: 'EOA address must be part of safe' };
         }
         case TRANSACTION.TRANSACTION_TYPES.ADD_OWNER: {
+          // put it at joi level, later
+          for (const operation of operations) {
+            operation.owner = web3.toCheckSum(operation.owner);
+          }
           const addedOwners = operations.map((operation) => operation.owner);
           const existence = owners.some((owner) => addedOwners.includes(owner));
           return { ownerValidation: existence, message: 'This EOA address is already part of safe' };
         }
         case TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER: {
+          // put it at joi level, later
+          for (const operation of operations) {
+            operation.oldOwner = web3.toCheckSum(operation.oldOwner);
+            operation.newOwner = web3.toCheckSum(operation.newOwner);
+          }
           const replaceOwners = operations.map((operation) => operation.newOwner);
           const existence = owners.some((owner) => replaceOwners.includes(owner));
           return { ownerValidation: existence, message: 'This EOA address is already part of safe' };

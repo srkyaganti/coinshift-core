@@ -439,7 +439,7 @@ module.exports = define(
             userId: loggedInUserId,
             walletAddress,
             organisationId,
-            safeAddresses: [web3.toCheckSum(userAccount.accountAddress)],
+            safeAddressesNetworkIds: [`${web3.toCheckSum(userAccount.accountAddress)}_${parseInt(userAccount.networkId, 10)}`],
             internalCall: true,
           });
         }
