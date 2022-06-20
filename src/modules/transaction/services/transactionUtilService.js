@@ -219,11 +219,6 @@ module.exports = define(
         users.push({ walletAddress: newUserwalletAddress });
       });
 
-      users = users && users.length ? users : [];
-      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
-        users.push({ walletAddress: newUserwalletAddress });
-      });
-
       // append pending users in user action object, dont do in listing
       if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
         for (const currentUser of users) {
@@ -252,6 +247,8 @@ module.exports = define(
           }
         }
       }
+      logger.info(`User actions :: ${JSON.stringify(userActions)}`);
+      transactionInfo.transaction_user_actions = userActions;
       return transactionInfo;
     };
 
