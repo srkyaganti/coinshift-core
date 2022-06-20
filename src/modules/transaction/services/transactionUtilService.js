@@ -173,7 +173,6 @@ module.exports = define(
       transactionInfo.initiatedBy = transactionInfo.initiatedBy ? await userService.findUserByUserId(transactionInfo.initiatedBy) : {};
       transactionInfo.proposedBy = transactionInfo.proposedBy ? await userService.findUserByUserId(transactionInfo.proposedBy) : {};
       transactionInfo.executedBy = transactionInfo.executedBy ? await userService.findUserByUserId(transactionInfo.executedBy) : {};
-
       const userActions = transactionInfo.transaction_user_actions;
 
       let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
@@ -256,7 +255,10 @@ module.exports = define(
       const { loggedInUserId, walletAddress, owners, threshold } = data;
       let { transactionInfo } = data;
       const { id: transactionId } = transactionInfo;
-      transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      if (!transactionInfo) {
+        transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+        transactionInfo = transactionInfo.get({ plain: true });
+      }
       const {
         account: { accountAddress, networkId },
       } = transactionInfo;
@@ -329,7 +331,9 @@ module.exports = define(
           if (safeDetails) {
             safeDetails = JSON.parse(safeDetails);
             const { owners, threshold } = safeDetails;
-            return createTransactionSnapshot({ data: { transactionInfo, loggedInUserId, walletAddress, owners, threshold } });
+            transactionInfo = await createTransactionSnapshot({ data: { transactionInfo, loggedInUserId, walletAddress, owners, threshold } });
+            await cache.del(cacheKeys.transactionTimeline(accountAddress, networkId), 0);
+            return transactionInfo;
           }
         }
         const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });

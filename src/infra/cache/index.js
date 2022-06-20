@@ -11,6 +11,8 @@ module.exports = ({ ioredis, config }) => {
 
   const expire = (key, expiryInMilliseconds = config.redis.defaultExpiryInMillis) => redisClient.pexpire(key, expiryInMilliseconds);
 
+  const del = (key) => redisClient.del(key);
+
   // strings
   const set = async (key, value, expiryInMillis) => {
     await redisClient.set(key, value);
@@ -42,5 +44,6 @@ module.exports = ({ ioredis, config }) => {
     hget,
     hgetAll,
     hexist,
+    del,
   };
 };
