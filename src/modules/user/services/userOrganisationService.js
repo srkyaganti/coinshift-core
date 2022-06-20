@@ -262,6 +262,8 @@ module.exports = define(
         [Op.or]: searchParams,
       });
 
+    const findAllUserOrgByUserId = async (userId) => userOrganisationRepository.findAllBy(['id', 'status'], { userId });
+
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
@@ -280,6 +282,7 @@ module.exports = define(
       createUserWithUserOrganisation,
       deactivateUserOrgMapping,
       findUserOrgsByUserIdOrgId,
+      findAllUserOrgByUserId,
     };
   }
 );

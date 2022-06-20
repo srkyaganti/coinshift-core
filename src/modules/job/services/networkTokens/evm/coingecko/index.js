@@ -89,8 +89,11 @@ module.exports = define(
       for (const [index, allToken] of Object.entries(allTokens)) {
         const tokenPlainObj = allToken.get({ plain: true });
         tokenPlainObj.isActive = true;
-        promises.push(networkTokenService.cacheToken(tokenPlainObj));
-        allTokens[index] = tokenPlainObj;
+        // Lalit told to do this hack
+        if (!['RGT', 'POSI', 'UBSN'].includes(tokenPlainObj.symbol)) {
+          promises.push(networkTokenService.cacheToken(tokenPlainObj));
+          allTokens[index] = tokenPlainObj;
+        }
       }
       await networkTokenService.activateNetworkTokens(allTokens);
       await Promise.all(promises);

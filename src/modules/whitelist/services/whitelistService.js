@@ -2,7 +2,14 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'whitelistService',
-  ({ userService, web3, whitelistRepository, CustomError, constants: { RUNTIME_ERROR, WHITELISTING_FLAGS } }) => {
+  ({
+    userService,
+    userOrganisationService,
+    web3,
+    whitelistRepository,
+    CustomError,
+    constants: { RUNTIME_ERROR, WHITELISTING_FLAGS, ORGANISATION_STATUS },
+  }) => {
     const predictUserFlow = async ({ data }) => {
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);
@@ -38,6 +45,25 @@ module.exports = define(
       }
       userInfo = userInfo.get({ plain: true });
 
+      const userOrgList = await userOrganisationService.findAllUserOrgByUserId(userInfo.id);
+      let doJoinWhitelist = false;
+
+      for (let userOrg of userOrgList) {
+        userOrg = userOrg.get({ plain: true });
+        if (userOrg.status !== ORGANISATION_STATUS.PENDING) {
+          doJoinWhitelist = true;
+          break;
+        }
+      }
+      const canCreateOrganisation = web3.toCheckSum(userExistInWhitelist?.address) === web3.toCheckSum(userInfo.walletAddress);
+      if (!doJoinWhitelist) {
+        // show sign up flow
+        return {
+          flow: 'JOIN',
+          createOrganisation: canCreateOrganisation,
+        };
+      }
+
       if (!userInfo.user_additional_info.isAuthenticated) {
         // show sign up flow
         return {
@@ -45,7 +71,6 @@ module.exports = define(
           createOrganisation: false,
         };
       }
-      const canCreateOrganisation = web3.toCheckSum(userExistInWhitelist?.address) === web3.toCheckSum(userInfo.walletAddress);
       // show login
       return {
         flow: 'LOGIN',
@@ -58,7 +83,7 @@ module.exports = define(
       const socialHandlers = { twitter: data?.twitter, discord: data?.discord, telegram: data?.telegram };
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
       if (!userExistInWhitelist) {
-        await whitelistRepository.create({ address: walletAddress, email, socialHandlers, status: 'PENDING' });
+        await whitelistRepository.create({ address: walletAddress, email, socialHandlers, status: 'APPROVED' });
       } else if (userExistInWhitelist.status === 'APPROVED') {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You already sended the invitation');
       } else {
@@ -80,9 +105,13 @@ module.exports = define(
           }
         } else {
           const userInfo = await userService.findUserByWalletAddress(walletAddress);
+          console.log(userInfo.user_additional_info);
           if (flowFlag === WHITELISTING_FLAGS.CREATE_USER && !userInfo) {
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to register');
           }
+          // if (flowFlag === WHITELISTING_FLAGS.CREATE_USER && userInfo && !userInfo.user_additional_info.isAuthenticated) {
+          //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Please do complete signup');
+          // }
           if (flowFlag === WHITELISTING_FLAGS.CREATE_ORGANISATION) {
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Not allowed to created org');
           }

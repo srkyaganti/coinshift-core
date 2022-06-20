@@ -9,6 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
     authorizationMiddleware,
+    adminMiddleware,
   } = container.cradle;
   const { logger, whitelistService } = container.cradle;
 
@@ -25,7 +26,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/list', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/list', adminMiddleware, async (req, res, next) => {
     try {
       logger.info(`All users listing`);
       const userList = await whitelistService.getWhitelistedUsers();
@@ -35,7 +36,7 @@ module.exports = () => {
     }
   });
 
-  router.post('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.post('/', adminMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
       logger.info(`Create whitelist invitation for wallet address :: ${body.walletAddress}`);
@@ -46,7 +47,7 @@ module.exports = () => {
     }
   });
 
-  router.patch('/', authenticateMiddleware, authorizationMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.patch('/', adminMiddleware, async (req, res, next) => {
     try {
       const {
         body: { walletAddresses },

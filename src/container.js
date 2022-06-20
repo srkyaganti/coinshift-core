@@ -23,6 +23,7 @@ const routeContextMiddleware = require('./interfaces/http/middlewares/routeConte
 const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
 const responseHandlerMiddleware = require('./interfaces/http/middlewares/responseHandlerMiddleware');
 const authorizationMiddleware = require('./interfaces/http/middlewares/authorizationMiddleware');
+const adminMiddleware = require('./interfaces/http/middlewares/adminMiddleware');
 const validationMiddleware = require('./interfaces/http/middlewares/validationMiddleware');
 const logResponseHandlerMiddleware = require('./interfaces/http/middlewares/logResponseHandlerMiddleware');
 
@@ -80,6 +81,7 @@ container.register({
   routeContextMiddleware: asFunction(routeContextMiddleware).singleton(),
   userContextMiddleware: asFunction(userContextMiddleware).singleton(),
   authorizationMiddleware: asFunction(authorizationMiddleware).singleton(),
+  adminMiddleware: asFunction(adminMiddleware).singleton(),
   responseHandlerMiddleware: asFunction(responseHandlerMiddleware).singleton(),
   validationMiddleware: asFunction(validationMiddleware).singleton(),
   logResponseHandlerMiddleware: asFunction(logResponseHandlerMiddleware).singleton(),
