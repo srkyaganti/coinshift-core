@@ -94,8 +94,14 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
           transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
           if (transactionReceipt.status) {
             logger.info(`Transaction Receipt status :: ${transactionReceipt.status}`);
-            transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
-            logger.info(`Transaction Gnosis event status :: ${transactionReceipt.status}`);
+            // if top level transaction is failed then return
+            if (!transactionReceipt.status) {
+              return { transactionReceipt, transactionStatus, endBlockNumber };
+            }
+            if (!!safeAddress) {
+              transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
+              logger.info(`Transaction Gnosis event status :: ${transactionReceipt.status}`);
+            }
             if (transactionReceipt.status) {
               return { transactionReceipt, transactionStatus, endBlockNumber };
             }
@@ -111,8 +117,14 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
               transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(minedTransaction.hash);
               transactionStatus =
                 minedTransaction.to === metadata.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
-              transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
-              logger.info(`Transaction Gnosis event status :: ${transactionReceipt.status}`);
+              // if top level transaction is failed then return
+              if (!transactionReceipt.status) {
+                return { transactionReceipt, transactionStatus, endBlockNumber };
+              }
+              if (!!safeAddress) {
+                transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
+                logger.info(`Transaction Gnosis event status :: ${transactionReceipt.status}`);
+              }
               if (transactionReceipt.status) {
                 return { transactionReceipt, transactionStatus, endBlockNumber };
               }
