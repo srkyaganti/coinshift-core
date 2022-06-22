@@ -175,10 +175,13 @@ module.exports = define(
             const transactionFeesNumber = await transactionUtilService.calculateTransactionFee(networkId, transactionHash);
             transactionDetails.metadata.endBlockNumber = endBlockNumber;
             let coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.FAILED;
+            let eventName = NOTIFICATION_LIST.TRANSACTION_FAILED;
             if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
               coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.REJECTED;
+              eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
             } else if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
               coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
+              eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
             }
             const updateTransactionData = {
               executionStatus: coinshiftCoreStatus,
@@ -209,7 +212,7 @@ module.exports = define(
             });
             // transaction approve execute
             if (transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT) {
-              await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_CONFIRMED, {
+              await eventService.publishAppEvent(eventName, {
                 account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
                 user: loggedInUser,
                 organisation: { id: loggedInUser.organisation.id },
