@@ -241,6 +241,7 @@ module.exports = define(
             });
           }
         }
+        transactionDetails.account = { accountAddress: accountInfo.accountAddress, networkId: accountInfo.networkId };
         // capture snapshot
         await eventService.publishAppEvent(events.SNAPSHOT.TRANSACTION, {
           transactionInfo: transactionDetails,
