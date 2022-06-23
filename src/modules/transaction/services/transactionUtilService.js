@@ -252,9 +252,8 @@ module.exports = define(
     };
 
     const createTransactionSnapshot = async ({ data }) => {
-      const { loggedInUserId, walletAddress, owners, threshold } = data;
+      const { loggedInUserId, walletAddress, owners, threshold, transactionId } = data;
       let { transactionInfo } = data;
-      const { id: transactionId } = transactionInfo;
       if (!transactionInfo) {
         transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
         transactionInfo = transactionInfo.get({ plain: true });

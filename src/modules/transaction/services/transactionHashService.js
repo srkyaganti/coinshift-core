@@ -247,7 +247,7 @@ module.exports = define(
         transactionDetails.account = { accountAddress: accountInfo.accountAddress, networkId: accountInfo.networkId };
         // capture snapshot
         await eventService.publishAppEvent(events.SNAPSHOT.TRANSACTION, {
-          transactionInfo: transactionDetails,
+          transactionId,
           loggedInUserId: cls.getUserContext()?.id,
           walletAddress: cls.getUserContext()?.walletAddress,
           accountAddress: accountInfo.accountAddress,
