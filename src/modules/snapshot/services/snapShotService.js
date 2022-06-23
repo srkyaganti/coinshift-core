@@ -72,8 +72,24 @@ module.exports = define(
       });
     };
 
+    // create factory for storing all types of snapshots. Currently it will be used only for json
+    const captureSnapShotEventHandler = async ({ data }) => {
+      const { entityId, entityType } = data;
+      let { snapshot } = data;
+      snapshot = JSON.stringify(snapshot);
+      try {
+        await snapShotRepository.create({ entityType, entityId, status: 'COMPLETED', snapshot, snapshotType: 'JSON' });
+        // eslint-disable-next-line no-empty
+      } catch (error) {}
+    };
+
+    const getSnapShotByEntityIdEntityType = async ({ entityId, entityType }) =>
+      snapShotRepository.findBy(['snapshot'], { entityId, entityType, snapshotType: 'JSON' });
+
     return {
       initiateSnapShot,
+      getSnapShotByEntityIdEntityType,
+      captureSnapShotEventHandler: eventService.subscribeToAppEvent([events.SNAPSHOT.CREATE.JSON], captureSnapShotEventHandler),
       createSnapShotEventHandler: eventService.subscribeToAppEvent([events.SNAPSHOT_CHANNEL], createSnapShotEventHandler),
     };
   }

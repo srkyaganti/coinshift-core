@@ -9,9 +9,14 @@ module.exports = define(
     logger,
     web3,
     utils,
-    constants: { RUNTIME_ERROR, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
+    constants: { RUNTIME_ERROR, cacheKeys, events, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
     config,
+    userService,
+    snapShotService,
+    container,
+    eventService,
+    cache,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -143,7 +148,7 @@ module.exports = define(
         }
         default: {
           const { effectiveGasPrice, gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          const gasPrice = parseInt(effectiveGasPrice, 10);
+          const gasPrice = parseInt(effectiveGasPrice, 16);
           const gasUsedBn = web3.web3.utils.toBN(gasUsed);
           const gasPriceBn = web3.web3.utils.toBN(gasPrice);
           const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
@@ -154,6 +159,192 @@ module.exports = define(
       }
     };
 
+    const _getTransactionRealTimeData = async ({ transactionInfo, owners, threshold, loggedInUserId, walletAddress }) => {
+      const {
+        executionStatus,
+        organisationId,
+        account: { networkId, accountAddress },
+      } = transactionInfo;
+      transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
+      transactionInfo.account.threshold = threshold;
+      logger.info(`Owner list :: ${JSON.stringify(owners)}`);
+
+      transactionInfo.createdBy = transactionInfo.createdBy ? await userService.findUserByUserId(transactionInfo.createdBy) : {};
+      transactionInfo.initiatedBy = transactionInfo.initiatedBy ? await userService.findUserByUserId(transactionInfo.initiatedBy) : {};
+      transactionInfo.proposedBy = transactionInfo.proposedBy ? await userService.findUserByUserId(transactionInfo.proposedBy) : {};
+      transactionInfo.executedBy = transactionInfo.executedBy ? await userService.findUserByUserId(transactionInfo.executedBy) : {};
+      const userActions = transactionInfo.transaction_user_actions;
+
+      let users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+      const existingUsersWalletAddresses = users.map((e) => e.walletAddress);
+      const existingUsersWalletAddressesSet = new Set(existingUsersWalletAddresses);
+      const ownersUsersWalletAddressesSet = new Set(owners);
+      const newUsersWalletAddresses = owners.filter((e) => !existingUsersWalletAddressesSet.has(e));
+      const removedUserWalletAddresses = existingUsersWalletAddresses.filter((e) => !ownersUsersWalletAddressesSet.has(e));
+      if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
+        const accountList = [
+          {
+            accountAddress: web3.toCheckSum(accountAddress),
+            owners: owners.map((owner) => ({ walletAddress: owner })),
+            isImported: true,
+            threshold,
+            networkId: parseInt(networkId, 10),
+            source: TRANSACTION.ORIGIN.SOURCE,
+          },
+        ];
+        await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+          body: { accounts: accountList },
+          userId: loggedInUserId,
+          walletAddress,
+          organisationId,
+          safeAddressesNetworkIds: [`${web3.toCheckSum(accountAddress)}_${parseInt(networkId, 10)}`],
+          internalCall: true,
+        });
+      }
+
+      users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+      const transactionOrigin = transactionInfo.origin;
+      for (const userAction of userActions) {
+        const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
+        if (!!currentUser) {
+          userAction.user.name =
+            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
+          userAction.user.email =
+            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
+        }
+      }
+      users = users && users.length ? users : [];
+      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
+        users.push({ walletAddress: newUserwalletAddress });
+      });
+
+      // append pending users in user action object, dont do in listing
+      if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
+        for (const currentUser of users) {
+          const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
+          if (currentUserAction.length === 0) {
+            userActions.push({
+              signature: null,
+              action:
+                executionStatus === TRANSACTION.EXECUTION_STATUS.PROPOSAL
+                  ? TRANSACTION.USER_ACTION_STATUS.PROPOSAL_PENDING
+                  : TRANSACTION.USER_ACTION_STATUS.PENDING,
+              user: {
+                walletAddress: currentUser.walletAddress,
+                name:
+                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                    ? currentUser.name
+                    : '',
+                email:
+                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                    ? currentUser.email
+                    : '',
+                id: currentUser.id,
+                userStatus: currentUser?.user_organisations?.[0]?.status ?? 'PENDING',
+              },
+            });
+          }
+        }
+      }
+      logger.info(`User actions :: ${JSON.stringify(userActions)}`);
+      transactionInfo.transaction_user_actions = userActions;
+      return transactionInfo;
+    };
+
+    const createTransactionSnapshot = async ({ data }) => {
+      const { loggedInUserId, walletAddress, owners, threshold } = data;
+      let { transactionInfo } = data;
+      const { id: transactionId } = transactionInfo;
+      if (!transactionInfo) {
+        transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+        transactionInfo = transactionInfo.get({ plain: true });
+      }
+      const {
+        account: { accountAddress, networkId },
+      } = transactionInfo;
+      transactionInfo.account = { accountAddress, networkId };
+
+      transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress });
+      if (
+        [
+          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+          TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+          TRANSACTION.EXECUTION_STATUS.DISCARD,
+          TRANSACTION.EXECUTION_STATUS.REJECTED,
+        ].includes(transactionInfo.executionStatus)
+      ) {
+        await eventService.publishAppEvent(events.SNAPSHOT.CREATE.JSON, {
+          entityId: transactionId,
+          entityType: 'TRANSACTION',
+          snapshot: {
+            transaction_user_actions: transactionInfo.transaction_user_actions,
+            createdBy: transactionInfo.createdBy,
+            initiatedBy: transactionInfo.initiatedBy,
+            proposedBy: transactionInfo.proposedBy,
+            executedBy: transactionInfo.executedBy,
+            account: { threshold },
+          },
+        });
+      }
+      return transactionInfo;
+    };
+
+    const getTransactionSnaphotOrRealTimeData = async ({ transactionInfo, accountAddress, networkId, loggedInUserId, walletAddress }) => {
+      const { userOrganisationService } = container.cradle;
+      const { id: transactionId, origin, organisationId } = transactionInfo;
+      // user actions send only for coinshift transactions
+      if (origin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
+        if (
+          [
+            TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+            TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+            TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+            TRANSACTION.EXECUTION_STATUS.DISCARD,
+            TRANSACTION.EXECUTION_STATUS.REJECTED,
+          ].includes(transactionInfo.executionStatus)
+        ) {
+          let snapshot = await snapShotService.getSnapShotByEntityIdEntityType({ entityId: transactionId, entityType: 'TRANSACTION' });
+          if (snapshot) {
+            snapshot = JSON.parse(snapshot.snapshot);
+            const userOrgSearchParams = snapshot.transaction_user_actions.map((user) => [{ userId: user.id, organisationId }]).flat();
+            const userOrgDetails = await userOrganisationService.findUserOrgsByUserIdOrgId(userOrgSearchParams);
+            const userOrgStatuses = new Map(userOrgDetails.map((userOrg) => [userOrg.id, userOrg.status]));
+            for (const snapShotUserAction of snapshot.transaction_user_actions) {
+              const currentUserStatus = userOrgStatuses.get(snapShotUserAction.user.id);
+              if (transactionInfo.organisationId !== organisationId && currentUserStatus !== 'CREATED') {
+                snapShotUserAction.user.name = '';
+                snapShotUserAction.user.email = '';
+              }
+            }
+            // remove confidential data, such as name, email from user actions
+            transactionInfo.transaction_user_actions = snapshot.transaction_user_actions;
+            transactionInfo.createdBy = snapshot.createdBy;
+            transactionInfo.initiatedBy = snapshot.initiatedBy;
+            transactionInfo.proposedBy = snapshot.proposedBy;
+            transactionInfo.executedBy = snapshot.executedBy;
+            transactionInfo.account.threshold = snapshot.threshold;
+            transactionInfo.ownersCount = snapshot.transaction_user_actions.length;
+            return transactionInfo;
+          }
+          let safeDetails = await cache.get(cacheKeys.transactionTimeline(accountAddress, networkId));
+          if (safeDetails) {
+            safeDetails = JSON.parse(safeDetails);
+            const { owners, threshold } = safeDetails;
+            transactionInfo = await createTransactionSnapshot({ data: { transactionInfo, loggedInUserId, walletAddress, owners, threshold } });
+            await cache.del(cacheKeys.transactionTimeline(accountAddress, networkId), 0);
+            return transactionInfo;
+          }
+        }
+        const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+        const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+        transactionInfo.ownersCount = owners.length;
+        transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress });
+      }
+      // change transaction_user_actions, executedBy, proposedBy, initiatedBy, createdBy
+      return transactionInfo;
+    };
+
     return {
       decorateOperations,
       getTransactionNonce,
@@ -161,6 +352,8 @@ module.exports = define(
       getIncomingAndOutgoingTransactions,
       transactionSignatureVerification,
       calculateTransactionFee,
+      createTransactionSnapshot: eventService.subscribeToAppEvent([events.SNAPSHOT.TRANSACTION], createTransactionSnapshot),
+      getTransactionSnaphotOrRealTimeData,
     };
   }
 );

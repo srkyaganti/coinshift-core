@@ -16,15 +16,15 @@ describe('Seed Data', async () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.MEMBER });
     const notificationConfigRepository = repositories('notificationConfigRepository');
     const notifications = [
-      { name: 'CREATE_TRANSACTION', action: 'initiated', title: "'Transaction Initiated'" },
-      { name: 'CREATE_PROPOSAL', action: 'proposed', title: "'Transaction Proposal Initiated'" },
-      { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'" },
-      { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'" },
-      { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'" },
-      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction Rejected'" },
-      { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'" },
-      { name: 'TRANSACTION_CONFIRMED', action: 'confirmed', title: "'Transaction Confirmed'" },
-      { name: 'TRANSACTION_FAILED', action: 'failed', title: "'Transaction Failed'" },
+      { name: 'CREATE_TRANSACTION', action: 'initiated', title: "'Transaction Initiated'", actionName: "'CREATE_TRANSACTION'" },
+      { name: 'CREATE_PROPOSAL', action: 'proposed', title: "'Transaction Proposal Initiated'", actionName: "'CREATE_PROPOSAL'" },
+      { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'", actionName: "'TRANSACTION_APPROVE'" },
+      { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'", actionName: "'TRANSACTION_REJECT'" },
+      { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'", actionName: "'TRANSACTION_APPROVE_EXECUTE'" },
+      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction Rejected'", actionName: "'TRANSACTION_REJECT_EXECUTE'" },
+      { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'", actionName: "'PROPOSAL_DISCARD'" },
+      { name: 'TRANSACTION_CONFIRMED', action: 'confirmed', title: "'Transaction Confirmed'", actionName: "'TRANSACTION_CONFIRMED'" },
+      { name: 'TRANSACTION_FAILED', action: 'failed', title: "'Transaction Failed'", actionName: "'TRANSACTION_FAILED'" },
     ];
     for (const notification of notifications) {
       await notificationConfigRepository.createNotificationConfig({
@@ -158,6 +158,228 @@ describe('Seed Data', async () => {
       template: `You have imported <%= numberOfAccounts %> accounts successfully`,
       templateType: 'TEXT',
     });
+
+    const ownerMangementNotifications = [
+      { name: 'ADD_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'add owner', actionName: "'CREATE_TRANSACTION'" },
+      { name: 'REMOVE_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'remove owner', actionName: "'CREATE_TRANSACTION'" },
+      {
+        name: 'REPLACE_OWNER',
+        title: "'Transaction Initiated'",
+        action: 'initiated',
+        operation: 'replace owner',
+        actionName: "'CREATE_TRANSACTION'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD',
+        title: "'Transaction Initiated'",
+        action: 'initiated',
+        operation: 'change threshold',
+        actionName: "'CREATE_TRANSACTION'",
+      },
+      {
+        name: 'ADD_OWNER_TRANSACTION_APPROVE',
+        title: "'Transaction Approval'",
+        action: 'approved',
+        operation: 'add owner',
+        actionName: "'TRANSACTION_APPROVE'",
+      },
+      {
+        name: 'REMOVE_OWNER_TRANSACTION_APPROVE',
+        title: "'Transaction Approval'",
+        action: 'approved',
+        operation: 'remove owner',
+        actionName: "'TRANSACTION_APPROVE'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD_TRANSACTION_APPROVE',
+        title: "'Transaction Approval'",
+        action: 'approved',
+        operation: 'change threshold',
+        actionName: "'TRANSACTION_APPROVE'",
+      },
+      {
+        name: 'REPLACE_OWNER_TRANSACTION_APPROVE',
+        title: "'Transaction Approval'",
+        action: 'approved',
+        operation: 'replace owner',
+        actionName: "'TRANSACTION_APPROVE'",
+      },
+      {
+        name: 'ADD_OWNER_TRANSACTION_REJECT',
+        title: "'Transaction Rejection'",
+        action: 'rejected',
+        operation: 'add owner',
+        actionName: "'TRANSACTION_REJECT'",
+      },
+      {
+        name: 'REMOVE_OWNER_TRANSACTION_REJECT',
+        title: "'Transaction Rejection'",
+        action: 'rejected',
+        operation: 'remove owner',
+        actionName: "'TRANSACTION_REJECT'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD_TRANSACTION_REJECT',
+        title: "'Transaction Rejection'",
+        action: 'rejected',
+        operation: 'change threshold',
+        actionName: "'TRANSACTION_REJECT'",
+      },
+      {
+        name: 'REPLACE_OWNER_TRANSACTION_REJECT',
+        title: "'Transaction Rejection'",
+        action: 'rejected',
+        operation: 'replace owner',
+        actionName: "'TRANSACTION_REJECT'",
+      },
+      {
+        name: 'ADD_OWNER_TRANSACTION_APPROVE_EXECUTE',
+        title: "'Transaction Executed'",
+        action: 'executed',
+        operation: 'add owner',
+        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
+      },
+      {
+        name: 'REMOVE_OWNER_TRANSACTION_APPROVE_EXECUTE',
+        title: "'Transaction Executed'",
+        action: 'executed',
+        operation: 'remove owner',
+        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD_TRANSACTION_APPROVE_EXECUTE',
+        title: "'Transaction Executed'",
+        action: 'executed',
+        operation: 'change threshold',
+        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
+      },
+      {
+        name: 'REPLACE_OWNER_TRANSACTION_APPROVE_EXECUTE',
+        title: "'Transaction Executed'",
+        action: 'executed',
+        operation: 'replace owner',
+        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
+      },
+      {
+        name: 'ADD_OWNER_TRANSACTION_REJECT_EXECUTE',
+        title: "'Transaction Rejected'",
+        action: 'executed',
+        operation: 'add owner',
+        actionName: "'TRANSACTION_REJECT_EXECUTE'",
+      },
+      {
+        name: 'REMOVE_OWNER_TRANSACTION_REJECT_EXECUTE',
+        title: "'Transaction Rejected'",
+        action: 'executed',
+        operation: 'remove owner',
+        actionName: "'TRANSACTION_REJECT_EXECUTE'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD_TRANSACTION_REJECT_EXECUTE',
+        title: "'Transaction Rejected'",
+        action: 'executed',
+        operation: 'change threshold',
+        actionName: "'TRANSACTION_REJECT_EXECUTE'",
+      },
+      {
+        name: 'REPLACE_OWNER_TRANSACTION_REJECT_EXECUTE',
+        title: "'Transaction Rejected'",
+        action: 'executed',
+        operation: 'replace owner',
+        actionName: "'TRANSACTION_REJECT_EXECUTE'",
+      },
+      {
+        name: 'ADD_OWNER_TRANSACTION_CONFIRMED',
+        title: "'Transaction Confirmed'",
+        action: 'confirmed',
+        operation: 'add owner',
+        actionName: "'TRANSACTION_CONFIRMED'",
+      },
+      {
+        name: 'REMOVE_OWNER_TRANSACTION_CONFIRMED',
+        title: "'Transaction Confirmed'",
+        action: 'confirmed',
+        operation: 'remove owner',
+        actionName: "'TRANSACTION_CONFIRMED'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD_TRANSACTION_CONFIRMED',
+        title: "'Transaction Confirmed'",
+        action: 'confirmed',
+        operation: 'change threshold',
+        actionName: "'TRANSACTION_CONFIRMED'",
+      },
+      {
+        name: 'REPLACE_OWNER_TRANSACTION_CONFIRMED',
+        title: "'Transaction Confirmed'",
+        action: 'confirmed',
+        operation: 'replace owner',
+        actionName: "'TRANSACTION_CONFIRMED'",
+      },
+      {
+        name: 'ADD_OWNER_TRANSACTION_FAILED',
+        title: "'Transaction Failed'",
+        action: 'failed',
+        operation: 'add owner',
+        actionName: "'TRANSACTION_FAILED'",
+      },
+      {
+        name: 'REMOVE_OWNER_TRANSACTION_FAILED',
+        title: "'Transaction Failed'",
+        action: 'failed',
+        operation: 'remove owner',
+        actionName: "'TRANSACTION_FAILED'",
+      },
+      {
+        name: 'CHANGE_THRESHOLD_TRANSACTION_FAILED',
+        title: "'Transaction Failed'",
+        action: 'failed',
+        operation: 'change threshold',
+        actionName: "'TRANSACTION_FAILED'",
+      },
+      {
+        name: 'REPLACE_OWNER_TRANSACTION_FAILED',
+        title: "'Transaction Failed'",
+        action: 'failed',
+        operation: 'replace owner',
+        actionName: "'TRANSACTION_FAILED'",
+      },
+    ];
+
+    for (const notification of ownerMangementNotifications) {
+      await notificationConfigRepository.createNotificationConfig({
+        name: notification.name,
+        config: {
+          variables: [
+            { key: 'slug', valueExpr: 'organisation.slug' },
+            { key: 'senderId', valueExpr: 'user.id' },
+            { key: 'transactionId', valueExpr: 'transaction.id' },
+            { key: 'userId', valueExpr: 'userId' },
+            { key: 'name', valueExpr: 'user.name' },
+            { key: 'accountName', valueExpr: 'account.name' },
+            { key: 'accountAddress', valueExpr: 'account.accountAddress' },
+            { key: 'networkShortName', valueExpr: 'network.networkShortName' },
+            { key: 'organisationId', valueExpr: 'organisation.id' },
+            { key: 'renderType', valueExpr: "'BELL'" },
+            { key: 'title', valueExpr: notification.title },
+            { key: 'actionName', valueExpr: notification.actionName },
+          ],
+        },
+        actionConfig: {
+          actionVariables: [
+            {
+              key: 'transactionUrl',
+              valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+              isEjs: true,
+            },
+          ],
+        },
+        rule: 1,
+        notificationType: 'push',
+        template: `<%= name %> has ${notification.action} a transaction to ${notification.operation}`,
+        templateType: 'TEXT',
+      });
+    }
 
     await networkTokenService.createNetworkToken({
       address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',

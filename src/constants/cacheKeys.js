@@ -6,4 +6,5 @@ module.exports = {
   safeOwnersBlockchain: (walletAddress) => `SAFE_BLOCKCHAIN_${walletAddress}`,
   safeBalance: (accountAddress, networkId) => `SAFE_BALANCE_${accountAddress}_${networkId}`,
   historicPrice: (sourceId, timestamp) => `HISTORIC_PRICE_${sourceId}_${timestamp}`,
+  transactionTimeline: (safeAddress, networkId) => `TRANSACTION_TIMELINE_${safeAddress}_${networkId}`,
 };

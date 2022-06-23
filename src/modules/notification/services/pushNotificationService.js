@@ -15,6 +15,7 @@ module.exports = define('pushNotificationService', ({ logger, httpClient, consta
         renderType: nConfig.variables.renderType,
         data: omit(['renderType', 'title'], nConfig.variables),
         notificationName,
+        actionName: nConfig.variables.actionName,
         template: {
           message,
           title: nConfig.variables && nConfig.variables.title ? nConfig.variables.title : '',

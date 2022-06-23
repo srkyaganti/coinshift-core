@@ -9,7 +9,7 @@ module.exports = define(
     eventService,
     config,
     userService,
-    constants: { events, NOTIFICATION_LIST, ACCOUNT },
+    constants: { events, NOTIFICATION_LIST, ACCOUNT, TRANSACTION },
     notificationService,
     logger,
     organisationAccountService,
@@ -17,7 +17,17 @@ module.exports = define(
     const createTransactionNotificationEventHandler = async ({ eventName, data }) => {
       const { organisation, account, user, notificationType } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
-      const notificationName = NOTIFICATION_LIST[eventName];
+      let notificationName = NOTIFICATION_LIST[eventName];
+      if (
+        [
+          TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+          TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+        ].includes(eventName)
+      ) {
+        notificationName = eventName;
+      }
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId: account.id,
         organisationId: organisation.id,
@@ -44,7 +54,17 @@ module.exports = define(
     const createTransactionConfirmationNotificationEventHandler = async ({ eventName, data }) => {
       const { organisation, account, user, notificationType, transaction } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
-      const notificationName = NOTIFICATION_LIST[eventName];
+      let notificationName = NOTIFICATION_LIST[eventName];
+      if (
+        [
+          TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+          TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+        ].includes(transaction.transactionType)
+      ) {
+        notificationName = `${transaction.transactionType}_${NOTIFICATION_LIST[eventName]}`;
+      }
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId: account.id,
         organisationId: organisation.id,
@@ -89,19 +109,7 @@ module.exports = define(
       data.organisation = organisationDetails?.get({ plain: true });
       data.numberOfAccounts = accountIds.length;
       data.user = userDetails;
-      // const finalResult = [];
-      // for (const accountId of accountIds) {
-      //   const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId, organisationId });
-      //   finalResult.concat(results);
-      // }
       return notificationService.sendNotification(notificationName, notificationType, { userId: data.userId, ...data });
-      // await Promise.all(
-      //   finalResult.map((item) => {
-      //     data.user = userDetails;
-      //     logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
-      //     return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
-      //   })
-      // );
     };
 
     const safeNotificationEventHandler = async ({ eventName, data }) => {
@@ -161,7 +169,14 @@ module.exports = define(
       sendSafeNotification,
       sendAllSafeImportedNotification,
       createTransactionNotificationEventHandler: eventService.subscribeToAppEvent(
-        [events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION, events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL],
+        [
+          events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION,
+          events.NOTIFICATION.TRANSACTION.ADD_OWNER,
+          events.NOTIFICATION.TRANSACTION.REMOVE_OWNER,
+          events.NOTIFICATION.TRANSACTION.CHANGE_THRESHOLD,
+          events.NOTIFICATION.TRANSACTION.REPLACE_OWNER,
+          events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL,
+        ],
         createTransactionNotificationEventHandler
       ),
       createTransactionConfirmationNotificationEventHandler: eventService.subscribeToAppEvent(

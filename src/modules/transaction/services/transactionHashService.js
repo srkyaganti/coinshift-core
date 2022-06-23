@@ -18,6 +18,8 @@ module.exports = define(
     transactionHashLogService,
     transactionUtilService,
     lock,
+    cls,
+    gnosisService,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId, walletAddress, organisationId, userId } = data;
@@ -114,10 +116,22 @@ module.exports = define(
     const captureTransactionHash = async ({ data }) => {
       logger.info(`Fetching transaction status from blockchain for transaction id ${data.transactionId} started`);
       const jobLock = await lock.constructRedisLock();
-      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action } = data;
-      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'signingData', 'metadata'], {
-        id: transactionId,
-      });
+      const { transactionId, transactionHash, networkId, startBlockNumber, walletAddress, loggedInUser, action, owners, threshold } = data;
+      let transactionDetails = await transactionRepository.findBy(
+        [
+          'id',
+          'organisationId',
+          'accountId',
+          'executionStatus',
+          'metadata',
+          'signingData',
+          'metadata',
+          'transactionHash',
+          'transactionType',
+          'origin',
+        ],
+        { id: transactionId }
+      );
       if (!transactionDetails) {
         logger.error(`Transaction not exist for given ${transactionId}`);
         return;
@@ -129,14 +143,11 @@ module.exports = define(
         logger.error(`Account not exist for given ${transactionId.accountId}`);
         return;
       }
+
       if (transactionDetails.executionStatus !== TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
-        logger.error(`Transaction is marked as ${transactionDetails.executionStatus}, Someone is spoofing`);
+        logger.warn(`Transaction is marked as ${transactionDetails.executionStatus}`);
         return;
       }
-      const transferOperation = await transactionOperationService.findTransferOperationsByTransactionId({
-        transactionId: transactionDetails.id,
-        type: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
-      });
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.SUBMITTED) {
         const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
         try {
@@ -164,10 +175,13 @@ module.exports = define(
             const transactionFeesNumber = await transactionUtilService.calculateTransactionFee(networkId, transactionHash);
             transactionDetails.metadata.endBlockNumber = endBlockNumber;
             let coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.FAILED;
+            let eventName = NOTIFICATION_LIST.TRANSACTION_FAILED;
             if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
               coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.REJECTED;
+              eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
             } else if (transactionReceiptStatus && action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
               coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
+              eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
             }
             const updateTransactionData = {
               executionStatus: coinshiftCoreStatus,
@@ -191,10 +205,14 @@ module.exports = define(
               });
             })();
             // TODO: sync owner management operations, put condition here for owner management
-            await transactionOperationService.syncOwnerManagement(transactionDetails);
+            await transactionOperationService.syncOwnerManagement({
+              transactionHash,
+              transaction: transactionDetails,
+              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+            });
             // transaction approve execute
-            if (!!transferOperation) {
-              await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_CONFIRMED, {
+            if (transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT) {
+              await eventService.publishAppEvent(eventName, {
                 account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
                 user: loggedInUser,
                 organisation: { id: loggedInUser.organisation.id },
@@ -202,13 +220,20 @@ module.exports = define(
                 notificationType: notifications.NOTIFICATION_TYPES.PUSH,
               });
             }
-            // TODO: capture transaction fiat values only for transfer operation, put condition here for transfer flow
           }
         } catch (error) {
           logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
           const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
           await transactionRepository.update(updateTransactionData, transactionId);
-          if (!!transferOperation) {
+          if (
+            [
+              TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+              TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+              TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+              TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+              TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+            ].includes(transactionDetails.transactionType)
+          ) {
             // transaction reject execute
             await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_FAILED, {
               account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
@@ -219,6 +244,17 @@ module.exports = define(
             });
           }
         }
+        transactionDetails.account = { accountAddress: accountInfo.accountAddress, networkId: accountInfo.networkId };
+        // capture snapshot
+        await eventService.publishAppEvent(events.SNAPSHOT.TRANSACTION, {
+          transactionInfo: transactionDetails,
+          loggedInUserId: cls.getUserContext()?.id,
+          walletAddress: cls.getUserContext()?.walletAddress,
+          accountAddress: accountInfo.accountAddress,
+          networkId: accountInfo.networkId,
+          owners,
+          threshold,
+        });
       } else {
         logger.error(`Transaction is marked as ${transactionDetails.executionStatus}`);
       }

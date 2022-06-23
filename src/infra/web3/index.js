@@ -3,40 +3,12 @@ const Web3 = require('web3');
 const eip712 = require('eip-712');
 const util = require('ethereumjs-util');
 
-module.exports = ({ logger, utils }) => {
+module.exports = () => {
   const web3 = new Web3();
 
   const getRpcWeb3Instance = (url) => new Web3(new Web3.providers.HttpProvider(url));
 
-  const getWsWeb3Instance = async (url) => {
-    let retries = 5;
-    const retry = async (resolve, reject) => {
-      retries++;
-      const web3Instance = new Web3(new Web3.providers.WebsocketProvider(url));
-      const promise = new Promise((res, rej) => {
-        web3Instance.eth.net.isListening(async (error) => {
-          if (error) {
-            if (retries < 5) {
-              logger.info('Retry Websocket Provider connection');
-              utils.sleep(5000);
-              await retry();
-            } else {
-              rej(error);
-            }
-          } else {
-            logger.info('Websocket Provider connection established!');
-            res(web3Instance);
-          }
-        });
-      });
-      return promise.then((res) => resolve(res)).catch((err) => reject(err));
-    };
-    try {
-      return new Promise(retry);
-    } catch (error) {
-      return null;
-    }
-  };
+  const getWsWeb3Instance = (url) => new Web3(new Web3.providers.WebsocketProvider(url));
 
   const sign = (message, privateKey) => web3.eth.accounts.sign(message, privateKey);
 

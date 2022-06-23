@@ -45,8 +45,11 @@ module.exports = define(
       return transactionOperationsMap;
     };
 
-    const syncOwnerManagement = async ({ id: transactionId, accountId, organisationId }) => {
-      const transactionOperations = await transactionOperationRepository.findAllBy(['id', 'transactionId', 'type', 'details'], { transactionId });
+    const syncOwnerManagement = async ({ transaction, transactionHash, account }) => {
+      const { id: transactionId, accountId, organisationId, transactionType } = transaction;
+      const transactionOperations = await transactionOperationRepository.findAllBy(['id', 'transactionId', 'type', 'details'], {
+        transactionId,
+      });
       const ownerOperations = [
         TRANSACTION.OPERATIONS.ADD_OWNER,
         TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD,
@@ -56,13 +59,22 @@ module.exports = define(
       ];
       for (const transactionOperation of transactionOperations) {
         if (ownerOperations.includes(transactionOperation.type)) {
-          const data = { operationType: transactionOperation.type, operation: transactionOperation.details, accountId, organisationId };
+          const eventData = {
+            operationType: transactionOperation.type,
+            operation: transactionOperation.details,
+            accountId,
+            organisationId,
+            transactionHash,
+            transactionId,
+            transactionType,
+            account,
+          };
           logger.info(
-            `Sync owner action ${JSON.stringify(data)} for transactionId :: ${transactionId} with transactionOperationId :: ${
+            `Sync owner action ${JSON.stringify(eventData)} for transactionId :: ${transactionId} with transactionOperationId :: ${
               transactionOperation.id
             }`
           );
-          await eventService.publishAppEvent([events.OWNER_OPERATION], data);
+          await eventService.publishAppEvent([events.OWNER_OPERATION], eventData);
         }
       }
     };

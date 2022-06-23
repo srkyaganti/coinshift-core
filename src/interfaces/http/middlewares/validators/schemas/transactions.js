@@ -1,10 +1,11 @@
 const Joi = require('joi');
 const { TRANSACTION } = require('src/constants');
-const { omit } = require('ramda');
 
-const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
-const ownerOperations = omit(transactionTransferOptions, TRANSACTION.OPERATIONS);
-const ops = Object.keys(ownerOperations);
+// const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
+// const ownerOperations = omit(transactionTransferOptions, TRANSACTION.OPERATIONS);
+// const ops = Object.keys(ownerOperations);
+const ops = [TRANSACTION.OPERATIONS.ADD_OWNER, TRANSACTION.OPERATIONS.REMOVE_OWNER];
+const opsThreshold = [TRANSACTION.OPERATIONS.ADD_OWNER, TRANSACTION.OPERATIONS.REMOVE_OWNER, TRANSACTION.OPERATIONS.CHANGE_THRESHOLD];
 
 const _transferSchema = Joi.object()
   .required()
@@ -32,18 +33,18 @@ const _transferSchema = Joi.object()
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
-    ownerAddress: Joi.when('type', {
+    owner: Joi.when('type', {
       is: Joi.valid(...ops),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
     threshold: Joi.when('type', {
-      is: Joi.valid(...ops),
+      is: Joi.valid(...opsThreshold),
       then: Joi.number().required(),
       otherwise: Joi.number().forbidden(),
     }),
-    oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
-    newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().forbidden() }),
+    oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().optional() }),
+    newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().optional() }),
     metaInfo: Joi.when('type', {
       switch: [
         {
@@ -72,6 +73,37 @@ const _transferSchema = Joi.object()
             ownersCount: Joi.number().required(),
             oldThreshold: Joi.number().required(),
             newThreshold: Joi.number().required(),
+            version: Joi.string().required().valid('V1'),
+          }),
+        },
+        {
+          is: TRANSACTION.OPERATIONS.ADD_OWNER,
+          then: Joi.object().keys({
+            oldOwnersCount: Joi.number().required(),
+            newOwnersCount: Joi.number().required(),
+            newOwner: Joi.string().required(),
+            oldThreshold: Joi.number().required(),
+            newThreshold: Joi.number().required(),
+            version: Joi.string().required().valid('V1'),
+          }),
+        },
+        {
+          is: TRANSACTION.OPERATIONS.REMOVE_OWNER,
+          then: Joi.object().keys({
+            oldOwnersCount: Joi.number().required(),
+            newOwnersCount: Joi.number().required(),
+            oldOwner: Joi.string().required(),
+            oldOwnerName: Joi.string().allow('').allow(null).optional(),
+            oldThreshold: Joi.number().required(),
+            newThreshold: Joi.number().required(),
+            version: Joi.string().required().valid('V1'),
+          }),
+        },
+        {
+          is: TRANSACTION.OPERATIONS.REPLACE_OWNER,
+          then: Joi.object().keys({
+            oldOwner: Joi.string().required(),
+            newOwner: Joi.string().required(),
             version: Joi.string().required().valid('V1'),
           }),
         },

@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'userOrganisationService',
@@ -163,6 +164,9 @@ module.exports = define(
       const roleDetail = await findRoleByUserIdOrgId(user.id, organisationId);
       let organisationDetail = await organisationService.findOrganizationByOrganizationId(organisationId);
       const userOrgCount = await userOrganisationRepository.findCount({ organisationId, status: ORGANISATION_STATUS.CREATED });
+      if (!organisationDetail) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `organisationDetail detail not found with organisation Id ${organisationId}`);
+      }
       organisationDetail = organisationDetail.get({ plain: true });
       organisationDetail.memberCount = userOrgCount;
       return { organisationDetail, roleDetail };
@@ -252,6 +256,12 @@ module.exports = define(
       return userOrg.get({ plain: true });
     };
 
+    const findUserOrgsByUserIdOrgId = async (searchParams) =>
+      userOrganisationRepository.findAllBy({
+        attributes: ['status'],
+        [Op.or]: searchParams,
+      });
+
     const findAllUserOrgByUserId = async (userId) => userOrganisationRepository.findAllBy(['id', 'status'], { userId });
 
     return {
@@ -271,6 +281,7 @@ module.exports = define(
       deactiveUserOrg,
       createUserWithUserOrganisation,
       deactivateUserOrgMapping,
+      findUserOrgsByUserIdOrgId,
       findAllUserOrgByUserId,
     };
   }
