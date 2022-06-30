@@ -139,27 +139,36 @@ module.exports = define(
 
       const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
-      const gnosisSafeL2ContractAddress = gnosisAssets.latest.gnosisSafe.networkAddresses[stringNetworkId];
-      const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
-      const gnosisSafeL2MasterContract = new web3Instance.eth.Contract(gnosisSafeL2Abi, gnosisSafeL2ContractAddress);
+      // l2 -> polygon, arbitrum, optimism: scope
+      let gnosisSafeMasterContract;
+      let gnosisSafeContractAddress;
+      if ([137, 42161, 10, 56, 43114].includes(networkId)) {
+        gnosisSafeContractAddress = gnosisAssets.latest.gnosisSafeL2.networkAddresses[stringNetworkId];
+        const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafeL2.abi;
+        gnosisSafeMasterContract = new web3Instance.eth.Contract(gnosisSafeL2Abi, gnosisSafeContractAddress);
+      } else {
+        gnosisSafeContractAddress = gnosisAssets.latest.gnosisSafe.networkAddresses[stringNetworkId];
+        const gnosisSafeL1Abi = gnosisAssets.latest.gnosisSafe.abi;
+        gnosisSafeMasterContract = new web3Instance.eth.Contract(gnosisSafeL1Abi, gnosisSafeContractAddress);
+      }
 
       const proxyFactoryContractAddress = gnosisAssets.latest.proxyFactory.networkAddresses[stringNetworkId];
       const proxyFactoryAbi = gnosisAssets.latest.proxyFactory.abi;
       const proxyFactoryContract = new web3Instance.eth.Contract(proxyFactoryAbi, proxyFactoryContractAddress);
 
-      const creationData = gnosisSafeL2MasterContract.methods
+      const creationData = gnosisSafeMasterContract.methods
         .setup(ownerAddresses, threshold, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, 0, ZERO_ADDRESS)
         .encodeABI();
 
       // const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations: [{ type: 'ADD_SAFE' }], networkId });
-      let gasLimit = (await proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).estimateGas()) * 10;
+      let gasLimit = (await proxyFactoryContract.methods.createProxy(gnosisSafeContractAddress, creationData).estimateGas()) * 10;
       if (networkId === 42161) {
         gasLimit = gasLimit > 2_000_000 ? 2_000_000 : gasLimit;
       } else {
         gasLimit = gasLimit > 1_500_000 ? 1_500_000 : gasLimit;
       }
 
-      const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeL2ContractAddress, creationData).encodeABI();
+      const calldata = proxyFactoryContract.methods.createProxy(gnosisSafeContractAddress, creationData).encodeABI();
 
       return {
         metadata: { input: { to: proxyFactoryContractAddress, networkId, data: calldata } },
