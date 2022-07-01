@@ -212,7 +212,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
         logger.info(`StartBlockNumber and endblockNumber are ${startBlockNumber} and ${firstConfirmedBlock} for transactionId ${transactionHash}`);
         const receipt = await getTransactionFromBlockIfExists({
           startBlockNumber,
-          endBlockNumber: firstConfirmedBlock + 5, // block number range not working for arbitrum, adding 5 for safety
+          endBlockNumber: firstConfirmedBlock + 2, // block number range not working for arbitrum, adding 2 for safety
           executorAddress,
           web3RpcInstance,
           metadata,
