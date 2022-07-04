@@ -30,7 +30,7 @@ module.exports = ({
     )
     .use(urlencoded({ extended: false }))
     .use(multipart())
-    .use(json())
+    .use(json({ limit: '5mb' }))
     .use(compression())
     .use(httpContext.middleware)
     .use(containerMiddleware);
