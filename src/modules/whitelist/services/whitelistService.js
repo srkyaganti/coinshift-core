@@ -56,7 +56,7 @@ module.exports = define(
         }
       }
       const canCreateOrganisation = web3.toCheckSum(userExistInWhitelist?.address) === web3.toCheckSum(userInfo.walletAddress);
-      if (!doJoinWhitelist) {
+      if (!doJoinWhitelist && !userExistInWhitelist) {
         // show sign up flow
         return {
           flow: 'JOIN',
