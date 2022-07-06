@@ -289,9 +289,16 @@ module.exports = define(
       return transactionInfo;
     };
 
-    const getTransactionSnaphotOrRealTimeData = async ({ transactionInfo, accountAddress, networkId, loggedInUserId, walletAddress }) => {
+    const getTransactionSnaphotOrRealTimeData = async ({
+      transactionInfo,
+      accountAddress,
+      networkId,
+      loggedInUserId,
+      walletAddress,
+      organisationId,
+    }) => {
       const { userOrganisationService } = container.cradle;
-      const { id: transactionId, origin, organisationId } = transactionInfo;
+      const { id: transactionId, origin } = transactionInfo;
       // user actions send only for coinshift transactions
       if (origin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
         if (

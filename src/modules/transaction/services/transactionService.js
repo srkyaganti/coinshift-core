@@ -563,6 +563,7 @@ module.exports = define(
         accountAddress,
         loggedInUserId,
         walletAddress,
+        organisationId,
       });
       const userActions = transactionInfo.transaction_user_actions;
       let totalFiatBalance = 0;
