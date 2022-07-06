@@ -159,10 +159,9 @@ module.exports = define(
       }
     };
 
-    const _getTransactionRealTimeData = async ({ transactionInfo, owners, threshold, loggedInUserId, walletAddress }) => {
+    const _getTransactionRealTimeData = async ({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId }) => {
       const {
         executionStatus,
-        organisationId,
         account: { networkId, accountAddress },
       } = transactionInfo;
       transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
@@ -252,7 +251,7 @@ module.exports = define(
     };
 
     const createTransactionSnapshot = async ({ data }) => {
-      const { loggedInUserId, walletAddress, owners, threshold, transactionId } = data;
+      const { loggedInUserId, walletAddress, owners, threshold, transactionId, organisationId } = data;
       let { transactionInfo } = data;
       if (!transactionInfo) {
         transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -263,7 +262,7 @@ module.exports = define(
       } = transactionInfo;
       transactionInfo.account = { accountAddress, networkId };
 
-      transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress });
+      transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId });
       if (
         [
           TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
@@ -337,7 +336,9 @@ module.exports = define(
           if (safeDetails) {
             safeDetails = JSON.parse(safeDetails);
             const { owners, threshold } = safeDetails;
-            transactionInfo = await createTransactionSnapshot({ data: { transactionInfo, loggedInUserId, walletAddress, owners, threshold } });
+            transactionInfo = await createTransactionSnapshot({
+              data: { transactionInfo, loggedInUserId, walletAddress, owners, threshold, organisationId },
+            });
             await cache.del(cacheKeys.transactionTimeline(accountAddress, networkId), 0);
             return transactionInfo;
           }
@@ -345,7 +346,14 @@ module.exports = define(
         const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
         const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
         transactionInfo.ownersCount = owners.length;
-        transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress });
+        transactionInfo = await _getTransactionRealTimeData({
+          transactionInfo,
+          owners,
+          threshold,
+          loggedInUserId,
+          walletAddress,
+          organisationId,
+        });
       }
       // change transaction_user_actions, executedBy, proposedBy, initiatedBy, createdBy
       return transactionInfo;

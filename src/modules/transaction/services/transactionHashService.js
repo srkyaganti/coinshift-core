@@ -250,6 +250,7 @@ module.exports = define(
           transactionId,
           loggedInUserId: cls.getUserContext()?.id,
           walletAddress: cls.getUserContext()?.walletAddress,
+          organisationId: loggedInUser.organisation.id,
           accountAddress: accountInfo.accountAddress,
           networkId: accountInfo.networkId,
           owners,
