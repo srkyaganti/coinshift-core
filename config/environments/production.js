@@ -229,7 +229,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 50_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
