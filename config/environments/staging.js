@@ -75,7 +75,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
@@ -97,7 +97,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
@@ -119,7 +119,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
@@ -141,7 +141,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
@@ -163,7 +163,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
@@ -185,7 +185,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 800_000,
         REMOVE_OWNER: 800_000,
         CHANGE_THRESHOLD: 800_000,
@@ -207,7 +207,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 50000,
         REMOVE_OWNER: 50000,
         CHANGE_THRESHOLD: 50000,
@@ -229,7 +229,7 @@ module.exports = {
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
       },
       estimatedGas: {
-        ERC20_OUTGOING: 250_000,
+        ERC20_OUTGOING: 200_000,
         ADD_OWNER: 40000,
         REMOVE_OWNER: 40000,
         CHANGE_THRESHOLD: 40000,
