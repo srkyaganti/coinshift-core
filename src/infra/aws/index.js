@@ -109,7 +109,7 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
                         `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
                         error
                       );
-                      if (config.env !== environments.PRODUCTION && !error?.stack?.includes('Redlock._execute')) {
+                      if (!error?.stack?.includes('Redlock._execute')) {
                         await deleteMsgFromSQS(deleteParams, eventName);
                       }
                     });
