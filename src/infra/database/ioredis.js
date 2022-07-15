@@ -15,9 +15,9 @@ module.exports = ({ config, logger }) => {
 
   const authenticate = () => {
     if (redisClient.status === 'connecting') {
-      logger.info('😇 - Redis connected successfully');
+      logger.info('Redis connected successfully');
     } else {
-      logger.error('😇 - Error while connecting redis');
+      logger.error('Error while connecting redis');
     }
   };
 

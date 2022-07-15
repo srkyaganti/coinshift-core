@@ -28,7 +28,7 @@ module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPri
     },
     {
       jobName: 'syncPastTransactions',
-      pattern: '* */30 * * * *',
+      pattern: '* */10 * * * *',
       fn: async () => {
         transactionJob.pullPastTransactions();
       },

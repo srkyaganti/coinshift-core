@@ -24,5 +24,11 @@ module.exports = () => {
 
   const toFixed = (num1) => (BigNumber.isBigNumber(num1) ? num1.toFixed() : new BigNumber(num1).toFixed());
 
-  return { multiply, wrap, div, add, toFixed };
+  const pow = (num1, num2) => {
+    num1 = BigNumber.isBigNumber(num1) ? num1 : new BigNumber(num1);
+    num2 = BigNumber.isBigNumber(num2) ? num2 : new BigNumber(num2);
+    return num1.pow(num2);
+  };
+
+  return { multiply, wrap, div, add, toFixed, pow };
 };

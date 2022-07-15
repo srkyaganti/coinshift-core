@@ -138,6 +138,23 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findTransactionOperationsInfoByTransactionHash = (transactionHash) =>
+    transactionModel.findOne({
+      attributes: ['id', 'metadata'],
+      where: { transactionHash, origin: 'ZAPPER' },
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          where: {
+            'details.to': {
+              [Op.eq]: '',
+            },
+          },
+        },
+      ],
+    });
+
   return {
     create,
     findAllBy,
@@ -150,6 +167,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
     findAllIncomingOutgoingTransactions,
+    findTransactionOperationsInfoByTransactionHash,
     // updateByTransactionHash,
   };
 });

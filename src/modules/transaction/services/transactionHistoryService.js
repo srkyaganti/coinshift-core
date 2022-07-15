@@ -33,13 +33,40 @@ module.exports = define(
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList, accountId);
       for (const transactionItem of transactionHistory) {
         delete transactionItem.input;
+        let { transactionOperations } = transactionItem;
         if (transactionHashes.includes(transactionItem.transactionHash)) {
           logger.info(`Transaction Hash already captured :: ${transactionItem.transactionHash}`);
+          // update transaction operation table, get all operations
+          const coinshiftTransaction = await transactionRepository.findTransactionOperationsInfoByTransactionHash(transactionItem.transactionHash);
+          const operationUpdatedData = [];
+          if (coinshiftTransaction) {
+            const { metadata, transaction_operations: operations } = coinshiftTransaction;
+            await transactionRepository.update({ metadata }, coinshiftTransaction.id);
+            for (let coinshiftTransactionOperation of operations) {
+              coinshiftTransactionOperation = coinshiftTransactionOperation.get({ plain: true });
+              for (const [index, transactionOperation] of transactionOperations.entries()) {
+                if (
+                  transactionOperation &&
+                  coinshiftTransactionOperation.details.token.address === transactionOperation.details.token.address &&
+                  coinshiftTransactionOperation.type === transactionOperation.type &&
+                  coinshiftTransactionOperation.details.amount === transactionOperation.details.amount
+                ) {
+                  delete transactionOperations[index];
+                  coinshiftTransactionOperation.details.to = transactionOperation.details.to;
+                  operationUpdatedData.push({ id: coinshiftTransactionOperation.id, details: coinshiftTransactionOperation.details });
+                  break;
+                }
+              }
+            }
+          }
+          operationUpdatedData.length > 0 &&
+            (await Promise.all(
+              operationUpdatedData.map((operation) => transactionOperationRepository.update({ details: operation.details }, operation.id))
+            ));
           continue;
         }
         logger.info(`Transaction obj for transaction hash :: ${transactionItem.transactionHash} is ${JSON.stringify(transactionItem)}`);
         transactionItem.accountId = accountId;
-        let { transactionOperations } = transactionItem;
         const transactionObj = omit(['transactionOperations'], transactionItem);
         const txnExists = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash, accountId });
         await transaction(async () => {

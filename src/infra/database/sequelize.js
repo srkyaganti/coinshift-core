@@ -19,10 +19,10 @@ module.exports = ({ config, modelLoader, logger }) => {
     sequelize
       .authenticate()
       .then(() => {
-        logger.info(`😇 - Mysql Connection created!`);
+        logger.info(`Mysql Connection created!`);
       })
       .catch((error) => {
-        logger.error(`😇 - Error in mysql connection!`, error);
+        logger.error(`Error in mysql connection!`, error);
       });
   };
 
