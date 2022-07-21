@@ -36,5 +36,11 @@ module.exports = {
   }),
   deactivateUserOrgMappingSchema: Joi.object().keys({
     userId: Joi.string().required(),
-  })
+  }),
+  bulkEnsResolver: Joi.object()
+    .keys({
+      ensArr: Joi.array().items().required(),
+      networkId: Joi.number().default(1).optional(),
+    })
+    .required(),
 };

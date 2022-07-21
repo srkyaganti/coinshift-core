@@ -7,6 +7,7 @@ const {
   validateSafeAddress,
   getSafeAddressDetail,
   deactivateUserOrgMappingSchema,
+  bulkEnsResolver,
 } = require('../validators/schemas/user');
 
 const MODULE = 'USER';
@@ -51,6 +52,14 @@ module.exports = {
       actionName: 'GET_SAFE_ADDRESS_DETAIL',
       authRequired: false,
       description: 'Get safe address detail',
+      isApplicationHeadersRequired: false,
+    },
+    '/V1/users/ens/bulk-resolver': {
+      schema: bulkEnsResolver,
+      module: MODULE,
+      actionName: 'RESOLVE_BULK_ENS',
+      authRequired: false,
+      description: 'Resolve bulk end',
       isApplicationHeadersRequired: false,
     },
   },

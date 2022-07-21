@@ -110,6 +110,16 @@ module.exports = () => {
     }
   });
 
+  router.post('/ens/bulk-resolver', async (req, res, next) => {
+    try {
+      const { body } = req;
+      const result = await gnosisApiService.bulkGetAddressFromENS(body);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.post('/user_organisation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
