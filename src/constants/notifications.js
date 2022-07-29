@@ -8,6 +8,7 @@ module.exports = {
     IVR: 'ivr',
     SMS: 'sms',
     PUSH: 'push',
+    SLACK: 'slack',
   },
   NOTIFICATION_STATUS: {
     SENT: 'SENT',

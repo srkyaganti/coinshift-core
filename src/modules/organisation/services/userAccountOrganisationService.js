@@ -204,7 +204,7 @@ module.exports = define(
 
     const bulkCreateAccount = async (data) => {
       const {
-        body: { accounts },
+        body: { source, accounts },
         userId,
         organisationId,
         internalCall,
@@ -290,6 +290,7 @@ module.exports = define(
             });
           }
         }
+
         // add contact
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
         if (Object.keys(callDataPromisesArr).length) {
@@ -321,6 +322,25 @@ module.exports = define(
             organisationId,
             notificationType: notifications.NOTIFICATION_TYPES.PUSH,
           }));
+
+        const accountList = [];
+        for (const account of accounts) {
+          accountList.push({
+            accountAddress: account.accountAddress,
+            ownersCount: account.owners ? account.owners.length : 0,
+            exploreUrl: `${config.networks[account.networkId].accountExploreUrl}/${account.accountAddress}`,
+          });
+        }
+        !internalCall &&
+          (await transactionNotificationService.sendAllSafeImportedNotification({
+            payload: { source, accounts: accountList },
+            user: { id: userId },
+            account: {},
+            organisation: { id: organisationId },
+            transaction: {},
+            notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+          }));
+
         return 'Bulk Accounts created successfully';
       } catch (error) {
         logger.error(`Error while creating accounts`, error);
@@ -625,7 +645,7 @@ module.exports = define(
 
     const bulkCreateAccountEventHandler = async ({ data }) => {
       const {
-        body: { accounts: accountList },
+        body: { source, accounts: accountList },
         userId,
         walletAddress,
         organisationId,
@@ -636,7 +656,7 @@ module.exports = define(
       const allSafesAddresses = allSafes.map((allSafe) => `${allSafe.account.accountAddress}_${allSafe.account.networkId}`) ?? [];
       const diffAddressesNetworkIds = difference(allSafesAddresses, safeAddressesNetworkIds);
       !internalCall && logger.info(`Soft delete these addresses with networks :: ${JSON.stringify(diffAddressesNetworkIds)}`);
-      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall });
+      await bulkCreateAccount({ body: { source, accounts: accountList }, userId, walletAddress, organisationId, internalCall });
       if (diffAddressesNetworkIds.length && !internalCall) {
         const sequelizeObj = [];
         for (const diffAddressesNetworkId of diffAddressesNetworkIds) {
@@ -788,6 +808,17 @@ module.exports = define(
         user: loggedInUser,
         organisation: { id: organisationId },
         notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        transactionHash,
+        transactionId,
+        transactionType,
+        transaction: { id: transactionId, transactionType },
+      });
+      await eventService.publishAppEvent(eventName, {
+        payload: {},
+        account,
+        user: loggedInUser,
+        organisation: { id: organisationId },
+        notificationType: notifications.NOTIFICATION_TYPES.SLACK,
         transactionHash,
         transactionId,
         transactionType,

@@ -247,6 +247,14 @@ module.exports = define(
           transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
         });
+        await eventService.publishAppEvent(eventName, {
+          payload: { accountId, origin, notes, transactionType, isProposal, tagIds },
+          account: accountDetails,
+          user: { id: loggedInUserId },
+          organisation: { id: organisationId },
+          transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
+          notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+        });
       }
       if (
         [
@@ -262,6 +270,14 @@ module.exports = define(
           organisation: { id: organisationId },
           transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
+        await eventService.publishAppEvent(transactionType, {
+          payload: { accountId, origin, notes, transactionType, isProposal, tagIds },
+          account: accountDetails,
+          user: { id: loggedInUserId },
+          organisation: { id: organisationId },
+          transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
+          notificationType: notifications.NOTIFICATION_TYPES.SLACK,
         });
       }
 
@@ -447,6 +463,14 @@ module.exports = define(
           organisation: { id: organisationId },
           transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+        });
+        await eventService.publishAppEvent(eventName, {
+          payload: { action, transactionHash },
+          account: { id: transactionDetails.accountId, networkId, name: accountDetails.name, accountAddress: accountDetails.accountAddress },
+          user: loggedInUser,
+          organisation: { id: organisationId },
+          transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
+          notificationType: notifications.NOTIFICATION_TYPES.SLACK,
         });
       }
     };
@@ -876,7 +900,7 @@ module.exports = define(
 
     const getSubmittedTransactions = () => transactionRepository.getSubmittedTransaction();
 
-    const findTransactionById = (transactionId) => transactionRepository.findBy({ id: transactionId });
+    const findTransactionById = (attr, transactionId) => transactionRepository.findBy(attr, { id: transactionId });
 
     return {
       createTransaction,

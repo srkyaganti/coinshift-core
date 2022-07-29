@@ -101,6 +101,7 @@ module.exports = define(
         if (entityType === 'ACCOUNT' && !!accountAddress) {
           const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
           await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+          const ownerResult = await gnosisService.getSafeOwners({ requests: { safeAddress: accountAddress, networkId: accountInfo.networkId } });
           // create safe notification
           await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
             userId: accountInfo.createdBy,
@@ -108,6 +109,27 @@ module.exports = define(
             account: { ...accountInfo, accountAddress },
             organisationId,
             notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          });
+          logger.info(`events.NOTIFICATION.SAFE.CREATE_SAFE ownerResult  -- ${ownerResult}`);
+          await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+            payload: {
+              entityId: accountInfo.id,
+              transactionHash: transactionHash,
+              source: 'COINSHIFT',
+              accounts: [
+                {
+                  networkId: accountInfo.networkId,
+                  owners: ownerResult[accountInfo.networkId]?.owners,
+                  threshold: ownerResult[accountInfo.networkId]?.threshold,
+                },
+              ],
+            },
+            user: { id: accountInfo.createdBy },
+            networkId: accountInfo.networkId,
+            account: { ...accountInfo, accountAddress },
+            organisation: { id: organisationId },
+            transaction: {},
+            notificationType: notifications.NOTIFICATION_TYPES.SLACK,
           });
         }
       }
@@ -219,6 +241,14 @@ module.exports = define(
                 transaction: transactionDetails,
                 notificationType: notifications.NOTIFICATION_TYPES.PUSH,
               });
+              await eventService.publishAppEvent(eventName, {
+                payload: { transactionHash },
+                account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+                user: loggedInUser,
+                organisation: { id: loggedInUser.organisation.id },
+                transaction: transactionDetails,
+                notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+              });
             }
           }
         } catch (error) {
@@ -241,6 +271,14 @@ module.exports = define(
               organisation: { id: loggedInUser.organisation.id },
               transaction: transactionDetails,
               notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+            });
+            await eventService.publishAppEvent(NOTIFICATION_LIST.TRANSACTION_FAILED, {
+              payload: { transactionHash },
+              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+              user: loggedInUser,
+              organisation: { id: loggedInUser.organisation.id },
+              transaction: transactionDetails,
+              notificationType: notifications.NOTIFICATION_TYPES.SLACK,
             });
           }
         }

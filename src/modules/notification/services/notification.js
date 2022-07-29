@@ -5,11 +5,25 @@ const { clone } = require('ramda');
 
 module.exports = define(
   'notificationService',
-  ({ pushNotificationService, notificationConfigService, logger, constants: { notifications }, notificationLogService, notificationUtilService }) => {
+  ({
+    pushNotificationService,
+    notificationConfigService,
+    logger,
+    constants: { notifications },
+    notificationLogService,
+    notificationUtilService,
+    slackNotificationService,
+  }) => {
     const sendEmail = async (notificationName, notificationType, notificationData) => {};
     const sendSMS = async (notificationName, notificationConfig, notificationData) => {};
     const sendWhatsapp = async (notificationName, notificationType, notificationData) => {};
     const sendIVR = async (notificationName, notificationType, notificationData) => {};
+    const sendSlackNotification = async (notificationName, notificationType, notificationConfig, notificationData) => {
+      const nConfig = await notificationUtilService.parseConfig(notificationConfig, notificationData);
+      const nVariables = clone(nConfig.variables);
+      const messageData = await notificationUtilService.enrichSlackNotificationData(nVariables, notificationData);
+      await slackNotificationService.sendNotification({ msg: messageData, notificationData });
+    };
 
     // Method to send push notitification
     const sendPushNotification = async (notificationName, notificationType, notificationConfig, notificationData) => {
@@ -62,6 +76,9 @@ module.exports = define(
         case 'whatsapp':
           await sendWhatsapp(notificationName, processedNotifConfig, notificationData);
           break;
+        case 'slack':
+          await sendSlackNotification(notificationName, notificationType, processedNotifConfig, notificationData);
+          break;
         case 'push':
           await sendPushNotification(notificationName, notificationType, processedNotifConfig, notificationData);
           break;
@@ -78,6 +95,7 @@ module.exports = define(
       const notificationLogContext = {
         recieverId: notificationData.userId || notificationData.user_id,
         organisationId: notificationData.organisationId || notificationData.organisation_id,
+        payload: notificationData.payload,
         notificationName,
         notificationType,
       };

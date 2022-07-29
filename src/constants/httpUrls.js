@@ -8,7 +8,7 @@ module.exports = {
     HISTORIC_PRICE_URL: 'https://pro-api.coingecko.com/api/v3/coins',
   },
   SLACK: {
-    URL: 'https://hooks.slack.com/services',
+    URL: 'https://slack.com/api/chat.postMessage',
   },
   NETWORK_FEE: {
     POLYGON_URL: 'https://gasstation-mainnet.matic.network/',

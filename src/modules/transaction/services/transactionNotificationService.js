@@ -9,7 +9,7 @@ module.exports = define(
     eventService,
     config,
     userService,
-    constants: { events, NOTIFICATION_LIST, ACCOUNT, TRANSACTION },
+    constants: { events, NOTIFICATION_LIST, ACCOUNT, TRANSACTION, notifications },
     notificationService,
     logger,
     organisationAccountService,
@@ -27,6 +27,9 @@ module.exports = define(
         ].includes(eventName)
       ) {
         notificationName = eventName;
+      }
+      if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
+        return notificationService.sendNotification(notificationName, notificationType, { ...data });
       }
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId: account.id,
@@ -55,6 +58,17 @@ module.exports = define(
       const { organisation, account, user, notificationType, transaction } = data;
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       let notificationName = NOTIFICATION_LIST[eventName];
+      // get transaction operation fiatBalance
+      const transactionMap = new Map();
+      transactionMap.set(transaction.id, 0);
+      await transactionOperationService.getOperationsByTransactionIds([transaction.id], transactionMap);
+      const fiatBalance = transactionMap.get(transaction.id);
+      if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
+        if (data.transaction) {
+          data.transaction.fiatBalance = fiatBalance;
+        }
+        return notificationService.sendNotification(notificationName, notificationType, { ...data });
+      }
       if (
         [
           TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
@@ -77,10 +91,6 @@ module.exports = define(
       const networkShortName = config.networks[account.networkId].shortName;
       data.organisation = organisationDetails?.get({ plain: true });
       data.organisationId = organisation.id;
-      // get transaction operation fiatBalance
-      const transactionMap = new Map();
-      transactionMap.set(transaction.id, 0);
-      await transactionOperationService.getOperationsByTransactionIds([transaction.id], transactionMap);
       data.network = { networkShortName };
       data.transaction.fiatBalance = transactionMap.get(transaction.id);
       const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
@@ -104,6 +114,9 @@ module.exports = define(
       logger.info(`allSafeImportedNotificationEventHandler init ${eventName} ${JSON.stringify(data)}`);
       const { organisationId, userId, accountIds, notificationType } = data;
       const notificationName = NOTIFICATION_LIST[eventName];
+      if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
+        return notificationService.sendNotification(notificationName, notificationType, { ...data });
+      }
       const userDetails = await userService.findUserByUserId(userId);
       const organisationDetails = await organisationService.findOrgById(organisationId);
       data.organisation = organisationDetails?.get({ plain: true });
@@ -113,11 +126,15 @@ module.exports = define(
     };
 
     const safeNotificationEventHandler = async ({ eventName, data }) => {
-      logger.info(`safeNotificationEventHandler init ${eventName}`);
       const { organisationId, userId, account, notificationType } = data;
+      logger.info(`safeNotificationEventHandler init ${eventName} -- ${notificationType}`);
+      const notificationName = NOTIFICATION_LIST[eventName];
       let { networkId } = data;
       if (!networkId) {
         networkId = account.networkId;
+      }
+      if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
+        return notificationService.sendNotification(notificationName, notificationType, { ...data });
       }
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId: account.id,
@@ -126,7 +143,7 @@ module.exports = define(
       });
       account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
       data.account = account;
-      const notificationName = NOTIFICATION_LIST[eventName];
+
       const userDetails = await userService.findUserByUserId(userId);
       const networkShortName = config.networks[networkId].shortName;
       const { networkName } = config.networks[networkId];

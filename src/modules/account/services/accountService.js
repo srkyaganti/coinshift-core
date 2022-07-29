@@ -61,6 +61,13 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
 
     return account;
   };
+  const findAccountById = async (accountId) => {
+    const account = await accountRepository.findBy(['id', 'accountAddress', 'networkId', 'createdBy', 'name'], {
+      id: accountId,
+      isActive: true,
+    });
+    return account;
+  };
 
   const findAccountByAccountIds = async (accountIds) => {
     const accounts = await accountRepository.findAllBy(['id', 'accountAddress', 'networkId'], {
@@ -146,5 +153,6 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
     captureNonce,
     markAccountAddressesAsDeactive,
     findAccountByAccountIds,
+    findAccountById,
   };
 });

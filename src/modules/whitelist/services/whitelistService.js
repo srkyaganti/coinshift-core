@@ -105,7 +105,6 @@ module.exports = define(
           }
         } else {
           const userInfo = await userService.findUserByWalletAddress(walletAddress);
-          console.log(userInfo.user_additional_info);
           if (flowFlag === WHITELISTING_FLAGS.CREATE_USER && !userInfo) {
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to register');
           }

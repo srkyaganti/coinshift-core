@@ -14,6 +14,8 @@ module.exports = define(
       USER_NOT_EXIST,
       CACHE_EXPIRY,
       WHITELISTING_FLAGS,
+      events,
+      notifications,
     },
     userAdditionalInfoRepository,
     transactionDecorator: { transaction },
@@ -24,12 +26,25 @@ module.exports = define(
     config,
     jwt,
     container,
+    eventService,
   }) => {
     const _signatureVerificationStep = async ({ walletAddress, signature, signinKey }) => {
       const isVerified = await userVerificationService.verifySignature({ walletAddress, signature, message: signinKey });
       if (!isVerified) {
         throw new CustomError(SIGNATURE_VERIFICATION_FAILED.code, SIGNATURE_VERIFICATION_FAILED.status, 'Signature Verification failed');
       }
+    };
+
+    const _sendCreatUserSlackNotfications = async (data) => {
+      const notificationBody = {
+        payload: data,
+        organisation: {},
+        transaction: {},
+        account: {},
+        user: {},
+        notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+      };
+      await eventService.publishAppEvent(events.NOTIFICATION.USER.NEW_SIGNUP, notificationBody);
     };
 
     const createUser = async (data) => {
@@ -58,6 +73,7 @@ module.exports = define(
           await userRepository.update({ name: userObj.name, email: userObj.email, createdBy: user.id, updatedBy: user.id }, user.id);
           await userAdditionalInfoRepository.update({ isAuthenticated: true, funnel: data.funnel, createdBy: user.id, updatedBy: user.id }, user.id);
         })();
+        await _sendCreatUserSlackNotfications(data);
         return userUtilService.generateUserToken(user);
       }
       await transaction(async () => {
@@ -67,6 +83,7 @@ module.exports = define(
         await userRepository.update({ createdBy: userId, updatedBy: userId }, userId);
         await userAdditionalInfoRepository.update({ createdBy: userId, updatedBy: userId }, userId);
       })();
+      await _sendCreatUserSlackNotfications(data);
       return userUtilService.generateUserToken(createdUser);
     };
 

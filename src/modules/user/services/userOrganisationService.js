@@ -4,16 +4,18 @@ const { Op } = require('sequelize');
 module.exports = define(
   'userOrganisationService',
   ({
+    userNotificationService,
     userOrganisationRepository,
     organisationService,
     userAccountOrgUtilService,
     logger,
     transactionDecorator: { transaction },
-    constants: { ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR, ROLE_NOT_FOUND, WHITELISTING_FLAGS },
+    constants: { notifications, ORGANISATION_STATUS, USER_ROLES, RUNTIME_ERROR, ROLE_NOT_FOUND, WHITELISTING_FLAGS, events },
     CustomError,
     roleManagementService,
     userService,
     container,
+    eventService,
   }) => {
     const findAllOrganisationsByUserId = async (userId) => {
       const transformedOrgDetails = [];
@@ -197,6 +199,15 @@ module.exports = define(
       const { id: roleId } = await roleManagementService.getRoleByRoleName(USER_ROLES.ADMIN);
       const organisationCreated = await organisationService.createOrganization({ name: organisationName });
       await userOrganisationRepository.create({ organisationId: organisationCreated.id, userId, roleId, status: ORGANISATION_STATUS.CREATED });
+      const notificationBody = {
+        payload: data,
+        user: { id: userId },
+        organisation: {},
+        transaction: {},
+        account: {},
+        notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+      };
+      await eventService.publishAppEvent(events.NOTIFICATION.USER.NEW_ORG_CREATED, notificationBody);
       return { organisationId: organisationCreated.id, name: organisationName, slug: organisationCreated.slug };
     };
 

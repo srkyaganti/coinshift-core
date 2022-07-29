@@ -19,14 +19,14 @@ module.exports = (sequelize, DataTypes) => {
       },
       recieverId: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
       payload: {
         type: DataTypes.JSON,
       },
       organisationId: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
       senderId: {
         type: DataTypes.UUID,
