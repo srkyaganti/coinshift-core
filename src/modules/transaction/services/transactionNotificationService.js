@@ -48,32 +48,32 @@ module.exports = define(
         } else {
           notificationName = `${eventName}_${flowType}`;
         }
-        if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
-          return notificationService.sendNotification(notificationName, notificationType, { ...data });
-        }
-        const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
-          accountId: account.id,
-          organisationId: organisation.id,
-          isActive: true,
-        });
-        account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
-        data.account = account;
-        const organisationDetails = await organisationService.findOrgById(organisation.id);
-        const userDetails = await userService.findUserByUserId(user.id);
-        const networkShortName = config.networks[account.networkId].shortName;
-        data.organisation = organisationDetails?.get({ plain: true });
-        data.organisationId = organisation.id;
-        data.network = { networkShortName };
-        data.streamCount = result?.streamCount;
-        const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
-        await Promise.all(
-          results.map((item) => {
-            data.user = userDetails;
-            logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
-            return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
-          })
-        );
       }
+      if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
+        return notificationService.sendNotification(notificationName, notificationType, { ...data });
+      }
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId: account.id,
+        organisationId: organisation.id,
+        isActive: true,
+      });
+      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
+      data.account = account;
+      const organisationDetails = await organisationService.findOrgById(organisation.id);
+      const userDetails = await userService.findUserByUserId(user.id);
+      const networkShortName = config.networks[account.networkId].shortName;
+      data.organisation = organisationDetails?.get({ plain: true });
+      data.organisationId = organisation.id;
+      data.network = { networkShortName };
+      data.streamCount = result?.streamCount;
+      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
+      await Promise.all(
+        results.map((item) => {
+          data.user = userDetails;
+          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
+        })
+      );
     };
 
     // eslint-disable-next-line consistent-return
