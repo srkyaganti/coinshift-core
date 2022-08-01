@@ -10,6 +10,31 @@ module.exports = () => {
 
   const getWsWeb3Instance = (url) => new Web3(new Web3.providers.WebsocketProvider(url));
 
+  const getWsWeb3InstanceWithProvidedOptions = (url) =>
+    new Web3(
+      new Web3.providers.WebsocketProvider(url, {
+        timeout: 30000, // ms
+
+        clientConfig: {
+          // Useful if requests are large
+          maxReceivedFrameSize: 100000000, // bytes - default: 1MiB
+          maxReceivedMessageSize: 100000000, // bytes - default: 8MiB
+
+          // Useful to keep a connection alive
+          keepalive: true,
+          keepaliveInterval: -1, // ms
+        },
+
+        // Enable auto reconnection
+        reconnect: {
+          auto: true,
+          delay: 1000, // ms
+          maxAttempts: 10,
+          onTimeout: false,
+        },
+      })
+    );
+
   const sign = (message, privateKey) => web3.eth.accounts.sign(message, privateKey);
 
   const verify = (message, signature) => web3.eth.accounts.recover(message, signature);
@@ -58,5 +83,6 @@ module.exports = () => {
     ensResolver,
     eipSign,
     eipVerify,
+    getWsWeb3InstanceWithProvidedOptions,
   };
 };

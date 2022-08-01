@@ -4,6 +4,8 @@ const {
   captureTransactionHash,
   updateTransaction,
   captureProposalUserAction,
+  validateStream,
+  validateStreams,
 } = require('../validators/schemas/transactions');
 
 const MODULE = 'TRANSACTION';
@@ -33,6 +35,18 @@ module.exports = {
       module: MODULE,
       actionName: 'CAPTURE_PROPOSAL USER_ACTION',
       description: 'Approve or reject a proposal',
+    },
+    '/V1/transactions/validate/stream': {
+      schema: validateStream,
+      module: MODULE,
+      actionName: 'VALIDATE_STREAM',
+      description: 'Validate Stream',
+    },
+    '/V1/transactions/validate/streams': {
+      schema: validateStreams,
+      module: MODULE,
+      actionName: 'VALIDATE_BULK_STREAM',
+      description: 'Validate Bulk Stream',
     },
   },
   get: {

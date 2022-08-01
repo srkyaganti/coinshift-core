@@ -1,5 +1,6 @@
 const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'transactionHistoryService',
@@ -13,10 +14,38 @@ module.exports = define(
     transactionUtilService,
     networkTokenService,
     eventService,
-    constants: { events },
+    superfluidTransactionService,
+    constants: { events, TRANSACTION },
+    superTokenService,
+    streamPayoutRepository,
   }) => {
+    const _getTransactionHistoryFactory = async ({ accountAddress, networkId, networkTokens, superTokens, type }) => {
+      switch (type) {
+        case TRANSACTION.ORIGIN.SUPERFLUID: {
+          const uniqueTransaction = new Map();
+          const superFluidTransactions = await superfluidTransactionService.getTransactionHistory(accountAddress, networkId, superTokens);
+          for (const superfluidTransaction of superFluidTransactions.transactionTransformerList) {
+            if (!uniqueTransaction.has(superfluidTransaction.transactionHash)) {
+              uniqueTransaction.set(superfluidTransaction.transactionHash, superfluidTransaction);
+            } else {
+              const transactionObj = uniqueTransaction.get(superfluidTransaction.transactionHash);
+              if (transactionObj) {
+                transactionObj.transactionOperations.push(...superfluidTransaction.transactionOperations);
+                uniqueTransaction.set(superfluidTransaction.transactionHash, transactionObj);
+              }
+            }
+          }
+          return Array.from(uniqueTransaction.values());
+        }
+        default: {
+          const zapperTransactions = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId, networkTokens);
+          return zapperTransactions.transactionTransformerList.flat(2);
+        }
+      }
+    };
+
     const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
-      const { accountAddress, networkId } = data;
+      const { accountAddress, networkId, type } = data;
       const account = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress, networkId);
       if (!account) {
         logger.error('Account not found');
@@ -24,11 +53,8 @@ module.exports = define(
       }
       const { id: accountId } = account.get({ plain: true });
       const networkTokens = await networkTokenService.getTokenMapByNetworkId(networkId);
-      const { transactionTransformerList: transactionHistory } = await zapperApiIntegrationService.getTransactionHistory(
-        accountAddress,
-        networkId,
-        networkTokens
-      );
+      const superTokens = await superTokenService.getSuperTokenMapByNetworkId({ networkId });
+      const transactionHistory = await _getTransactionHistoryFactory({ accountAddress, networkId, networkTokens, superTokens, type });
       const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList, accountId);
       for (const transactionItem of transactionHistory) {
@@ -69,6 +95,27 @@ module.exports = define(
         transactionItem.accountId = accountId;
         const transactionObj = omit(['transactionOperations'], transactionItem);
         const txnExists = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash, accountId });
+        const whereClause = [];
+        const gelatoTasks = [];
+        if (type === TRANSACTION.ORIGIN.SUPERFLUID) {
+          transactionObj.transactionFee = await transactionUtilService.calculateTransactionFee(networkId, transactionObj.transactionHash);
+          for (const transactionOperation of transactionOperations) {
+            whereClause.push({
+              sender: accountId,
+              receiver: transactionOperation.stream_payout.receiver,
+              tokenAddress: transactionOperation.stream_payout.tokenAddress,
+            });
+            transactionOperation.type === TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM &&
+              gelatoTasks.push({
+                networkId,
+                sender: accountId,
+                accountAddress,
+                superTokenAddress: transactionOperation.details.superToken.address,
+                tokenAddress: transactionOperation.details.token.address,
+              });
+          }
+          gelatoTasks.length > 0 && (await eventService.publishAppEvent(events.GELATO.DELETE, { tasks: gelatoTasks }));
+        }
         await transaction(async () => {
           try {
             if (!txnExists) {
@@ -77,7 +124,15 @@ module.exports = define(
                 ...transactionOperation,
                 transactionId: transactionCreated.id,
               }));
-              await transactionOperationRepository.bulkCreate(transactionOperations);
+              if (transactionObj.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT) {
+                await streamPayoutRepository.update({ isActive: false }, { [Op.or]: whereClause });
+                for (const transactionOperation of transactionOperations) {
+                  transactionOperation.stream_payout.sender = accountId;
+                }
+                await transactionOperationRepository.bulkCreateWithStream(transactionOperations);
+              } else {
+                await transactionOperationRepository.bulkCreate(transactionOperations);
+              }
             }
           } catch (error) {
             logger.error(`Error while capturing transaction hash for ${transactionObj.transactionHash}`, error);
@@ -86,9 +141,9 @@ module.exports = define(
       }
     };
 
-    const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId }) => {
+    const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId, type }) => {
       logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress} with networkId :: ${networkId}`);
-      await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress, networkId });
+      await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress, networkId, type });
     };
 
     return {

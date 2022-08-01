@@ -5,7 +5,7 @@ const httpContext = require('express-http-context');
 
 const S3 = new AWS.S3();
 
-module.exports = ({ cls, config, logger, constants: { environments } }) => {
+module.exports = ({ cls, config, logger }) => {
   AWS.config.update({ region: config.AWS_REGION });
 
   const queueUrlConfig = new Map();
@@ -49,8 +49,6 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
     delete message.context?.request?.resource?.schema;
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
     const sended = await sqs.sendMessage(params).promise();
-    logger.info(`Published ${JSON.stringify(message)} to ${queueName}`);
-    logger.info(`sended :: ${JSON.stringify(sended)}`);
     return sended;
   };
 
@@ -88,7 +86,6 @@ module.exports = ({ cls, config, logger, constants: { environments } }) => {
       try {
         const data = await sqs.receiveMessage(params).promise();
         if (data.Messages && data.Messages.length > 0) {
-          logger.info(`Data Messages :: ${JSON.stringify(data.Messages)}`);
           for (const message of data.Messages) {
             let messageBody = JSON.parse(message.Body);
             httpContext.middleware(null, null, async () => {

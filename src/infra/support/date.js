@@ -19,6 +19,12 @@ module.exports = () => {
 
   const startOfDay = (date) => moment(date).startOf('day');
 
+  const difference = (startDate, endDate) => {
+    const duration = moment.duration(moment(endDate).diff(moment(startDate)));
+    const seconds = duration.asSeconds();
+    return seconds;
+  };
+
   return {
     timestampToMomentDate,
     endOfDay,
@@ -29,5 +35,6 @@ module.exports = () => {
     isAfter,
     addDaysToCurrentDate,
     formatDate,
+    difference,
   };
 };

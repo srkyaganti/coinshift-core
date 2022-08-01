@@ -192,10 +192,10 @@ module.exports = define(
     };
 
     const enrichSlackNotificationData = async (variables, notificationData) => {
-      let organisationData = {};
+      const organisationData = {};
       let transactionData;
-      let accountData = {};
-      let userData = {};
+      const accountData = {};
+      const userData = {};
 
       if (variables.accountId) {
         const account = await accountService.findAccountById(variables.accountId);
@@ -205,11 +205,13 @@ module.exports = define(
           accountData.accountAddress = account.accountAddress;
           accountData.networkId = account.networkId;
           // for threshold;
-          const safeOwnersResult = await gnosisService.getSafeOwners({
-            requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
-          });
-          const { threshold } = safeOwnersResult[account.accountAddress][account.networkId];
-          accountData.threshold = threshold;
+          if (!!accountData.accountAddress) {
+            const safeOwnersResult = await gnosisService.getSafeOwners({
+              requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
+            });
+            const { threshold } = safeOwnersResult[account.accountAddress][account.networkId];
+            accountData.threshold = threshold;
+          }
         }
       }
       if (variables.userId) {
@@ -230,7 +232,6 @@ module.exports = define(
       }
 
       if (variables.transactionId) {
-        console.log('variables.transactionId', variables.transactionId);
         const transaction = await transactionService.findTransactionById(
           ['accountId', 'origin', 'executionPlatform', 'transactionType', 'transactionHash'],
           variables.transactionId

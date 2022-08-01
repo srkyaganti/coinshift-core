@@ -93,7 +93,7 @@ module.exports = define(
       const notificationConfigs = await notificationConfigService.getNotificationConfigForNameType(notificationName, notificationType);
       const notificationData = clone(nData);
       const notificationLogContext = {
-        recieverId: notificationData.userId || notificationData.user_id,
+        receiverId: notificationData.userId || notificationData.user_id,
         organisationId: notificationData.organisationId || notificationData.organisation_id,
         payload: notificationData.payload,
         notificationName,

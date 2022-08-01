@@ -18,6 +18,7 @@ module.exports = {
     logQueryParameters: true,
     benchmark: true,
     dialectOptions: {
+      connectTimeout: 300000,
       // useUTC: true // -->Add this line. for reading from database
     },
     replication: {
@@ -45,6 +46,7 @@ module.exports = {
     logQueryParameters: true,
     benchmark: true,
     dialectOptions: {
+      connectTimeout: 300000,
       // useUTC: true // -->Add this line. for reading from database
     },
     replication: {
@@ -71,6 +73,7 @@ module.exports = {
       underscored: true,
     },
     dialectOptions: {
+      connectTimeout: 300000,
       // useUTC: true // -->Add this line. for reading from database
     },
     logQueryParameters: true,
@@ -126,6 +129,7 @@ module.exports = {
     },
     logQueryParameters: true,
     dialectOptions: {
+      connectTimeout: 300000,
       // useUTC: true // -->Add this line. for reading from database
     },
     replication: {

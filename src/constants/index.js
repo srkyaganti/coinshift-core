@@ -1,5 +1,5 @@
 const errorCodes = require('./errorCodes');
-const { networkTypes, networkIds, nativeTokens, ZERO_ADDRESS } = require('./supportedNetworks');
+const { networkTypes, networkIds, nativeTokens, ZERO_ADDRESS, networkNativeToken } = require('./supportedNetworks');
 const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
@@ -8,6 +8,7 @@ const sequelizeSearch = require('./sequelizeSearch');
 const gnosisApis = require('./gnosisApis');
 const gnosis = require('./gnosis');
 const notifications = require('./notifications');
+const streaming = require('./streaming');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -62,6 +63,7 @@ const TRANSACTION = {
     MULTISAFE_CORE: 'MULTISAFE_CORE',
     COINSHIFT_CORE: 'COINSHIFT_CORE',
     ZAPPER: 'ZAPPER',
+    SUPERFLUID: 'SUPERFLUID',
   },
   EXECUTION_PLATFORM: {
     GNOSIS: 'GNOSIS',
@@ -96,6 +98,9 @@ const TRANSACTION = {
     CHANGE_THRESHOLD: 'CHANGE_THRESHOLD',
     ERC20_INCOMING: 'ERC20_INCOMING',
     ERC20_OUTGOING: 'ERC20_OUTGOING',
+    SUPER_TOKEN_OUTGOING_STREAM: 'SUPER_TOKEN_OUTGOING_STREAM',
+    SUPER_TOKEN_STOP_STREAM: 'SUPER_TOKEN_STOP_STREAM',
+    SUPER_TOKEN_UPDATE_STREAM: 'SUPER_TOKEN_UPDATE_STREAM',
   },
   TRANSACTION_TYPES: {
     MASS_PAYOUT: 'MASS_PAYOUT',
@@ -103,6 +108,7 @@ const TRANSACTION = {
     REMOVE_OWNER: 'REMOVE_OWNER',
     REPLACE_OWNER: 'REPLACE_OWNER',
     CHANGE_THRESHOLD: 'CHANGE_THRESHOLD',
+    STREAM_PAYOUT: 'STREAM_PAYOUT',
   },
   ZAPPER: {
     SEND: 'SEND',
@@ -135,6 +141,7 @@ const NOTIFICATION_LIST = {
   TRANSACTION_CONFIRMED: 'TRANSACTION_CONFIRMED',
   TRANSACTION_FAILED: 'TRANSACTION_FAILED',
   SAFE_CREATION_REQUEST_SUBMISSION: 'SAFE_CREATION_REQUEST_SUBMISSION',
+  STREAM_PAYOUT_AUTO_TOP_UP: 'STREAM_PAYOUT_AUTO_TOP_UP',
   ADD_OWNER: 'ADD_OWNER',
   REMOVE_OWNER: 'REMOVE_OWNER',
   CHANGE_THRESHOLD: 'CHANGE_THRESHOLD',
@@ -156,6 +163,26 @@ const TOKEN_DEFAULTS = {
 const WHITELISTING_FLAGS = {
   CREATE_USER: 'CREATE_USER',
   CREATE_ORGANISATION: 'CREATE_ORGANISATION',
+};
+
+const STREAM_PAYOUT = {
+  FLOW_TYPE: {
+    CREATE: 'create',
+    UPDATE: 'update',
+    DELETE: 'delete',
+  },
+  TOPUP: {
+    DURATION: 7 * 24 * 60 * 60,
+    EXPIRY: Math.floor(Date.now() / 1000) + 3600 * 24 * 30, // 30 days
+    AMOUNT: '0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', // 2^255 - 1
+    LOWER_LIMIT: 3600 * 24 * 2, // 2 days
+    UPPER_LIMIT: 3600 * 24 * 7, // 7 days
+  },
+  TYPE: {
+    SUPER_TOKEN_UPDATE_STREAM: 'update',
+    SUPER_TOKEN_OUTGOING_STREAM: 'create',
+    SUPER_TOKEN_STOP_STREAM: 'delete',
+  },
 };
 
 const COINSHIFT_ADDRESS = `0x5970892478aC8987B7069819eE307D0C255528cc`;
@@ -189,4 +216,7 @@ module.exports = {
   ACCOUNT,
   TOKEN_DEFAULTS,
   COINSHIFT_ADDRESS,
+  STREAMING: streaming,
+  STREAM_PAYOUT,
+  networkNativeToken,
 };

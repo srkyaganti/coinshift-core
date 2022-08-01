@@ -16,6 +16,11 @@ module.exports = {
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
 
+  gelato: {
+    walletAddress: process.env.GELATO_WALLET_ADDRESS,
+    privateKey: process.env.GELATO_WALLET_ADDRESS_PRIVATE_KEY,
+  },
+
   awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
@@ -91,6 +96,9 @@ module.exports = {
         REPLACE_OWNER: 40000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     4: {
@@ -114,6 +122,9 @@ module.exports = {
         REPLACE_OWNER: 40000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     137: {
@@ -137,6 +148,9 @@ module.exports = {
         REPLACE_OWNER: 40000,
         ADD_SAFE: 270000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 5_00_000,
+        SUPER_TOKEN_STOP_STREAM: 5_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 5_00_000,
       },
     },
     56: {
@@ -160,6 +174,9 @@ module.exports = {
         REPLACE_OWNER: 40000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     43114: {
@@ -183,6 +200,9 @@ module.exports = {
         REPLACE_OWNER: 40000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     42161: {
@@ -206,6 +226,9 @@ module.exports = {
         REPLACE_OWNER: 800_000,
         ADD_SAFE: 100000,
         BASE_GAS: 700_000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     100: {
@@ -229,6 +252,9 @@ module.exports = {
         REPLACE_OWNER: 50000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     10: {
@@ -252,6 +278,9 @@ module.exports = {
         REPLACE_OWNER: 40000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
   },

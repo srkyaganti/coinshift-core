@@ -127,7 +127,8 @@ module.exports = define(
     const findUsersAndOrgDetailsByWalletAddresses = async (walletAddresses, organisationId) =>
       userRepository.findUserAndOrgInfo(walletAddresses, organisationId);
 
-    const findUserAccountOrgByWalletAddresses = async (walletAddress) => userRepository.findUserAccountOrgByWalletAddress(walletAddress);
+    const findUserAccountOrgByWalletAddresses = async (walletAddress, organisationId) =>
+      userRepository.findUserAccountOrgByWalletAddress(walletAddress, organisationId);
 
     const bulkCreateUsers = (users) => userRepository.bulkCreate(users, { ignoreDuplicates: true });
 

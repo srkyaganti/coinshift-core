@@ -4,14 +4,15 @@ module.exports = define('coinGeckoEvmSyncTokenPrices', ({ coinGeckoApiIntegratio
   const getTokenPrices = async (tokens) => {
     try {
       const sourceIdTokenIdMapping = {};
-      tokens.forEach(({ address, sourceId, networkId }) => {
-        // logger.debug(`coinshift sourceId :: ${sourceId} response :: ${JSON.stringify({ address, sourceId, networkId })}`);
-        if (!sourceIdTokenIdMapping[sourceId]) {
-          sourceIdTokenIdMapping[sourceId] = [{ address, networkId }];
-        } else {
-          sourceIdTokenIdMapping[sourceId].push({ address, networkId });
-        }
-      });
+      tokens &&
+        tokens.forEach(({ address, sourceId, networkId }) => {
+          // logger.debug(`coinshift sourceId :: ${sourceId} response :: ${JSON.stringify({ address, sourceId, networkId })}`);
+          if (!sourceIdTokenIdMapping[sourceId]) {
+            sourceIdTokenIdMapping[sourceId] = [{ address, networkId }];
+          } else {
+            sourceIdTokenIdMapping[sourceId].push({ address, networkId });
+          }
+        });
       const responses = await coinGeckoApiIntegrationService.getAllCoinPrices(Array.from(Object.keys(sourceIdTokenIdMapping)));
       const tokenIdPriceMapping = {};
       responses.forEach(({ id, current_price: currentPrice }) => {

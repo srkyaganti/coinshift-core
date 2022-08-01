@@ -15,6 +15,7 @@ const infra = (name) => resolve(name);
 const constants = resolve('constants');
 const logger = resolve('logger');
 const gnosisAssets = resolve('gnosisAssets');
+const abis = resolve('abis');
 
 module.exports = {
   sequelize,
@@ -32,4 +33,5 @@ module.exports = {
   gnosisAssets,
   ioredis,
   dynamo,
+  abis,
 };

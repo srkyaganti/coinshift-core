@@ -16,6 +16,11 @@ module.exports = {
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
 
+  gelato: {
+    walletAddress: process.env.GELATO_WALLET_ADDRESS,
+    privateKey: process.env.GELATO_WALLET_ADDRESS_PRIVATE_KEY,
+  },
+
   awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
@@ -110,6 +115,9 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     137: {
@@ -131,6 +139,33 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 270000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
+      },
+    },
+    80001: {
+      networkName: 'polygon',
+      networkRpcUrl: `https://polygon-mumbai.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
+      multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
+      wsUrl: `wss://rpc-mumbai.matic.today`,
+      pollTimeInMs: 1000,
+      shortName: 'matic',
+      token: {
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
+      },
+      estimatedGas: {
+        ERC20_OUTGOING: 40000,
+        ADD_OWNER: 10000,
+        REMOVE_OWNER: 10000,
+        CHANGE_THRESHOLD: 10000,
+        REPLACE_OWNER: 10000,
+        ADD_SAFE: 270000,
+        BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     56: {
@@ -152,6 +187,9 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     43114: {
@@ -173,6 +211,9 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     42161: {
@@ -194,6 +235,9 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 100000,
         BASE_GAS: 700_000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     100: {
@@ -215,6 +259,9 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
     10: {
@@ -236,6 +283,9 @@ module.exports = {
         REPLACE_OWNER: 10000,
         ADD_SAFE: 40000,
         BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
       },
     },
   },

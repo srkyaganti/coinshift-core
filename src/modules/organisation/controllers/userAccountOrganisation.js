@@ -64,5 +64,22 @@ module.exports = () => {
     }
   });
 
+  router.get('/streams', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        query: filters,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Stream listing for ${organisationId}`);
+      filters.organisationId = organisationId;
+      const details = await userAccountOrganisationService.getStreamsByOrgIdWithFilters({ ...filters, organisationId });
+      res.status(Status.CREATED).json(Success(details));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

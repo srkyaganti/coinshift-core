@@ -195,9 +195,9 @@ module.exports = define(
       return nonce;
     };
 
-    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId, organisationId }) => {
+    const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId, organisationId, transactionType }) => {
       const { transactionUtilService } = container.cradle;
-      const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress });
+      const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress, transactionType });
       const rejectDataHash = '0x';
       const numberNetworkId = parseInt(networkId, 10);
 

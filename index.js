@@ -1,5 +1,5 @@
-const { resolve } = require('src/container');
 const tracer = require('dd-trace').init();
+const { resolve } = require('src/container');
 
 const app = resolve('app');
 

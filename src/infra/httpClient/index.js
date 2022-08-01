@@ -2,7 +2,7 @@ const axios = require('axios');
 const http = require('http');
 const https = require('https');
 
-axios.defaults.timeout = 10000;
+axios.defaults.timeout = 100000;
 axios.defaults.httpAgent = new http.Agent({ timeout: 500 });
 axios.defaults.httpsAgent = new https.Agent({ timeout: 500 });
 

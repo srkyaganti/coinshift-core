@@ -220,7 +220,7 @@ describe('Core Transfer Flow', () => {
             type: 'ERC20_OUTGOING',
             to: owner1.walletAddress,
             amount: 100,
-            tokenAddress: `0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8`,
+            tokenAddress: '0x15F0Ca26781C3852f8166eD2ebce5D18265cceb7',
           },
         ],
         notes: 'test notes',
@@ -237,14 +237,14 @@ describe('Core Transfer Flow', () => {
     const owner1Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner1.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner1Signature.signature },
+      body: { action: 'APPROVE', signature: owner1Signature.signature, signingType: 'simpleSign' },
       loggedInUser: { id: user1Id, walletAddress: owner1.walletAddress, organisation: { id: organisationId } },
     });
     // second owner approve
     const owner2Signature = web3.sign(defaultSigningStrategy.APPROVE.data, owner2.privateKey);
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE', signature: owner2Signature.signature },
+      body: { action: 'APPROVE', signature: owner2Signature.signature, signingType: 'simpleSign' },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
     // second owner execute
@@ -265,7 +265,7 @@ describe('Core Transfer Flow', () => {
     const { transactionHash } = submittedTransaction;
     await transactionService.captureUserAction({
       transactionId,
-      body: { action: 'APPROVE_EXECUTE', transactionHash, startBlockNumber },
+      body: { action: 'APPROVE_EXECUTE', transactionHash, startBlockNumber, signingType: 'simpleSign' },
       loggedInUser: { id: user2Id, walletAddress: owner2.walletAddress, organisation: { id: organisationId } },
     });
 

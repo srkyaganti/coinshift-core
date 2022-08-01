@@ -1,0 +1,202 @@
+{
+  "generic": {
+    "config": {
+      "variables": [
+        {
+          "key": "slug",
+          "valueExpr": "organisation.slug"
+        },
+        {
+          "key": "senderId",
+          "valueExpr": "user.id"
+        },
+        {
+          "key": "userId",
+          "valueExpr": "userId"
+        },
+        {
+          "key": "name",
+          "valueExpr": "user.name"
+        },
+        {
+          "key": "account",
+          "valueExpr": "account.name"
+        },
+        {
+          "key": "accountAddress",
+          "valueExpr": "account.accountAddress"
+        },
+        {
+          "key": "networkShortName",
+          "valueExpr": "network.networkShortName"
+        },
+        {
+          "key": "networkName",
+          "valueExpr": "network.name"
+        },
+        {
+          "key": "organisationId",
+          "valueExpr": "organisation.id"
+        },
+        {
+          "key": "renderType",
+          "valueExpr": "'BELL'"
+        }
+      ]
+    },
+    "actionConfig": {},
+    "rule": 1,
+    "notificationType": "push",
+    "templateType": "TEXT"
+  },
+  "data": [
+    {
+      "name": "CREATE_SAFE",
+      "title": "'Safe Created'",
+      "template": "<%= name %> has created a new  <%= accountAddress %> on <%= networkName %>",
+      "actionName": "'CREATE_SAFE'"
+    },
+    {
+      "name": "ALL_SAFE_IMPORTED",
+      "title": "'Safes Imported'",
+      "template": "You have imported <%= numberOfAccounts %> accounts successfully",
+      "actionName": "'ALL_SAFE_IMPORTED'",
+      "config": {
+        "variables": [
+          {
+            "key": "slug",
+            "valueExpr": "organisation.slug"
+          },
+          {
+            "key": "userId",
+            "valueExpr": "userId"
+          },
+          {
+            "key": "numberOfAccounts",
+            "valueExpr": "numberOfAccounts"
+          },
+          {
+            "key": "organisationId",
+            "valueExpr": "organisation.id"
+          },
+          {
+            "key": "renderType",
+            "valueExpr": "'WS'"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SAFE_CREATION_REQUEST_SUBMISSION",
+      "title": "'Create Safe Transaction Submitted'",
+      "template": "<%= name %> has submitted a create safe transaction. Click here to view on explore.",
+      "actionName": "'SAFE_CREATION_REQUEST_SUBMISSION'",
+      "config": {
+        "variables": [
+          {
+            "key": "slug",
+            "valueExpr": "organisation.slug"
+          },
+          {
+            "key": "senderId",
+            "valueExpr": "user.id"
+          },
+          {
+            "key": "userId",
+            "valueExpr": "userId"
+          },
+          {
+            "key": "name",
+            "valueExpr": "user.name"
+          },
+          {
+            "key": "account",
+            "valueExpr": "account.name"
+          },
+          {
+            "key": "accountAddress",
+            "valueExpr": "account.accountAddress"
+          },
+          {
+            "key": "networkShortName",
+            "valueExpr": "network.networkShortName"
+          },
+          {
+            "key": "networkName",
+            "valueExpr": "network.name"
+          },
+          {
+            "key": "organisationId",
+            "valueExpr": "organisation.id"
+          },
+          {
+            "key": "renderType",
+            "valueExpr": "'BELL'"
+          },
+          {
+            "key": "title",
+            "valueExpr": "'Create Safe Transaction Submitted'"
+          },
+          {
+            "key": "actionName",
+            "valueExpr": "'SAFE_CREATION_REQUEST_SUBMISSION'"
+          }
+        ]
+      },
+      "actionConfig": {
+        "actionVariables": [
+          {
+            "key": "exploreUrl",
+            "valueExpr": "exploreUrl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMPORT_SAFE",
+      "title": "'Safe Imported'",
+      "template": "<%= name %> has imported the safe <%= accountAddress %> successfully",
+      "actionName": "'IMPORT_SAFE'",
+      "config": {
+        "variables": [
+          {
+            "key": "slug",
+            "valueExpr": "organisation.slug"
+          },
+          {
+            "key": "senderId",
+            "valueExpr": "user.id"
+          },
+          {
+            "key": "userId",
+            "valueExpr": "userId"
+          },
+          {
+            "key": "name",
+            "valueExpr": "user.name"
+          },
+          {
+            "key": "account",
+            "valueExpr": "account.name"
+          },
+          {
+            "key": "accountAddress",
+            "valueExpr": "account.accountAddress"
+          },
+          {
+            "key": "networkName",
+            "valueExpr": "network.name"
+          },
+          {
+            "key": "organisationId",
+            "valueExpr": "organisation.id"
+          },
+          {
+            "key": "renderType",
+            "valueExpr": "'WS'"
+          }
+        ]
+      }
+    }
+  ]
+}

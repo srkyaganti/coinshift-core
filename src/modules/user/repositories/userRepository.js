@@ -42,7 +42,7 @@ module.exports = define('userRepository', ({ sequelize }) => {
 
   const update = (data, userId) => userModel.update(data, { where: { id: userId } });
 
-  const findUserAccountOrgByWalletAddress = (walletAddress) =>
+  const findUserAccountOrgByWalletAddress = (walletAddress, organisationId) =>
     userModel.findAll({
       attributes: ['id', 'walletAddress'],
       where: { walletAddress },
@@ -50,7 +50,7 @@ module.exports = define('userRepository', ({ sequelize }) => {
         {
           attributes: ['id', 'userId', 'organisationId'],
           required: false,
-          where: { isActive: true },
+          where: { isActive: true, organisationId },
           model: userOrganisationModel,
           include: [
             {

@@ -90,13 +90,13 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
       logger.info(`Executor transaction nonce :: ${transactionCount} and user nonce :: ${userNonce} and blockNumber :: ${blockNumber}`);
       if (transactionCount === userNonce + 1) {
         const block = await web3RpcInstance.eth.getBlock(blockNumber, false);
-        if (includes(transactionHash, block.transactions)) {
+        if (block.transactions && includes(transactionHash, block.transactions)) {
           transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
           if (transactionReceipt.status) {
             logger.info(`Transaction Receipt status :: ${transactionReceipt.status}`);
             // if top level transaction is failed then return
             if (!transactionReceipt.status) {
-              return { transactionReceipt, transactionStatus, endBlockNumber };
+              throw new Error(`transaction is reverted on blockchain for transaction hash:: ${transactionHash}`);
             }
             if (!!safeAddress) {
               transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
@@ -119,7 +119,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
                 minedTransaction.to === metadata.to && minedTransaction.input === originalTransaction.input ? 'RESUBMITTED' : 'REPLACED';
               // if top level transaction is failed then return
               if (!transactionReceipt.status) {
-                return { transactionReceipt, transactionStatus, endBlockNumber };
+                throw new Error(`transaction is reverted on blockchain for transaction hash:: ${minedTransaction.hash}`);
               }
               if (!!safeAddress) {
                 transactionReceipt.status = await listenforGnosisEvents({ safeAddress, networkId, fromBlock: startBlockNumber });
@@ -206,7 +206,7 @@ module.exports = ({ logger, config, web3, gnosisAssets, utils, gnosisService }) 
               break;
             }
           }
-          setTimeout(() => transactionReceiptAsync(resolve, reject), 0);
+          // setTimeout(() => transactionReceiptAsync(resolve, reject), 0);
         }
 
         logger.info(`StartBlockNumber and endblockNumber are ${startBlockNumber} and ${firstConfirmedBlock} for transactionId ${transactionHash}`);

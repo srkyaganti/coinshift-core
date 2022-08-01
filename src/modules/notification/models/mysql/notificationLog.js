@@ -17,7 +17,7 @@ module.exports = (sequelize, DataTypes) => {
       notificationContent: {
         type: DataTypes.STRING, // exmaple - id for some provider or content
       },
-      recieverId: {
+      receiverId: {
         type: DataTypes.UUID,
         allowNull: true,
       },

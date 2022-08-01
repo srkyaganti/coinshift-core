@@ -1,0 +1,119 @@
+{
+  "generic": {
+    "config": {
+      "variables": [
+        {
+          "key": "slug",
+          "valueExpr": "organisation.slug"
+        },
+        {
+          "key": "senderId",
+          "valueExpr": "user.id"
+        },
+        {
+          "key": "transactionId",
+          "valueExpr": "transaction.id"
+        },
+        {
+          "key": "userId",
+          "valueExpr": "userId"
+        },
+        {
+          "key": "name",
+          "valueExpr": "user.name"
+        },
+        { "key": "amount", 
+          "valueExpr": "transaction.fiatBalance"
+        },
+        {
+          "key": "accountName",
+          "valueExpr": "account.name"
+        },
+        {
+          "key": "accountAddress",
+          "valueExpr": "account.accountAddress"
+        },
+        {
+          "key": "networkShortName",
+          "valueExpr": "network.networkShortName"
+        },
+        {
+          "key": "organisationId",
+          "valueExpr": "organisation.id"
+        },
+        {
+          "key": "renderType",
+          "valueExpr": "'BELL'"
+        }
+      ]
+    },
+    "actionConfig": {
+      "actionVariables": [
+        {
+          "key": "transactionUrl",
+          "valueExpr": "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+          "isEjs": true
+        }
+      ]
+    },
+    "rule": 1,
+    "notificationType": "push",
+    "templateType": "TEXT"
+  },
+  "data": [
+    {
+      "name": "CREATE_TRANSACTION",
+      "title": "'Transaction Initiated'",
+      "template": "<%=  name %> has initiated transfer of <%= amount %> USD",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "CREATE_PROPOSAL",
+      "title": "'Transaction Proposal Initiated'",
+      "template": "<%=  name %> has proposed transfer of <%= amount %> USD",
+      "actionName": "'CREATE_PROPOSAL'"
+    },
+    {
+      "name": "TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%=  name %> has approved transfer of <%= amount %> USD",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%=  name %> has reject transfer of <%= amount %> USD",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%=  name %> has executed transfer of <%= amount %> USD",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%=  name %> has rejected transfer of <%= amount %> USD",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "PROPOSAL_DISCARD",
+      "title": "'Proposal Rejected'",
+      "template": "<%=  name %> has rejected transfer of <%= amount %> USD",
+      "actionName": "'PROPOSAL_DISCARD'"
+    },
+    {
+      "name": "TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "Transaction has been confirmed",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction has been failed",
+      "actionName": "'TRANSACTION_FAILED'"
+    }
+  ]
+}

@@ -81,7 +81,7 @@ const _getController = (router) => {
         }
         if (apiFullPath.indexOf(':') >= 0) {
           const apiUrlSplit = apiFullPath.split('/');
-          for (const [index, apiPath] of apiUrlSplit.entries()) {
+          for (let [index, apiPath] of apiUrlSplit.entries()) {
             if (apiPath.indexOf(':') > -1) {
               const pathParam = apiPath.replace(':', '');
               parameters.push({ name: pathParam, in: 'path', required: true, schema: { type: 'string' } });

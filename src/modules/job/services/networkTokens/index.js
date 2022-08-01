@@ -1,7 +1,10 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenJobService', ({ coingeckoJobAuxService, networkTokenJobAuxDef, logger, networkTokenService, utils }) => {
-  const initTopCoins = () => coingeckoJobAuxService.syncMostUsedCoins();
+  const initTopCoins = async () => {
+    await coingeckoJobAuxService.syncMostUsedCoins();
+    logger.info(`Most used coins are set to active`);
+  };
 
   const init = async () => {
     for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {

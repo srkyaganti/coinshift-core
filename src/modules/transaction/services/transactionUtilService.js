@@ -17,6 +17,8 @@ module.exports = define(
     container,
     eventService,
     cache,
+    date,
+    bigNumber,
   }) => {
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -53,17 +55,50 @@ module.exports = define(
       return operations;
     };
 
+    const decorateStreamTransferOperations = async ({ networkId, operations }) => {
+      const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
+      const nonNativeTokenAddress = tokenAddresses.filter((e) => e !== ZERO_ADDRESS);
+
+      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: nonNativeTokenAddress });
+      const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
+      if (tokens.length < nonNativeTokenAddress.length) {
+        const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
+      }
+      return operations.map(({ type, to, amount, tokenAddress, flowRate, metaInfo, flowType, interval }) => ({
+        type,
+        to,
+        amount,
+        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress]?.decimal ?? 18, symbol: supportedTokens[tokenAddress]?.symbol }, // 18 for native token
+        networkId,
+        metaInfo,
+        flowRate,
+        flowType,
+        interval,
+      }));
+    };
+
     const decorateOperations = async ({ networkId, operations }) => {
       operations = Array.isArray(operations) ? operations : [operations];
       const transferOperations = await decorateTransferOperations({
         networkId,
         operations: operations.filter(({ type }) => [TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(type)),
       });
+      const streamTransferOperations = await decorateStreamTransferOperations({
+        networkId,
+        operations: operations.filter(({ type }) =>
+          [
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
+          ].includes(type)
+        ),
+      });
       const ownerManagementOperations = await decorateOwnerManagementOperations({
         networkId,
         operations: operations.filter(({ type }) => ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.includes(type)),
       });
-      const result = [...transferOperations, ...ownerManagementOperations];
+      const result = [...transferOperations, ...ownerManagementOperations, ...streamTransferOperations];
       if (result.length < operations.length) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
       }
@@ -257,10 +292,6 @@ module.exports = define(
         transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
         transactionInfo = transactionInfo.get({ plain: true });
       }
-      const {
-        account: { accountAddress, networkId },
-      } = transactionInfo;
-      transactionInfo.account = { accountAddress, networkId };
 
       transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId });
       if (
@@ -359,6 +390,33 @@ module.exports = define(
       return transactionInfo;
     };
 
+    const calculateStreamedAmount = async ({ startStreamTimeStamp, streamedAmount, token, flowRate }) => {
+      const duration = date.difference(startStreamTimeStamp, Date.now());
+      streamedAmount = bigNumber.add(streamedAmount, bigNumber.wrap(duration * (flowRate / 10 ** 18)).toFixed(18)).toFixed(8);
+      return streamedAmount;
+    };
+
+    const getCreateNotificationEventName = ({ transactionType, isProposal }) => {
+      let eventName;
+      if (isProposal) {
+        eventName = events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
+      } else if (TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT === transactionType) {
+        eventName = events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION;
+      } else if (
+        [
+          TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+          TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+        ].includes(transactionType)
+      ) {
+        eventName = transactionType;
+      }
+
+      return eventName;
+    };
+
     return {
       decorateOperations,
       getTransactionNonce,
@@ -368,6 +426,8 @@ module.exports = define(
       calculateTransactionFee,
       createTransactionSnapshot: eventService.subscribeToAppEvent([events.SNAPSHOT.TRANSACTION], createTransactionSnapshot),
       getTransactionSnaphotOrRealTimeData,
+      calculateStreamedAmount,
+      getCreateNotificationEventName,
     };
   }
 );

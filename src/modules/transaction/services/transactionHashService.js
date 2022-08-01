@@ -19,6 +19,7 @@ module.exports = define(
     transactionUtilService,
     lock,
     cls,
+    streamPayoutService,
     gnosisService,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
@@ -102,19 +103,11 @@ module.exports = define(
           const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
           await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
           const ownerResult = await gnosisService.getSafeOwners({ requests: { safeAddress: accountAddress, networkId: accountInfo.networkId } });
-          // create safe notification
-          await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
-            userId: accountInfo.createdBy,
-            networkId: accountInfo.networkId,
-            account: { ...accountInfo, accountAddress },
-            organisationId,
-            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-          });
           logger.info(`events.NOTIFICATION.SAFE.CREATE_SAFE ownerResult  -- ${ownerResult}`);
           await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
             payload: {
               entityId: accountInfo.id,
-              transactionHash: transactionHash,
+              transactionHash,
               source: 'COINSHIFT',
               accounts: [
                 {
@@ -130,6 +123,14 @@ module.exports = define(
             organisation: { id: organisationId },
             transaction: {},
             notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+          });
+          // create safe notification
+          await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+            userId: accountInfo.createdBy,
+            networkId: accountInfo.networkId,
+            account: { ...accountInfo, accountAddress },
+            organisationId,
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
           });
         }
       }
@@ -150,6 +151,7 @@ module.exports = define(
           'metadata',
           'transactionHash',
           'transactionType',
+          'executedAt',
           'origin',
         ],
         { id: transactionId }
@@ -189,7 +191,7 @@ module.exports = define(
           // const transactionReceipt = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
           logger.info(`transaction hash response for transactionId :: ${transactionId} is ${JSON.stringify(transactionObj)}`);
           const {
-            transactionReceipt: { transactionHash: transactionReceiptTransactionHash, status: transactionReceiptStatus },
+            transactionReceipt: { blockNumber, transactionHash: transactionReceiptTransactionHash, status: transactionReceiptStatus },
             transactionStatus,
             endBlockNumber,
           } = transactionObj;
@@ -205,13 +207,14 @@ module.exports = define(
               coinshiftCoreStatus = TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
               eventName = NOTIFICATION_LIST.TRANSACTION_CONFIRMED;
             }
+            const blockData = await web3RpcInstance.eth.getBlock(blockNumber);
             const updateTransactionData = {
               executionStatus: coinshiftCoreStatus,
               transactionHash: transactionReceiptTransactionHash,
               transactionFee: transactionFeesNumber,
               metadata: transactionDetails.metadata,
               executedBy: loggedInUser.id,
-              executedAt: Date.now(),
+              executedAt: new Date(blockData.timestamp * 1000),
             };
             await transaction(async () => {
               await transactionRepository.update(updateTransactionData, transactionId);
@@ -227,13 +230,39 @@ module.exports = define(
               });
             })();
             // TODO: sync owner management operations, put condition here for owner management
-            await transactionOperationService.syncOwnerManagement({
-              transactionHash,
-              transaction: transactionDetails,
-              account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
-            });
+            if (coinshiftCoreStatus === TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) {
+              await transactionOperationService.syncOwnerManagement({
+                transactionHash,
+                transaction: transactionDetails,
+                account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
+              });
+              if (transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT) {
+                const transactionOperations = await transactionOperationService.findTransferOperationsByTransactionId({
+                  transactionId: transactionDetails.id,
+                });
+                transactionDetails.executedAt = updateTransactionData.executedAt;
+                await streamPayoutService.createStreamPayouts({
+                  sender: transactionDetails.accountId,
+                  accountInfo,
+                  transactionOperations,
+                  loggedInUser,
+                  networkId,
+                  transactionDetails,
+                });
+              }
+            }
             // transaction approve execute
-            if (transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT) {
+            if (
+              ([
+                TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+                TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+                TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+                TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+                TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+              ].includes(transactionDetails.transactionType) &&
+                coinshiftCoreStatus !== TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) ||
+              transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT
+            ) {
               await eventService.publishAppEvent(eventName, {
                 account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
                 user: loggedInUser,
@@ -262,6 +291,7 @@ module.exports = define(
               TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
               TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
               TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+              TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
             ].includes(transactionDetails.transactionType)
           ) {
             // transaction reject execute

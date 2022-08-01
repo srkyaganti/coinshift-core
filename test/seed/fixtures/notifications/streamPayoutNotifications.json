@@ -1,0 +1,259 @@
+{
+  "generic": {
+    "config": {
+      "variables": [
+        {
+          "key": "slug",
+          "valueExpr": "organisation.slug"
+        },
+        {
+          "key": "senderId",
+          "valueExpr": "user.id"
+        },
+        {
+          "key": "transactionId",
+          "valueExpr": "transaction.id"
+        },
+        {
+          "key": "userId",
+          "valueExpr": "userId"
+        },
+        {
+          "key": "name",
+          "valueExpr": "user.name"
+        },
+        {
+          "key": "accountName",
+          "valueExpr": "account.name"
+        },
+        {
+          "key": "accountAddress",
+          "valueExpr": "account.accountAddress"
+        },
+        {
+          "key": "networkShortName",
+          "valueExpr": "network.networkShortName"
+        },
+        {
+          "key": "organisationId",
+          "valueExpr": "organisation.id"
+        },
+        {
+          "key": "renderType",
+          "valueExpr": "'BELL'"
+        },
+        {
+          "key": "streamCount",
+          "valueExpr": "streamCount"
+        }
+      ]
+    },
+    "actionConfig": {
+      "actionVariables": [
+        {
+          "key": "transactionUrl",
+          "valueExpr": "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+          "isEjs": true
+        }
+      ]
+    },
+    "rule": 1,
+    "notificationType": "push",
+    "templateType": "TEXT"
+  },
+  "data": [
+    {
+      "name": "STREAM_PAYOUT_CREATE",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_PROPOSAL",
+      "title": "'Transaction Proposal Initiated'",
+      "template": "<%=  name %> has proposed a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'CREATE_PROPOSAL'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_PROPOSAL_DISCARD",
+      "title": "'Proposal Rejected'",
+      "template": "<%=  name %> has rejected a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'PROPOSAL_DISCARD'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "<%= name %> has confirmed a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "STREAM_PAYOUT_CREATE_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction failed to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_FAILED'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to stop <%= streamCount %> <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_PROPOSAL",
+      "title": "'Transaction Proposal Initiated'",
+      "template": "<%=  name %> has proposed a transaction to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'CREATE_PROPOSAL'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_PROPOSAL_DISCARD",
+      "title": "'Proposal Rejected'",
+      "template": "<%=  name %> has rejected a transaction to create <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'PROPOSAL_DISCARD'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "<%= name %> has confirmed a transaction to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "STREAM_PAYOUT_DELETE_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction failed to stop <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_FAILED'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_PROPOSAL",
+      "title": "'Transaction Proposal Initiated'",
+      "template": "<%=  name %> has proposed a transaction to update <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'CREATE_PROPOSAL'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_PROPOSAL_DISCARD",
+      "title": "'Proposal Rejected'",
+      "template": "<%=  name %> has rejected a transaction to updayte <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'PROPOSAL_DISCARD'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "<%= name %> has confirmed a transaction to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "STREAM_PAYOUT_UPDATE_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction failed to edit <%= streamCount %>  <%= streamCount > 1 ? 'streams' : 'stream' %>",
+      "actionName": "'TRANSACTION_FAILED'"
+    },
+    {
+      "name": "STREAM_PAYOUT_AUTO_TOP_UP",
+      "title": "'Transaction Executed'",
+      "template": "Coinshift has executed a transaction to wrap <%= amount %> <%= underLyingTokenSymbol %> to <%= amount %> <%= superTokenSymbol %> to top up the balance for stream payouts.",
+      "actionName": "'TRANSACTION_EXECUTED'",
+      "actionConfig": {},
+      "config": {
+        "variables": [
+          {
+            "key": "amount",
+            "valueExpr": "amount"
+          },
+          {
+            "key": "superTokenSymbol",
+            "valueExpr": "superToken.symbol"
+          },
+          {
+            "key": "underLyingTokenSymbol",
+            "valueExpr": "underlyingToken.symbol"
+          },
+          {
+            "key": "renderType",
+            "valueExpr": "'BELL'"
+          },
+          {
+            "key": "userId",
+            "valueExpr": "userId"
+          }
+        ]
+      }
+    }
+  ]
+}

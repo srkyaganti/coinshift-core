@@ -12,6 +12,8 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
       const networkMultiCallMapping = {};
       const networkMultiCallRequestMapping = {};
 
+      // Get super tokens balances
+
       tokens.forEach(({ networkId, address, symbol }) => {
         address = web3.toCheckSum(address);
         let rpcWeb3Instance;

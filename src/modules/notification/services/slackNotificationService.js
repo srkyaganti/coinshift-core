@@ -5,7 +5,7 @@ module.exports = define('slackNotificationService', ({ config, logger, constants
     logger.info(`URLS.SLACK - ${URLS.SLACK.URL}`);
     try {
       const msgObj = JSON.stringify(msg, null, 2);
-      const text = '```' + msgObj + '```';
+      const text = `\`\`\`${msgObj}\`\`\``;
       const payload = {
         channel: config.NOTIFICATIONS.SLACK_CHANNEL[config.env],
         blocks: [
@@ -34,7 +34,7 @@ module.exports = define('slackNotificationService', ({ config, logger, constants
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: text,
+              text,
             },
           },
         ],
@@ -49,7 +49,7 @@ module.exports = define('slackNotificationService', ({ config, logger, constants
           Authorization: `Bearer ${SLACK_BOT_TOKEN}`,
         },
       });
-      let updatedNotificationLogData = {};
+      const updatedNotificationLogData = {};
       if (notificationData && notificationData.notificationTrackingId) {
         updatedNotificationLogData.status = notifications.NOTIFICATION_STATUS.SENT;
         notificationLogService.createOrUpdateNotificationLog(updatedNotificationLogData, notificationData.notificationTrackingId);

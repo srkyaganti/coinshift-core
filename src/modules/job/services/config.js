@@ -1,46 +1,58 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('cronConfigDef', ({ networkTokenJobService, syncTokenPricesJob, transactionJob }) => ({
-  config: [
-    {
-      jobName: 'networkTokenJob',
-      pattern: '* */60 * * * *',
-      fn: async () => {
-        networkTokenJobService.init();
+module.exports = define(
+  'cronConfigDef',
+  ({ constants: { TRANSACTION }, networkTokenJobService, syncTokenPricesJob, transactionJob, superTokenSyncJobService, gelatoBotService }) => ({
+    config: [
+      {
+        jobName: 'networkTokenJob',
+        pattern: '* */60 * * * *',
+        fn: async () => networkTokenJobService.init(),
+        isLocalActive: false,
+        isActive: true,
       },
-      isActive: true,
-    },
-    {
-      jobName: 'networkTokenTopCoinsJob',
-      pattern: '* */20 * * * *',
-      fn: async () => {
-        networkTokenJobService.initTopCoins();
+      {
+        jobName: 'networkTokenTopCoinsJob',
+        pattern: '* */60 * * * *',
+        fn: async () => networkTokenJobService.initTopCoins(),
+        isLocalActive: false,
+        isActive: true,
       },
-      isActive: true,
-    },
-    {
-      jobName: 'syncTokenPricesJob',
-      pattern: '* */10 * * * *',
-      fn: async () => {
-        syncTokenPricesJob.init();
+      {
+        jobName: 'syncTokenPricesJob',
+        pattern: '* */10 * * * *',
+        fn: async () => syncTokenPricesJob.init(),
+        isLocalActive: false,
+        isActive: true,
       },
-      isActive: true,
-    },
-    {
-      jobName: 'syncPastTransactions',
-      pattern: '* */10 * * * *',
-      fn: async () => {
-        transactionJob.pullPastTransactions();
+      {
+        jobName: 'syncPastTransactions',
+        pattern: '* */20 * * * *',
+        fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.ZAPPER),
+        isLocalActive: false,
+        isActive: true,
       },
-      isActive: true,
-    },
-    {
-      jobName: 'transactionJob',
-      pattern: '* */2 * * * *',
-      fn: async () => {
-        transactionJob.updateStaleTransactions();
+      {
+        jobName: 'syncSuperfluidPastTransactions',
+        pattern: '* */5 * * * *',
+        fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.SUPERFLUID),
+        isLocalActive: true,
+        isActive: true,
       },
-      isActive: false,
-    },
-  ],
-}));
+      {
+        jobName: 'superTokenJob',
+        pattern: '* 0 * * * *',
+        fn: async () => superTokenSyncJobService.sync(),
+        isLocalActive: false,
+        isActive: true,
+      },
+      {
+        jobName: 'gelatoBotJob',
+        pattern: '* */5 * * * *',
+        fn: async () => gelatoBotService.init(),
+        isLocalActive: false,
+        isActive: true,
+      },
+    ],
+  })
+);

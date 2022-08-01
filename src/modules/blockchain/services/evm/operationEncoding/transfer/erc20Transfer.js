@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define(
-  'emvOperationEncodingTokenTransfer',
+  'erc20Transfer',
   ({
     web3: { web3 },
     logger,

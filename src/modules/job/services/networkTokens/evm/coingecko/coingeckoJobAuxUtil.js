@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'coingeckoJobAuxUtil',
-  ({ config, utils, networkTokenService, networkTokenDecimalAbiService, coinGeckoApiIntegrationService, logger }) => {
+  ({ config, constants, utils, networkTokenService, networkTokenDecimalAbiService, coinGeckoApiIntegrationService, logger }) => {
     function _arrayToMap(array) {
       const map = new Map();
       if (array.length) {
@@ -75,7 +75,7 @@ module.exports = define(
       const networkNameToIdMapping = Object.values(config.networkTokens.coinGecko.networkNameToIdMapping);
       const tokenList = {};
       for (const networkId of networkNameToIdMapping) {
-        const results = await networkTokenService.findAllByNetworkId(networkId);
+        const results = await networkTokenService.findAttributesByFilters(['networkId', 'address', 'source'], { networkId, source: 'COIN_GECKO' });
         for (const tokenObj of results) {
           tokenList[`${tokenObj.networkId}_${tokenObj.address}_${tokenObj.source}`] = true;
         }

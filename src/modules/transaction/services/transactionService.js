@@ -32,6 +32,8 @@ module.exports = define(
     transactionNotesService,
     organisationAccountService,
     cache,
+    streamPayoutService,
+    superTokenService,
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -121,11 +123,16 @@ module.exports = define(
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
-
+      // TODO kamlesh, validations start, create new function to handle all validation
       const accountDetails = await accountService.findAccountByAccountId(accountId);
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
+
+      if (transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT) {
+        await streamPayoutService.streamPayoutValidation({ operations: operationsInput, account: accountDetails });
+      }
+
       const { networkId, accountAddress } = accountDetails;
 
       const user = await userService.findUserByUserId(loggedInUserId);
@@ -145,6 +152,7 @@ module.exports = define(
       if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
+      // validations end, create new function to handle all validation
 
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
@@ -169,6 +177,7 @@ module.exports = define(
           safeAddress: accountDetails.accountAddress,
           accountId,
           organisationId,
+          transactionType,
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
@@ -204,8 +213,27 @@ module.exports = define(
         transactionPayload.proposedAt = Date.now();
       }
       let totalFiatBalance = 0;
+
       for (const operation of operations) {
-        if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(operation.type)) {
+        if (
+          [
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
+          ].includes(operation.type)
+        ) {
+          const tokenAddress = operation.token.address;
+          const superTokenInfo = await superTokenService.getSuperTokenByUnderlyingAddressAndNetworkId({ networkId, tokenAddress });
+          operation.superToken = { symbol: superTokenInfo.symbol, address: superTokenInfo.address, decimal: superTokenInfo.decimal };
+        }
+        if (
+          [
+            TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
+          ].includes(operation.type)
+        ) {
           // store icon, symbol
           let tokenInfo;
           if (operation?.token?.address === ZERO_ADDRESS) {
@@ -213,15 +241,23 @@ module.exports = define(
           } else {
             tokenInfo = await networkTokenService.setOrGetCacheByNetworkIdTokenAddress(operation.networkId, operation.token.address);
           }
-
+          if (operation.superToken) {
+            operation.superToken.logoUrl = tokenInfo.logoUrl;
+          }
           operation.token.symbol = tokenInfo.symbol;
           operation.token.logoUrl = tokenInfo.logoUrl;
+          operation.token.decimal = tokenInfo.decimal;
           // store token amount and fiatBalance
-          const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({ networkId, tokenAddress: operation.token.address });
-          const fiatBalance = bigNumber.wrap(fiatConversionRate * operation.amount).toFixed(5);
-          operation.fiatConversion = fiatConversionRate;
-          operation.fiatBalance = fiatBalance;
-          totalFiatBalance = bigNumber.add(totalFiatBalance, fiatBalance).toFixed(5);
+          const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({
+            networkId,
+            tokenAddress: operation?.token?.address,
+          });
+          if (TRANSACTION.OPERATIONS.ERC20_OUTGOING === operation.type) {
+            const fiatBalance = bigNumber.wrap(fiatConversionRate * operation.amount).toFixed(5);
+            operation.fiatConversion = fiatConversionRate;
+            operation.fiatBalance = fiatBalance;
+            totalFiatBalance = bigNumber.add(totalFiatBalance, fiatBalance).toFixed(5);
+          }
         }
       }
       let transactionId = '';
@@ -237,14 +273,14 @@ module.exports = define(
         }
         executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
       })();
-      // notification only for transfer operation
-      if (TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT === transactionType) {
-        const eventName = !isProposal ? events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION : events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL;
+      // notification
+      const eventName = transactionUtilService.getCreateNotificationEventName({ transactionType, isProposal });
+      if (!!eventName) {
         await eventService.publishAppEvent(eventName, {
           account: accountDetails,
           user: { id: loggedInUserId },
           organisation: { id: organisationId },
-          transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
+          transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId, transactionType },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
         });
         await eventService.publishAppEvent(eventName, {
@@ -453,6 +489,7 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
           TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+          TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
         ].includes(transactionDetails.transactionType)
       ) {
         const eventName = action;
@@ -547,6 +584,9 @@ module.exports = define(
         account: { networkId, accountAddress },
       } = transactionInfo;
 
+      if (transactionInfo.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT) {
+        transactionInfo.streamType = operations[0].type;
+      }
       // const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       // const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
@@ -575,6 +615,7 @@ module.exports = define(
       if (transactionNote) {
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
+
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
       if (TRANSACTION.EXECUTION_STATUS.SUBMITTED === transactionInfo.executionStatus) {
@@ -860,6 +901,8 @@ module.exports = define(
         transactionDetail = transactionDetail.get({ plain: true });
         transactionDetail.actionsCount = userActionCountObj[transactionDetail.id];
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
+        transactionDetail.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT &&
+          (transactionDetail.streamType = transactionOperationsMap.get(transactionDetail.id)?.[0]?.type);
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
         transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};

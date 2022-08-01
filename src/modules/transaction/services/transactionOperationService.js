@@ -23,7 +23,6 @@ module.exports = define(
       const transactionOperationsMap = new Map();
       transactionOperations.forEach((transactionOperation) => {
         transactionOperation = transactionOperation.get({ plain: true });
-        const attributes = omit(['transactionId', 'createdBy', 'updatedBy', 'isActive'], transactionOperation);
         if ([TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING].includes(transactionOperation.type)) {
           const fiatBalance = transactionOperation?.details?.fiatBalance ?? 0;
           if (transactionFiatBalanceMap.has(transactionOperation.transactionId)) {
@@ -34,11 +33,11 @@ module.exports = define(
           }
         }
         if (!transactionOperationsMap.has(transactionOperation.transactionId)) {
-          transactionOperationsMap.set(transactionOperation.transactionId, [attributes]);
+          transactionOperationsMap.set(transactionOperation.transactionId, [transactionOperation]);
         } else {
           transactionOperationsMap.set(transactionOperation.transactionId, [
             ...transactionOperationsMap.get(transactionOperation.transactionId),
-            attributes,
+            transactionOperation,
           ]);
         }
       });
@@ -108,8 +107,8 @@ module.exports = define(
       // await transactionOperationRepository.update({ details: operation }, transactionOperationId);
     };
 
-    const findTransferOperationsByTransactionId = async ({ transactionId, type }) =>
-      transactionOperationRepository.findBy(['type'], { transactionId, type });
+    const findTransferOperationsByTransactionId = async ({ transactionId }) =>
+      transactionOperationRepository.findAllBy(['id', 'details'], { transactionId });
 
     return {
       captureTransactionMetadataEventHandler: eventService.subscribeToAppEvent([events.TRANSFER_OPERATION], captureTransactionMetadataEventHandler),

@@ -10,6 +10,7 @@ module.exports = () => {
     userContextMiddleware,
     organizationNetworkTokenService,
     nativeTokenUtilService,
+    superTokenService,
   } = container.cradle;
   const { networkTokenService, logger } = container.cradle;
 
@@ -91,13 +92,25 @@ module.exports = () => {
     }
   });
 
-  router.put('/:organisationTokenId ', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.put('/:organisationTokenId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         body,
         params: { organisationTokenId },
       } = req;
       const result = await organizationNetworkTokenService.updateOrganisationNetworkToken(body, organisationTokenId);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/superTokens/:networkId/underlyingTokens', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { networkId },
+      } = req;
+      const result = await superTokenService.getSuperTokenByNetworkId({ networkId });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

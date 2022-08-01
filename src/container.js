@@ -1,6 +1,5 @@
 const awilix = require('awilix');
 const { scopePerRequest } = require('awilix-express');
-const { asClass } = require('awilix');
 const server = require('./interfaces/http/server');
 const routes = require('./interfaces/http/router');
 const logger = require('./infra/logger');
@@ -31,6 +30,7 @@ const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
 const utils = require('./infra/support/utils');
 const httpClient = require('./infra/httpClient');
+const graphqlClient = require('./infra/graphqlClient');
 const cls = require('./infra/cls');
 const awsService = require('./infra/aws');
 const lock = require('./infra/lock');
@@ -96,8 +96,9 @@ container.register({
   utils: asFunction(utils).singleton(),
   web3: asFunction(web3).singleton(),
   awsService: asFunction(awsService).singleton(),
-  CustomEvent: asClass(CustomEvent).singleton(),
+  CustomEvent: asFunction(CustomEvent).singleton(),
   httpClient: asFunction(httpClient).singleton(),
+  graphqlClient: asFunction(graphqlClient).singleton(),
   bigNumber: asFunction(bigNumber).singleton(),
   cls: asFunction(cls).singleton(),
   date: asFunction(date).singleton(),

@@ -3,17 +3,19 @@ const { define } = require('src/containerHelper');
 module.exports = define(
   'evmOperationEncodingService',
   ({
-    emvOperationEncodingTokenTransfer,
+    erc20Transfer,
+    streaming,
     emvOperationEncodingGnosisAddOwnerWithThreshold,
     emvOperationEncodingGnosisRemoveOwner,
     emvOperationEncodingReplaceOwner,
     emvOperationEncodingGnosisChangeThreshold,
     multiSendService,
+    constants: { TRANSACTION },
   }) => {
-    const encodeFactory = async (operation, networkId, safeAddress) => {
+    const encodeFactory = async ({ operation, networkId, safeAddress }) => {
       switch (operation.type) {
         case 'ERC20_OUTGOING': {
-          return emvOperationEncodingTokenTransfer.encode(operation, networkId, safeAddress);
+          return erc20Transfer.encode(operation, networkId, safeAddress);
         }
         case 'ADD_OWNER':
         case 'ADD_OWNER_WITH_THRESHOLD': {
@@ -33,9 +35,15 @@ module.exports = define(
       }
     };
 
-    const encode = async ({ operations, networkId, safeAddress }) => {
+    const encode = async ({ operations, networkId, safeAddress, transactionType }) => {
       operations = Array.isArray(operations) ? operations : [operations];
-      const encodedOperations = (await Promise.all(operations.map((operation) => encodeFactory(operation, networkId, safeAddress)))).flat();
+      let encodedOperations;
+      if (transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT) {
+        // for reducing gas fee and operations when having multiple batches and multiple receiver.
+        encodedOperations = await streaming.encode({ operation: operations, networkId, safeAddress });
+      } else {
+        encodedOperations = (await Promise.all(operations.map((operation) => encodeFactory({ operation, networkId, safeAddress })))).flat(2);
+      }
       return multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId });
     };
 

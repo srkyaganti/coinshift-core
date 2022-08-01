@@ -24,7 +24,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       origin: {
         type: DataTypes.ENUM,
-        values: ['GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE', 'ZAPPER'],
+        values: ['GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE', 'ZAPPER', 'SUPERFLUID'],
         allowNull: false,
       },
       executionPlatform: {

@@ -9,7 +9,7 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { transactionService, transactionHashService, logger, transactionProposalService } = container.cradle;
+  const { transactionService, transactionHashService, logger, transactionProposalService, streamPayoutService } = container.cradle;
 
   // TODO: implement methods below
   // create transaction
@@ -113,6 +113,38 @@ module.exports = () => {
       } = req;
       logger.info(`Confirm  propsal`);
       const result = await transactionProposalService.createProposalUserAction({ transactionId, body, loggedInUser });
+      res.status(Status.CREATED).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/validate/stream', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Validate  stream`);
+      const result = await streamPayoutService.validateStream({ ...body, organisationId });
+      res.status(Status.CREATED).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/validate/streams', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Validate streams`);
+      const result = await streamPayoutService.checkStreamExistence({ ...body, organisationId });
       res.status(Status.CREATED).json(Success(result));
     } catch (e) {
       next(e);

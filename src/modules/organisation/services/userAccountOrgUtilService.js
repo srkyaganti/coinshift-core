@@ -16,8 +16,8 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     return { userMap, userOrgMap, userAccountOrgMap };
   };
 
-  const getUserOrgAccountInfoMapByWalletAddress = async ({ walletAddresses }) => {
-    const userAccountOrgDetails = await userService.findUserAccountOrgByWalletAddresses(walletAddresses);
+  const getUserOrgAccountInfoMapByWalletAddress = async ({ walletAddresses, organisationId }) => {
+    const userAccountOrgDetails = await userService.findUserAccountOrgByWalletAddresses(walletAddresses, organisationId);
     return _formUserAccountOrgMap({ userAccountOrgDetails });
   };
 

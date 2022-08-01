@@ -1,3 +1,5 @@
+const allNotifications = require('./fixtures/notifications');
+const allTokens = require('./fixtures/tokens');
 const { services, repositories, sequelize, logger, constants, ioredis, web3, dynamo } = require('../factory');
 
 describe('Seed Data', async () => {
@@ -15,426 +17,39 @@ describe('Seed Data', async () => {
     await roleManagementService.addRole({ role: constants.USER_ROLES.MODERATOR });
     await roleManagementService.addRole({ role: constants.USER_ROLES.MEMBER });
     const notificationConfigRepository = repositories('notificationConfigRepository');
-    const notifications = [
-      { name: 'CREATE_TRANSACTION', action: 'initiated', title: "'Transaction Initiated'", actionName: "'CREATE_TRANSACTION'" },
-      { name: 'CREATE_PROPOSAL', action: 'proposed', title: "'Transaction Proposal Initiated'", actionName: "'CREATE_PROPOSAL'" },
-      { name: 'TRANSACTION_APPROVE', action: 'approved', title: "'Transaction Approval'", actionName: "'TRANSACTION_APPROVE'" },
-      { name: 'TRANSACTION_REJECT', action: 'reject', title: "'Transaction Rejection'", actionName: "'TRANSACTION_REJECT'" },
-      { name: 'TRANSACTION_APPROVE_EXECUTE', action: 'executed', title: "'Transaction Executed'", actionName: "'TRANSACTION_APPROVE_EXECUTE'" },
-      { name: 'TRANSACTION_REJECT_EXECUTE', action: 'rejected', title: "'Transaction Rejected'", actionName: "'TRANSACTION_REJECT_EXECUTE'" },
-      { name: 'PROPOSAL_DISCARD', action: 'rejected', title: "'Proposal Rejected'", actionName: "'PROPOSAL_DISCARD'" },
-      { name: 'TRANSACTION_CONFIRMED', action: 'confirmed', title: "'Transaction Confirmed'", actionName: "'TRANSACTION_CONFIRMED'" },
-      { name: 'TRANSACTION_FAILED', action: 'failed', title: "'Transaction Failed'", actionName: "'TRANSACTION_FAILED'" },
-    ];
-    for (const notification of notifications) {
-      await notificationConfigRepository.createNotificationConfig({
-        name: notification.name,
-        config: {
-          variables: [
-            { key: 'slug', valueExpr: 'organisation.slug' },
-            { key: 'senderId', valueExpr: 'user.id' },
-            { key: 'transactionId', valueExpr: 'transaction.id' },
-            { key: 'userId', valueExpr: 'userId' },
-            { key: 'name', valueExpr: 'user.name' },
-            { key: 'amount', valueExpr: 'transaction.fiatBalance' },
-            { key: 'accountName', valueExpr: 'account.name' },
-            { key: 'accountAddress', valueExpr: 'account.accountAddress' },
-            { key: 'networkShortName', valueExpr: 'network.networkShortName' },
-            { key: 'organisationId', valueExpr: 'organisation.id' },
-            { key: 'renderType', valueExpr: "'BELL'" },
-            { key: 'title', valueExpr: notification.title },
-          ],
-        },
-        actionConfig: {
-          actionVariables: [
-            {
-              key: 'transactionUrl',
-              valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
-              isEjs: true,
-            },
-          ],
-        },
-        rule: 1,
-        notificationType: 'push',
-        template: !['confirmed', 'failed'].includes(notification.action)
-          ? `<%=  name %> has ${notification.action} transfer of <%= amount %> USD`
-          : `Transaction has been ${notification.action}`,
-        templateType: 'TEXT',
-      });
+
+    // for stream payouts
+    for (const notificationEntity of Object.values(allNotifications)) {
+      const { rule, templateType, notificationType } = notificationEntity.generic;
+      let { actionConfig, config } = notificationEntity.generic;
+      for (const notification of notificationEntity.data) {
+        if (notification.config) {
+          config = notification.config;
+        }
+        const configClone = JSON.parse(JSON.stringify(config));
+        const { name, title, template, actionName } = notification;
+        if (notification.actionConfig) {
+          actionConfig = notification.actionConfig;
+        }
+
+        configClone.variables.push({ key: 'title', valueExpr: title });
+        configClone.variables.push({ key: 'actionName', valueExpr: actionName });
+        await notificationConfigRepository.createNotificationConfig({
+          name,
+          config: configClone,
+          actionConfig,
+          rule,
+          notificationType,
+          template,
+          templateType,
+        });
+      }
     }
-    await notificationConfigRepository.createNotificationConfig({
-      name: 'IMPORT_SAFE',
-      config: {
-        variables: [
-          { key: 'slug', valueExpr: 'organisation.slug' },
-          { key: 'senderId', valueExpr: 'user.id' },
-          { key: 'userId', valueExpr: 'userId' },
-          { key: 'name', valueExpr: 'user.name' },
-          { key: 'account', valueExpr: 'account.name' },
-          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
-          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
-          { key: 'organisationId', valueExpr: 'organisation.id' },
-          { key: 'renderType', valueExpr: "'WS'" },
-          { key: 'title', valueExpr: "'Safe Imported'" },
-        ],
-      },
-      actionConfig: {},
-      rule: 1,
-      notificationType: 'push',
-      template: `<%= name %> has imported the safe <%= accountAddress %> successfully`,
-      templateType: 'TEXT',
-    });
-
-    await notificationConfigRepository.createNotificationConfig({
-      name: 'CREATE_SAFE',
-      config: {
-        variables: [
-          { key: 'slug', valueExpr: 'organisation.slug' },
-          { key: 'senderId', valueExpr: 'user.id' },
-          { key: 'userId', valueExpr: 'userId' },
-          { key: 'name', valueExpr: 'user.name' },
-          { key: 'account', valueExpr: 'account.name' },
-          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
-          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
-          { key: 'networkName', valueExpr: 'network.name' },
-          { key: 'organisationId', valueExpr: 'organisation.id' },
-          { key: 'renderType', valueExpr: "'BELL'" },
-          { key: 'title', valueExpr: "'Safe Created'" },
-        ],
-      },
-      actionConfig: {},
-      rule: 1,
-      notificationType: 'push',
-      template: `<%= name %> has created a new  <%= accountAddress %> on <%= networkName %>`,
-      templateType: 'TEXT',
-    });
-
-    await notificationConfigRepository.createNotificationConfig({
-      name: 'SAFE_CREATION_REQUEST_SUBMISSION',
-      config: {
-        variables: [
-          { key: 'slug', valueExpr: 'organisation.slug' },
-          { key: 'senderId', valueExpr: 'user.id' },
-          { key: 'userId', valueExpr: 'userId' },
-          { key: 'name', valueExpr: 'user.name' },
-          { key: 'account', valueExpr: 'account.name' },
-          { key: 'accountAddress', valueExpr: 'account.accountAddress' },
-          { key: 'networkShortName', valueExpr: 'network.networkShortName' },
-          { key: 'networkName', valueExpr: 'network.name' },
-          { key: 'organisationId', valueExpr: 'organisation.id' },
-          { key: 'renderType', valueExpr: "'BELL'" },
-          { key: 'title', valueExpr: "'Create Safe Transaction Submitted'" },
-        ],
-      },
-      actionConfig: {
-        actionVariables: [
-          {
-            key: 'exploreUrl',
-            valueExpr: 'exploreUrl',
-          },
-        ],
-      },
-      rule: 1,
-      notificationType: 'push',
-      template: `<%= name %> has submitted a create safe transaction. Click here to view on explore.`,
-      templateType: 'TEXT',
-    });
-
-    await notificationConfigRepository.createNotificationConfig({
-      name: 'ALL_SAFE_IMPORTED',
-      config: {
-        variables: [
-          { key: 'slug', valueExpr: 'organisation.slug' },
-          { key: 'userId', valueExpr: 'userId' },
-          { key: 'numberOfAccounts', valueExpr: 'numberOfAccounts' },
-          { key: 'organisationId', valueExpr: 'organisation.id' },
-          { key: 'renderType', valueExpr: "'WS'" },
-          { key: 'title', valueExpr: "'Safes Imported'" },
-        ],
-      },
-      actionConfig: {},
-      rule: 1,
-      notificationType: 'push',
-      template: `You have imported <%= numberOfAccounts %> accounts successfully`,
-      templateType: 'TEXT',
-    });
-
-    const ownerMangementNotifications = [
-      { name: 'ADD_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'add owner', actionName: "'CREATE_TRANSACTION'" },
-      { name: 'REMOVE_OWNER', title: "'Transaction Initiated'", action: 'initiated', operation: 'remove owner', actionName: "'CREATE_TRANSACTION'" },
-      {
-        name: 'REPLACE_OWNER',
-        title: "'Transaction Initiated'",
-        action: 'initiated',
-        operation: 'replace owner',
-        actionName: "'CREATE_TRANSACTION'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD',
-        title: "'Transaction Initiated'",
-        action: 'initiated',
-        operation: 'change threshold',
-        actionName: "'CREATE_TRANSACTION'",
-      },
-      {
-        name: 'ADD_OWNER_TRANSACTION_APPROVE',
-        title: "'Transaction Approval'",
-        action: 'approved',
-        operation: 'add owner',
-        actionName: "'TRANSACTION_APPROVE'",
-      },
-      {
-        name: 'REMOVE_OWNER_TRANSACTION_APPROVE',
-        title: "'Transaction Approval'",
-        action: 'approved',
-        operation: 'remove owner',
-        actionName: "'TRANSACTION_APPROVE'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD_TRANSACTION_APPROVE',
-        title: "'Transaction Approval'",
-        action: 'approved',
-        operation: 'change threshold',
-        actionName: "'TRANSACTION_APPROVE'",
-      },
-      {
-        name: 'REPLACE_OWNER_TRANSACTION_APPROVE',
-        title: "'Transaction Approval'",
-        action: 'approved',
-        operation: 'replace owner',
-        actionName: "'TRANSACTION_APPROVE'",
-      },
-      {
-        name: 'ADD_OWNER_TRANSACTION_REJECT',
-        title: "'Transaction Rejection'",
-        action: 'rejected',
-        operation: 'add owner',
-        actionName: "'TRANSACTION_REJECT'",
-      },
-      {
-        name: 'REMOVE_OWNER_TRANSACTION_REJECT',
-        title: "'Transaction Rejection'",
-        action: 'rejected',
-        operation: 'remove owner',
-        actionName: "'TRANSACTION_REJECT'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD_TRANSACTION_REJECT',
-        title: "'Transaction Rejection'",
-        action: 'rejected',
-        operation: 'change threshold',
-        actionName: "'TRANSACTION_REJECT'",
-      },
-      {
-        name: 'REPLACE_OWNER_TRANSACTION_REJECT',
-        title: "'Transaction Rejection'",
-        action: 'rejected',
-        operation: 'replace owner',
-        actionName: "'TRANSACTION_REJECT'",
-      },
-      {
-        name: 'ADD_OWNER_TRANSACTION_APPROVE_EXECUTE',
-        title: "'Transaction Executed'",
-        action: 'executed',
-        operation: 'add owner',
-        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
-      },
-      {
-        name: 'REMOVE_OWNER_TRANSACTION_APPROVE_EXECUTE',
-        title: "'Transaction Executed'",
-        action: 'executed',
-        operation: 'remove owner',
-        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD_TRANSACTION_APPROVE_EXECUTE',
-        title: "'Transaction Executed'",
-        action: 'executed',
-        operation: 'change threshold',
-        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
-      },
-      {
-        name: 'REPLACE_OWNER_TRANSACTION_APPROVE_EXECUTE',
-        title: "'Transaction Executed'",
-        action: 'executed',
-        operation: 'replace owner',
-        actionName: "'TRANSACTION_APPROVE_EXECUTE'",
-      },
-      {
-        name: 'ADD_OWNER_TRANSACTION_REJECT_EXECUTE',
-        title: "'Transaction Rejected'",
-        action: 'executed',
-        operation: 'add owner',
-        actionName: "'TRANSACTION_REJECT_EXECUTE'",
-      },
-      {
-        name: 'REMOVE_OWNER_TRANSACTION_REJECT_EXECUTE',
-        title: "'Transaction Rejected'",
-        action: 'executed',
-        operation: 'remove owner',
-        actionName: "'TRANSACTION_REJECT_EXECUTE'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD_TRANSACTION_REJECT_EXECUTE',
-        title: "'Transaction Rejected'",
-        action: 'executed',
-        operation: 'change threshold',
-        actionName: "'TRANSACTION_REJECT_EXECUTE'",
-      },
-      {
-        name: 'REPLACE_OWNER_TRANSACTION_REJECT_EXECUTE',
-        title: "'Transaction Rejected'",
-        action: 'executed',
-        operation: 'replace owner',
-        actionName: "'TRANSACTION_REJECT_EXECUTE'",
-      },
-      {
-        name: 'ADD_OWNER_TRANSACTION_CONFIRMED',
-        title: "'Transaction Confirmed'",
-        action: 'confirmed',
-        operation: 'add owner',
-        actionName: "'TRANSACTION_CONFIRMED'",
-      },
-      {
-        name: 'REMOVE_OWNER_TRANSACTION_CONFIRMED',
-        title: "'Transaction Confirmed'",
-        action: 'confirmed',
-        operation: 'remove owner',
-        actionName: "'TRANSACTION_CONFIRMED'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD_TRANSACTION_CONFIRMED',
-        title: "'Transaction Confirmed'",
-        action: 'confirmed',
-        operation: 'change threshold',
-        actionName: "'TRANSACTION_CONFIRMED'",
-      },
-      {
-        name: 'REPLACE_OWNER_TRANSACTION_CONFIRMED',
-        title: "'Transaction Confirmed'",
-        action: 'confirmed',
-        operation: 'replace owner',
-        actionName: "'TRANSACTION_CONFIRMED'",
-      },
-      {
-        name: 'ADD_OWNER_TRANSACTION_FAILED',
-        title: "'Transaction Failed'",
-        action: 'failed',
-        operation: 'add owner',
-        actionName: "'TRANSACTION_FAILED'",
-      },
-      {
-        name: 'REMOVE_OWNER_TRANSACTION_FAILED',
-        title: "'Transaction Failed'",
-        action: 'failed',
-        operation: 'remove owner',
-        actionName: "'TRANSACTION_FAILED'",
-      },
-      {
-        name: 'CHANGE_THRESHOLD_TRANSACTION_FAILED',
-        title: "'Transaction Failed'",
-        action: 'failed',
-        operation: 'change threshold',
-        actionName: "'TRANSACTION_FAILED'",
-      },
-      {
-        name: 'REPLACE_OWNER_TRANSACTION_FAILED',
-        title: "'Transaction Failed'",
-        action: 'failed',
-        operation: 'replace owner',
-        actionName: "'TRANSACTION_FAILED'",
-      },
-    ];
-
-    for (const notification of ownerMangementNotifications) {
-      await notificationConfigRepository.createNotificationConfig({
-        name: notification.name,
-        config: {
-          variables: [
-            { key: 'slug', valueExpr: 'organisation.slug' },
-            { key: 'senderId', valueExpr: 'user.id' },
-            { key: 'transactionId', valueExpr: 'transaction.id' },
-            { key: 'userId', valueExpr: 'userId' },
-            { key: 'name', valueExpr: 'user.name' },
-            { key: 'accountName', valueExpr: 'account.name' },
-            { key: 'accountAddress', valueExpr: 'account.accountAddress' },
-            { key: 'networkShortName', valueExpr: 'network.networkShortName' },
-            { key: 'organisationId', valueExpr: 'organisation.id' },
-            { key: 'renderType', valueExpr: "'BELL'" },
-            { key: 'title', valueExpr: notification.title },
-            { key: 'actionName', valueExpr: notification.actionName },
-          ],
-        },
-        actionConfig: {
-          actionVariables: [
-            {
-              key: 'transactionUrl',
-              valueExpr: "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
-              isEjs: true,
-            },
-          ],
-        },
-        rule: 1,
-        notificationType: 'push',
-        template: `<%= name %> has ${notification.action} a transaction to ${notification.operation}`,
-        templateType: 'TEXT',
-      });
+    const allTokensPromises = [];
+    for (const token of allTokens.tokens) {
+      allTokensPromises.push(networkTokenService.createNetworkToken(token));
     }
-
-    await networkTokenService.createNetworkToken({
-      address: '0xc3dbf84Abb494ce5199D5d4D815b10EC29529ff8',
-      networkId: '4',
-      networkType: 'evm',
-      symbol: 'DAI',
-      name: 'DAI',
-      source: 'COIN_GECKO',
-      sourceId: 'dai',
-      priceSource: 'COIN_GECKO',
-      priceSourceId: 'dai',
-      logoUrl: 'https://assets.coingecko.com/coins/images/9956/large/4943.png?1636636734',
-      decimal: 18,
-    });
-    await networkTokenService.createNetworkToken({
-      address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-      networkId: '4',
-      networkType: 'evm',
-      symbol: 'WETH',
-      name: 'WETH',
-      source: 'COIN_GECKO',
-      sourceId: 'weth',
-      priceSource: 'COIN_GECKO',
-      priceSourceId: 'weth',
-      logoUrl: 'https://assets.coingecko.com/coins/images/2518/large/weth.png?1628852295',
-      decimal: 18,
-    });
-    // USDT
-    await networkTokenService.createNetworkToken({
-      address: '0xD9BA894E0097f8cC2BBc9D24D308b98e36dc6D02',
-      networkId: '4',
-      networkType: 'evm',
-      symbol: 'USDT',
-      name: 'USDT',
-      source: 'COIN_GECKO',
-      sourceId: 'tether',
-      priceSource: 'COIN_GECKO',
-      priceSourceId: 'tether',
-      logoUrl: 'https://assets.coingecko.com/coins/images/325/large/Tether-logo.png?1598003707',
-      decimal: 18,
-    });
-    // USDC
-    await networkTokenService.createNetworkToken({
-      address: '0xeb8f08a975Ab53E34D8a0330E0D34de942C95926',
-      networkId: '4',
-      networkType: 'evm',
-      symbol: 'USDC',
-      name: 'USDC',
-      source: 'COIN_GECKO',
-      sourceId: 'usd-coin',
-      priceSource: 'COIN_GECKO',
-      priceSourceId: 'usd-coin',
-      logoUrl: 'https://assets.coingecko.com/coins/images/6319/large/USD_Coin_icon.png?1547042389',
-      decimal: 18,
-    });
+    await Promise.all(allTokensPromises);
   });
 
   it('Sync Network Token', async () => {
@@ -544,6 +159,12 @@ describe('Seed Data', async () => {
       roleId: roleObj.id,
       resources: [addRoleResourceAction.id, listRoleResourceAction.id, changeRoleResourceAction.id],
     });
+
     logger.info('Seed Data created');
+  });
+
+  it('Sync Super Token', async () => {
+    const superTokenSyncJobService = services('superTokenSyncJobService');
+    await superTokenSyncJobService.sync();
   });
 });

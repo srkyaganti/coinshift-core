@@ -12,7 +12,7 @@
       "restart": true,
       "env": {
         "NODE_PATH": ".",
-        "NODE_ENV": "development"
+        "NODE_ENV": "local"
       },
       "runtimeArgs": ["--harmony", "--no-deprecation"],
       "protocol": "inspector",

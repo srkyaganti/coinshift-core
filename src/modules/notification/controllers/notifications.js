@@ -11,7 +11,7 @@ module.exports = () => {
     },
   } = container.cradle;
 
-  const { authenticateMiddleware, userContextMiddleware, notificationLogService, entityTaggingService } = container.cradle;
+  const { authenticateMiddleware, userContextMiddleware, notificationLogService, slackNotificationService } = container.cradle;
 
   // router.use(userContextMiddleware);
 

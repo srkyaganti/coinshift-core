@@ -1,0 +1,230 @@
+{
+  "generic": {
+    "config": {
+      "variables": [
+        {
+          "key": "slug",
+          "valueExpr": "organisation.slug"
+        },
+        {
+          "key": "senderId",
+          "valueExpr": "user.id"
+        },
+        {
+          "key": "transactionId",
+          "valueExpr": "transaction.id"
+        },
+        {
+          "key": "userId",
+          "valueExpr": "userId"
+        },
+        {
+          "key": "name",
+          "valueExpr": "user.name"
+        },
+        {
+          "key": "accountName",
+          "valueExpr": "account.name"
+        },
+        {
+          "key": "accountAddress",
+          "valueExpr": "account.accountAddress"
+        },
+        {
+          "key": "networkShortName",
+          "valueExpr": "network.networkShortName"
+        },
+        {
+          "key": "organisationId",
+          "valueExpr": "organisation.id"
+        },
+        {
+          "key": "renderType",
+          "valueExpr": "'BELL'"
+        }
+      ]
+    },
+    "actionConfig": {
+      "actionVariables": [
+        {
+          "key": "transactionUrl",
+          "valueExpr": "'/organisations/<%= organisation.slug %>/transactions/<%= transaction.id %>'",
+          "isEjs": true
+        }
+      ]
+    },
+    "rule": 1,
+    "notificationType": "push",
+    "templateType": "TEXT"
+  },
+  "data": [
+    {
+      "name": "ADD_OWNER",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to add owner",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "REMOVE_OWNER",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to remove owner",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "REPLACE_OWNER",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to replace owner",
+      "actionName": "'CREATE_TRANSACTION'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD",
+      "title": "'Transaction Initiated'",
+      "template": "<%= name %> has initiated a transaction to change threshold",
+      "actionName": "'CREATE_TRANSACTION"
+    },
+    {
+      "name": "ADD_OWNER_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to add owner",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "REMOVE_OWNER_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to remove owner",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to change threshold",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "REPLACE_OWNER_TRANSACTION_APPROVE",
+      "title": "'Transaction Approval'",
+      "template": "<%= name %> has approved a transaction to replace owner",
+      "actionName": "'TRANSACTION_APPROVE'"
+    },
+    {
+      "name": "ADD_OWNER_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to add owner",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "REMOVE_OWNER_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to remove owner",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to change threshold",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "REPLACE_OWNER_TRANSACTION_REJECT",
+      "title": "'Transaction Rejection'",
+      "template": "<%= name %> has rejected a transaction to replace owner",
+      "actionName": "'TRANSACTION_REJECT'"
+    },
+    {
+      "name": "ADD_OWNER_TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to add owner",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "REMOVE_OWNER_TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to remove owner",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to change threshold",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "REPLACE_OWNER_TRANSACTION_APPROVE_EXECUTE",
+      "title": "'Transaction Executed'",
+      "template": "<%= name %> has executed a transaction to replace owner",
+      "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
+    },
+    {
+      "name": "ADD_OWNER_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to add owner",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "REMOVE_OWNER_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to remove owner",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to change threshold",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "REPLACE_OWNER_TRANSACTION_REJECT_EXECUTE",
+      "title": "'Transaction Rejected'",
+      "template": "<%= name %> has executed a transaction to replace owner",
+      "actionName": "'TRANSACTION_REJECT_EXECUTE'"
+    },
+    {
+      "name": "ADD_OWNER_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "Transaction has been confirmed",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "REMOVE_OWNER_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "Transaction has been confirmed",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "Transaction has been confirmed",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "REPLACE_OWNER_TRANSACTION_CONFIRMED",
+      "title": "'Transaction Confirmed'",
+      "template": "Transaction has been confirmed",
+      "actionName": "'TRANSACTION_CONFIRMED'"
+    },
+    {
+      "name": "ADD_OWNER_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction has been failed",
+      "actionName": "'TRANSACTION_FAILED'"
+    },
+    {
+      "name": "REMOVE_OWNER_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction has been failed",
+      "actionName": "'TRANSACTION_FAILED'"
+    },
+    {
+      "name": "CHANGE_THRESHOLD_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction has been failed",
+      "actionName": "'TRANSACTION_FAILED'"
+    },
+    {
+      "name": "REPLACE_OWNER_TRANSACTION_FAILED",
+      "title": "'Transaction Failed'",
+      "template": "Transaction has been failed",
+      "actionName": "'TRANSACTION_FAILED'"
+    }
+  ]
+}

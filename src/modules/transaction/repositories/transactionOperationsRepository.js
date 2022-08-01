@@ -2,13 +2,20 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('transactionOperationRepository', ({ sequelize }) => {
   const operationsModel = sequelize.transaction_operation;
+  const streamPayoutModel = sequelize.stream_payout;
 
   const create = async (data) => operationsModel.create(data);
 
   const bulkCreate = async (data) => {
     const transactions = Array.isArray(data) ? data : [data];
-    await operationsModel.bulkCreate(transactions, { ignoreDuplicates: true });
+    return operationsModel.bulkCreate(transactions, { ignoreDuplicates: true });
   };
+
+  const bulkCreateWithStream = (data) =>
+    operationsModel.bulkCreate(data, {
+      include: { model: streamPayoutModel, ignoreDuplicates: true },
+      ignoreDuplicates: true,
+    });
 
   const findAllBy = async (attributesArr, search) =>
     operationsModel.findAll({
@@ -49,5 +56,6 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
     bulkUpdate,
     findBy,
     findAllByWithoutPagination,
+    bulkCreateWithStream,
   };
 });

@@ -163,6 +163,18 @@ module.exports = define(
       return contactMap;
     };
 
+    const getContactByAddressesAndOrgId = async ({ addresses, organisationId }) => {
+      const contactMap = new Map();
+      const contacts = await contactRepository.findAllBy(['id', 'name', 'email', 'address', 'isActive'], {
+        address: addresses,
+        organisationId,
+      });
+      for (const contact of contacts) {
+        contactMap.set(contact.address, { id: contact.id, name: contact.name, email: contact.email });
+      }
+      return contactMap;
+    };
+
     return {
       getContactByWalletAddressAndOrgId,
       addContactsInBulk,
@@ -170,6 +182,7 @@ module.exports = define(
       updateContact,
       getContactById,
       addContact,
+      getContactByAddressesAndOrgId,
       addContactEventHandler: eventService.subscribeToAppEvent([events.ADD_CONTACT], addContactEventHandler),
     };
   }

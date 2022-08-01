@@ -31,6 +31,9 @@ module.exports = define(
           decimal: transactionOperation.details.token.decimal,
         },
         networkId: transactionDetails.account.networkId,
+        ...(transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT
+          ? { flowType: transactionOperation.details.flowType, flowRate: transactionOperation.details.flowRate }
+          : {}),
       }));
       const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
         operations,
@@ -39,6 +42,7 @@ module.exports = define(
         accountId: transactionDetails.accountId,
         walletAddress: data.signingAddress,
         organisationId: transactionDetails.organisationId,
+        transactionType: transactionDetails.transactionType,
       });
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
@@ -63,7 +67,8 @@ module.exports = define(
       await transactionUserService.createTransactionUser(data);
       await transactionService.updateTransactionMetadata({ executionStatus: TRANSACTION.EXECUTION_STATUS.DISCARD }, data.transactionId);
       // create transaction or proposal
-      await eventService.publishAppEvent(TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD, {
+      const eventName = TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD;
+      await eventService.publishAppEvent(eventName, {
         account: { id: transactionDetails.accountId, ...transactionDetails.account },
         user: { id: data.userId },
         organisation: { id: transactionDetails.organisationId },

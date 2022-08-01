@@ -44,6 +44,8 @@ module.exports = define(
     organizationNetworkTokenService,
     organisationAccountService,
     cls,
+    superTokenService,
+    streamPayoutService,
   }) => {
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
@@ -95,6 +97,7 @@ module.exports = define(
             }
           });
       }
+      const superTokensBalances = await superTokenService.getBalances({ networkId, accountAddress });
       // bulk promises network token amount
       const resolvedPromises = await Promise.allSettled(networkBalancesPromises);
       const accountBalanceInfo = resolvedPromises
@@ -108,6 +111,22 @@ module.exports = define(
           tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
           return tokenObj;
         });
+      if (superTokensBalances.size > 0) {
+        for (const accountBalance of accountBalanceInfo) {
+          const accountBalanceClone = JSON.parse(JSON.stringify(accountBalance));
+          if (superTokensBalances.has(accountBalanceClone.tokenInfo.address)) {
+            const superTokenInfo = superTokensBalances.get(accountBalanceClone.tokenInfo.address);
+            accountBalanceClone.tokenInfo.address = superTokenInfo.superTokenAddress;
+            accountBalanceClone.tokenInfo.symbol = superTokenInfo.symbol;
+            accountBalanceClone.tokenInfo.name = superTokenInfo.name;
+            accountBalanceClone.balance = superTokenInfo.balance;
+            accountBalanceClone.fiatBalance = bigNumber.multiply(superTokenInfo.balance, accountBalanceClone.fiatConversion).toNumber();
+            accountBalanceClone.tokenType = 'SUPER_TOKEN';
+            accountBalanceClone.underlyingToken = superTokenInfo.underlyingToken;
+            accountBalanceInfo.push({ ...accountBalanceClone });
+          }
+        }
+      }
       if (nativeBalance.balance > 0) {
         accountBalanceInfo.push(nativeBalance);
       }
@@ -204,7 +223,7 @@ module.exports = define(
 
     const bulkCreateAccount = async (data) => {
       const {
-        body: { source, accounts },
+        body: { accounts },
         userId,
         organisationId,
         internalCall,
@@ -232,6 +251,7 @@ module.exports = define(
           accountIds.push(accountId);
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
             walletAddresses: callDataWalletAddress,
+            organisationId,
           });
           // Get all fresh rows to insert
           const userObj = _formUserArr({ owners, userMap, organisationId });
@@ -279,7 +299,8 @@ module.exports = define(
             // pull token balance
             // await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
             // pull past transactions
-            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId });
+            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId, type: TRANSACTION.ORIGIN.SUPERFLUID });
+            await transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress, networkId, type: TRANSACTION.ORIGIN.ZAPPER });
             // import safe notification
             await transactionNotificationService.sendSafeNotification({
               userId,
@@ -333,7 +354,7 @@ module.exports = define(
         }
         !internalCall &&
           (await transactionNotificationService.sendAllSafeImportedNotification({
-            payload: { source, accounts: accountList },
+            payload: { source: TRANSACTION.ORIGIN.SOURCE, accounts: accountList },
             user: { id: userId },
             account: {},
             organisation: { id: organisationId },
@@ -645,7 +666,7 @@ module.exports = define(
 
     const bulkCreateAccountEventHandler = async ({ data }) => {
       const {
-        body: { source, accounts: accountList },
+        body: { accounts: accountList },
         userId,
         walletAddress,
         organisationId,
@@ -656,7 +677,7 @@ module.exports = define(
       const allSafesAddresses = allSafes.map((allSafe) => `${allSafe.account.accountAddress}_${allSafe.account.networkId}`) ?? [];
       const diffAddressesNetworkIds = difference(allSafesAddresses, safeAddressesNetworkIds);
       !internalCall && logger.info(`Soft delete these addresses with networks :: ${JSON.stringify(diffAddressesNetworkIds)}`);
-      await bulkCreateAccount({ body: { source, accounts: accountList }, userId, walletAddress, organisationId, internalCall });
+      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall });
       if (diffAddressesNetworkIds.length && !internalCall) {
         const sequelizeObj = [];
         for (const diffAddressesNetworkId of diffAddressesNetworkIds) {
@@ -930,6 +951,17 @@ module.exports = define(
       return finalResult;
     };
 
+    const getStreamsByOrgIdWithFilters = async (filters) => {
+      const organisationId = filters?.organisationId;
+      const fetchedAccounts = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
+      // get transaction details
+      filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.accountId);
+      if (filters.accountId.length) {
+        return streamPayoutService.findStreamsBy(filters);
+      }
+      return { count: 0, rows: [] };
+    };
+
     return {
       changeThresholdOrManageUsers: eventService.subscribeToAppEvent([events.OWNER_OPERATION], changeThresholdOrManageUsers),
       bulkCreateAccount,
@@ -950,6 +982,7 @@ module.exports = define(
         updateAccountBalanceCacheEventHandler
       ),
       bulkCreateAccountEventHandler: eventService.subscribeToAppEvent([events.BULK_ACCOUNT_IMPORT], bulkCreateAccountEventHandler),
+      getStreamsByOrgIdWithFilters,
     };
   }
 );

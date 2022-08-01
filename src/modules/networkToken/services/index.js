@@ -27,6 +27,8 @@ module.exports = define(
 
     const bulkCreateNetworkTokens = (networkTokens) => networkTokenRepository.bulkCreate(networkTokens);
 
+    const findBy = (attributes, search) => networkTokenRepository.findBy(attributes, search);
+
     const findNetworkTokenBySourceNetworkIdTokenAddress = ({ networkId, source, tokenAddress }) =>
       networkTokenRepository.findBy(['id', 'isActive', 'symbol', 'name'], {
         networkId,
@@ -54,21 +56,6 @@ module.exports = define(
         { offset, limit }
       );
     };
-
-    const findAll = () =>
-      networkTokenRepository.findAll([
-        'id',
-        'networkId',
-        'name',
-        'symbol',
-        'address',
-        'source',
-        'sourceId',
-        'logoUrl',
-        'networkType',
-        'decimal',
-        'isActive',
-      ]);
 
     const findAllByFilters = (filters) =>
       networkTokenRepository.findAll(
@@ -204,13 +191,14 @@ module.exports = define(
       };
     };
 
+    const findAttributesByFilters = (attributes, filters) => networkTokenRepository.findAll(attributes, filters);
+
     return {
       activateNetworkTokens,
       bulkCreateNetworkTokens,
       createNetworkToken,
       findNetworkTokenBySourceNetworkIdTokenAddress,
       updateNetworkToken,
-      findAll,
       findAllByNetworkId,
       findAllPaginated,
       findAllByFilters,
@@ -220,6 +208,8 @@ module.exports = define(
       getTokenMapByNetworkId,
       findInactiveTokens,
       validateToken,
+      findBy,
+      findAttributesByFilters,
     };
   }
 );

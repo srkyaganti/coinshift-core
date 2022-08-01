@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('networkTokenJobAuxDef', ({ coingeckoJobAuxService }) => ({
   globalConfig: {
-    BULK_INSERT_BATCH_SIZE: 100,
+    BULK_INSERT_BATCH_SIZE: 20,
   },
   auxConfig: [
     {

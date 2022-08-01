@@ -47,6 +47,12 @@ module.exports = () => {
 
   const getRequestIp = () => httpContext.get('requestIp');
 
+  const setJob = (job) => {
+    job && httpContext.set('job', { jobId: job.jobId, jobName: job.jobName });
+  };
+
+  const getJob = () => httpContext.get('job');
+
   const getAllContext = () => ({
     meta: { user: getUserContext() },
     requestId: getRequestId(),
@@ -56,6 +62,7 @@ module.exports = () => {
       query: getRequestQuery(),
       params: getRequestParams(),
       requestIp: getRequestIp(),
+      job: getJob(),
     },
   });
 
@@ -67,6 +74,7 @@ module.exports = () => {
     setRequestQuery(request.query);
     setRequestParams(request.params);
     setRequestIp(request.requestIp);
+    setJob(request.job);
   };
 
   return {
@@ -88,5 +96,7 @@ module.exports = () => {
     getRequestParams,
     setRequestIp,
     getRequestIp,
+    setJob,
+    getJob,
   };
 };

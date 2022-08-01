@@ -79,7 +79,9 @@ module.exports = define(
     };
 
     const createWhitelistInvitation = async ({ data }) => {
-      const { walletAddress, email } = data;
+      const { email } = data;
+      let { walletAddress } = data;
+      walletAddress = web3.toCheckSum(walletAddress);
       const socialHandlers = { twitter: data?.twitter, discord: data?.discord, telegram: data?.telegram };
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'status'], { address: walletAddress });
       if (!userExistInWhitelist) {

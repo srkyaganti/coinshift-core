@@ -38,6 +38,9 @@ describe('Web3 Transaction', () => {
 
   it('Create transfer callData', async () => {
     const web3 = infra('web3');
+
+    const accountRepository = repositories('accountRepository');
+    const organisationService = services('organisationService');
     const owner1 = {
       privateKey: '2a43430e853717b60f996cfc5fd565e9c67fcf77394c783f92f244bb4495c41c',
       walletAddress: '0x80c2dd86E2B395f4ceF6C3B4EFcB7c665A1A96A9',
@@ -46,14 +49,28 @@ describe('Web3 Transaction', () => {
       privateKey: 'REDACTED',
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',
     };
+    const accountObj = await accountRepository.findAllBy(['id', 'accountAddress'], { accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' });
+    const organisationArr = await organisationService.findAllOrgByName(['COINSHIFT']);
     const gnosisService = services('gnosisService');
     const data = {
       operations: [
-        { type: 'TRANSFER', to: owner1.walletAddress, amount: 100, token: { address: '0xc3dbf84abb494ce5199d5d4d815b10ec29529ff8', decimal: 18 } },
-        { type: 'TRANSFER', to: owner2.walletAddress, amount: 1, token: { address: '0x0000000000000000000000000000000000000000', decimal: 18 } },
+        {
+          type: 'ERC20_OUTGOING',
+          to: owner1.walletAddress,
+          amount: 100,
+          token: { address: '0xc3dbf84abb494ce5199d5d4d815b10ec29529ff8', decimal: 18 },
+        },
+        {
+          type: 'ERC20_OUTGOING',
+          to: owner2.walletAddress,
+          amount: 1,
+          token: { address: '0x0000000000000000000000000000000000000000', decimal: 18 },
+        },
       ],
       networkId: 4,
-      safeAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df',
+      safeAddress: accountObj[0]?.accountAddress,
+      accountId: accountObj[0]?.id,
+      organisationId: organisationArr[0]?.id,
     };
     const { metadata, signingData } = await gnosisService.encodeTransactionActionsSignatureData(data);
     const owner1Signature = generateSign(web3, signingData.defaultSigningStrategy.APPROVE.data, owner1.privateKey);
@@ -63,11 +80,10 @@ describe('Web3 Transaction', () => {
       { signingAddress: owner2.walletAddress, signature: owner2Signature },
     ];
     const result = await gnosisService.encodeExecTransactionCallData({
-      networkId: data.networkId,
-      safeAddress: data.safeAddress,
+      ...data,
       transaction: { metadata },
       transactionUserActions,
-      owner: [owner1.walletAddress, owner2.walletAddress],
+      owner: owner2.walletAddress,
     });
     const web3data = result.signingData.defaultSigningStrategy.APPROVE_EXECUTE;
     const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[4].networkRpcUrl);

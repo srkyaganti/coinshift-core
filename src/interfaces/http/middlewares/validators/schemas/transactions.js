@@ -6,7 +6,11 @@ const { TRANSACTION } = require('src/constants');
 // const ops = Object.keys(ownerOperations);
 const ops = [TRANSACTION.OPERATIONS.ADD_OWNER, TRANSACTION.OPERATIONS.REMOVE_OWNER];
 const opsThreshold = [TRANSACTION.OPERATIONS.ADD_OWNER, TRANSACTION.OPERATIONS.REMOVE_OWNER, TRANSACTION.OPERATIONS.CHANGE_THRESHOLD];
-
+const streamsOperations = [
+  TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+  TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
+  TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
+];
 const _transferSchema = Joi.object()
   .required()
   .keys({
@@ -19,17 +23,21 @@ const _transferSchema = Joi.object()
       .valid(...Object.keys(TRANSACTION.OPERATIONS))
       .required(),
     to: Joi.when('type', {
-      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING, ...streamsOperations),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
     tokenAddress: Joi.when('type', {
-      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING, ...streamsOperations),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
     amount: Joi.when('type', {
-      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING),
+      is: Joi.valid(
+        TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+        TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+        TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM
+      ),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
@@ -37,6 +45,14 @@ const _transferSchema = Joi.object()
       is: Joi.valid(...ops),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
+    }),
+    flowRate: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM, TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM),
+      then: Joi.number().unsafe().required(),
+    }),
+    interval: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM, TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM),
+      then: Joi.string().required(),
     }),
     threshold: Joi.when('type', {
       is: Joi.valid(...opsThreshold),
@@ -48,11 +64,29 @@ const _transferSchema = Joi.object()
     metaInfo: Joi.when('type', {
       switch: [
         {
-          is: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+          is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING, ...streamsOperations),
           then: Joi.object().keys({
-            version: Joi.string().required().valid('V1'),
-            name: Joi.string().optional().allow(''),
+            amount: Joi.when('type', {
+              is: Joi.valid(TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM),
+              then: Joi.optional().allow(''),
+              otherwise: Joi.required(),
+            }),
+            batchName: Joi.string().optional().allow(''),
+            denomination: Joi.string().required().allow(''),
             ens: Joi.string().optional().allow(''),
+            fiatAmount: Joi.string().optional().allow(''),
+            fiatCurrency: Joi.string().optional().allow(''),
+            intervalData: Joi.when('type', {
+              is: Joi.valid(...streamsOperations),
+              then: Joi.object().keys({
+                label: Joi.string().required(),
+                value: Joi.string().required(),
+                seconds: Joi.number().required(),
+              }),
+              otherwise: Joi.forbidden(),
+            }),
+            name: Joi.string().optional().allow(''),
+            source: Joi.string().optional().allow(''),
             tags: Joi.array()
               .items({
                 label: Joi.string().optional().allow(''),
@@ -60,11 +94,7 @@ const _transferSchema = Joi.object()
                 colorCode: Joi.string().optional().allow(null, ''),
               })
               .optional(),
-            denomination: Joi.string().required().allow(''),
-            batchName: Joi.string().optional().allow(''),
-            source: Joi.string().optional().allow(''),
-            fiatAmount: Joi.string().optional().allow(''),
-            fiatCurrency: Joi.string().optional().allow(''),
+            version: Joi.string().required().valid('V1'),
           }),
         },
         {
@@ -168,5 +198,24 @@ module.exports = {
         .valid(...Object.values([TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE, TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD]))
         .required(),
       notes: Joi.string().optional(),
+    }),
+
+  validateStream: Joi.object().required().keys({
+    sender: Joi.string().required(),
+    receiver: Joi.string().required(),
+    tokenAddress: Joi.string().required(),
+    networkId: Joi.string().required(),
+    flowType: Joi.string().optional(),
+  }),
+
+  validateStreams: Joi.object()
+    .required()
+    .keys({
+      sender: Joi.string().required(),
+      networkId: Joi.string().required(),
+      receivers: Joi.array().items({
+        receiver: Joi.string().required(),
+        tokenAddress: Joi.string().required(),
+      }),
     }),
 };

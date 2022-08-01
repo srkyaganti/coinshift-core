@@ -13,9 +13,18 @@ module.exports = define(
     notificationService,
     logger,
     organisationAccountService,
+    streamPayoutUtilService,
   }) => {
+    const _getFlowTypeAndStreamCount = (operations) => {
+      const flowType = operations?.[0]?.details?.flowType?.toUpperCase();
+      const streamCount = operations.length;
+      return { flowType, streamCount };
+    };
+    // eslint-disable-next-line consistent-return
     const createTransactionNotificationEventHandler = async ({ eventName, data }) => {
-      const { organisation, account, user, notificationType } = data;
+      const { organisation, account, user, notificationType, transaction } = data;
+      const { transactionType } = transaction;
+      // get flowtype from transaction id and create eventName and send notification n token times dynamically
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       let notificationName = NOTIFICATION_LIST[eventName];
       if (
@@ -28,34 +37,49 @@ module.exports = define(
       ) {
         notificationName = eventName;
       }
-      if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
-        return notificationService.sendNotification(notificationName, notificationType, { ...data });
+
+      let result;
+      if (TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT === transactionType) {
+        const operations = await transactionOperationService.findTransferOperationsByTransactionId({ transactionId: transaction.id });
+        result = _getFlowTypeAndStreamCount(operations);
+        const { flowType } = result;
+        if (flowType && eventName === events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL) {
+          notificationName = `${TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT}_${flowType.toUpperCase()}_PROPOSAL`;
+        } else {
+          notificationName = `${eventName}_${flowType}`;
+        }
+        if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
+          return notificationService.sendNotification(notificationName, notificationType, { ...data });
+        }
+        const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+          accountId: account.id,
+          organisationId: organisation.id,
+          isActive: true,
+        });
+        account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
+        data.account = account;
+        const organisationDetails = await organisationService.findOrgById(organisation.id);
+        const userDetails = await userService.findUserByUserId(user.id);
+        const networkShortName = config.networks[account.networkId].shortName;
+        data.organisation = organisationDetails?.get({ plain: true });
+        data.organisationId = organisation.id;
+        data.network = { networkShortName };
+        data.streamCount = result?.streamCount;
+        const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
+        await Promise.all(
+          results.map((item) => {
+            data.user = userDetails;
+            logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
+            return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
+          })
+        );
       }
-      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
-        accountId: account.id,
-        organisationId: organisation.id,
-        isActive: true,
-      });
-      account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
-      data.account = account;
-      const organisationDetails = await organisationService.findOrgById(organisation.id);
-      const userDetails = await userService.findUserByUserId(user.id);
-      const networkShortName = config.networks[account.networkId].shortName;
-      data.organisation = organisationDetails?.get({ plain: true });
-      data.organisationId = organisation.id;
-      data.network = { networkShortName };
-      const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
-      await Promise.all(
-        results.map((item) => {
-          data.user = userDetails;
-          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, ...data })}`);
-          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, ...data });
-        })
-      );
     };
 
+    // eslint-disable-next-line consistent-return
     const createTransactionConfirmationNotificationEventHandler = async ({ eventName, data }) => {
       const { organisation, account, user, notificationType, transaction } = data;
+      // get flowtype from transaction id and create eventName and send notification n token times dynamically
       logger.info(`sendTransactionNotificaition init ${JSON.stringify(eventName)} ${JSON.stringify(data)}`);
       let notificationName = NOTIFICATION_LIST[eventName];
       // get transaction operation fiatBalance
@@ -79,6 +103,13 @@ module.exports = define(
       ) {
         notificationName = `${transaction.transactionType}_${NOTIFICATION_LIST[eventName]}`;
       }
+      let result;
+      if (TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT === transaction.transactionType) {
+        const operations = await transactionOperationService.findTransferOperationsByTransactionId({ transactionId: transaction.id });
+        result = _getFlowTypeAndStreamCount(operations);
+        const { flowType } = result;
+        flowType && (notificationName = `${transaction.transactionType}_${flowType}_${NOTIFICATION_LIST[eventName]}`);
+      }
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId: account.id,
         organisationId: organisation.id,
@@ -92,8 +123,10 @@ module.exports = define(
       data.organisation = organisationDetails?.get({ plain: true });
       data.organisationId = organisation.id;
       data.network = { networkShortName };
+      data.streamCount = result?.streamCount;
       data.transaction.fiatBalance = transactionMap.get(transaction.id);
       const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
+
       await Promise.all(
         results.map((item) => {
           data.user = userDetails;
@@ -105,6 +138,24 @@ module.exports = define(
 
     const sendSafeNotification = async (data) => {
       await eventService.publishAppEvent(events.NOTIFICATION.SAFE.IMPORT_SAFE, data);
+    };
+
+    const topUpNotificationEventHandler = async ({ data }) => {
+      const {
+        notificationType,
+        accountAddress,
+        underlyingToken: { address: tokenAddress },
+      } = data;
+      const notificationName = NOTIFICATION_LIST.STREAM_PAYOUT_AUTO_TOP_UP;
+      // const organisationDetails = await organisationService.findOrgById(organisation.id);
+      try {
+        const { users, organisationId } = await streamPayoutUtilService.getActiveStreamUsersByAccountAddress(accountAddress, tokenAddress);
+        users.map((item) => {
+          logger.info(`Notification Data :: ${JSON.stringify({ userId: item.id, organisationId, ...data })}`);
+          return notificationService.sendNotification(notificationName, notificationType, { userId: item.id, organisationId, ...data });
+        });
+        // eslint-disable-next-line no-empty
+      } catch (error) {}
     };
 
     const sendAllSafeImportedNotification = async (data) => {
@@ -188,6 +239,7 @@ module.exports = define(
       createTransactionNotificationEventHandler: eventService.subscribeToAppEvent(
         [
           events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION,
+          events.NOTIFICATION.TRANSACTION.STREAM_PAYOUT,
           events.NOTIFICATION.TRANSACTION.ADD_OWNER,
           events.NOTIFICATION.TRANSACTION.REMOVE_OWNER,
           events.NOTIFICATION.TRANSACTION.CHANGE_THRESHOLD,
@@ -221,6 +273,7 @@ module.exports = define(
         [events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION],
         safeRequestNotificationEventHandler
       ),
+      topUpNotificationEventHandler: eventService.subscribeToAppEvent([events.NOTIFICATION.TOP_UP.GELATO_TOP_UP], topUpNotificationEventHandler),
     };
   }
 );

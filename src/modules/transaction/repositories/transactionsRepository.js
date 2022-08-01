@@ -1,11 +1,13 @@
 const { define } = require('src/containerHelper');
 const { Op } = require('sequelize');
+const constants = require('../../../constants');
 
 module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION } }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
   const accountModel = sequelize.account;
+  const streamPayOutModel = sequelize.stream_payout;
   const userModel = sequelize.user;
   const transactionHashLogModel = sequelize.transaction_hash_log;
 
@@ -34,6 +36,23 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         organisationId,
         executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
       },
+    });
+
+  const findCreatedStreamTransactionByOrgId = (organisationId) =>
+    transactionModel.findAll({
+      where: {
+        organisationId,
+        transactionType: TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED,
+      },
+      attributes: ['transactionHash', 'id'],
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['type', 'details'],
+        },
+        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
+      ],
     });
 
   const findTransactionInfoByTransactionId = (transactionId) =>
@@ -66,7 +85,15 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
           attributes: ['signature', 'action'],
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email', 'id'] },
         },
-        { model: transactionOperationModel, attributes: ['type', 'details', 'metaInfo'] },
+        {
+          model: transactionOperationModel,
+          attributes: ['type', 'details', 'metaInfo'],
+          include: {
+            required: false,
+            model: streamPayOutModel,
+            attributes: ['startStreamTimeStamp', 'streamedAmount', 'currentStreamedAmount', 'isActive'],
+          },
+        },
         { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
       ],
     });
@@ -138,6 +165,38 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findAccountIdOrgIdByAccountAddress = (accountAddress, tokenAddress) =>
+    transactionModel.findOne({
+      subQuery: false,
+      attributes: ['id', 'accountId', 'organisationId'],
+      required: true,
+      where: {
+        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+        origin: { [Op.eq]: TRANSACTION.ORIGIN.COINSHIFT_CORE },
+      },
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['id'],
+          required: true,
+          include: [
+            {
+              model: streamPayOutModel,
+              attributes: ['id'],
+              required: true,
+              where: { tokenAddress, isActive: true },
+            },
+          ],
+        },
+        {
+          model: accountModel,
+          attributes: ['accountAddress', 'networkId'],
+          where: { accountAddress },
+          required: true,
+        },
+      ],
+    });
+
   const findTransactionOperationsInfoByTransactionHash = (transactionHash) =>
     transactionModel.findOne({
       attributes: ['id', 'metadata'],
@@ -167,7 +226,9 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
     findAllIncomingOutgoingTransactions,
+    findAccountIdOrgIdByAccountAddress,
     findTransactionOperationsInfoByTransactionHash,
+    findCreatedStreamTransactionByOrgId,
     // updateByTransactionHash,
   };
 });

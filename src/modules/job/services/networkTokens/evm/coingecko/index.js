@@ -88,14 +88,19 @@ module.exports = define(
       const allTokens = await networkTokenService.findAllByFilters({ sourceId: tokenSourceIds, source: SOURCE });
       for (const [index, allToken] of Object.entries(allTokens)) {
         const tokenPlainObj = allToken.get({ plain: true });
-        tokenPlainObj.isActive = true;
-        // Lalit told to do this hack
-        if (!['RGT', 'POSI', 'UBSN'].includes(tokenPlainObj.symbol)) {
-          promises.push(networkTokenService.cacheToken(tokenPlainObj));
+        if (tokenPlainObj.networkType) {
+          tokenPlainObj.isActive = true;
+          // Lalit told to do this hack
+          if (!['RGT', 'POSI', 'UBSN'].includes(tokenPlainObj.symbol)) {
+            promises.push(networkTokenService.cacheToken(tokenPlainObj));
+          }
           allTokens[index] = tokenPlainObj;
         }
       }
-      await networkTokenService.activateNetworkTokens(allTokens);
+      const allTokensInChunks = utils.chunk(allTokens, 20);
+      for (const allTokensItems of allTokensInChunks) {
+        await networkTokenService.activateNetworkTokens(allTokensItems);
+      }
       await Promise.all(promises);
       logger.info('Mostly used coins are synced');
     };

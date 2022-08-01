@@ -1,12 +1,10 @@
-/* eslint-disable */
-const logger = require('./logger');
+const tracer = require('dd-trace');
 const { omit } = require('ramda');
-const ddTracer = require('dd-trace');
+const logger = require('./logger');
 
 module.exports = ({ config, cls }) => {
   const getMetaData = () => {
     const user = cls.getUserContext();
-    const tracer = ddTracer.init();
     let span = tracer.scope().active();
     if (span == null) {
       span = tracer.startSpan('web.request');
@@ -26,6 +24,7 @@ module.exports = ({ config, cls }) => {
         query: cls.getRequestQuery(),
         params: cls.getRequestParams(),
         requestIp: cls.getRequestIp(),
+        job: cls.getJob(),
       },
     };
     return metaData;
@@ -48,9 +47,9 @@ module.exports = ({ config, cls }) => {
       if (error && error instanceof Error) {
         const { stack } = error;
         error.message = message;
-        if (error.parent) {
-          error.message = error.parent;
-        }
+        // if (error.parent) {
+        //   error.message = error.parent;
+        // }
         !flgSilent && _logger.log({ level: 'error', message: error.message, ...getMetaData(), stack });
       } else {
         if (error) {

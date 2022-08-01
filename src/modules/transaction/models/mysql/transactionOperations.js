@@ -13,6 +13,10 @@ module.exports = (sequelize, DataTypes) => {
     'SUPERFLUID_STOP_STREAM',
     'SUPERFLUID_UPGRADE_TOKEN',
     'SUPERFLUID_DOWNGRADE_TOKEN',
+    'SUPER_TOKEN_OUTGOING_STREAM',
+    'SUPER_TOKEN_INCOMING_STREAM',
+    'SUPER_TOKEN_STOP_STREAM',
+    'SUPER_TOKEN_UPDATE_STREAM',
   ];
 
   const TransactionOperation = sequelize.define(
@@ -57,6 +61,9 @@ module.exports = (sequelize, DataTypes) => {
   TransactionOperation.associate = function (models) {
     TransactionOperation.belongsTo(models.transaction, {
       foreignKey: 'transactionId',
+    });
+    TransactionOperation.hasOne(models.stream_payout, {
+      sourceKey: 'id',
     });
   };
 
