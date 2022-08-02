@@ -112,11 +112,12 @@ module.exports = define(
 
     const createTransaction = async (data) => {
       const {
-        body: { accountId, origin, operations: operationsInput, notes = '', feMetaData, transactionType, isProposal, tagIds },
+        body: { accountId, origin, operations: operationsInput, notes = '', transactionType, isProposal, tagIds },
         user: {
           id: loggedInUserId,
           organisation: { id: organisationId },
         },
+        feMetaData,
       } = data;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
 
