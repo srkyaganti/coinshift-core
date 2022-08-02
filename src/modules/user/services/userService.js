@@ -116,7 +116,8 @@ module.exports = define(
     const getUserMapByUserIds = async (userIds) => {
       const userMap = new Map();
       const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
-      for (const user of users) {
+      for (let user of users) {
+        user = user.get({ plain: true });
         userMap.set(user.id, user);
       }
       return userMap;
