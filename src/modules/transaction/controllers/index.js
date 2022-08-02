@@ -21,8 +21,10 @@ module.exports = () => {
   router.post('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { user, body } = req;
+      const { feMetaData } = body;
+      delete body.feMetaData;
       logger.info(`Initiate transaction`);
-      const { transactionId } = await transactionService.createTransaction({ user, body });
+      const { transactionId } = await transactionService.createTransaction({ user, body, feMetaData });
       res.status(Status.CREATED).json(Success(transactionId));
     } catch (e) {
       next(e);
