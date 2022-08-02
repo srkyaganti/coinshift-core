@@ -913,6 +913,20 @@ module.exports = define(
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
         transactionDetail.notes = transactionNotesMap.get(transactionDetail.id) ?? '';
 
+        if (organisationId !== transactionDetail.organisationId) {
+          delete transactionDetail?.createdBy?.email;
+          delete transactionDetail?.createdBy?.name;
+
+          delete transactionDetail?.initiatedBy?.email;
+          delete transactionDetail?.initiatedBy?.name;
+
+          delete transactionDetail?.proposedBy?.email;
+          delete transactionDetail?.proposedBy?.name;
+
+          delete transactionDetail?.executedBy?.email;
+          delete transactionDetail?.executedBy?.name;
+        }
+
         delete transactionDetail.accountId;
         delete transactionDetail.organisationId;
       }
