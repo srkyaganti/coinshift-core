@@ -85,19 +85,20 @@ module.exports = define(
               tokenSourceIds.push(token.id);
             })
         );
+      const filteredTokens = [];
       const allTokens = await networkTokenService.findAllByFilters({ sourceId: tokenSourceIds, source: SOURCE });
-      for (const [index, allToken] of Object.entries(allTokens)) {
+      for (const allToken of allTokens) {
         const tokenPlainObj = allToken.get({ plain: true });
         if (tokenPlainObj.networkType) {
-          tokenPlainObj.isActive = true;
           // Lalit told to do this hack
           if (!['RGT', 'POSI', 'UBSN'].includes(tokenPlainObj.symbol)) {
+            tokenPlainObj.isActive = true;
             promises.push(networkTokenService.cacheToken(tokenPlainObj));
+            filteredTokens.push(tokenPlainObj);
           }
-          allTokens[index] = tokenPlainObj;
         }
       }
-      const allTokensInChunks = utils.chunk(allTokens, 20);
+      const allTokensInChunks = utils.chunk(filteredTokens, 20);
       for (const allTokensItems of allTokensInChunks) {
         await networkTokenService.activateNetworkTokens(allTokensItems);
       }
