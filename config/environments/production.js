@@ -57,7 +57,7 @@ module.exports = {
       local: 'REDACTED',
     },
     SLACK_CHANNEL: {
-      production: 'multisafe-prod',
+      production: 'coinshift-prod',
       staging: 'stage_channel',
       development: 'stage_channel',
       local: 'stage_channel',
