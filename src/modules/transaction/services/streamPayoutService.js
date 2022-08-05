@@ -293,6 +293,9 @@ module.exports = define(
 
           delete activeStream?.transaction_operation?.transaction?.executedBy?.name;
           delete activeStream?.transaction_operation?.transaction?.executedBy?.email;
+
+          delete activeStream?.transaction_operation?.metaInfo?.name;
+          activeStream?.transaction_operation?.tags && (activeStream.transaction_operation.tags = []);
         }
         streamedAmount = await transactionUtilService.calculateStreamedAmount({ startStreamTimeStamp, streamedAmount, token, flowRate });
         const streamObj = {
