@@ -287,6 +287,13 @@ module.exports = define(
           (activeStream.transaction_operation.transaction.createdBy = userMap.get(activeStream.transaction_operation.transaction.createdBy));
         activeStream.transaction_operation.transaction.executedBy &&
           (activeStream.transaction_operation.transaction.executedBy = userMap.get(activeStream.transaction_operation.transaction.executedBy));
+        if (organisationId !== activeStream.transaction_operation.transaction.organisationId) {
+          delete activeStream?.transaction_operation?.transaction?.createdBy?.name;
+          delete activeStream?.transaction_operation?.transaction?.createdBy?.email;
+
+          delete activeStream?.transaction_operation?.transaction?.executedBy?.name;
+          delete activeStream?.transaction_operation?.transaction?.executedBy?.email;
+        }
         streamedAmount = await transactionUtilService.calculateStreamedAmount({ startStreamTimeStamp, streamedAmount, token, flowRate });
         const streamObj = {
           id: streamPayoutId,

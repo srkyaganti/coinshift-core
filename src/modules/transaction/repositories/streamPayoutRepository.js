@@ -56,6 +56,7 @@ module.exports = define('streamPayoutRepository', ({ sequelize }) => {
               'transactionFee',
               'transactionHash',
               'origin',
+              'organisationId',
             ],
           },
         ],
