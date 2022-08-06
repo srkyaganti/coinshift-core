@@ -295,7 +295,7 @@ module.exports = define(
           delete activeStream?.transaction_operation?.transaction?.executedBy?.email;
 
           delete activeStream?.transaction_operation?.metaInfo?.name;
-          activeStream?.transaction_operation?.tags && (activeStream.transaction_operation.tags = []);
+          activeStream?.transaction_operation?.metaInfo?.tags && (activeStream.transaction_operation.metaInfo.tags = []);
 
           // Tarun demands not to show PII data
           if (activeStream?.transaction_operation?.transaction?.feMetaData?.formData?.batches) {
