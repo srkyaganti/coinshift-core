@@ -27,7 +27,7 @@ module.exports = define(
       },
       {
         jobName: 'syncPastTransactions',
-        pattern: '* */20 * * * *',
+        pattern: '* */45 * * * *',
         fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.ZAPPER),
         isLocalActive: false,
         isActive: true,
