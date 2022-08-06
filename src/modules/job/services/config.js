@@ -36,7 +36,7 @@ module.exports = define(
         jobName: 'syncSuperfluidPastTransactions',
         pattern: '* */5 * * * *',
         fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.SUPERFLUID),
-        isLocalActive: true,
+        isLocalActive: false,
         isActive: true,
       },
       {

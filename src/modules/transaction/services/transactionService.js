@@ -248,6 +248,7 @@ module.exports = define(
           operation.token.symbol = tokenInfo.symbol;
           operation.token.logoUrl = tokenInfo.logoUrl;
           operation.token.decimal = tokenInfo.decimal;
+          operation.token.networkId = networkId;
           // store token amount and fiatBalance
           const fiatConversionRate = await tokenPricesService.getPricesByNetworkIdTokenAddress({
             networkId,
