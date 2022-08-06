@@ -293,6 +293,22 @@ module.exports = define(
 
           delete activeStream?.transaction_operation?.transaction?.executedBy?.name;
           delete activeStream?.transaction_operation?.transaction?.executedBy?.email;
+
+          delete activeStream?.transaction_operation?.metaInfo?.name;
+          activeStream?.transaction_operation?.metaInfo?.tags && (activeStream.transaction_operation.metaInfo.tags = []);
+
+          // Tarun demands not to show PII data
+          if (activeStream?.transaction_operation?.transaction?.feMetaData?.formData?.batches) {
+            for (const batch of activeStream.transaction_operation.transaction.feMetaData.formData.batches) {
+              if (batch?.receivers) {
+                for (const receiver of batch.receivers) {
+                  receiver?.name && (receiver.name = '');
+                  receiver?.tags && (receiver.tags = []);
+                  delete receiver?.prevState;
+                }
+              }
+            }
+          }
         }
         streamedAmount = await transactionUtilService.calculateStreamedAmount({ startStreamTimeStamp, streamedAmount, token, flowRate });
         const streamObj = {
