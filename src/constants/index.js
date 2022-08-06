@@ -1,5 +1,5 @@
 const errorCodes = require('./errorCodes');
-const { networkTypes, networkIds, nativeTokens, ZERO_ADDRESS, networkNativeToken } = require('./supportedNetworks');
+const { networkTypes, networkIds, nativeTokens, ZERO_ADDRESS, networkNativeToken, evmNetworkIdNativeTokenAddresses } = require('./supportedNetworks');
 const environments = require('./environments');
 const cacheKeys = require('./cacheKeys');
 const httpUrls = require('./httpUrls');
@@ -219,4 +219,5 @@ module.exports = {
   STREAMING: streaming,
   STREAM_PAYOUT,
   networkNativeToken,
+  evmNetworkIdNativeTokenAddresses,
 };

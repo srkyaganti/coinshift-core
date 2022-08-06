@@ -15,6 +15,17 @@ const nativeTokens = {
   [networkTypes.EVM]: ZERO_ADDRESS,
 };
 
+const evmNetworkIdNativeTokenAddresses = {
+  1: ZERO_ADDRESS,
+  4: ZERO_ADDRESS,
+  137: `0x0000000000000000000000000000000000001010`,
+  56: ZERO_ADDRESS,
+  43114: ZERO_ADDRESS,
+  42161: ZERO_ADDRESS,
+  100: ZERO_ADDRESS,
+  10: ZERO_ADDRESS,
+};
+
 const networkNativeToken = {
   [networkTypes.EVM]: {
     137: {
@@ -29,4 +40,5 @@ module.exports = {
   nativeTokens,
   ZERO_ADDRESS,
   networkNativeToken,
+  evmNetworkIdNativeTokenAddresses,
 };

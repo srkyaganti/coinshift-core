@@ -9,7 +9,7 @@ module.exports = define(
     logger,
     date,
     coinGeckoApiIntegrationService,
-    constants: { URLS, ZERO_ADDRESS, TRANSACTION },
+    constants: { URLS, ZERO_ADDRESS, TRANSACTION, evmNetworkIdNativeTokenAddresses },
     httpClient,
     networkTokenDecimalAbiService,
     bigNumber,
@@ -213,6 +213,9 @@ module.exports = define(
                 }
               }
 
+              const address =
+                (networkId === 137 && subTransaction.address) === ZERO_ADDRESS ? evmNetworkIdNativeTokenAddresses[networkId] : subTransaction.address;
+
               const operationDetails = {
                 type: operationTransferType,
                 details: {
@@ -223,7 +226,8 @@ module.exports = define(
                   token: {
                     symbol: tokenInfo?.symbol ?? config.networks[networkId].token.defaultSymbol,
                     logoUrl: tokenInfo?.logoUrl ?? config.networks[networkId].token.defaultLogo,
-                    address: subTransaction.address,
+                    address,
+                    networkId,
                   },
                 },
               };
