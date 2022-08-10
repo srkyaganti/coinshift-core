@@ -81,5 +81,16 @@ module.exports = () => {
     }
   });
 
+  router.get('/nudge', userContextMiddleware, async (req, res, next) => {
+    try {
+      const { query: filters } = req;
+      logger.info(`Nudge user for ${filters}`);
+      const details = await userAccountOrganisationService.nudgeUser(filters);
+      res.status(Status.OK).json(Success(details));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   return router;
 };

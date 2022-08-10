@@ -1,5 +1,5 @@
 const { createAccounts, importAccounts, transactionAccountFilter } = require('../validators/schemas/accounts');
-const { balanceSchema } = require('../validators/schemas/organisation');
+const { balanceSchema, nudgeFilter } = require('../validators/schemas/organisation');
 
 const MODULE = 'ACCOUNT';
 
@@ -31,6 +31,12 @@ module.exports = {
       module: MODULE,
       actionName: 'LIST_ACCOUNT_TRANSACTIONS',
       description: 'List account transactions by account id',
+    },
+    '/V1/users/organisations/accounts/nudge': {
+      schema: nudgeFilter,
+      module: MODULE,
+      actionName: 'NUDGE_USER',
+      description: 'Nudge User',
     },
   },
 };

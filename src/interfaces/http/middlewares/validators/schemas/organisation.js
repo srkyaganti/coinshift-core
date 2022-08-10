@@ -40,4 +40,10 @@ module.exports = {
   invitationConfirmationSchema: Joi.object().keys({
     action: Joi.string().valid('ACCEPT', 'REJECT').required(),
   }),
+
+  nudgeFilter: Joi.object().keys({
+    safeAddress: Joi.string().required(),
+    walletAddress: Joi.string().required(),
+    networkId: Joi.number().required(),
+  }),
 };

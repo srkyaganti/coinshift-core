@@ -962,6 +962,32 @@ module.exports = define(
       return { count: 0, rows: [] };
     };
 
+    const nudgeUser = async ({ safeAddress, walletAddress, networkId }) => {
+      walletAddress = web3.toCheckSum(walletAddress);
+      safeAddress = web3.toCheckSum(safeAddress);
+      const ownersMap = await gnosisService.getSafeOwners({ requests: { safeAddress, networkId } });
+      const { owners } = ownersMap?.[safeAddress]?.[networkId] || [];
+      if (!owners.includes(walletAddress)) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User is not part of safe');
+      }
+      // get all org from safe address and network id
+      const userObj = await userService.findUserByWalletAddress(walletAddress);
+      if (!userObj) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User does not exist');
+      }
+      const userId = userObj.id;
+      const accountObj = await accountService.findAccountByAccountAddressAndNetworkId(safeAddress, networkId);
+      if (!accountObj) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account does not exist');
+      }
+      const accountId = accountObj.id;
+      const usersOrgs = await userAccountOrganisationRepository.findInvitationAcceptedSignersByUserIdAccountId(userId, accountId);
+      if (usersOrgs.length > 0) {
+        return { nudge: true };
+      }
+      return { nudge: false };
+    };
+
     return {
       changeThresholdOrManageUsers: eventService.subscribeToAppEvent([events.OWNER_OPERATION], changeThresholdOrManageUsers),
       bulkCreateAccount,
@@ -983,6 +1009,7 @@ module.exports = define(
       ),
       bulkCreateAccountEventHandler: eventService.subscribeToAppEvent([events.BULK_ACCOUNT_IMPORT], bulkCreateAccountEventHandler),
       getStreamsByOrgIdWithFilters,
+      nudgeUser,
     };
   }
 );
