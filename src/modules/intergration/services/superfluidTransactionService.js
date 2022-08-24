@@ -137,18 +137,21 @@ module.exports = define(
       }
       const endpoint = NETWORKS[networkId];
       const uniqueStreamMap = new Map();
-      const response = await graphqlClient.get({ endpoint, query: _getHistoryQuery({ accountAddress: accountAddress.toLowerCase() }) });
-      const activeStreamsTransactionObj = await getUniqueMapOfReceiverToken({
-        uniqueStreamMap,
-        streams: response.streams,
-        networkId,
-        superTokens,
-      });
-      const activeStreamArr = [];
-      for (const activeStream of activeStreamsTransactionObj.values()) {
-        activeStreamArr.push(activeStream);
+      const response = await graphqlClient.get({ endpoint, query: _getHistoryQuery({ accountAddress: accountAddress.toLowerCase() }) }).catch();
+      if (response?.streams) {
+        const activeStreamsTransactionObj = await getUniqueMapOfReceiverToken({
+          uniqueStreamMap,
+          streams: response.streams,
+          networkId,
+          superTokens,
+        });
+        const activeStreamArr = [];
+        for (const activeStream of activeStreamsTransactionObj.values()) {
+          activeStreamArr.push(activeStream);
+        }
+        return { transactionTransformerList: activeStreamArr };
       }
-      return { transactionTransformerList: activeStreamArr };
+      return { transactionTransformerList: [] };
     };
 
     return { getTransactionHistory };

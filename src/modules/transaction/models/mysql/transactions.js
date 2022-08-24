@@ -127,6 +127,9 @@ module.exports = (sequelize, DataTypes) => {
     Transaction.hasMany(models.transaction_hash_log, {
       sourceKey: 'id',
     });
+    Transaction.hasMany(models.entity_tag, {
+      foreignKey: 'entityId',
+    });
   };
 
   return Transaction;

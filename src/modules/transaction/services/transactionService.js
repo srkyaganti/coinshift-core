@@ -1,7 +1,8 @@
 const { define } = require('src/containerHelper');
 const xss = require('xss');
+const { parse } = require('json2csv');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit } = require('ramda');
+const { omit, uniq } = require('ramda');
 const { Op } = require('sequelize');
 
 module.exports = define(
@@ -32,8 +33,11 @@ module.exports = define(
     transactionNotesService,
     organisationAccountService,
     cache,
+    cls,
     streamPayoutService,
     superTokenService,
+    contactService,
+    sequelize: { sequelize },
   }) => {
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
@@ -59,7 +63,11 @@ module.exports = define(
         organisationId,
       } = transactionInfo;
       const coinshiftNonce = metadata?.input?.APPROVE?.nonce ?? 0;
-      const blockChainNonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId, organisationId });
+      const blockChainNonce = await gnosisService.getTransactionNonce({
+        safeAddress: accountAddress,
+        networkId,
+        organisationId,
+      });
       const isExecutable = blockChainNonce > coinshiftNonce;
       let doPastTransactionExist = false;
       const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
@@ -137,7 +145,14 @@ module.exports = define(
       const { networkId, accountAddress } = accountDetails;
 
       const user = await userService.findUserByUserId(loggedInUserId);
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const safeOwnersResult = await gnosisService.getSafeOwners({
+        requests: [
+          {
+            safeAddress: accountAddress,
+            networkId,
+          },
+        ],
+      });
       const { owners } = safeOwnersResult[accountAddress][networkId];
       const isSigner = owners.includes(user.walletAddress);
       if (
@@ -145,7 +160,11 @@ module.exports = define(
           transactionType
         )
       ) {
-        const { ownerValidation, message } = _manageOwnersValidation({ owners, transactionType, operations: operationsInput });
+        const { ownerValidation, message } = _manageOwnersValidation({
+          owners,
+          transactionType,
+          operations: operationsInput,
+        });
         if (ownerValidation) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, message);
         }
@@ -224,8 +243,15 @@ module.exports = define(
           ].includes(operation.type)
         ) {
           const tokenAddress = operation.token.address;
-          const superTokenInfo = await superTokenService.getSuperTokenByUnderlyingAddressAndNetworkId({ networkId, tokenAddress });
-          operation.superToken = { symbol: superTokenInfo.symbol, address: superTokenInfo.address, decimal: superTokenInfo.decimal };
+          const superTokenInfo = await superTokenService.getSuperTokenByUnderlyingAddressAndNetworkId({
+            networkId,
+            tokenAddress,
+          });
+          operation.superToken = {
+            symbol: superTokenInfo.symbol,
+            address: superTokenInfo.address,
+            decimal: superTokenInfo.decimal,
+          };
         }
         if (
           [
@@ -273,7 +299,11 @@ module.exports = define(
         if (notes) {
           await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
         }
-        executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED && (await accountService.captureNonce({ accountId, nonce }));
+        executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
+          (await accountService.captureNonce({
+            accountId,
+            nonce,
+          }));
       })();
       // notification
       const eventName = transactionUtilService.getCreateNotificationEventName({ transactionType, isProposal });
@@ -401,7 +431,14 @@ module.exports = define(
       }
       const { accountAddress, networkId } = accountDetails;
       // fetch owners from blockchain
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const safeOwnersResult = await gnosisService.getSafeOwners({
+        requests: [
+          {
+            safeAddress: accountAddress,
+            networkId,
+          },
+        ],
+      });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
 
       const transactionObject = {};
@@ -467,7 +504,13 @@ module.exports = define(
         // capture transaction hash in log table
         await transaction(async () => {
           await transactionHashLogService.createTransactionHashLog({ transactionHash, transactionId });
-          await transactionRepository.update({ ...transactionObject, executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED }, transactionId);
+          await transactionRepository.update(
+            {
+              ...transactionObject,
+              executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+            },
+            transactionId
+          );
         })();
         // capture transaction hash and mark status as complete
         await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, {
@@ -497,7 +540,12 @@ module.exports = define(
         const eventName = action;
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {
-          account: { id: transactionDetails.accountId, networkId, name: accountDetails.name, accountAddress: accountDetails.accountAddress },
+          account: {
+            id: transactionDetails.accountId,
+            networkId,
+            name: accountDetails.name,
+            accountAddress: accountDetails.accountAddress,
+          },
           user: loggedInUser,
           organisation: { id: organisationId },
           transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
@@ -505,7 +553,12 @@ module.exports = define(
         });
         await eventService.publishAppEvent(eventName, {
           payload: { action, transactionHash },
-          account: { id: transactionDetails.accountId, networkId, name: accountDetails.name, accountAddress: accountDetails.accountAddress },
+          account: {
+            id: transactionDetails.accountId,
+            networkId,
+            name: accountDetails.name,
+            accountAddress: accountDetails.accountAddress,
+          },
           user: loggedInUser,
           organisation: { id: organisationId },
           transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
@@ -595,7 +648,10 @@ module.exports = define(
       let { signingData } = transactionInfo;
       transactionInfo = omit(['signingData'], transactionInfo);
       const transactionFiatBalanceMap = new Map();
-      const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: [transactionId], organisationId });
+      const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({
+        ids: [transactionId],
+        organisationId,
+      });
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
       // transactionInfo.ownersCount = owners.length;
@@ -613,15 +669,33 @@ module.exports = define(
         delete transactionInfo.signingData;
         // delete transactionInfo.notes;
       }
-      const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId, organisationId });
+      const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({
+        transactionId,
+        organisationId,
+      });
       if (transactionNote) {
         transactionInfo.notes = transactionNote?.[0]?.notes;
       }
 
-      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const safeOwnersResult = await gnosisService.getSafeOwners({
+        requests: [
+          {
+            safeAddress: accountAddress,
+            networkId,
+          },
+        ],
+      });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
+      transactionInfo?.account && (transactionInfo.account.watchedSafe = !owners.includes(walletAddress));
       if (TRANSACTION.EXECUTION_STATUS.SUBMITTED === transactionInfo.executionStatus) {
-        await cache.set(cacheKeys.transactionTimeline(accountAddress, networkId), JSON.stringify({ owners, threshold }), CACHE_EXPIRY.TIMELINE);
+        await cache.set(
+          cacheKeys.transactionTimeline(accountAddress, networkId),
+          JSON.stringify({
+            owners,
+            threshold,
+          }),
+          CACHE_EXPIRY.TIMELINE
+        );
       }
 
       transactionInfo = await transactionUtilService.getTransactionSnaphotOrRealTimeData({
@@ -805,6 +879,7 @@ module.exports = define(
         if (filters.status === 'HISTORY') {
           isHistory = true;
           delete filters.organisationId;
+          // FORM FILTER WHERE CLAUSE OPTIONALLY
         }
         filters.status = statuses;
       } else {
@@ -816,16 +891,42 @@ module.exports = define(
       }
       let sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       if (isHistory) {
-        sequelizeWhere = {
-          [Op.or]: [
-            sequelizeWhere,
-            {
-              execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
-              accountId: filters.accountId,
-              organisationId,
-            },
-          ],
-        };
+        if (filters.accountAddresses) {
+          const accountNetworkArr = [];
+          for (const filterItem of filters.accountAddresses) {
+            const [networkId, accountAddress] = filterItem.split('_');
+            accountNetworkArr.push({ network_id: networkId, account_address: accountAddress });
+          }
+          const accounts = await accountService.findByAccountAddressNetworkId({ [Op.or]: accountNetworkArr });
+          const accountIds = accounts.map((account) => account.id);
+          filters.accountIds = accountIds;
+        }
+        const myFilters = transactionUtilService.generateFilterWhereClause(filters);
+        sequelizeWhere[Op.and] = myFilters;
+        if (filters.accountId) {
+          sequelizeWhere = {
+            [Op.or]: [
+              sequelizeWhere,
+              {
+                execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                accountId: filters.accountId,
+                // organisationId,
+                [Op.and]: myFilters,
+              },
+            ],
+          };
+        } else {
+          sequelizeWhere = {
+            [Op.or]: [
+              sequelizeWhere,
+              {
+                execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                // organisationId,
+                [Op.and]: myFilters,
+              },
+            ],
+          };
+        }
       } else if (isRecentTransaction) {
         sequelizeWhere = {
           [Op.or]: [
@@ -845,6 +946,7 @@ module.exports = define(
           ],
         };
       }
+      const { offset, limit } = cls.getPagination();
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
           'id',
@@ -867,14 +969,18 @@ module.exports = define(
           'createdAt',
         ],
         sequelizeWhere,
-        orderBy
+        orderBy,
+        limit,
+        offset
       );
       const [transactionInitiatorMap, accountIds, transactionFiatBalanceMap] = [new Map(), [], new Map()];
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
       let userActionCountObj = {};
-      const transactionObj = new Map(transactionDetails.rows.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]));
+      const transactionObj = new Map(transactionDetails.map((transactionDetail) => [transactionDetail.id, transactionDetail.createdBy]));
       const transactionIds = [];
-      for (const transactionDetail of transactionDetails.rows) {
+      const count = await transactionRepository.count(sequelizeWhere);
+      for (const [index, transactionDet] of transactionDetails.entries()) {
+        const transactionDetail = transactionDet.get({ plain: true });
         transactionInitiatorMap.set(transactionDetail.id, transactionDetail.createdBy);
         accountIds.push(transactionDetail.accountId);
         transactionIds.push(transactionDetail.id);
@@ -884,9 +990,16 @@ module.exports = define(
         transactionDetail.executedBy && executedByIds.push(transactionDetail.executedBy);
         userActionCountObj[transactionDetail.id] = { approvedCount: 0, rejectedCount: 0 };
         transactionFiatBalanceMap.set(transactionDetail.id, 0);
+        delete transactionDetail.transaction_operations;
+        delete transactionDetail.account;
+        delete transactionDetail.entity_tag;
+        transactionDetails[index] = transactionDetail;
       }
       const transactionNotesMap = new Map();
-      const transactionNotes = await transactionNotesService.getTransactionByTransactionIdOrgId({ transactionId: transactionIds, organisationId });
+      const transactionNotes = await transactionNotesService.getTransactionByTransactionIdOrgId({
+        transactionId: transactionIds,
+        organisationId,
+      });
       for (const transactionNote of transactionNotes) {
         transactionNotesMap.set(transactionNote.transactionId, transactionNote.notes);
       }
@@ -897,10 +1010,12 @@ module.exports = define(
       );
       const uniqueAccountIds = Array.from(new Set(accountIds));
       const accountMap = await organisationAccountService.getAccountMapByAccountIds(uniqueAccountIds, organisationId);
-      const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({ ids: Array.from(transactionObj.keys()), organisationId });
+      const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({
+        ids: Array.from(transactionObj.keys()),
+        organisationId,
+      });
       const userMap = await userService.getUserMapByUserIds([...createdByIds, ...initiatedByIds, ...proposedByIds, ...executedByIds]);
-      for (let transactionDetail of transactionDetails.rows) {
-        transactionDetail = transactionDetail.get({ plain: true });
+      for (const transactionDetail of transactionDetails) {
         transactionDetail.actionsCount = userActionCountObj[transactionDetail.id];
         transactionDetail.operations = transactionOperationsMap.get(transactionDetail.id);
         transactionDetail.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT &&
@@ -913,6 +1028,15 @@ module.exports = define(
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
         transactionDetail.executedBy = userMap.get(transactionDetail.executedBy) ?? {};
         transactionDetail.notes = transactionNotesMap.get(transactionDetail.id) ?? '';
+        // filters
+
+        // organisation_id, account_id, from(contact || account) (outgoing), to (contact || account) (incoming)
+        // tags,assets,payment_mode(transaction type), include_external_transactions (origin),
+        // transaction_type will be transaction operation type,
+        // status will be execution status
+
+        // for zapper, we have transaction type as incoming, outgoing, exchange as transaction type.
+        // for coinshift transaction, we have mass payout, stream payout.
 
         if (organisationId !== transactionDetail.organisationId) {
           delete transactionDetail?.createdBy?.email;
@@ -926,12 +1050,198 @@ module.exports = define(
 
           delete transactionDetail?.executedBy?.email;
           delete transactionDetail?.executedBy?.name;
+
+          for (const operation of transactionDetail.operations) {
+            delete operation?.details?.metaInfo?.name;
+          }
         }
 
         delete transactionDetail.accountId;
         delete transactionDetail.organisationId;
       }
-      return transactionDetails;
+      return { count, rows: transactionDetails };
+    };
+
+    const getTransactionsReport = async (filters, user) => {
+      const organisationId = user.organisation.id;
+
+      if (!filters.accountAddresses) {
+        // get accounts from database
+        const accounts = await sequelize.query(
+          `SELECT account.account_address as accountAddress, account.network_id as networkId FROM organisation_account join account on organisation_account.account_id = account.id WHERE organisation_account.organisation_id = '${organisationId}' and organisation_account.is_active = true;`,
+          { type: sequelize.QueryTypes.SELECT }
+        );
+        filters.accountAddresses = accounts.map(({ accountAddress, networkId }) => `${networkId}_${accountAddress}`);
+      }
+
+      const { rows } = await findAllTransactionsBy({
+        ...filters,
+        organisationId,
+        offset: 0,
+        limit: Number.MAX_SAFE_INTEGER,
+      });
+
+      const contacts = (await contactService.getAllContactsByOrgId({ organisationId: user.organisation.id, searchParams: {} })).rows;
+
+      await Promise.all(
+        rows.map(async (e) => {
+          const networkId = e?.account?.networkId;
+
+          let date;
+          if (e.executedAt) {
+            date = new Date(e.executedAt);
+          } else {
+            let retry = 5;
+            const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+            let receipt = await web3RpcInstance.eth.getTransactionReceipt(e.transactionHash);
+            while (!receipt) {
+              receipt = await web3RpcInstance.eth.getTransactionReceipt(e.transactionHash);
+              await utils.sleep(2000);
+              retry--;
+              if (retry === 0) {
+                break;
+              }
+            }
+            const { blockNumber } = receipt;
+            const block = await web3RpcInstance.eth.getBlock(blockNumber);
+            date = new Date(block.timestamp * 1000);
+            await transactionRepository.update({ executedAt: date }, e.id);
+          }
+
+          const yyyy = date.getUTCFullYear();
+          let mm = date.getUTCMonth() + 1; // Months start at 0!
+          let dd = date.getUTCDate();
+          if (dd < 10) dd = `0${dd}`;
+          if (mm < 10) mm = `0${mm}`;
+          e.date = `${mm}/${dd}/${yyyy}`;
+
+          // eslint-disable-next-line prefer-destructuring
+          e.time = date.toTimeString().split(' ')[0];
+
+          e.accountName = e?.account?.accountName;
+          e.accountAddress = `${config.networks[networkId].shortName}:${e?.account?.accountAddress}`;
+          e.walletAddress = e?.createdBy?.walletAddress;
+
+          let fromAddresses = (e?.operations ?? [])
+            .filter(({ type }) => type === 'ERC20_INCOMING')
+            .map(({ details: { to } }) => to)
+            .filter((i) => i);
+          // make it unique
+          fromAddresses = uniq(fromAddresses);
+
+          e.from = fromAddresses.join('\n');
+          e.fromNames = fromAddresses
+            .map(
+              (fromAddress) =>
+                contacts.find(({ address, networks }) => fromAddress === address && (!networks ? true : networks.includes(networkId)))?.name ?? ''
+            )
+            .join('\n');
+
+          const erc20OutgoingAddresses = (e?.operations ?? [])
+            .filter(({ type }) => type === 'ERC20_OUTGOING')
+            .map(({ details: { to } }) => to)
+            .filter((i) => i);
+          const superFluidOutgoingStreamAddresses = (e?.operations ?? [])
+            .filter(({ type }) => type === 'SUPER_TOKEN_OUTGOING_STREAM')
+            .map(({ details: { to } }) => to)
+            .filter((i) => i);
+
+          const toAddresses = [...erc20OutgoingAddresses, ...superFluidOutgoingStreamAddresses];
+
+          e.toNames = toAddresses
+            .map((toAddress) => {
+              const contact = contacts.find(({ address }) => toAddress.toUpperCase() === address.toUpperCase());
+              if (!contact) {
+                return '';
+              }
+              if (contact.networks) {
+                return contact.networks.includes(networkId) ? contact.name : '';
+              }
+              return contact?.name ?? '';
+            })
+            .join('\n');
+
+          e.to = toAddresses.join('\n');
+
+          const tokens = Array.from(new Set((e?.operations ?? []).map((operation) => operation?.details?.token?.symbol).filter((token) => token)));
+
+          e.symbol = tokens.join('\n');
+
+          e.amount = tokens
+            .map((token) =>
+              (e?.operations ?? [])
+                .filter((operation) => operation?.details?.token?.symbol === token)
+                .map(({ details: { amount }, type }) => (type === 'ERC20_INCOMING' ? amount : -amount))
+                .reduce((a, b) => bigNumber.add(a, b), bigNumber.wrap(0))
+                .toFixed(8)
+            )
+            .join('\n');
+
+          e.link = `${config.networks[networkId]?.exploreUrl}${e.transactionHash}`;
+
+          e.origin = e.origin === 'COINSHIFT_CORE' ? 'Coinshift' : 'Gnosis';
+
+          e.fiatCurrency = 'USD';
+
+          e.transactionFeeInToken = nativeTokenUtilService.getNativeTokenInfo(networkId)?.symbol;
+
+          e.tags = (e?.tags ?? []).map(({ label }) => label).join(', ');
+
+          e.totalFiatBalance =
+            e.transactionType.includes('MASS_PAYOUT') && e.direction.includes('OUTGOING') ? -e.totalFiatBalance : e.totalFiatBalance;
+
+          if (e.walletAddress) {
+            try {
+              const createdByUser = await userService.findUserByUserId(e.createdBy.id);
+              if (createdByUser) {
+                e.createdByName = createdByUser?.name ?? '';
+              } else {
+                e.createdByName = '';
+              }
+            } catch (error) {
+              logger.error(error);
+            }
+          }
+
+          if (e.direction === 'OUTGOING' && fromAddresses.length === 0) {
+            e.from = e?.account?.accountAddress ?? '';
+          }
+
+          if (e.direction === 'INCOMING' && toAddresses.length === 0) {
+            e.to = e?.account?.accountAddress ?? '';
+            e.toNames = e?.account?.accountName ?? '';
+          }
+        })
+      );
+
+      return parse(rows, {
+        fields: [
+          { value: 'date', label: 'Executed Date' },
+          { value: 'time', label: 'Executed Time' },
+          { value: 'accountName', label: 'Safe name' },
+          { value: 'accountAddress', label: 'Safe Address' },
+          { value: 'origin', label: 'Origin' },
+          { value: 'transactionType', label: 'Transaction Type' },
+          // { value: 'direction', label: 'Transaction Type' },
+          // { value: 'transactionType', label: 'Transaction Mode' },
+          { value: 'executionStatus', label: 'status' },
+          { value: 'symbol', label: 'Token' },
+          { value: 'amount', label: 'Total amount spent(in Token)' },
+          { value: 'totalFiatBalance', label: 'Total amount spent(in fiat)' },
+          { value: 'fiatCurrency', label: 'Fiat Currency' }, // pending
+          { value: 'transactionFee', label: 'Transaction Fees' }, // should be negative
+          { value: 'transactionFeeInToken', label: 'Transaction Fees Token' },
+          { value: 'from', label: 'From Address' },
+          { value: 'toNames', label: 'To' },
+          { value: 'to', label: 'To Address' },
+          { value: 'createdByName', label: 'Created By Name' },
+          { value: 'walletAddress', label: 'Created By Address' },
+          { value: 'tags', label: 'Tag' },
+          { value: 'notes', label: 'Note' },
+          { value: 'transactionHash', label: 'Transaction Hash' },
+          { value: 'link', label: 'Explorer URL' },
+        ],
+      });
     };
 
     const updateTransaction = async (data) => {
@@ -968,6 +1278,7 @@ module.exports = define(
       getTransactions,
       isTransactionExecutable,
       findAllTransactionsBy,
+      getTransactionsReport,
       updateTransaction,
       getSubmittedTransactions,
       updateTransactionMetadata,

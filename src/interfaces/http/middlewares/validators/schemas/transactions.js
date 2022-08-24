@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { join } = require('ramda');
 const { TRANSACTION } = require('src/constants');
 
 // const transactionTransferOptions = [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING];
@@ -198,6 +199,28 @@ module.exports = {
         .valid(...Object.values([TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE, TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD]))
         .required(),
       notes: Joi.string().optional(),
+    }),
+
+  getTransactionsReportFilter: Joi.object()
+    .optional()
+    .keys({
+      acccountIds: Joi.array().items(Joi.string().required()).required(),
+    }),
+
+  getFilterReport: Joi.object()
+    .required()
+    .keys({
+      acccountIds: Joi.array().items(Joi.string().required()).required(),
+      from: Joi.array().items(Joi.string().required()).required(),
+      to: Joi.array().items(Joi.string().required()).required(),
+      tags: Joi.array().items(Joi.string().required()).required(),
+      assets: Joi.array().items(Joi.string().required()).required(),
+      payment_mode: Joi.array().items(Joi.string().valid('SUPERFLUID', 'MASS_PAYOUT').required()).required(),
+      include_external_transactions: Joi.boolean().default(false).required(),
+      start_date: Joi.date().timestamp('unix').required(),
+      end_date: Joi.date().timestamp('unix').required(),
+      transaction_type: Joi.array().items(Joi.string().valid('INCOMING', 'OUTGOING', 'SWAP').required()).required(),
+      status: Joi.array().items(Joi.string().valid('SUCCESS', 'FAILED', 'REJECTED').required()).required(),
     }),
 
   validateStream: Joi.object().required().keys({

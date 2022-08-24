@@ -48,6 +48,9 @@ module.exports = (sequelize, DataTypes) => {
     EntityTag.belongsTo(models.tag, {
       foreignKey: 'tagId',
     });
+    EntityTag.belongsTo(models.transaction, {
+      foreignKey: 'entityId',
+    });
   };
 
   return EntityTag;

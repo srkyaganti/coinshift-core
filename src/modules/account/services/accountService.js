@@ -144,6 +144,8 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
 
   const captureNonce = async ({ accountId, nonce }) => accountRepository.update({ nonce }, accountId);
 
+  const findByAccountAddressNetworkId = async (accountNetworkArr) => accountRepository.findAllBy(['id'], accountNetworkArr);
+
   const markAccountAddressesAsDeactive = (accountAddresses) =>
     Promise.all(accountAddresses.map((accountAddress) => accountRepository.updateBy({ isActive: false }, { accountAddress })));
 
@@ -163,5 +165,6 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
     findAccountByAccountIds,
     getAccountsToSyncActiveSuperfluidTransactions,
     findAccountById,
+    findByAccountAddressNetworkId,
   };
 });

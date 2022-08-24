@@ -4,6 +4,8 @@ const {
   captureTransactionHash,
   updateTransaction,
   captureProposalUserAction,
+  getTransactionsReportFilter,
+  getFilterReport,
   validateStream,
   validateStreams,
 } = require('../validators/schemas/transactions');
@@ -59,6 +61,16 @@ module.exports = {
       module: MODULE,
       actionName: 'CHECK_TRANSACTION_EXECUTABLE',
       description: 'Check if transaction is executable or not',
+    },
+    '/api/V1/transactions/export/filter': {
+      module: getTransactionsReportFilter,
+      actionName: 'GET_TRANSACTIONS_REPORT_FILTERS',
+      description: 'get export transaction filters',
+    },
+    '/api/V1/transactions/export': {
+      module: getFilterReport,
+      actionName: 'GET_REPORT_FILTERS',
+      description: 'get report of filters from transaction',
     },
   },
   put: {

@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { Op, fn, literal } = require('sequelize');
 
 module.exports = define(
   'transactionUtilService',
@@ -390,6 +391,195 @@ module.exports = define(
       return transactionInfo;
     };
 
+    const generateFilterWhereClause = (filters) => {
+      const filtersArr = [];
+      const ownerManagementOperations = [];
+      // eslint-disable-next-line prefer-const
+      for (let [key, filterItems] of Object.entries(filters)) {
+        switch (key) {
+          case 'assets': {
+            const filterEntities = [];
+            for (const filterItem of filterItems) {
+              const [networkId, address] = filterItem.split('_');
+              filterEntities.push({
+                [Op.and]: [
+                  // eslint-disable-next-line prefer-template
+                  fn('JSON_CONTAINS', literal('`transaction_operations`.`details`'), '"' + address + '"', literal("'$.token.address'")),
+                  literal(`\`account\`.\`network_id\`=${networkId}`),
+                ],
+              });
+              // eslint-disable-next-line prefer-template
+              // fn('JSON_CONTAINS', literal('`transaction_operations`.`details`'), '"' + filterItem + '"', literal("'$.token.address'"))
+            }
+            filtersArr.push({ [Op.or]: filterEntities });
+
+            logger.info(JSON.stringify(filtersArr));
+            continue;
+          }
+          case 'tags': {
+            const filterEntities = [];
+            for (const filterItem of filterItems) {
+              if (filterItem === 'untaggedTransactions') {
+                filterEntities.push({ '$entity_tags->tag.id$': null });
+              } else {
+                filterEntities.push({ '$entity_tags->tag.id$': filterItem, '$entity_tags.is_active$': true });
+              }
+            }
+            filtersArr.push({ [Op.or]: filterEntities });
+            continue;
+          }
+          case 'transactionType': {
+            const [transactionTypes, transactionalFilter, directionFilterArr] = [[], [], []];
+            let filterEntities = [];
+            let [isIncomingOrExchange, isOutgoingOperation, otherFilters, transactionTypeFilter] = [false, false, true, []];
+
+            // owner Management filters
+            for (const filterItem of filterItems) {
+              if (
+                [
+                  TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+                  TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+                  TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+                  TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+                ].includes(filterItem)
+              ) {
+                filterEntities.push({ $transaction_type$: filterItem });
+              }
+            }
+            filterEntities.length > 0 && ownerManagementOperations.push({ [Op.or]: filterEntities });
+            filterEntities = [];
+            // mass payout / stream payout
+            for (const filterItem of filterItems) {
+              if ([TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT, TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT].includes(filterItem)) {
+                otherFilters = false;
+                filterEntities.push({ $transaction_type$: filterItem });
+                transactionTypes.push(filterItem);
+              }
+            }
+            // remove element from array
+            filterItems = filterItems.filter((filter) => ['INCOMING', 'EXCHANGE', 'OUTGOING'].includes(filter));
+            // mass payout / stream payout conjunction with incoming/outgoing/exchange, dont allow owner management filter mixed up with other transaction types
+            for (const filterItem of filterItems) {
+              transactionalFilter.push({ $transaction_type$: filterItem });
+              if (transactionTypes.length > 0 && ['INCOMING', 'EXCHANGE'].includes(filterItem)) {
+                const filterParamArr = [...filterEntities];
+                otherFilters = false;
+                const filteredQuery = { $transaction_type$: filterItem };
+                filterParamArr.push(filteredQuery);
+                isIncomingOrExchange = true;
+                if (isOutgoingOperation && transactionTypeFilter.length > 0) {
+                  const transactionTypeFilterClone = [...transactionTypeFilter];
+                  transactionTypeFilter = [];
+                  transactionTypeFilter.push({ [Op.or]: { [Op.or]: [...transactionTypeFilterClone], [Op.and]: filterEntities } });
+                } else {
+                  transactionTypeFilter.push(filterParamArr);
+                }
+              } else if (transactionTypes.length > 0 && ['OUTGOING'].includes(filterItem)) {
+                otherFilters = false;
+                isOutgoingOperation = true;
+                transactionTypeFilter.push({ [Op.or]: filterEntities });
+              } else if (transactionTypes.length === 0 && ownerManagementOperations.length === 0) {
+                if (directionFilterArr.length > 0) {
+                  if (['OUTGOING'].includes(filterItem)) {
+                    directionFilterArr[0].$transaction_type$.push([
+                      TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+                      TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+                      'OUTGOING',
+                    ]);
+                  }
+                  if (['INCOMING', 'EXCHANGE'].includes(filterItem)) {
+                    directionFilterArr[0].$transaction_type$.push(filterItem);
+                  }
+                } else {
+                  if (['OUTGOING'].includes(filterItem)) {
+                    directionFilterArr.push({
+                      $transaction_type$: [TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT, TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT, 'OUTGOING'],
+                    });
+                  }
+                  if (['INCOMING', 'EXCHANGE'].includes(filterItem)) {
+                    directionFilterArr.push({ $transaction_type$: [filterItem] });
+                  }
+                }
+              }
+            }
+            if (filterEntities.length === 0 && ownerManagementOperations.length === 0 && directionFilterArr.length > 0) {
+              otherFilters = false;
+              filtersArr.push(directionFilterArr);
+            } else if (isOutgoingOperation && filterEntities.length > 0) {
+              otherFilters = false;
+              filtersArr.push({ [Op.or]: [...filterEntities] });
+            } else {
+              transactionTypeFilter.length > 0 && filtersArr.push({ [isOutgoingOperation ? Op.or : Op.and]: transactionTypeFilter });
+              if ((!isIncomingOrExchange || !isOutgoingOperation) && filterEntities.length > 0) {
+                filtersArr.push({ [Op.or]: [ownerManagementOperations, { [Op.or]: filterEntities }] });
+              } else if (filterEntities.length > 0 && ownerManagementOperations.length > 0 && transactionalFilter.length > 0) {
+                // show only owner filters
+                otherFilters = false;
+                filtersArr.push(ownerManagementOperations);
+              } else if (ownerManagementOperations.length > 0 && transactionalFilter.length > 0) {
+                otherFilters = false;
+                filtersArr.push([...ownerManagementOperations, ...transactionalFilter]);
+              } else if (ownerManagementOperations.length > 0 && transactionalFilter.length === 0 && filterEntities.length === 0) {
+                otherFilters = false;
+                filtersArr.push([...ownerManagementOperations]);
+              }
+            }
+            // only incoming/exchange conjuction with outgoing only, dont allow owner management filter mixed up with other transaction types
+            if (otherFilters) {
+              filterEntities = [];
+              for (const filterItem of filterItems) {
+                const filteredQuery = { $transaction_type$: filterItem };
+                filterEntities.push(filteredQuery);
+              }
+              filterEntities.length > 0 && filtersArr.push({ [Op.or]: filterEntities });
+            }
+            continue;
+          }
+          case 'to': {
+            // account filter left out for incoming txs
+            const filterEntities = [];
+            for (const filterItem of filterItems) {
+              // eslint-disable-next-line prefer-template
+              filterEntities.push(fn('JSON_CONTAINS', literal('`transaction_operations`.`details`'), '"' + filterItem + '"', literal("'$.to'")));
+            }
+            filtersArr.push({ [Op.or]: filterEntities });
+            continue;
+          }
+          case 'from': {
+            // contact filter left out for incoming txs
+            for (const [filterKey, filterItem] of filterItems.entries()) {
+              if (filterItem.startsWith('ACCOUNT_')) {
+                filterItems[filterKey] = filterItem.replace('ACCOUNT_', '');
+              }
+            }
+            filtersArr.push({ accountId: filterItems });
+            continue;
+          }
+          case 'startDate': {
+            filterItems = new Date(Number(filterItems));
+            filtersArr.push({ [Op.or]: [{ submittedAt: { [Op.gte]: filterItems } }, { executedAt: { [Op.gte]: filterItems } }] });
+            continue;
+          }
+          case 'endDate': {
+            filterItems = new Date(Number(filterItems));
+            filtersArr.push({ [Op.or]: [{ submittedAt: { [Op.lte]: filterItems } }, { executedAt: { [Op.lte]: filterItems } }] });
+            continue;
+          }
+          case 'transactionStatus': {
+            filtersArr.push({ $execution_status$: { [Op.in]: filterItems } });
+            continue;
+          }
+          case 'accountIds': {
+            filtersArr.push({ accountId: filterItems });
+            continue;
+          }
+          default:
+            continue;
+        }
+      }
+      return filtersArr;
+    };
+
     const calculateStreamedAmount = async ({ startStreamTimeStamp, streamedAmount, token, flowRate }) => {
       const duration = date.difference(startStreamTimeStamp, Date.now());
       streamedAmount = bigNumber.add(streamedAmount, bigNumber.wrap(duration * (flowRate / 10 ** 18)).toFixed(18)).toFixed(8);
@@ -426,6 +616,7 @@ module.exports = define(
       calculateTransactionFee,
       createTransactionSnapshot: eventService.subscribeToAppEvent([events.SNAPSHOT.TRANSACTION], createTransactionSnapshot),
       getTransactionSnaphotOrRealTimeData,
+      generateFilterWhereClause,
       calculateStreamedAmount,
       getCreateNotificationEventName,
     };

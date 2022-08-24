@@ -9,7 +9,29 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { transactionService, transactionHashService, logger, transactionProposalService, streamPayoutService } = container.cradle;
+  const { transactionService, transactionHashService, logger, transactionProposalService, transactionExportService, streamPayoutService } =
+    container.cradle;
+
+  router.get('/export/filter', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { query, user } = req;
+
+      const result = await transactionExportService.getTransactionsReportFilter(query, user);
+
+      res.status(200).json(Success({ result }));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/export', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const result = await transactionService.getTransactionsReport(req.query, req.user);
+      res.attachment('coinshift-transactions-report.csv').send(result);
+    } catch (e) {
+      next(e);
+    }
+  });
 
   // TODO: implement methods below
   // create transaction

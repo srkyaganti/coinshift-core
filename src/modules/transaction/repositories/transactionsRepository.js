@@ -1,6 +1,5 @@
 const { define } = require('src/containerHelper');
 const { Op } = require('sequelize');
-const constants = require('../../../constants');
 
 module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION } }) => {
   const transactionModel = sequelize.transaction;
@@ -10,6 +9,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const streamPayOutModel = sequelize.stream_payout;
   const userModel = sequelize.user;
   const transactionHashLogModel = sequelize.transaction_hash_log;
+  const entityTagModel = sequelize.entity_tag;
+  const tagModel = sequelize.tag;
 
   const create = async (data) => transactionModel.create(data);
 
@@ -17,11 +18,54 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
-  const findAndCountAll = async (attributesArr, search, orderBy) =>
-    transactionModel.findAndCountAll({
+  const count = async (search) =>
+    transactionModel.count({
+      distinct: true,
+      subQuery: false,
+      where: search,
+      include: [
+        { model: transactionOperationModel, attributes: [] },
+        { model: accountModel, attributes: [] },
+        {
+          model: entityTagModel,
+          required: false,
+          attributes: [],
+          where: { entityType: 'TRANSACTION' },
+          include: [
+            {
+              model: tagModel,
+              attributes: [],
+            },
+          ],
+        },
+      ],
+    });
+
+  const findAndCountAll = async (attributesArr, search, orderBy, limit, offset) =>
+    transactionModel.findAll({
       attributes: attributesArr,
+      subQuery: false,
       where: search,
       order: [[orderBy, 'DESC']],
+      group: ['id'],
+      include: [
+        { model: transactionOperationModel, attributes: [] },
+        { model: accountModel, attributes: [] },
+        {
+          model: entityTagModel,
+          required: false,
+          attributes: [],
+          where: { entityType: 'TRANSACTION' },
+          include: [
+            {
+              model: tagModel,
+              attributes: [],
+            },
+          ],
+        },
+      ],
+      limit,
+      offset,
     });
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
@@ -141,6 +185,12 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findEntityId = (attrSearch) =>
+    transactionModel.findAndCountAll({
+      attributes: ['transactionHash', 'id'],
+      where: attrSearch,
+    });
+
   const findAllIncomingOutgoingTransactions = (accountIds, startDate, endDate) =>
     transactionModel.findAll({
       attributes: ['id', 'accountId', 'direction'],
@@ -228,6 +278,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findAllIncomingOutgoingTransactions,
     findAccountIdOrgIdByAccountAddress,
     findTransactionOperationsInfoByTransactionHash,
+    findEntityId,
+    count,
     findCreatedStreamTransactionByOrgId,
     // updateByTransactionHash,
   };
