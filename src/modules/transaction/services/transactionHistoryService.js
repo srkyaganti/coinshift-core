@@ -61,7 +61,6 @@ module.exports = define(
         delete transactionItem.input;
         let { transactionOperations } = transactionItem;
         if (transactionHashes.includes(transactionItem.transactionHash)) {
-          logger.info(`Transaction Hash already captured :: ${transactionItem.transactionHash}`);
           // update transaction operation table, get all operations
           const coinshiftTransaction = await transactionRepository.findTransactionOperationsInfoByTransactionHash(transactionItem.transactionHash);
           const operationUpdatedData = [];
@@ -91,7 +90,6 @@ module.exports = define(
             ));
           continue;
         }
-        logger.info(`Transaction obj for transaction hash :: ${transactionItem.transactionHash} is ${JSON.stringify(transactionItem)}`);
         transactionItem.accountId = accountId;
         const transactionObj = omit(['transactionOperations'], transactionItem);
         const txnExists = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash, accountId });
@@ -142,7 +140,6 @@ module.exports = define(
     };
 
     const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId, type }) => {
-      logger.info(`Pulling past transactions from zapper for accountAddress :: ${accountAddress} with networkId :: ${networkId}`);
       await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress, networkId, type });
     };
 

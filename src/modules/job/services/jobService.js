@@ -14,7 +14,6 @@ module.exports = define('cronService', ({ cls, config, logger, lock, utils, cron
           continue;
         }
         if (allCronJobs[cronConfig.jobName]?.job?.running) {
-          logger.info(`Job ${cronConfig.jobName} is running with pattern ${cronConfig.pattern}`);
           continue;
         }
         if (allCronJobs[cronConfig.jobName]) {
@@ -26,7 +25,6 @@ module.exports = define('cronService', ({ cls, config, logger, lock, utils, cron
           await lock.lockResource(jobLock, cronConfig.jobName, 5000).catch(() => {});
           cls.setJob({ jobId: utils.getUUID(), jobName: cronConfig.jobName });
           const job = new CronJob(cronConfig.pattern, cronConfig.fn);
-          logger.info(`Running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`);
           allCronJobs[cronConfig.jobName] = { cronConfig, job };
           allCronJobs[cronConfig.jobName].job.start();
         });
@@ -47,7 +45,6 @@ module.exports = define('cronService', ({ cls, config, logger, lock, utils, cron
           await lock.lockResource(redisLock, cronConfig.jobName, 1000 * 10).catch(() => {});
           cls.setJob({ jobId: utils.getUUID(), jobName: cronConfig.jobName });
           cronConfig.fn();
-          logger.info(`Running Job On Boot Up ${cronConfig.jobName}`);
         });
       } catch (error) {
         logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);

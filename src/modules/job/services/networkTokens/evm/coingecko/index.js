@@ -103,7 +103,6 @@ module.exports = define(
         await networkTokenService.activateNetworkTokens(allTokensItems);
       }
       await Promise.all(promises);
-      logger.info('Mostly used coins are synced');
     };
 
     return { syncCoins, syncMostUsedCoins };

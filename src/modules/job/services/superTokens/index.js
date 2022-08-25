@@ -5,7 +5,6 @@ module.exports = define(
   'superTokenSyncJobService',
   ({
     web3,
-    logger,
     networkTokenService,
     superTokenService,
     graphqlClient,
@@ -35,7 +34,6 @@ module.exports = define(
 
     const sync = async () => {
       const BATCH_SIZE = 20;
-      logger.info('Started Super token sync job');
       for (const [networkId, endpoint] of Object.entries(NETWORKS)) {
         let underlyingAddresses = [];
         const superTokenMap = new Map();
@@ -43,7 +41,6 @@ module.exports = define(
         let query = _getSuperTokenQuery({ offset });
         let superTokensList = await graphqlClient.get({ endpoint, query }).catch();
         while (superTokensList?.tokens && superTokensList.tokens.length > 0) {
-          logger.info(`Fetching ${superTokensList.tokens.length} tokens of networkId ${networkId}`);
           for (const superToken of superTokensList.tokens) {
             if (superToken?.underlyingToken?.id) {
               underlyingAddresses.push(web3.toCheckSum(superToken?.underlyingToken?.id));
@@ -62,7 +59,6 @@ module.exports = define(
         if (underlyingAddresses.length > 0) {
           underlyingAddresses = utils.chunk(underlyingAddresses, BATCH_SIZE);
           for (const underlyingAddressesChunk of underlyingAddresses) {
-            logger.info(`Batch Insert ${underlyingAddressesChunk.length} tokens of networkId ${networkId}`);
             const bulkCreateData = [];
             const networkTokensInfo = await networkTokenService.findAttributesByFilters(['id', 'address'], {
               address: underlyingAddressesChunk,

@@ -412,8 +412,6 @@ module.exports = define(
               // fn('JSON_CONTAINS', literal('`transaction_operations`.`details`'), '"' + filterItem + '"', literal("'$.token.address'"))
             }
             filtersArr.push({ [Op.or]: filterEntities });
-
-            logger.info(JSON.stringify(filtersArr));
             continue;
           }
           case 'tags': {

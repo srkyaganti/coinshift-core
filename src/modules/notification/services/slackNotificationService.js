@@ -2,7 +2,6 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('slackNotificationService', ({ config, logger, constants: { URLS, notifications }, httpClient, notificationLogService }) => {
   const sendNotification = async ({ msg, notificationData }) => {
-    logger.info(`URLS.SLACK - ${URLS.SLACK.URL}`);
     try {
       const msgObj = JSON.stringify(msg, null, 2);
       const text = `\`\`\`${msgObj}\`\`\``;
