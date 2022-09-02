@@ -75,24 +75,19 @@ module.exports = define(
      * List all affiliates with Referral codes
      */
     const listAllAffiliates = async () => {
-      const affiliateResult = await affiliateRepository.findAll();
-      const referralCodes = await referralRepository.findAll(['referralCode', 'affiliateId', 'isActive']);
+      const affiliateResult = (await affiliateRepository.findAll()).map((e) => e.get({ plain: true }));
+      const referralCodes = (await referralRepository.findAll(['referralCode', 'affiliateId', 'isActive'])).map((e) => e.get({ plain: true }));
 
-      const responseMap = new Map();
+      const responseMap = Object.fromEntries(affiliateResult.map(({ id, affiliate }) => [id, { affiliate, referralCodes: [] }]));
 
-      affiliateResult.forEach(({ id, affiliate }) => {
-        responseMap.set(id, { affiliate, referralCodes: [] });
-      });
-
-      for (const referralCodeInstance of referralCodes) {
-        const { referralCode, isActive, affiliateId } = referralCodeInstance.get({ plain: true });
+      for (const { referralCode, isActive, affiliateId } of referralCodes) {
         const eachReferral = {
           referralCode,
           isActive,
           referralLink: getReferralLink(referralCode),
         };
-        if (responseMap.has(affiliateId)) {
-          responseMap.get(affiliateId).referralCodes.push(eachReferral);
+        if (responseMap[affiliateId]) {
+          responseMap[affiliateId].referralCodes.push(eachReferral);
         }
       }
       console.log({ responseMap });
