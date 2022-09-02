@@ -48,6 +48,7 @@ module.exports = define(
     };
 
     const createUser = async (data) => {
+      // TODO: Rakesh to implement referral code logic
       const { signature, signinKey, title, name, email } = data;
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);

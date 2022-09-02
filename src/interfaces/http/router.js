@@ -52,6 +52,7 @@ module.exports = ({
   apiRouter.use(`/api/V1/snapshot`, controller('snapshot', 'index'));
   apiRouter.use(`/api/V1/contacts`, controller('contact', 'index'));
   apiRouter.use(`/api/V1/tags`, controller('tag', 'index'));
+  apiRouter.use(`/api/V1/referral`, controller('referral', 'index'));
   apiRouter.use(`/api/V1/transactions`, controller('transaction', 'index'));
   apiRouter.use(`/api/V1/notifications`, controller('notification', 'notifications'));
   apiRouter.use(`/api/V1/notification/logs`, controller('notification', 'notificationLogs'));
