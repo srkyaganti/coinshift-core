@@ -289,5 +289,5 @@ module.exports = {
       },
     },
   },
-  adminToken: `c00f62ce-6f96-42b8-a0e8-a0c3d573410a`,
+  adminToken: `83ddbf1d-d459-4586-ab87-14b848befd82`,
 };
