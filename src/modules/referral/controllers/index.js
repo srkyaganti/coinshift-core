@@ -6,8 +6,7 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    // authenticateMiddleware,
-    // userContextMiddleware,
+    adminMiddleware,
     logger,
     affiliateService,
     referralService,
@@ -16,7 +15,7 @@ module.exports = () => {
   /**
    * Create Affiliate Link
    */
-  router.post('/', async (req, res, next) => {
+  router.post('/', adminMiddleware, async (req, res, next) => {
     try {
       const { body } = req;
 
@@ -32,7 +31,7 @@ module.exports = () => {
   /**
    * Get All Affiliates with Referral Codes
    */
-  router.get('/list', async (_, res, next) => {
+  router.get('/list', adminMiddleware, async (_, res, next) => {
     try {
       const result = await affiliateService.listAllAffiliates();
       res.status(Status.OK).json(Success(result));
@@ -44,7 +43,7 @@ module.exports = () => {
   /**
    * Deactivate One Referral Code
    */
-  router.patch('/deactivate', async (req, res, next) => {
+  router.patch('/deactivate', adminMiddleware, async (req, res, next) => {
     try {
       const {
         body: { referralCode },
@@ -59,7 +58,7 @@ module.exports = () => {
   /**
    * Get Stats by Referral Affiliate
    */
-  router.get('/stats', async (req, res, next) => {
+  router.get('/stats', adminMiddleware, async (req, res, next) => {
     try {
       const { query } = req;
       const referralStats = await affiliateService.getAffiliateStats(query);
