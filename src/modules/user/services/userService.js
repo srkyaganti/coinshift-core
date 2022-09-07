@@ -49,7 +49,6 @@ module.exports = define(
     };
 
     const createUser = async (data) => {
-      // TODO: Rakesh to implement referral code logic
       const { signature, signinKey, title, name, email, referralCode } = data;
       let referralId;
       if (referralCode) {

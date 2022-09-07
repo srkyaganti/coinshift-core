@@ -8,4 +8,7 @@ module.exports = {
   deactivate: Joi.object().keys({
     referralCode: Joi.string().required(),
   }),
+  stats: Joi.object().keys({
+    affiliate: Joi.string().required(),
+  }),
 };

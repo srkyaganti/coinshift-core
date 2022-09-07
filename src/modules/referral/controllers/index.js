@@ -62,7 +62,7 @@ module.exports = () => {
     try {
       const { query } = req;
       const referralStats = await affiliateService.getAffiliateStats(query);
-      res.status(Status.OK).json(referralStats);
+      res.status(Status.OK).json(Success(referralStats));
     } catch (e) {
       next(e);
     }

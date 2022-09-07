@@ -16,7 +16,7 @@ module.exports = define(
       let userInfo = await userService.findUserByWalletAddress(walletAddress);
 
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
-
+      console.log({ userInfo });
       if (!userInfo) {
         if (!userExistInWhitelist) {
           // show join feature flow

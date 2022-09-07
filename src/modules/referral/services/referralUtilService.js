@@ -1,20 +1,23 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('referralUtilService', ({ referralRepository, userReferralRepository, CustomError, constants: { RUNTIME_ERROR } }) => {
-  const validateReferralCodeExists = async ({ referralCode }) => {
-    const referralIdResult = await referralRepository.findBy(['id'], { referralCode, isActive: true });
+module.exports = define(
+  'referralUtilService',
+  ({ referralRepository, userReferralRepository, CustomError, constants: { REFERRAL_CODE_INVALID } }) => {
+    const validateReferralCodeExists = async ({ referralCode }) => {
+      const referralIdResult = await referralRepository.findBy(['id'], { referralCode, isActive: true });
 
-    if (!referralIdResult) {
-      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Referral Code Invalid');
-    }
+      if (!referralIdResult) {
+        throw new CustomError(REFERRAL_CODE_INVALID.code, REFERRAL_CODE_INVALID.status, 'Referral Code Invalid');
+      }
 
-    return referralIdResult.id;
-  };
+      return referralIdResult.id;
+    };
 
-  const mapReferralCodeToUser = ({ referralId, userId }) => userReferralRepository.create({ referralId, userId });
+    const mapReferralCodeToUser = ({ referralId, userId }) => userReferralRepository.create({ referralId, userId });
 
-  return {
-    validateReferralCodeExists,
-    mapReferralCodeToUser,
-  };
-});
+    return {
+      validateReferralCodeExists,
+      mapReferralCodeToUser,
+    };
+  }
+);

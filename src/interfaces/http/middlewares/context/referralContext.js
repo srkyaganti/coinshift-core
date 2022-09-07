@@ -1,4 +1,4 @@
-const { createReferral, deactivate } = require('../validators/schemas/referral');
+const { createReferral, deactivate, stats } = require('../validators/schemas/referral');
 
 const MODULE = 'REFERRAL';
 
@@ -16,6 +16,13 @@ module.exports = {
       module: MODULE,
       actionName: 'GET_REFERRAL_LIST',
       description: 'Get List of Referral',
+    },
+
+    '/V1/referral/stats': {
+      schema: stats,
+      module: MODULE,
+      actionName: 'GET_REFERRAL_STATS',
+      description: 'Get Stats of Affiliates',
     },
   },
   patch: {
