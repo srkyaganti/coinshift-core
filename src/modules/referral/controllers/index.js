@@ -1,6 +1,5 @@
 const { Router } = require('express');
 const Status = require('http-status');
-const { Op } = require('sequelize');
 const container = require('../../../container');
 
 module.exports = () => {
@@ -36,7 +35,6 @@ module.exports = () => {
   router.get('/list', async (_, res, next) => {
     try {
       const result = await affiliateService.listAllAffiliates();
-      console.log({ result });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
@@ -53,6 +51,19 @@ module.exports = () => {
       } = req;
       await referralService.deactivateReferralCode({ referralCode });
       res.status(Status.OK).json(Success('Referral code deactivated successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  /**
+   * Get Stats by Referral Affiliate
+   */
+  router.get('/stats', async (req, res, next) => {
+    try {
+      const { query } = req;
+      const referralStats = await affiliateService.getAffiliateStats(query);
+      res.status(Status.OK).json(referralStats);
     } catch (e) {
       next(e);
     }

@@ -21,7 +21,7 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   ReferralAffiliate.associate = function (models) {
-    ReferralAffiliate.hasMany(models.referrals, {
+    ReferralAffiliate.hasMany(models.referral, {
       foreignKey: 'affiliateId',
     });
   };

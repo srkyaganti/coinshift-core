@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('referralRepository', ({ sequelize }) => {
-  const referralModel = sequelize.referrals;
+  const referralModel = sequelize.referral;
   const affiliateModel = sequelize.referral_affiliate;
 
   const create = (data) =>
@@ -13,9 +13,8 @@ module.exports = define('referralRepository', ({ sequelize }) => {
 
   const findBy = (attributesArr, search) => referralModel.findOne({ attributes: attributesArr, where: search });
 
-  const findAll = (attributesArr, search) =>
+  const findAll = (search) =>
     referralModel.findAll({
-      attributes: attributesArr,
       where: search,
       include: [{ model: affiliateModel }],
     });

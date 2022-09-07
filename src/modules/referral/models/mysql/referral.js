@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
-  const Referrals = sequelize.define(
-    'referrals',
+  const Referral = sequelize.define(
+    'referral',
     {
       id: {
         type: DataTypes.UUID,
@@ -34,11 +34,13 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  Referrals.associate = function (models) {
-    Referrals.belongsTo(models.referral_affiliate, {
+  Referral.associate = function (models) {
+    Referral.belongsTo(models.referral_affiliate, {
       foreignKey: 'affiliateId',
     });
+
+    Referral.hasMany(models.referral_user, { sourceKey: 'id' });
   };
 
-  return Referrals;
+  return Referral;
 };

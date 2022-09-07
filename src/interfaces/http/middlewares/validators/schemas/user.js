@@ -9,6 +9,7 @@ module.exports = {
     funnel: Joi.string().allow('', null).empty(['', null]).default('ORGANIC'),
     signature: Joi.string().required(),
     signinKey: Joi.string().required(),
+    referralCode: Joi.string().optional().disallow(''),
   }),
   login: Joi.object()
     .keys({ walletAddress: Joi.string().required(), signature: Joi.string().required(), signinKey: Joi.string().required() })

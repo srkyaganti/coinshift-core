@@ -10,7 +10,10 @@ module.exports = (sequelize, DataTypes) => {
       },
       userId: {
         type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        allowNull: false,
+      },
+      referralId: {
+        type: DataTypes.UUID,
         allowNull: false,
       },
     },
@@ -21,7 +24,10 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  // TODO: association
+  UserReferralRelation.associate = function (models) {
+    UserReferralRelation.belongsTo(models.referral, { foreignKey: 'referralId' });
+    UserReferralRelation.belongsTo(models.user, { foreignKey: 'userId' });
+  };
 
   return UserReferralRelation;
 };

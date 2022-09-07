@@ -5,8 +5,13 @@ module.exports = define(
   'affiliateService',
   ({ referralRepository, affiliateRepository, utils, CustomError, constants: { RUNTIME_ERROR, INSUFFICIENT_DATA }, config }) => {
     /** Start Utils */
+
+    const sanitizeName = (affiliate) => affiliate.toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
     const getNewReferralCode = (affiliateName) => {
-      affiliateName = affiliateName.toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
+      affiliateName = sanitizeName(affiliateName);
+      if (!affiliateName) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not create new Referral Code');
+      }
       return `${utils.createSlug(affiliateName)}-${utils.randomNumber()}`;
     };
 
@@ -39,19 +44,8 @@ module.exports = define(
      * @param {*} data
      */
     const createAffiliateLink = async (data) => {
-      if (!data.affiliate) {
-        throw new CustomError(INSUFFICIENT_DATA.code, INSUFFICIENT_DATA.status, 'Missing affiliate name');
-      }
-
       const { affiliate, limit } = data;
-      const [affiliateResult] = await affiliateRepository.findOrCreate(
-        {
-          affiliate: {
-            [Op.eq]: affiliate,
-          },
-        },
-        { affiliate: affiliate.toLowerCase() }
-      );
+      const [affiliateResult] = await affiliateRepository.findOrCreate({ affiliate }, { affiliate });
 
       const { exist, code: newAssignedReferralCode } = await _referralCodeExists({
         affiliateName: affiliateResult.affiliate,
@@ -75,28 +69,33 @@ module.exports = define(
      * List all affiliates with Referral codes
      */
     const listAllAffiliates = async () => {
-      const affiliateResult = (await affiliateRepository.findAll()).map((e) => e.get({ plain: true }));
-      const referralCodes = (await referralRepository.findAll(['referralCode', 'affiliateId', 'isActive'])).map((e) => e.get({ plain: true }));
+      const affiliateResult = await affiliateRepository.findAllAffiliatesIncludingReferrals();
+      return affiliateResult;
+    };
 
-      const responseMap = Object.fromEntries(affiliateResult.map(({ id, affiliate }) => [id, { affiliate, referralCodes: [] }]));
-
-      for (const { referralCode, isActive, affiliateId } of referralCodes) {
-        const eachReferral = {
-          referralCode,
-          isActive,
-          referralLink: getReferralLink(referralCode),
-        };
-        if (responseMap[affiliateId]) {
-          responseMap[affiliateId].referralCodes.push(eachReferral);
-        }
+    /** Get Affiliate Stats by Referral Code */
+    const getAffiliateStats = async (data) => {
+      const { affiliate } = data;
+      const affiliateQueryResult = await affiliateRepository.findAffiliateAndStats({ affiliate });
+      const result = [];
+      for (const eachAffiliateResult of affiliateQueryResult) {
+        const { referrals } = eachAffiliateResult.get({ plain: true });
+        referrals.forEach(({ referral_users: users, ...others }) => {
+          console.log({ users });
+          result.push({
+            ...others,
+            signupCount: users.length,
+            users: users.map(({ user }) => ({ ...user })),
+          });
+        });
       }
-      console.log({ responseMap });
-      return Object.values(responseMap);
+      return result;
     };
 
     return {
       listAllAffiliates,
       createAffiliateLink,
+      getAffiliateStats,
     };
   }
 );

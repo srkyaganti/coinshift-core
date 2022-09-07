@@ -4,6 +4,7 @@ module.exports = define(
   'userService',
   ({
     userRepository,
+    referralUtilService,
     userVerificationService,
     CustomError,
     constants: {
@@ -49,7 +50,12 @@ module.exports = define(
 
     const createUser = async (data) => {
       // TODO: Rakesh to implement referral code logic
-      const { signature, signinKey, title, name, email } = data;
+      const { signature, signinKey, title, name, email, referralCode } = data;
+      let referralId;
+      if (referralCode) {
+        referralId = await referralUtilService.validateReferralCodeExists({ referralCode });
+      }
+
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);
       const { whitelistService } = container.cradle;
@@ -83,6 +89,7 @@ module.exports = define(
         const userId = createdUser.id;
         await userRepository.update({ createdBy: userId, updatedBy: userId }, userId);
         await userAdditionalInfoRepository.update({ createdBy: userId, updatedBy: userId }, userId);
+        referralId && (await referralUtilService.mapReferralCodeToUser({ referralId, userId }));
       })();
       await _sendCreatUserSlackNotfications(data);
       return userUtilService.generateUserToken(createdUser);
