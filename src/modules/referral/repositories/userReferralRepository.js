@@ -5,8 +5,8 @@ module.exports = define('userReferralRepository', ({ sequelize }) => {
   const referralModel = sequelize.referral;
   const create = (data) => userReferralModel.create(data);
 
-  const findReferralByUserId = (userId) => {
-    userReferralModel.findBy({
+  const findReferralByUserId = (userId) =>
+    userReferralModel.findOne({
       attributes: ['id'],
       where: { userId },
       include: [
@@ -16,7 +16,7 @@ module.exports = define('userReferralRepository', ({ sequelize }) => {
         },
       ],
     });
-  };
+
   return {
     create,
     findReferralByUserId,
