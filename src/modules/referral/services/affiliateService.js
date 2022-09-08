@@ -81,7 +81,6 @@ module.exports = define(
       for (const eachAffiliateResult of affiliateQueryResult) {
         const { referrals } = eachAffiliateResult.get({ plain: true });
         referrals.forEach(({ referral_users: users, ...others }) => {
-          console.log({ users });
           result.push({
             ...others,
             signupCount: users.length,
