@@ -15,9 +15,12 @@ module.exports = define(
 
     const mapReferralCodeToUser = ({ referralId, userId }) => userReferralRepository.create({ referralId, userId });
 
+    const getReferralCodeByUserId = ({ userId }) => userReferralRepository.findReferralByUserId(userId);
+
     return {
       validateReferralCodeExists,
       mapReferralCodeToUser,
+      getReferralCodeByUserId,
     };
   }
 );
