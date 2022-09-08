@@ -16,10 +16,10 @@ module.exports = () => {
   router.get('/', userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        query: { walletAddress },
+        query: { walletAddress, referralCode },
       } = req;
       logger.info(`Predict user flow for wallet address :: ${walletAddress}`);
-      const userFlow = await whitelistService.predictUserFlow({ data: { walletAddress } });
+      const userFlow = await whitelistService.predictUserFlow({ data: { walletAddress, referralCode } });
       res.status(Status.OK).json(Success(userFlow));
     } catch (e) {
       next(e);

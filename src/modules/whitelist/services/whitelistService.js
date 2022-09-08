@@ -13,11 +13,19 @@ module.exports = define(
   }) => {
     const predictUserFlow = async ({ data }) => {
       let { walletAddress } = data;
+      const { referralCode } = data;
       walletAddress = web3.toCheckSum(walletAddress);
       let userInfo = await userService.findUserByWalletAddress(walletAddress);
 
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
       if (!userInfo) {
+        if (referralCode) {
+          // if new user register with referral code, by pass flow
+          return {
+            flow: 'LOGIN',
+            createOrganisation: true,
+          };
+        }
         if (!userExistInWhitelist) {
           // show join feature flow
           return {
@@ -46,12 +54,12 @@ module.exports = define(
       userInfo = userInfo.get({ plain: true });
 
       const userOrgList = await userOrganisationService.findAllUserOrgByUserId(userInfo.id);
-      const referralCode = await referralUtilService.getReferralCodeByUserId({ userId: userInfo.id });
+      const referralCodeObj = await referralUtilService.getReferralCodeByUserId({ userId: userInfo.id });
 
       let doJoinWhitelist = false;
 
-      if (!!referralCode) {
-        // referral user can create org
+      if (!!referralCodeObj) {
+        // if existing user comes, then bypass register flow
         return {
           flow: 'LOGIN',
           createOrganisation: true,
