@@ -17,8 +17,17 @@ module.exports = define('userReferralRepository', ({ sequelize }) => {
       ],
     });
 
+  const countReferralUsers = (referralCode) =>
+    userReferralModel.count({
+      include: {
+        model: referralModel,
+        where: { referralCode },
+      },
+    });
+
   return {
     create,
     findReferralByUserId,
+    countReferralUsers,
   };
 });
