@@ -3,14 +3,14 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'affiliateService',
-  ({ referralRepository, affiliateRepository, utils, CustomError, constants: { RUNTIME_ERROR, INSUFFICIENT_DATA }, config }) => {
+  ({ referralRepository, affiliateRepository, utils, CustomError, constants: { RUNTIME_ERROR }, config }) => {
     /** Start Utils */
 
     const sanitizeName = (affiliate) => affiliate.toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
     const getNewReferralCode = (affiliateName) => {
       affiliateName = sanitizeName(affiliateName);
       if (!affiliateName) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not create new Referral Code');
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not create new referral code');
       }
       return `${utils.createSlug(affiliateName)}-${utils.randomNumber()}`;
     };
@@ -62,7 +62,7 @@ module.exports = define(
         ref.referralLink = getReferralLink(referralObj.referralCode);
         return ref;
       }
-      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not create new Referral Code');
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not create new referral code');
     };
 
     /**

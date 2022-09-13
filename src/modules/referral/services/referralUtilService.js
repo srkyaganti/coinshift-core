@@ -7,13 +7,13 @@ module.exports = define(
       const referralIdResult = await referralRepository.findBy(['id', 'signupLimit'], { referralCode, isActive: true });
 
       if (!referralIdResult) {
-        throw new CustomError(REFERRAL_CODE_INVALID.code, REFERRAL_CODE_INVALID.status, 'Referral Code Invalid');
+        throw new CustomError(REFERRAL_CODE_INVALID.code, REFERRAL_CODE_INVALID.status, 'Referral code invalid');
       }
 
       const count = await userReferralRepository.countReferralUsers(referralCode);
 
       if (count >= referralIdResult.signupLimit) {
-        throw new CustomError(REFERRAL_CODE_INVALID.code, REFERRAL_CODE_INVALID.status, 'Referral Code Limit Exhausted');
+        throw new CustomError(REFERRAL_CODE_INVALID.code, REFERRAL_CODE_INVALID.status, 'Referral code limit exhausted');
       }
 
       return referralIdResult.id;
