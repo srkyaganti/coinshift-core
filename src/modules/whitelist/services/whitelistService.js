@@ -8,16 +8,24 @@ module.exports = define(
     web3,
     whitelistRepository,
     CustomError,
+    referralUtilService,
     constants: { RUNTIME_ERROR, WHITELISTING_FLAGS, ORGANISATION_STATUS },
   }) => {
     const predictUserFlow = async ({ data }) => {
       let { walletAddress } = data;
+      const { referralCode } = data;
       walletAddress = web3.toCheckSum(walletAddress);
       let userInfo = await userService.findUserByWalletAddress(walletAddress);
 
       const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
-
       if (!userInfo) {
+        if (referralCode) {
+          // if new user register with referral code, by pass flow
+          return {
+            flow: 'LOGIN',
+            createOrganisation: true,
+          };
+        }
         if (!userExistInWhitelist) {
           // show join feature flow
           return {
@@ -46,7 +54,17 @@ module.exports = define(
       userInfo = userInfo.get({ plain: true });
 
       const userOrgList = await userOrganisationService.findAllUserOrgByUserId(userInfo.id);
+      const referralCodeObj = await referralUtilService.getReferralCodeByUserId({ userId: userInfo.id });
+
       let doJoinWhitelist = false;
+
+      if (!!referralCodeObj) {
+        // if existing user comes, then bypass register flow
+        return {
+          flow: 'LOGIN',
+          createOrganisation: true,
+        };
+      }
 
       for (let userOrg of userOrgList) {
         userOrg = userOrg.get({ plain: true });
@@ -97,6 +115,14 @@ module.exports = define(
 
     const getWhitelistedUserByWalletAddress = async (walletAddress, flowFlag) => {
       if (process.env.IS_WHITELIST_ENABLED && process.env.IS_WHITELIST_ENABLED === 'true') {
+        const userInfo = await userService.findUserByWalletAddress(walletAddress);
+        if (!!userInfo) {
+          const referralCode = await referralUtilService.getReferralCodeByUserId({ userId: userInfo.id });
+          // if user is referee, then bypass the whitelist flow
+          if (!!referralCode) {
+            return;
+          }
+        }
         const whitelistObj = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
         if (whitelistObj) {
           if (
@@ -106,7 +132,6 @@ module.exports = define(
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'We are reviewing your request');
           }
         } else {
-          const userInfo = await userService.findUserByWalletAddress(walletAddress);
           if (flowFlag === WHITELISTING_FLAGS.CREATE_USER && !userInfo) {
             throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to register');
           }

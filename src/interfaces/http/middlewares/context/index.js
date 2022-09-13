@@ -5,6 +5,9 @@ const {
   patch: organisationPatchContext,
   delete: organisationDeleteContext,
 } = require('./organisationContext');
+
+const { post: referralPostContext, patch: referralPatchContext, get: referralGetContext } = require('./referralContext');
+
 const { post: organisationAccountPostContext, put: organisationAccountPutContext } = require('./organisationAccountContext');
 const { post: rbacPostContext, get: rbacGetContext } = require('./rbacContext');
 const { post: accountPostContext, get: accountGetContext } = require('./accountContext');
@@ -33,6 +36,7 @@ module.exports = {
     ...userManagementPostContext,
     ...whitelistPostContext,
     ...organisationAccountPostContext,
+    ...referralPostContext,
   },
   get: {
     ...userGetContext,
@@ -49,6 +53,7 @@ module.exports = {
     ...transactionGetContext,
     ...notificationGetContext,
     ...whitelistGetContext,
+    ...referralGetContext,
   },
   put: {
     ...tokenPutContext,
@@ -58,6 +63,14 @@ module.exports = {
     ...transactionPutContext,
     ...tagPutContext,
   },
-  patch: { ...organisationPatchContext, ...whitelistPatchContext },
-  delete: { ...organisationDeleteContext, ...contactDeleteContext, ...tagDeleteContext },
+  patch: {
+    ...organisationPatchContext,
+    ...whitelistPatchContext,
+    ...referralPatchContext,
+  },
+  delete: {
+    ...organisationDeleteContext,
+    ...contactDeleteContext,
+    ...tagDeleteContext,
+  },
 };

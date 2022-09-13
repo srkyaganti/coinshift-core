@@ -21,6 +21,10 @@ module.exports = {
     privateKey: process.env.GELATO_WALLET_ADDRESS_PRIVATE_KEY,
   },
 
+  referral: {
+    baseUrl: process.env.REFERRAL_BASE_URL,
+  },
+
   awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
@@ -291,4 +295,5 @@ module.exports = {
       },
     },
   },
+  adminToken: `27136376-79a0-4d8f-842c-6c69256cbb94`,
 };

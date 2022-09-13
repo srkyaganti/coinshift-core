@@ -4,6 +4,7 @@ module.exports = define(
   'userService',
   ({
     userRepository,
+    referralUtilService,
     userVerificationService,
     CustomError,
     constants: {
@@ -48,11 +49,16 @@ module.exports = define(
     };
 
     const createUser = async (data) => {
-      const { signature, signinKey, title, name, email } = data;
+      const { signature, signinKey, title, name, email, referralCode } = data;
+      let referralId;
       let { walletAddress } = data;
       walletAddress = web3.toCheckSum(walletAddress);
       const { whitelistService } = container.cradle;
-      await whitelistService.getWhitelistedUserByWalletAddress(walletAddress, WHITELISTING_FLAGS.CREATE_USER);
+      if (referralCode) {
+        referralId = await referralUtilService.validateReferralCodeExists({ referralCode });
+      } else {
+        await whitelistService.getWhitelistedUserByWalletAddress(walletAddress, WHITELISTING_FLAGS.CREATE_USER);
+      }
       let user = await userRepository.findBy(['id'], { walletAddress });
       user = user && user.get({ plain: true });
       if (user && user?.user_additional_info?.isAuthenticated) {
@@ -82,6 +88,7 @@ module.exports = define(
         const userId = createdUser.id;
         await userRepository.update({ createdBy: userId, updatedBy: userId }, userId);
         await userAdditionalInfoRepository.update({ createdBy: userId, updatedBy: userId }, userId);
+        referralId && (await referralUtilService.mapReferralCodeToUser({ referralId, userId }));
       })();
       await _sendCreatUserSlackNotfications(data);
       return userUtilService.generateUserToken(createdUser);
