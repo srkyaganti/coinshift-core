@@ -173,7 +173,7 @@ const STREAM_PAYOUT = {
   },
   TOPUP: {
     DURATION: 7 * 24 * 60 * 60,
-    EXPIRY: Math.floor(Date.now() / 1000) + 3600 * 24 * 30, // 30 days
+    EXPIRY: Math.floor(Date.now() / 1000) + 3600 * 24 * 30 * 12 * 10, // 10 years
     AMOUNT: '0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', // 2^255 - 1
     LOWER_LIMIT: 3600 * 24 * 2, // 2 days
     UPPER_LIMIT: 3600 * 24 * 7, // 7 days
