@@ -73,7 +73,6 @@ module.exports = define(
       const result = [];
       for (let affiliateObj of affiliateResult) {
         affiliateObj = affiliateObj.get({ plain: true });
-        console.log({ affiliateObj });
         affiliateObj.referrals = affiliateObj.referrals.map((eachReferral) => ({
           ...eachReferral,
           referralLink: getReferralLink(eachReferral.referralCode),
