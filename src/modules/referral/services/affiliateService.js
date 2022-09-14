@@ -70,7 +70,18 @@ module.exports = define(
      */
     const listAllAffiliates = async () => {
       const affiliateResult = await affiliateRepository.findAllAffiliatesIncludingReferrals();
-      return affiliateResult;
+      const result = [];
+      for (let affiliateObj of affiliateResult) {
+        affiliateObj = affiliateObj.get({ plain: true });
+        affiliateObj.referrals = affiliateObj.referrals.map((eachReferral) => ({
+          ...eachReferral,
+          referralLink: getReferralLink(eachReferral.referralCode),
+        }));
+
+        result.push(affiliateObj);
+      }
+
+      return result;
     };
 
     /** Get Affiliate Stats by Referral Code */
@@ -80,9 +91,11 @@ module.exports = define(
       const result = [];
       for (const eachAffiliateResult of affiliateQueryResult) {
         const { referrals } = eachAffiliateResult.get({ plain: true });
-        referrals.forEach(({ referral_users: users, ...others }) => {
+        referrals.forEach(({ referral_users: users, referralCode, ...others }) => {
           result.push({
             ...others,
+            referralCode,
+            referralLink: getReferralLink(referralCode),
             signupCount: users.length,
             users: users.map(({ user }) => ({ ...user })),
           });
