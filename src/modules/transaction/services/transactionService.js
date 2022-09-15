@@ -1244,9 +1244,27 @@ module.exports = define(
       });
     };
 
-    const updateTransaction = async (data) => {
+    const updateTransactionNotes = async (data) => {
       const {
-        body: { notes = '', tagIds },
+        body: { notes = '' },
+        transactionId,
+        loggedInUser: {
+          organisation: { id: organisationId },
+        },
+      } = data;
+      let transactionDetails = await transactionRepository.findBy(['id', 'organisationId', 'executionStatus'], {
+        id: transactionId,
+      });
+      if (!transactionDetails) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
+      }
+      transactionDetails = transactionDetails.get({ plain: true });
+      await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
+    };
+
+    const updateTransactionTags = async (data) => {
+      const {
+        body: { tagIds },
         transactionId,
         loggedInUser: {
           organisation: { id: organisationId },
@@ -1262,7 +1280,6 @@ module.exports = define(
       if (transactionDetails && transactionId && tagIds) {
         await entityTaggingService.addResourceTaggingByIds(transactionId, TAG_TYPES.TRANSACTION, tagIds, organisationId);
       }
-      await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
     };
 
     const updateTransactionMetadata = (metadata, transactionId) => transactionRepository.update(metadata, transactionId);
@@ -1279,7 +1296,8 @@ module.exports = define(
       isTransactionExecutable,
       findAllTransactionsBy,
       getTransactionsReport,
-      updateTransaction,
+      updateTransactionTags,
+      updateTransactionNotes,
       getSubmittedTransactions,
       updateTransactionMetadata,
       findTransactionById,
