@@ -2,6 +2,7 @@ const {
   create: createTransaction,
   captureUserAction,
   captureTransactionHash,
+  updateTransaction,
   updateTransactionTags,
   updateTransactionNotes,
   captureProposalUserAction,
@@ -75,6 +76,14 @@ module.exports = {
     },
   },
   put: {
+    '/V1/transactions/:transactionId': {
+      schema: updateTransaction,
+      module: MODULE,
+      actionName: 'UPDATE_TRANSACTION',
+      description: 'Update trasaction details of transaction id',
+    },
+  },
+  patch: {
     '/V1/transactions/:transactionId/tags': {
       schema: updateTransactionTags,
       module: MODULE,
