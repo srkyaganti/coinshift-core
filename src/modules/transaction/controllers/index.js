@@ -113,7 +113,22 @@ module.exports = () => {
     }
   });
 
-  router.put('/:transactionId/tags', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.put('/:transactionId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { transactionId },
+        body,
+        user: loggedInUser,
+      } = req;
+      logger.info(`Update transaction`);
+      await transactionService.updateTransaction({ transactionId, body, loggedInUser });
+      res.status(Status.CREATED).json(Success('Transaction updated successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.patch('/:transactionId/tags', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         params: { transactionId },
@@ -127,7 +142,8 @@ module.exports = () => {
       next(e);
     }
   });
-  router.put('/:transactionId/notes', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+
+  router.patch('/:transactionId/notes', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
         params: { transactionId },
