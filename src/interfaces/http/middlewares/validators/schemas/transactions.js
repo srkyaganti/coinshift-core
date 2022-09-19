@@ -185,10 +185,19 @@ module.exports = {
     entityId: Joi.string().required(),
     transactionHash: Joi.string().required(),
   }),
+
   updateTransaction: Joi.object()
     .required()
     .keys({
       tagIds: Joi.array().items().optional(),
+      notes: Joi.string().allow('').optional(),
+    }),
+  updateTransactionTags: Joi.object().required().keys({
+    tagIds: Joi.array().items().optional(),
+  }),
+  updateTransactionNotes: Joi.object()
+    .required()
+    .keys({
       notes: Joi.string().allow('').optional(),
     }),
 
