@@ -70,9 +70,9 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, con
           decimals > 0
             ? bigNumber
                 .div(balance, 10 ** decimals)
-                .decimalPlaces(5)
+                .decimalPlaces(18)
                 .toNumber()
-            : bigNumber.wrap(balance).decimalPlaces(5).toNumber();
+            : bigNumber.wrap(balance).decimalPlaces(18).toNumber();
         if (result?.[account]) {
           if (!result?.[account]?.[networkId]) {
             result[account][networkId] = {};
