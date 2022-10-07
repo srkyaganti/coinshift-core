@@ -95,7 +95,7 @@ module.exports = define(
     };
 
     const updateUser = async (data, userId) => {
-      let user = await userRepository.findBy(['walletAddress', 'name', 'email'], { id: userId });
+      let user = await userRepository.findBy(['walletAddress', 'name', 'email', 'id'], { id: userId });
       if (!user) {
         logger.info(`User not exist for given ${userId}`);
         throw new CustomError(USER_NOT_EXIST.code, USER_NOT_EXIST.status, 'User doesnt exists');
@@ -103,6 +103,8 @@ module.exports = define(
       user = user.get({ plain: true });
       const mergeObj = { ...user, ...data };
       await userRepository.update(mergeObj, userId);
+      await cache.set(cacheKeys.userInfo(userId), JSON.stringify(mergeObj), CACHE_EXPIRY.USER);
+      return mergeObj;
     };
 
     const findUserByUserId = async (userId) => {

@@ -44,4 +44,10 @@ module.exports = {
       networkId: Joi.number().default(1).optional(),
     })
     .required(),
+  updateUserInfoSchema: Joi.object()
+    .keys({
+      name: Joi.string().min(3).optional(),
+      email: Joi.string().allow('').email().optional(),
+    })
+    .min(1),
 };

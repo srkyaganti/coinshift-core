@@ -1,4 +1,4 @@
-const { post: userPostContext, get: userGetContext } = require('./userContext');
+const { post: userPostContext, get: userGetContext, put: userPutContext } = require('./userContext');
 const {
   post: organisationPostContext,
   get: organisationGetContext,
@@ -62,6 +62,7 @@ module.exports = {
     ...organisationAccountPutContext,
     ...transactionPutContext,
     ...tagPutContext,
+    ...userPutContext,
   },
   patch: {
     ...organisationPatchContext,

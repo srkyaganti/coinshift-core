@@ -8,6 +8,7 @@ const {
   getSafeAddressDetail,
   deactivateUserOrgMappingSchema,
   bulkEnsResolver,
+  updateUserInfoSchema,
 } = require('../validators/schemas/user');
 
 const MODULE = 'USER';
@@ -101,6 +102,14 @@ module.exports = {
       authRequired: false,
       description: 'Get safe address from ens',
       isApplicationHeadersRequired: false,
+    },
+  },
+  put: {
+    '/V1/users': {
+      schema: updateUserInfoSchema,
+      module: MODULE,
+      actionName: 'UPDATE_USER_INFO',
+      description: 'Update user`s info (name and email)',
     },
   },
 };

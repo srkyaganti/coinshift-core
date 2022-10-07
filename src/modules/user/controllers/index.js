@@ -7,6 +7,7 @@ module.exports = () => {
   const {
     response: { Success },
     userContextMiddleware,
+    individualUserAuthMiddleware,
     authenticateMiddleware,
   } = container.cradle;
   const { userService, userVerificationService, userAccountOrganisationService, gnosisService, logger, gnosisApiService, userOrganisationService } =
@@ -152,6 +153,17 @@ module.exports = () => {
       const { user: loggedInUser, body } = req;
       const accountDetails = await userOrganisationService.deactivateUserOrgMapping({ ...body, loggedInUser });
       res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.put('/', individualUserAuthMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const { user: loggedInUser, body } = req;
+      const updatedUser = await userService.updateUser(body, loggedInUser.id);
+      const resBody = { name: updatedUser.name, email: updatedUser.email };
+      res.status(Status.OK).json(Success(resBody));
     } catch (e) {
       next(e);
     }
