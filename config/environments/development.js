@@ -54,10 +54,6 @@ module.exports = {
     },
   },
   NOTIFICATIONS: {
-    // SLACK: {
-    //   1: 'T01UWFUFQ6Q/B023GE4F056/dWtCGfRcdOKb6jGslty2kzqs',
-    //   4: 'T01UWFUFQ6Q/B023GE4ARLY/PGX6uugMM6n9kMkRuzK1yr41',
-    // },
     SLACK: {
       production: 'REDACTED',
       staging: 'REDACTED',
@@ -92,32 +88,6 @@ module.exports = {
       wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/sBCiIXNajxK0JIblrAWc-vH13J1jgaCB`,
       pollTimeInMs: 5000,
       shortName: 'eth',
-      token: {
-        defaultSymbol: '',
-        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
-      },
-      estimatedGas: {
-        ERC20_OUTGOING: 250_000,
-        ADD_OWNER: 40000,
-        REMOVE_OWNER: 40000,
-        CHANGE_THRESHOLD: 40000,
-        REPLACE_OWNER: 40000,
-        ADD_SAFE: 40000,
-        BASE_GAS: 100000,
-        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
-        SUPER_TOKEN_STOP_STREAM: 10_00_000,
-        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
-      },
-    },
-    4: {
-      networkName: 'rinkeby',
-      networkRpcUrl: `https://eth-rinkeby.alchemyapi.io/v2/kZq567SPBK_vU5Cf6Zhybmg0uR3aYW5z`,
-      exploreUrl: 'https://rinkeby.etherscan.io/tx/',
-      accountExploreUrl: 'https://rinkeby.etherscan.io/address/',
-      multiCallContract: '0x809e4Ec7503a1Cc3A9A46D03702544B180501c80',
-      wsUrl: `wss://eth-rinkeby.alchemyapi.io/v2/kZq567SPBK_vU5Cf6Zhybmg0uR3aYW5z`,
-      pollTimeInMs: 1000,
-      shortName: 'rin',
       token: {
         defaultSymbol: '',
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',

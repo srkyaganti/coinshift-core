@@ -4,7 +4,6 @@ module.exports = define(
   'evmNetworkFeeService',
   ({
     ethereumEvmNetworkFeeService,
-    rinkebyEvmNetworkFeeService,
     polygonEvmNetworkFeeService,
     bscEvmNetworkFeeService,
     avalancheEvmNetworkFeeService,
@@ -17,8 +16,6 @@ module.exports = define(
       switch (networkId) {
         case '1':
           return ethereumEvmNetworkFeeService.getNetworkFee();
-        case '4':
-          return rinkebyEvmNetworkFeeService.getNetworkFee();
         case '137':
           return polygonEvmNetworkFeeService.getNetworkFee();
         case '56':

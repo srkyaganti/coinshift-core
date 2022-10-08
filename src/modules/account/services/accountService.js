@@ -137,7 +137,7 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
   const getAccountsToSyncActiveSuperfluidTransactions = async ({ offset, limit }) =>
     accountRepository.findAllByWithLimit(
       ['id', 'networkId', 'accountAddress'],
-      { accountAddress: { [Op.ne]: null }, networkId: { [Op.in]: [4, 137] } },
+      { accountAddress: { [Op.ne]: null }, networkId: { [Op.in]: [137] } },
       offset,
       limit
     );

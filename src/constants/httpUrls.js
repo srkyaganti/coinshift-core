@@ -15,7 +15,6 @@ module.exports = {
   },
   SUPERFLUID: {
     NETWORKS: {
-      4: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-rinkeby',
       137: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-matic',
       56: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-bsc-mainnet',
       43114: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-avalanche-c',

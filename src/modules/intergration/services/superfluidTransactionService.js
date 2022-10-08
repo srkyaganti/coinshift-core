@@ -18,7 +18,6 @@ module.exports = define(
   }) => {
     const networkEnum = {
       137: 'polygon',
-      4: 'rinkeyby',
     };
 
     const _getHistoryQuery = ({ accountAddress }) => gql`query MyQuery {
