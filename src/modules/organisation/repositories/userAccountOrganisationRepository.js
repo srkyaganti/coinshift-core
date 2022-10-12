@@ -55,7 +55,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           model: userOrganisationModel,
           required: false,
           include: [
-            { where: { isActive: true }, model: userModel, attributes: ['walletAddress', 'name', 'email'] },
+            { where: { isActive: true }, model: userModel, attributes: ['id', 'walletAddress', 'name', 'email'] },
             { where: { isActive: true }, model: roleMasterModel, attributes: ['role'] },
           ],
         },
@@ -428,6 +428,39 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       ],
     });
 
+  const findSignersByUserIdOrganisationIdNetworkId = (userId, organisationId, networkId) =>
+    userAccountOrganisationModel.findAll({
+      where: { isActive: true },
+      attributes: ['id'],
+      include: [
+        {
+          attributes: ['id'],
+          where: { isActive: true, organisationId },
+          model: userOrganisationModel,
+          required: true,
+          include: [
+            {
+              where: { isActive: true, id: userId },
+              model: userModel,
+              required: true,
+              attributes: ['id', 'walletAddress', 'name', 'email'],
+            },
+            {
+              model: roleMasterModel,
+              required: true,
+              attributes: ['role'],
+            },
+          ],
+        },
+        {
+          attributes: ['id', 'networkId', 'accountAddress'],
+          where: { isActive: 1, networkId },
+          model: accountModel,
+          required: true,
+        },
+      ],
+    });
+
   return {
     create,
     bulkCreate,
@@ -450,5 +483,6 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findAccountAddressesByOrganisationId,
     findUsersByAccountAddressNetworkIdOrganisationId,
     findInvitationAcceptedSignersByUserIdAccountId,
+    findSignersByUserIdOrganisationIdNetworkId,
   };
 });

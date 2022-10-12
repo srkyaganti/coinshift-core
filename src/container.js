@@ -36,6 +36,7 @@ const cls = require('./infra/cls');
 const awsService = require('./infra/aws');
 const lock = require('./infra/lock');
 const CustomEvent = require('./infra/eventChannel/customEventClass');
+const customHook = require('./infra/hook/customHook');
 const jwt = require('./infra/jwt');
 const web3 = require('./infra/web3');
 const transactionDecorator = require('./infra/transaction');
@@ -99,6 +100,7 @@ container.register({
   web3: asFunction(web3).singleton(),
   awsService: asFunction(awsService).singleton(),
   CustomEvent: asFunction(CustomEvent).singleton(),
+  customHook: asFunction(customHook).singleton(),
   httpClient: asFunction(httpClient).singleton(),
   graphqlClient: asFunction(graphqlClient).singleton(),
   bigNumber: asFunction(bigNumber).singleton(),

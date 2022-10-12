@@ -50,7 +50,7 @@ module.exports = define('userRepository', ({ sequelize }) => {
         {
           attributes: ['id', 'userId', 'organisationId'],
           required: false,
-          where: { isActive: true, organisationId },
+          where: { organisationId },
           model: userOrganisationModel,
           include: [
             {

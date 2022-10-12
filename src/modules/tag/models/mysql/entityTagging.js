@@ -50,6 +50,11 @@ module.exports = (sequelize, DataTypes) => {
     });
     EntityTag.belongsTo(models.transaction, {
       foreignKey: 'entityId',
+      constraints: false,
+    });
+    EntityTag.belongsTo(models.contact, {
+      foreignKey: 'entityId',
+      constraints: false,
     });
   };
 

@@ -149,6 +149,9 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
   const markAccountAddressesAsDeactive = (accountAddresses) =>
     Promise.all(accountAddresses.map((accountAddress) => accountRepository.updateBy({ isActive: false }, { accountAddress })));
 
+  const findAccountBySafeAddressAndNetworkId = async ({ networkId, safeAddress }) =>
+    accountRepository.findBy(['id'], { networkId, accountAddress: safeAddress });
+
   return {
     createOrActiveAccount,
     bulkCreateAccounts,
@@ -166,5 +169,6 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
     getAccountsToSyncActiveSuperfluidTransactions,
     findAccountById,
     findByAccountAddressNetworkId,
+    findAccountBySafeAddressAndNetworkId,
   };
 });

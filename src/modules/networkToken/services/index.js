@@ -193,6 +193,18 @@ module.exports = define(
 
     const findAttributesByFilters = (attributes, filters) => networkTokenRepository.findAll(attributes, filters);
 
+    const getSymbolMap = async (filters) => {
+      const results = await networkTokenRepository.findAll(['address', 'symbol', 'logoUrl'], filters);
+      const symbolMap = new Map();
+      for (let result of results) {
+        result = result.get({ plain: true });
+        if (!symbolMap.has(result.symbol)) {
+          symbolMap.set(result.symbol, result);
+        }
+      }
+      return symbolMap;
+    };
+
     return {
       activateNetworkTokens,
       bulkCreateNetworkTokens,
@@ -210,6 +222,7 @@ module.exports = define(
       validateToken,
       findBy,
       findAttributesByFilters,
+      getSymbolMap,
     };
   }
 );

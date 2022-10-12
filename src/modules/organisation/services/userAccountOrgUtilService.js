@@ -80,6 +80,15 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     return accountIds;
   };
 
+  const getSignersByUserIdOrgIdNetworkId = async ({ userId, organisationId, networkId }) => {
+    const users = await userAccountOrganisationRepository.findSignersByUserIdOrganisationIdNetworkId(userId, organisationId, networkId);
+    return users.map((user) => ({
+      ...user?.user_organisation?.user.get({ plain: true }),
+      organisation: user?.user_organisation?.get({ plain: true }),
+      account: user?.account?.get({ plain: true }),
+    }));
+  };
+
   return {
     getUserOrgAccountInfoMapByWalletAddress,
     getUserAccountOrgByOrgId,
@@ -90,5 +99,6 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     getSignersByOrgIdAccountId,
     getSignersByUserIdOrgId,
     getSignersByUserIdAccountIdOrgId,
+    getSignersByUserIdOrgIdNetworkId,
   };
 });

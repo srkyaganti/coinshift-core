@@ -3,6 +3,7 @@ const { define } = require('src/containerHelper');
 module.exports = define('transactionOperationRepository', ({ sequelize }) => {
   const operationsModel = sequelize.transaction_operation;
   const streamPayoutModel = sequelize.stream_payout;
+  const transactionOperationMetadataModel = sequelize.transaction_operation_metadata;
 
   const create = async (data) => operationsModel.create(data);
 
@@ -14,6 +15,12 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
   const bulkCreateWithStream = (data) =>
     operationsModel.bulkCreate(data, {
       include: { model: streamPayoutModel, ignoreDuplicates: true },
+      ignoreDuplicates: true,
+    });
+
+  const bulkCreateWithOperationMetadata = (data) =>
+    operationsModel.bulkCreate(data, {
+      include: { model: transactionOperationMetadataModel, ignoreDuplicates: true },
       ignoreDuplicates: true,
     });
 
@@ -48,6 +55,8 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
 
   const update = async (data, id) => operationsModel.update(data, { where: { id } });
 
+  const deleteByTransactionId = (id) => operationsModel.destroy({ where: { transactionId: id } });
+
   return {
     create,
     bulkCreate,
@@ -57,5 +66,7 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
     findBy,
     findAllByWithoutPagination,
     bulkCreateWithStream,
+    bulkCreateWithOperationMetadata,
+    deleteByTransactionId,
   };
 });

@@ -40,7 +40,7 @@ module.exports = define('slackNotificationService', ({ config, logger, constants
       };
 
       const SLACK_BOT_TOKEN = config.NOTIFICATIONS.SLACK[config.env];
-      const result = await httpClient.post({
+      await httpClient.post({
         url: URLS.SLACK.URL,
         data: payload,
         headers: {

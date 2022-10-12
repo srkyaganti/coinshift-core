@@ -119,7 +119,7 @@ describe('Safe Address operations', () => {
   it('Check safe network', async () => {
     const gnosisService = infra('gnosisService');
     const safeAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
-    const networkId = 4;
+    const networkId = 137;
     const exist = await gnosisService.doSafeExistInNetwork(safeAddress, networkId);
     logger.info(exist);
   });

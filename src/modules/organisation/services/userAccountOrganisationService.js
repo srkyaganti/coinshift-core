@@ -28,6 +28,7 @@ module.exports = define(
       CACHE_EXPIRY,
       RUNTIME_ERROR,
       notifications,
+      V1_MIGRATION,
     },
     logger,
     cache,
@@ -46,6 +47,8 @@ module.exports = define(
     cls,
     superTokenService,
     streamPayoutService,
+    v1MigrationUtilService,
+    v1ApiService,
   }) => {
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
@@ -269,6 +272,7 @@ module.exports = define(
               memberRole,
             });
             const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
+            await userOrganisationService.bulkUpdateUserOrganisation(userOrganisationArr, ['status', 'is_active']);
             // Get all fresh rows to insert
             const userAccountOrganisationArr = _formUserAccountOrganisationArr({
               createdUserOrganisations,
@@ -369,7 +373,17 @@ module.exports = define(
       }
     };
 
-    const _transformer = async ({ userAccDetails, walletAddress, accountAddressesNetworkIds, orgAccounMap, loggedInUserId, organisationId }) => {
+    const _transformer = async ({
+      userAccDetails,
+      walletAddress,
+      accountAddressesNetworkIds,
+      orgAccounMap,
+      loggedInUserId,
+      organisationId,
+      migrationAccountOrgMap,
+      userSignatureMap,
+      v1Safes,
+    }) => {
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
 
@@ -416,6 +430,10 @@ module.exports = define(
             if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
               continue;
             }
+            const migration = migrationAccountOrgMap.get(`${userAccDetail.accountId}#${organisationId}`);
+            userAccDetail.isV1Safe = v1Safes.includes(accountAddress);
+            userAccDetail.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
+            userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
             if (transformedResultObj.watchedSafe) {
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
@@ -432,12 +450,16 @@ module.exports = define(
             if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
               continue;
             }
+            const migration = migrationAccountOrgMap.get(`${userAccDetail.accountId}#${organisationId}`);
             const userAccountObj = {
               ...userAccDetail.account,
               owners: [],
               watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
               threshold,
             };
+            userAccountObj.isV1Safe = v1Safes.includes(accountAddress);
+            userAccountObj.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
+            userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
             if (!walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress)) {
               delete userAccDetail.user_organisation.user.name;
               delete userAccDetail.user_organisation.user.email;
@@ -501,7 +523,10 @@ module.exports = define(
       // Get complete details from user account org through userOrgId
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
+      const networkIds = userAccDetails.map((userAccDetail) => userAccDetail.account.networkId);
       const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
+      const v1Safes = await v1ApiService.getV1Safes({ walletAddress, networkIds });
+      const { migrationAccountOrgMap, userSignatureMap } = await v1MigrationUtilService.getMigrationStatusMap({ accountIds });
       return _transformer({
         userAccDetails,
         walletAddress,
@@ -509,6 +534,9 @@ module.exports = define(
         organisationId,
         orgAccounMap,
         loggedInUserId,
+        migrationAccountOrgMap,
+        userSignatureMap,
+        v1Safes,
       });
     };
 

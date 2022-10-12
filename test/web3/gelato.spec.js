@@ -2,7 +2,7 @@ const { infra, abis, config } = require('test/factory');
 
 describe('Gelato Test Cases', async () => {
   const web3 = infra('web3');
-  const networkId = 4;
+  const networkId = 137;
 
   const opsAddress = '0x8c089073A9594a4FB03Fa99feee3effF0e2Bc58a';
   const gelatoKeeper = '0x8B0e2C6c6fEB348776DB4747b8124Df1082facFa';

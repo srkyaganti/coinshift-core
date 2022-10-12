@@ -13,6 +13,8 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
 
   const bulkUpdate = (data) => userOrganisationModel.bulkCreate(data, { updateOnDuplicate: ['status'] });
 
+  const bulkUpdateAttributes = (data, attributes) => userOrganisationModel.bulkCreate(data, { updateOnDuplicate: attributes });
+
   const findAllBy = (attributesArr, search) =>
     userOrganisationModel.findAll({
       attributes: attributesArr,
@@ -103,6 +105,7 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
     create,
     bulkCreate,
     bulkUpdate,
+    bulkUpdateAttributes,
     findAllBy,
     update,
     findBy,

@@ -14,7 +14,7 @@ module.exports = define(
     eventService,
     constants: { events, sequelizeSearch, ENTITY_NOT_FOUND, DUPLICATE_FOUND },
   }) => {
-    const addContactsInBulk = async ({ body: contactsBody, organisationId }) => {
+    const addContactsInBulk = async ({ body: contactsBody, organisationId, isV1Migration }) => {
       for (const contactBody of contactsBody) {
         contactBody.tagNames = (contactBody?.tagNames ?? []).filter((tag) => tag.trim().length > 0);
       }
@@ -29,10 +29,26 @@ module.exports = define(
           }
         }
       }
-      const contactInstancesObj = await contactRepository.findAllBy(['id', 'address', 'organisationId'], { address: Array.from(tagMap.keys()) });
+      let contactInstancesObj = await contactRepository.findAllBy(['id', 'name', 'address', 'organisationId'], {
+        address: Array.from(tagMap.keys()),
+        organisationId,
+      });
+      contactInstancesObj = contactInstancesObj.map((contact) => contact.get({ plain: true }));
+      const upsertContactBody = [];
+      if (isV1Migration) {
+        // bulkUpsert dont override name for migration
+        for (const contact of contactsBody) {
+          const contactsInstance = contactInstancesObj.find((entityId) => entityId.address === contact.address);
+          if (!contactsInstance?.name) {
+            upsertContactBody.push(contact);
+          }
+        }
+      } else {
+        upsertContactBody.push(...contactsBody);
+      }
       const contactsInstances = await transaction(async () => {
         const bulkInstances = await contactRepository.bulkCreate(contactsBody);
-        await contactRepository.bulkUpdate(contactsBody);
+        upsertContactBody.length > 0 && (await contactRepository.bulkUpdate(upsertContactBody));
         return bulkInstances;
       })();
       for (const [address, tagNames] of tagMap.entries()) {
@@ -48,7 +64,7 @@ module.exports = define(
         }
       }
       for (const [entityId, tagNames] of entityTagIdMap.entries()) {
-        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId });
+        await entityTaggingService.addResourceTagging({ entityId, entityType: 'CONTACT', tagNames, validate: false, organisationId, isV1Migration });
       }
       // TODO :: Kamlesh please upload network id in contact network table
       // if (contactsBody.networkIds && contactsBody.networkIds.length) {

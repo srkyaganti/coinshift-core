@@ -38,6 +38,11 @@ module.exports = {
   },
   WSServerBaseUrl: process.env.WS_BASE_URL,
   WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
+  coinshiftV1: {
+    endpoint: 'https://prod-api-v2.coinshift.xyz/api/v1/',
+    username: 'tarun1475',
+    password: 'IlInEROspecENaINeTHEliv',
+  },
 
   // token definitions
   networkTokens: {

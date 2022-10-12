@@ -1,6 +1,6 @@
 /* eslint-disable */
-module.exports = ({ fs, cls }) => {
-  const _loadModels = (rootPath, databaseProvider, instance, library) => {
+module.exports = ({ fs, cls, container }) => {
+  const _loadModels = (rootPath, databaseProvider, instance, library, container) => {
     const models = {};
     const rootPathFs = fs.join([__dirname, rootPath]);
     const modules = fs.readDirSync(rootPathFs);
@@ -12,7 +12,7 @@ module.exports = ({ fs, cls }) => {
           if (file.indexOf('.') !== 0) {
             const seqFile = file.split('.')[0];
 
-            const model = require(fs.join([modelPath, seqFile]))(instance, library);
+            const model = require(fs.join([modelPath, seqFile]))(instance, library, container);
             const modelName = model.name;
             models[modelName] = model;
           }
@@ -24,7 +24,7 @@ module.exports = ({ fs, cls }) => {
 
   const loadSequelizeModels = (sequelize, DataTypes) => {
     const rootPath = `/../../modules/`;
-    const models = _loadModels(rootPath, 'mysql', sequelize, DataTypes);
+    const models = _loadModels(rootPath, 'mysql', sequelize, DataTypes, container);
     Object.keys(models).forEach((modelName) => {
       models[modelName].addHook('beforeCreate', (schema, options) => {
         const loggedInUserContext = cls.getUserContext();

@@ -39,6 +39,11 @@ module.exports = {
   WSServerBaseUrl: process.env.WS_BASE_URL,
   WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
 
+  coinshiftV1: {
+    endpoint: 'https://staging-api-v2.coinshift.xyz/api/v1/',
+    username: 'tarun1475',
+    password: 'anubhavtarunadmin',
+  },
   // token definitions
   networkTokens: {
     coinGecko: {

@@ -65,6 +65,9 @@ module.exports = (sequelize, DataTypes) => {
     TransactionOperation.hasOne(models.stream_payout, {
       sourceKey: 'id',
     });
+    TransactionOperation.hasMany(models.transaction_operation_metadata, {
+      sourceKey: 'id',
+    });
   };
 
   return TransactionOperation;

@@ -22,7 +22,7 @@ describe('Superfluid test case', () => {
   const hostABI = superfluidHost;
   const cfaABI = constantFlowAgreement;
   const web3 = infra('web3');
-  const networkId = 4;
+  const networkId = 137;
   const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
   // create contract instances for each of these
   const hostAddress = '0xeD5B5b32110c3Ded02a07c8b8e97513FAfb883B6';

@@ -21,6 +21,7 @@ const { get: tagGetContext, post: tagPostContext, delete: tagDeleteContext, put:
 const { post: transactionPostContext, get: transactionGetContext, put: transactionPutContext } = require('./transactionContext');
 const { post: notificationPostContext, get: notificationGetContext, put: notificationPutContext } = require('./notificationContext');
 const { post: whitelistPostContext, get: whitelistGetContext, patch: whitelistPatchContext } = require('./whitelistContext');
+const { get: migrationGetContext, post: migrationPostContext } = require('./migrationContext');
 
 module.exports = {
   post: {
@@ -36,6 +37,7 @@ module.exports = {
     ...userManagementPostContext,
     ...whitelistPostContext,
     ...organisationAccountPostContext,
+    ...migrationPostContext,
     ...referralPostContext,
   },
   get: {
@@ -53,6 +55,7 @@ module.exports = {
     ...transactionGetContext,
     ...notificationGetContext,
     ...whitelistGetContext,
+    ...migrationGetContext,
     ...referralGetContext,
   },
   put: {

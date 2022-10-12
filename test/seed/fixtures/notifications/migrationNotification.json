@@ -1,0 +1,184 @@
+{
+  "generic": {
+    "config": {
+      "variables": [
+        {
+          "key": "slug",
+          "valueExpr": "organisation.slug"
+        },
+        {
+          "key": "senderId",
+          "valueExpr": "user.id"
+        },
+        {
+          "key": "userId",
+          "valueExpr": "userId"
+        },
+        {
+          "key": "name",
+          "valueExpr": "user.name"
+        },
+        {
+          "key": "accountName",
+          "valueExpr": "account.name"
+        },
+        {
+          "key": "accountAddress",
+          "valueExpr": "account.accountAddress"
+        },
+        {
+          "key": "networkShortName",
+          "valueExpr": "network.networkShortName"
+        },
+        {
+          "key": "organisationId",
+          "valueExpr": "organisation.id"
+        },
+        {
+          "key": "renderType",
+          "valueExpr": "'BELL'"
+        }
+      ]
+    },
+    "actionConfig": {},
+    "rule": 1,
+    "notificationType": "push",
+    "templateType": "TEXT"
+  },
+  "data": [
+    {
+      "name": "V1_MIGRATION_IN_PROGRESS",
+      "title": "'Migration In Progress'",
+      "template": "Your data is being migrated from Coinshift V1",
+      "actionName": "'MIGRATION_IN_PROGRESS'"
+    },
+    {
+      "name": "V1_MIGRATION_COMPLETED",
+      "title": "'Migration Completed'",
+      "template": "Your data migration from Coinshift V1 is completed",
+      "actionName": "'MIGRATION_COMPLETE'"
+    },
+    {
+      "name": "V1_MIGRATION_FAILED",
+      "title": "'Migration Failed'",
+      "template": "Your data migration from Coinshift V1 is failed",
+      "actionName": "'MIGRATION_FAILED'"
+    },
+    {
+      "name": "V1_MIGRATION_COMPLETED",
+      "notificationType": "slack",
+      "title": "'Migration Completed'",
+      "actionName": "'MIGRATION_COMPLETE'",
+      "config": {
+        "variables": [
+          {
+            "key": "slug",
+            "valueExpr": "organisation.slug"
+          },
+          {
+            "key": "senderId",
+            "valueExpr": "user.id"
+          },
+          {
+            "key": "userId",
+            "valueExpr": "userId"
+          },
+          {
+            "key": "name",
+            "valueExpr": "user.name"
+          },
+          {
+            "key": "accountId",
+            "valueExpr": "account.id"
+          },
+          {
+            "key": "accountName",
+            "valueExpr": "account.name"
+          },
+          {
+            "key": "accountAddress",
+            "valueExpr": "account.accountAddress"
+          },
+          {
+            "key": "networkShortName",
+            "valueExpr": "network.networkShortName"
+          },
+          {
+            "key": "organisationId",
+            "valueExpr": "organisation.id"
+          },
+          {
+            "key": "renderType",
+            "valueExpr": "'BELL'"
+          },
+          {
+            "key": "event",
+            "valueExpr": "'DATA_MIGRATION_COMPLETED'"
+          },
+          {
+            "key": "description",
+            "valueExpr": "'V1 migration completed'"
+          }
+        ]
+      }
+    },
+    {
+      "name": "V1_MIGRATION_FAILED",
+      "notificationType": "slack",
+      "title": "'Migration Failed'",
+      "actionName": "'MIGRATION_FAILED'",
+      "config": {
+        "variables": [
+          {
+            "key": "slug",
+            "valueExpr": "organisation.slug"
+          },
+          {
+            "key": "senderId",
+            "valueExpr": "user.id"
+          },
+          {
+            "key": "userId",
+            "valueExpr": "userId"
+          },
+          {
+            "key": "name",
+            "valueExpr": "user.name"
+          },
+          {
+            "key": "accountId",
+            "valueExpr": "account.id"
+          },
+          {
+            "key": "accountName",
+            "valueExpr": "account.name"
+          },
+          {
+            "key": "accountAddress",
+            "valueExpr": "account.accountAddress"
+          },
+          {
+            "key": "networkShortName",
+            "valueExpr": "network.networkShortName"
+          },
+          {
+            "key": "organisationId",
+            "valueExpr": "organisation.id"
+          },
+          {
+            "key": "renderType",
+            "valueExpr": "'BELL'"
+          },
+          {
+            "key": "event",
+            "valueExpr": "'DATA_MIGRATION_FAILED'"
+          },
+          {
+            "key": "description",
+            "valueExpr": "'V1 migration failed'"
+          }
+        ]
+      }
+    }
+  ]
+}

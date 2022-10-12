@@ -710,18 +710,45 @@ module.exports = define(
       let totalFiatBalance = 0;
       for (const operation of operations) {
         totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
-        if (transactionInfo.organisationId !== organisationId) {
-          delete operation.details.name;
-          if (operation.details && operation.details.metaInfo) {
-            operation.details.metaInfo.name = '';
-            operation.details.metaInfo.ens = '';
-            operation.details.metaInfo.tags = [];
-          }
+        const operationMetadata = operation.transaction_operation_metadata.filter((item) => item.organisationId === organisationId);
+        if (operationMetadata.length > 0) {
+          operation.transaction_operation_metadata = operationMetadata;
+        } else if (!operation.transaction_operation_metadata) {
+          operation.metaInfo = operation.transaction_operation_metadata?.[0]?.metadata;
+          operation.details.metaInfo = operation.transaction_operation_metadata?.[0]?.metadata;
+        }
+        if (operation.transaction_operation_metadata?.[0]?.metadata) {
+          const operationMetadataOrganisationId = operation.transaction_operation_metadata?.[0]?.organisationId;
+          operation.metaInfo = operation.transaction_operation_metadata?.[0]?.metadata;
+          operation.details.metaInfo = operation.transaction_operation_metadata?.[0]?.metadata;
+          if (operationMetadataOrganisationId !== organisationId) {
+            if (operation.details && operation.details.metaInfo) {
+              operation.details.metaInfo.name = '';
+              operation.details.metaInfo.ens = '';
+              operation.details.metaInfo.tags = [];
+            }
 
-          if (operation.metaInfo) {
-            operation.metaInfo.name = '';
-            operation.metaInfo.ens = '';
-            operation.metaInfo.tags = [];
+            if (operation.metaInfo) {
+              operation.metaInfo.name = '';
+              operation.metaInfo.ens = '';
+              operation.metaInfo.tags = [];
+            }
+          }
+        } else {
+          delete operation.transaction_operation_metadata;
+          if (transactionInfo.organisationId !== organisationId) {
+            delete operation.details.name;
+            if (operation.details && operation.details.metaInfo) {
+              operation.details.metaInfo.name = '';
+              operation.details.metaInfo.ens = '';
+              operation.details.metaInfo.tags = [];
+            }
+
+            if (operation.metaInfo) {
+              operation.metaInfo.name = '';
+              operation.metaInfo.ens = '';
+              operation.metaInfo.tags = [];
+            }
           }
         }
       }
@@ -821,22 +848,6 @@ module.exports = define(
         delete transactionInfo.feMetaData;
       }
 
-      transactionInfo.transaction_operations = transactionInfo.transaction_operations.map((operation) => {
-        if (transactionInfo.organisationId !== organisationId) {
-          if (operation.details && operation.details.metaInfo) {
-            operation.details.metaInfo.name = '';
-            operation.details.metaInfo.ens = '';
-            operation.details.metaInfo.tags = [];
-          }
-
-          if (operation.metaInfo) {
-            operation.metaInfo.name = '';
-            operation.metaInfo.ens = '';
-            operation.metaInfo.tags = [];
-          }
-        }
-        return operation;
-      });
       if (owners.includes(walletAddress)) {
         return { transactionInfo, signingData };
       }
@@ -1179,7 +1190,7 @@ module.exports = define(
 
           e.link = `${config.networks[networkId]?.exploreUrl}${e.transactionHash}`;
 
-          e.origin = e.origin === 'COINSHIFT_CORE' ? 'Coinshift' : 'Gnosis';
+          e.origin = transactionUtilService.getTransactionOrigin(e.origin);
 
           e.fiatCurrency = 'USD';
 
@@ -1309,6 +1320,14 @@ module.exports = define(
 
     const findTransactionById = (attr, transactionId) => transactionRepository.findBy(attr, { id: transactionId });
 
+    const findTransactionByTransactionHashNetworkIdOrigin = ({ transactionHash, networkId, origin }) =>
+      transactionRepository.findTransactionByTransactionHashNetworkIdOrigin(transactionHash, networkId, origin);
+
+    const findTransactionByTransactionHashNetworkId = ({ transactionHash, networkId }) =>
+      transactionRepository.findTransactionByTransactionHashNetworkId(transactionHash, networkId);
+
+    const rawTransactionCreation = (data) => transactionRepository.create(data);
+
     return {
       createTransaction,
       getTransactionDetails,
@@ -1323,6 +1342,9 @@ module.exports = define(
       getSubmittedTransactions,
       updateTransactionMetadata,
       findTransactionById,
+      findTransactionByTransactionHashNetworkIdOrigin,
+      findTransactionByTransactionHashNetworkId,
+      rawTransactionCreation,
     };
   }
 );

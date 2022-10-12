@@ -20,11 +20,14 @@ describe('Seed Data', async () => {
 
     // for stream payouts
     for (const notificationEntity of Object.values(allNotifications)) {
-      const { rule, templateType, notificationType } = notificationEntity.generic;
-      let { actionConfig, config } = notificationEntity.generic;
+      const { rule, templateType } = notificationEntity.generic;
+      let { actionConfig, config, notificationType } = notificationEntity.generic;
       for (const notification of notificationEntity.data) {
         if (notification.config) {
           config = notification.config;
+        }
+        if (notification.notificationType) {
+          notificationType = notification.notificationType;
         }
         const configClone = JSON.parse(JSON.stringify(config));
         const { name, title, template, actionName } = notification;
@@ -119,10 +122,10 @@ describe('Seed Data', async () => {
         accounts: [
           // { networkId: 1, accountAddress: '0x68A99f89E475a078645f4BAC491360aFe255Dff1' },
           // { networkId: 1, accountAddress: '0x5e14ed9dCeE22ba758E8de482301028b261c4a14' },
-          { networkId: 4, accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' },
-          // { networkId: 1, accountAddress: '0x81748A30DF9c32b654ccb135502C65C45758F25b' },
-          // { networkId: 1, accountAddress: '0x2EF2E49695F00fa835fB851c0575822f5f076a13' },
-          // { networkId: 1, accountAddress: '0x10A19e7eE7d7F8a52822f6817de8ea18204F2e4f' },
+          // { networkId: 4, accountAddress: '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df' },
+          { networkId: 137, accountAddress: '0xE57E4B7b9B39FCF8bb79A1a66adC486dCD6ae850' },
+          // { networkId: 137, accountAddress: '0x5eDa34aBFDedB19833754f24590d691a618D81E9' },
+          // { networkId: 137, accountAddress: '0x983CE151573011b31179395bC8Fca80afd70f1E2' },
           // { networkId: 1, accountAddress: '0x0a4061B2511A51c240cd03a3e2f78B99dEc48553' },
           // { networkId: 1, accountAddress: '0xfECA27229A3801b34591582B66C46c82a9bC9994' },
           // { networkId: 100, accountAddress: '0x46ED8970a579AC2Ba79Fc998fA1Dc1637d983CFa' },

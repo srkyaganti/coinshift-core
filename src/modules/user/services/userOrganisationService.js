@@ -96,6 +96,8 @@ module.exports = define(
     };
 
     const bulkCreateUserOrganisation = (userOrganisation) => userOrganisationRepository.bulkCreate(userOrganisation);
+    const bulkUpdateUserOrganisation = (userOrganisation, attributes) =>
+      userOrganisationRepository.bulkUpdateAttributes(userOrganisation, attributes);
 
     const findRoleByUserIdOrgId = async (userId, organisationId) => {
       let userOrg = await userOrganisationRepository.findRoleByUserIdOrgId(userId, organisationId);
@@ -278,6 +280,7 @@ module.exports = define(
     return {
       bulkCreate,
       bulkCreateUserOrganisation,
+      bulkUpdateUserOrganisation,
       findRoleByUserIdOrgId,
       findAllOrganisationsByUserId,
       acceptOrRejectInvitation,

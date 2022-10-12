@@ -24,7 +24,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       origin: {
         type: DataTypes.ENUM,
-        values: ['GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE', 'ZAPPER', 'SUPERFLUID'],
+        values: ['GNOSIS_API', 'MULTISAFE_CORE', 'COINSHIFT_CORE', 'ZAPPER', 'SUPERFLUID', 'COINSHIFT_CORE_V1'],
         allowNull: false,
       },
       executionPlatform: {
@@ -129,6 +129,7 @@ module.exports = (sequelize, DataTypes) => {
     });
     Transaction.hasMany(models.entity_tag, {
       foreignKey: 'entityId',
+      constraints: false,
     });
   };
 

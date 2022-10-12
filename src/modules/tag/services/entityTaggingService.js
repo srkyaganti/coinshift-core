@@ -44,7 +44,7 @@ module.exports = define(
       return result;
     };
 
-    const addResourceTaggingByIds = async (entityId, entityType, tagIds, organisationId) => {
+    const addResourceTaggingByIds = async (entityId, entityType, tagIds, organisationId, isV1Migration) => {
       const tagMappingObject = await getTagsListForMapping(entityId, entityType, tagIds, organisationId);
       if (tagMappingObject && tagMappingObject.addedTags.tagIds && tagMappingObject.addedTags.tagIds.length) {
         const tagsToBeMapped = [];
@@ -56,13 +56,13 @@ module.exports = define(
           await entityTaggingRepository.bulkUpdate(tagsToBeMapped, ['isActive']);
         })();
       }
-      if (tagMappingObject && tagMappingObject.deletedTags.tagIds && tagMappingObject.deletedTags.tagIds.length) {
+      if (!isV1Migration && tagMappingObject && tagMappingObject.deletedTags.tagIds && tagMappingObject.deletedTags.tagIds.length) {
         await removeTag({ entityId, entityType, tagIds: tagMappingObject.deletedTags.tagIds });
       }
     };
 
     const addResourceTagging = async (data) => {
-      const { entityId, entityType, tagNames, validate, organisationId } = data;
+      const { entityId, entityType, tagNames, validate, organisationId, isV1Migration } = data;
       let { tagIds } = data;
       !tagIds && (tagIds = []);
       const actualTagNameMap = new Map();
@@ -103,7 +103,7 @@ module.exports = define(
           tagIds.push(...ids);
         }
       }
-      addResourceTaggingByIds(entityId, entityType, tagIds, organisationId);
+      addResourceTaggingByIds(entityId, entityType, tagIds, organisationId, isV1Migration);
     };
 
     const getResourceTagByEntityIds = async (ids) => {

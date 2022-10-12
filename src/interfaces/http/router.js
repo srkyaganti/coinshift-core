@@ -9,7 +9,6 @@ const controller = require('../utils/createController');
 const { generateSwaggerDoc } = require('./swagger');
 
 module.exports = ({
-  config,
   containerMiddleware,
   errorHandlerMiddleware,
   validationMiddleware,
@@ -59,6 +58,7 @@ module.exports = ({
   apiRouter.use(`/api/V1/whitelist`, controller('whitelist', 'index'));
   apiRouter.use(`/api/V1/organisationAccount`, controller('organisation', 'organisationAccount'));
   apiRouter.use(`/api/V1/stats`, controller('stats', 'index'));
+  apiRouter.use(`/api/V1/migration`, controller('migration', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
   process.env.NODE_ENV && process.env.NODE_ENV !== 'production' && router.use('/docs', swaggerUi.serve, swaggerUi.setup(generateSwaggerDoc(router)));

@@ -15,7 +15,7 @@ describe('Transaction Signature', () => {
   it('Get safe EIP 712 signature', async () => {
     const signingService = services('signingService');
     const accountAddress = '0xdBEf6c648d95C9A41818F46ea5Cc689F709737Df';
-    const networkId = 4;
+    const networkId = 137;
     const owner = {
       privateKey: 'REDACTED',
       walletAddress: '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f',

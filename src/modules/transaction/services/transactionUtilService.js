@@ -605,6 +605,23 @@ module.exports = define(
       return eventName;
     };
 
+    const getTransactionOrigin = (origin) => {
+      switch (origin) {
+        case 'COINSHIFT_CORE':
+          return 'Coinshift';
+        case 'COINSHIFT_CORE_V1':
+          return 'Coinshift V1';
+        default:
+          return 'Gnosis';
+      }
+    };
+
+    const isUserPartOfSafe = async ({ accountAddress, networkId, walletAddress }) => {
+      const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+      const { owners } = safeOwnersResult[accountAddress][networkId];
+      return owners.includes(walletAddress);
+    };
+
     return {
       decorateOperations,
       getTransactionNonce,
@@ -617,6 +634,8 @@ module.exports = define(
       generateFilterWhereClause,
       calculateStreamedAmount,
       getCreateNotificationEventName,
+      getTransactionOrigin,
+      isUserPartOfSafe,
     };
   }
 );

@@ -110,6 +110,11 @@ module.exports = define(
     const findTransferOperationsByTransactionId = async ({ transactionId }) =>
       transactionOperationRepository.findAllBy(['id', 'details'], { transactionId });
 
+    const bulkCreateTxOperationMetadata = async (data) => transactionOperationRepository.bulkCreateWithOperationMetadata(data);
+
+    // Alert :: Dont use this
+    const deleteByTransactionId = async (transactionId) => transactionOperationRepository.deleteByTransactionId(transactionId);
+
     return {
       captureTransactionMetadataEventHandler: eventService.subscribeToAppEvent([events.TRANSFER_OPERATION], captureTransactionMetadataEventHandler),
       createTransactionOperation,
@@ -118,6 +123,8 @@ module.exports = define(
       syncOwnerManagement,
       syncTransactionOperations,
       findTransferOperationsByTransactionId,
+      bulkCreateTxOperationMetadata,
+      deleteByTransactionId,
     };
   }
 );

@@ -22,9 +22,23 @@ module.exports = define('transactionNotesService', ({ transactionNotesRepository
     }
   };
 
+  const checkNotesExistenceAndCreateNotes = async ({ transactionId, notes, organisationId, userId }) => {
+    const transactionNote = await getTransactionByTransactionIdOrgId({ transactionId, organisationId });
+    if (transactionNote.length === 0) {
+      // create tx notes
+      await createTransactionNotes({
+        notes,
+        transactionId,
+        organisationId,
+        createdBy: userId,
+      });
+    }
+  };
+
   return {
     createTransactionNotes,
     getTransactionByTransactionIdOrgId,
     createOrUpdate,
+    checkNotesExistenceAndCreateNotes,
   };
 });

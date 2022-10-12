@@ -9,6 +9,7 @@ const gnosisApis = require('./gnosisApis');
 const gnosis = require('./gnosis');
 const notifications = require('./notifications');
 const streaming = require('./streaming');
+const hooks = require('./hooks');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -59,6 +60,7 @@ const TRANSACTION = {
     OUTGOING: 'OUTGOING',
   },
   ORIGIN: {
+    COINSHIFT_CORE_V1: 'COINSHIFT_CORE_V1',
     GNOSIS_API: 'GNOSIS_API',
     MULTISAFE_CORE: 'MULTISAFE_CORE',
     COINSHIFT_CORE: 'COINSHIFT_CORE',
@@ -148,6 +150,9 @@ const NOTIFICATION_LIST = {
   REPLACE_OWNER: 'REPLACE_OWNER',
   NEW_SIGNUP: 'NEW_SIGNUP',
   NEW_ORG_CREATED: 'NEW_ORG_CREATED',
+  V1_MIGRATION_PENDING: 'V1_MIGRATION_IN_PROGRESS',
+  V1_MIGRATION_COMPLETED: 'V1_MIGRATION_COMPLETED',
+  V1_MIGRATION_FAILED: 'V1_MIGRATION_FAILED',
 };
 
 const TAG_STATUS_ENUM = {
@@ -185,6 +190,17 @@ const STREAM_PAYOUT = {
   },
 };
 
+const V1_MIGRATION = {
+  STATUS: {
+    PENDING: 'PENDING',
+    STARTED: 'STARTED',
+    COMPLETED: 'COMPLETED',
+    FAILED: 'FAILED',
+    NOT_STARTED: 'NOT_STARTED',
+  },
+  RETRY_COUNT: 5,
+};
+
 const COINSHIFT_ADDRESS = `0x5970892478aC8987B7069819eE307D0C255528cc`;
 
 module.exports = {
@@ -220,4 +236,6 @@ module.exports = {
   STREAM_PAYOUT,
   networkNativeToken,
   evmNetworkIdNativeTokenAddresses,
+  V1_MIGRATION,
+  hooks,
 };

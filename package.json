@@ -50,6 +50,7 @@
     "chai": "^4.3.4",
     "cls-hooked": "^4.2.2",
     "cluster": "^0.7.7",
+    "coinshift-sdk": "^1.0.1",
     "compression": "^1.7.4",
     "connect-multiparty": "^2.2.0",
     "contract-proxy-kit": "^3.0.0",

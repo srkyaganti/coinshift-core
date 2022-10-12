@@ -10,7 +10,7 @@ describe('Stroller Test Cases', () => {
   const superTokenAddress = '0x745861AeD1EEe363b4AaA5F1994Be40b1e05Ff90';
   const underlyingAddress = '0x15F0Ca26781C3852f8166eD2ebce5D18265cceb7';
 
-  const networkId = 4;
+  const networkId = 137;
 
   it('Create Top Up', async () => {
     const web3 = infra('web3');

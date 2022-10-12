@@ -255,6 +255,7 @@ module.exports = define(
       }
 
       delete notificationData?.payload?.body?.feMetaData;
+      delete notificationData?.payload?.body?.notes;
       return {
         payload: notificationData.payload,
         event: variables.event,

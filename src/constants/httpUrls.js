@@ -23,4 +23,11 @@ module.exports = {
       10: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-optimism-mainnet',
     },
   },
+  COINSHIFT_V1: {
+    GET_ENCRYPTION_KEY_DATA: 'users/get-parcel-safes',
+    LOGIN: 'users/login',
+    GET_SAFES: 'users/get-safes',
+    TRANSACTIONS: 'transactions/multisig/adminGet',
+    CONTACTS: 'people/adminGet',
+  },
 };

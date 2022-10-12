@@ -44,7 +44,7 @@ describe('Stream Core Transfer Flow', () => {
       walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
       walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
-    const networkId = 4;
+    const networkId = 137;
     const { id: accountId } = accountObj[0];
     const { id: organisationId } = organisationObj[0];
 
@@ -140,7 +140,7 @@ describe('Stream Core Transfer Flow', () => {
       walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
       walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
-    const networkId = 4;
+    const networkId = 137;
     const { id: accountId } = accountObj[0];
     const { id: organisationId } = organisationObj[0];
 
@@ -238,7 +238,7 @@ describe('Stream Core Transfer Flow', () => {
       walletAddress.walletAddress === owner1.walletAddress && (user1Id = walletAddress.id);
       walletAddress.walletAddress === owner2.walletAddress && (user2Id = walletAddress.id);
     }
-    const networkId = 4;
+    const networkId = 137;
     const { id: accountId } = accountObj[0];
     const { id: organisationId } = organisationObj[0];
     const amount = 2;

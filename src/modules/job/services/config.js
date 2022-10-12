@@ -2,7 +2,15 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'cronConfigDef',
-  ({ constants: { TRANSACTION }, networkTokenJobService, syncTokenPricesJob, transactionJob, superTokenSyncJobService, gelatoBotService }) => ({
+  ({
+    constants: { TRANSACTION },
+    networkTokenJobService,
+    syncTokenPricesJob,
+    transactionJob,
+    superTokenSyncJobService,
+    gelatoBotService,
+    migrationJobService,
+  }) => ({
     config: [
       {
         jobName: 'networkTokenJob',
@@ -51,6 +59,13 @@ module.exports = define(
         pattern: '* */5 * * * *',
         fn: async () => gelatoBotService.init(),
         isLocalActive: false,
+        isActive: true,
+      },
+      {
+        jobName: 'v1MigrationJob',
+        pattern: '* */30 * * * *',
+        fn: async () => migrationJobService.runV1FailureMigrations(),
+        isLocalActive: true,
         isActive: true,
       },
     ],

@@ -44,7 +44,7 @@ describe('Safe Creation', () => {
     const organisationService = services('organisationService');
     const accountRepository = services('accountRepository');
     const walletAddress = '0x424A05579b66d8d83d9584D1Bf276E79B4eB5C1f';
-    const networkId = 4;
+    const networkId = 137;
     const owner1PrivateKey = 'REDACTED';
 
     const usersCreated = await userService.findUserByWalletAddress(walletAddress);

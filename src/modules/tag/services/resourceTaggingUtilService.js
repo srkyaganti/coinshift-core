@@ -11,7 +11,7 @@ module.exports = define('resourceTaggingUtilService', ({ container }) => {
         break;
       }
       case 'TRANSACTION': {
-        const transaction = await transactionService.findTransactionById(entityId);
+        const transaction = await transactionService.findTransactionById(['id'], entityId);
         existingEntityId = transaction?.id;
         break;
       }
