@@ -408,7 +408,7 @@ module.exports = define(
         const networkMultiCallMapping = {};
         const networkMultiCallRequestMapping = {};
 
-        requests.forEach(async ({ safeAddress, networkId }) => {
+        requests.forEach(({ safeAddress, networkId }) => {
           const numberNetworkId = parseInt(networkId, 10);
           let rpcWeb3Instance;
           if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, numberNetworkId)) {
