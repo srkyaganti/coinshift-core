@@ -293,7 +293,6 @@ module.exports = define(
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
 
-      logger.info(`signatureBytes :: ${signatureBytes}`);
       owner = owners.find((e) => e === owner);
       if (!owner) {
         throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
@@ -307,24 +306,16 @@ module.exports = define(
         .execTransaction(rejectTo, value, rejectionDataHash, rejectOperation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
         .encodeABI();
 
-      const [approveGasLimit, rejectGasLimit] = await Promise.all([
-        transactionGasEstimationService.getEstimatedGas({
-          operations,
-          networkId,
-          safeAddress,
-          from: owner,
-          to: safeAddress,
-          data: approveCalldata,
-        }),
-        transactionGasEstimationService.getEstimatedGas({
-          operations: [],
-          networkId,
-          safeAddress,
-          from: owner,
-          to: safeAddress,
-          data: rejectCalldata,
-        }),
-      ]);
+      const approveGasLimit = await transactionGasEstimationService.getEstimatedGas({
+        operations,
+        networkId,
+        safeAddress,
+        from: owner,
+        to: safeAddress,
+        data: approveCalldata,
+      });
+
+      const rejectGasLimit = 100_000;
 
       return {
         signingData: {
