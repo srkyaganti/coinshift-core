@@ -12,6 +12,17 @@ module.exports = {
   isCronEnabled: process.env.IS_CRON_ENABLED,
   runJobsOnBootUp: process.env.RUN_JOBS_ON_BOOTUP,
 
+  cronConfig: {
+    networkTokenJob: '* 0 0 * * *',
+    networkTokenTopCoinsJob: '* 0 1 * * *',
+    syncTokenPricesJob: '* */30 * * * *',
+    syncPastTransactions: '* */45 * * * *',
+    syncSuperfluidPastTransactions: '* */30 * * * *',
+    superTokenJob: '* 0 3 * * *',
+    gelatoBotJob: '* 0 */6 * * *',
+    v1MigrationJob: '* 0 4 * * *',
+  },
+
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
