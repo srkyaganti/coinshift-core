@@ -1,9 +1,22 @@
 const { define } = require('src/containerHelper');
+const ethers = require('ethers');
 
 module.exports = define('transactionGasEstimationService', ({ config, logger }) => {
-  // This if for covering exec transaction cost
   const BASE_GAS = 75_000;
-  const getEstimatedGas = ({ operations, networkId, safeAddress }) => {
+
+  const getGasEstimationViaNode = async ({ from, to, data, networkId }) => {
+    const provider = new ethers.providers.JsonRpcProvider(config.networks[networkId].networkRpcUrl);
+    return (await provider.estimateGas({ from, to, data })).toNumber();
+  };
+
+  const getEstimatedGas = async ({ operations, networkId, safeAddress, from, to, data }) => {
+    try {
+      const gasFee = await getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
+      return gasFee;
+    } catch (error) {
+      logger.error(error);
+    }
+
     const estimatedGasObject = config.networks[networkId].estimatedGas;
     const finalEstimatedGas = operations.reduce((initial, { type }) => initial + (estimatedGasObject[type.toUpperCase()] ?? 0), 0);
     const baseGas = estimatedGasObject.BASE_GAS ?? BASE_GAS;
@@ -16,5 +29,6 @@ module.exports = define('transactionGasEstimationService', ({ config, logger }) 
 
   return {
     getEstimatedGas,
+    getGasEstimationViaNode,
   };
 });

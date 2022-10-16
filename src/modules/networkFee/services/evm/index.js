@@ -10,6 +10,7 @@ module.exports = define(
     arbitrumEvmNetworkFeeService,
     xDaiEvmNetworkFeeService,
     optimismEvmNetworkFeeService,
+    goerliEvmNetworkFeeService,
     defaultEvmNetworkFeeService,
   }) => {
     const getNetworkFee = async ({ networkId }) => {
@@ -28,6 +29,8 @@ module.exports = define(
           return xDaiEvmNetworkFeeService.getNetworkFee();
         case '10':
           return optimismEvmNetworkFeeService.getNetworkFee();
+        case '5':
+          return goerliEvmNetworkFeeService.getNetworkFee();
         default:
           return defaultEvmNetworkFeeService.getNetworkFee(networkId);
       }
