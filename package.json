@@ -68,7 +68,6 @@
     "eslint-plugin-import": "^2.25.3",
     "eth-multicall": "^1.4.0",
     "ethereumjs-util": "^7.1.4",
-    "ethers": "^5.7.1",
     "events": "^3.3.0",
     "exponential-backoff": "^3.1.0",
     "express": "~4.16.1",

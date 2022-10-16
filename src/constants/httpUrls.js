@@ -21,7 +21,6 @@ module.exports = {
       42161: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-arbitrum-one',
       100: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-xdai',
       10: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-optimism-mainnet',
-      5: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-goerli',
     },
   },
   COINSHIFT_V1: {

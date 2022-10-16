@@ -2,7 +2,6 @@ const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
 const semver = require('semver');
 const retry = require('async-retry');
-const { Web3Adapter } = require('contract-proxy-kit');
 
 module.exports = define(
   'gnosisService',
@@ -161,6 +160,7 @@ module.exports = define(
         .setup(ownerAddresses, threshold, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, 0, ZERO_ADDRESS)
         .encodeABI();
 
+      // const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations: [{ type: 'ADD_SAFE' }], networkId });
       let gasLimit = (await proxyFactoryContract.methods.createProxy(gnosisSafeContractAddress, creationData).estimateGas()) * 10;
       if (networkId === 42161) {
         gasLimit = gasLimit > 2_000_000 ? 2_000_000 : gasLimit;
@@ -215,7 +215,7 @@ module.exports = define(
         organisationId,
       });
       logger.info(`nonce for ${safeAddress} is ${nonce}`);
-      const safeTxGas = 0;
+      const safeTxGas = 0; // await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
 
       const baseGas = 0;
       const approveTransactionHash = await utils.rpcCall(
@@ -274,31 +274,22 @@ module.exports = define(
 
       const { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver } = transaction.metadata.input.APPROVE;
       const { to: rejectTo, operation: rejectOperation, data: rejectionDataHash } = transaction.metadata.input.REJECT;
-
-      if (!transactionUserActions.some((e) => e.signingAddress.toLowerCase() === owner.toLowerCase())) {
-        // TODO: add auto approve signature if it doesn't exist
-        const ethLibAdapter = new Web3Adapter({ web3: web3.web3 });
-
-        const autoApprovedSignature = ethLibAdapter.abiEncodePacked(
-          { type: 'uint256', value: owner }, // r
-          { type: 'uint256', value: 0 }, // s
-          { type: 'uint8', value: 1 } // v
-        );
-
-        transactionUserActions.push({ signingAddress: owner, signature: autoApprovedSignature });
-      }
-
       const signatureBytes = `0x${transactionUserActions
         .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
-
+      // const isSingleOwner = owners.length === 1;
+      logger.info(`signatureBytes :: ${signatureBytes}`);
       owner = owners.find((e) => e === owner);
       if (!owner) {
         throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
       }
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
+      // TODO: fix this after proposals section
+      // if (isSingleOwner) {
+      //   throw new Error('Not implemented');
+      // } else {
       const approveCalldata = proxyContract.methods
         .execTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
         .encodeABI();
@@ -306,26 +297,18 @@ module.exports = define(
         .execTransaction(rejectTo, value, rejectionDataHash, rejectOperation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
         .encodeABI();
 
-      const approveGasLimit = await transactionGasEstimationService.getEstimatedGas({
-        operations,
-        networkId,
-        safeAddress,
-        from: owner,
-        to: safeAddress,
-        data: approveCalldata,
-      });
-
-      const rejectGasLimit = 100_000;
-
+      // TODO: add gasLimit by estimating txn :: Vikram
+      // const gasLimit = 1000000;
+      const gasLimit = await transactionGasEstimationService.getEstimatedGas({ operations, networkId, safeAddress });
       return {
         signingData: {
           defaultSigningStrategy: {
-            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit: approveGasLimit, to: safeAddress },
-            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit: rejectGasLimit, to: safeAddress },
+            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
+            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },
           eip712SigningStrategy: {
-            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit: approveGasLimit, to: safeAddress },
-            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit: rejectGasLimit, to: safeAddress },
+            [APPROVE_EXECUTE]: { type: SIGN, networkId, calldata: approveCalldata, gasLimit, to: safeAddress },
+            [REJECT_EXECUTE]: { type: SIGN, networkId, calldata: rejectCalldata, gasLimit, to: safeAddress },
           },
         },
       };
