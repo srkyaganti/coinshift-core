@@ -25,6 +25,7 @@ module.exports = {
   },
   COINSHIFT_V1: {
     GET_ENCRYPTION_KEY_DATA: 'users/get-parcel-safes',
+    GET_OWNER_SAFE_ADDRESSES: 'users/get-owner-safe-addresses',
     LOGIN: 'users/login',
     GET_SAFES: 'users/get-safes',
     TRANSACTIONS: 'transactions/multisig/adminGet',
