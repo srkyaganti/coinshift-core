@@ -36,6 +36,10 @@ module.exports = {
     baseUrl: process.env.REFERRAL_BASE_URL,
   },
 
+  gasEstimation: {
+    walletAddress: process.env.GAS_ESTIMATION_WALLET_ADDRESS,
+  },
+
   awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
@@ -264,6 +268,32 @@ module.exports = {
       wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
       pollTimeInMs: 1000,
       shortName: 'oeth',
+      token: {
+        defaultSymbol: '',
+        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
+      },
+      estimatedGas: {
+        ERC20_OUTGOING: 250_000,
+        ADD_OWNER: 40000,
+        REMOVE_OWNER: 40000,
+        CHANGE_THRESHOLD: 40000,
+        REPLACE_OWNER: 40000,
+        ADD_SAFE: 40000,
+        BASE_GAS: 100000,
+        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+        SUPER_TOKEN_STOP_STREAM: 10_00_000,
+        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
+      },
+    },
+    5: {
+      networkName: 'goerli',
+      networkRpcUrl: `https://eth-goerli.g.alchemy.com/v2/96H6b6o5PuPNf5NfDvGfOABK6jxS3Ki9`,
+      exploreUrl: 'https://goerli.etherscan.io/tx/',
+      accountExploreUrl: 'https://goerli.etherscan.io/address/',
+      multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
+      wsUrl: `wss://eth-goerli.g.alchemy.com/v2/96H6b6o5PuPNf5NfDvGfOABK6jxS3Ki9`,
+      pollTimeInMs: 1000,
+      shortName: 'GoerliETH',
       token: {
         defaultSymbol: '',
         defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',

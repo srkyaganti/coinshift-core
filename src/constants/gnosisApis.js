@@ -1,5 +1,6 @@
 module.exports = {
   1: 'https://safe-transaction.gnosis.io/api/v1',
+  5: 'https://safe-transaction.goerli.gnosis.io/api/v1',
   137: 'https://safe-transaction.polygon.gnosis.io/api/v1',
   56: 'https://safe-transaction.bsc.gnosis.io/api/v1',
   43114: 'https://safe-transaction.avalanche.gnosis.io/api/v1',

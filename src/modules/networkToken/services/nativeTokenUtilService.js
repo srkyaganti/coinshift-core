@@ -80,6 +80,24 @@ module.exports = define(
             nativeTokenPriceNetworkId: '1',
             nativeTokenPriceTokenAddress: web3.toCheckSum('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'),
           };
+        case 5:
+          return {
+            id: '5_0x0000000000000000000000000000000000000000',
+            isActive: 1,
+            symbol: 'ETH',
+            name: 'Ethereum',
+            decimal: 18,
+            networkId: '5',
+            sourceId: 'weth',
+            address: web3.toCheckSum('0x0000000000000000000000000000000000000000'),
+            logoUrl: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png?1595348880',
+            networkType: 'evm',
+            source: 'COIN_GECKO',
+            priceSource: 'COIN_GECKO',
+            priceSourceId: 'weth',
+            nativeTokenPriceNetworkId: '1',
+            nativeTokenPriceTokenAddress: web3.toCheckSum('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'),
+          };
         case 10:
           return {
             id: '10_0x0000000000000000000000000000000000000000',

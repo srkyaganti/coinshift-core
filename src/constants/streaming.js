@@ -1,11 +1,11 @@
 module.exports = {
-  4: {
-    hostAddress: '0xeD5B5b32110c3Ded02a07c8b8e97513FAfb883B6',
-    cfaAddress: '0xF4C5310E51F6079F601a5fb7120bC72a70b96e2A',
-    erc20RollOutStrategyAddress: '0xa6C537b0e5162b6a220522D0657749144d1a180e',
-    strollerSmartContractAddress: '0x1166363D3005F96E6e2D940860BC346414E0cFB9',
-    opsAddress: '0x8c089073A9594a4FB03Fa99feee3effF0e2Bc58a',
-    gelatoKeeper: '0x8B0e2C6c6fEB348776DB4747b8124Df1082facFa',
+  5: {
+    hostAddress: '0x22ff293e14F1EC3A09B137e9e06084AFd63adDF9', // find-docs : https://docs.superfluid.finance/superfluid/developers/networks#test-networks
+    cfaAddress: '0xEd6BcbF6907D4feEEe8a8875543249bEa9D308E8', // find-docs : https://docs.superfluid.finance/superfluid/developers/networks#test-networks
+    erc20RollOutStrategyAddress: '0x2414a478015a7caf9fcb7b26a3a71c4a14a47abb', // deplyed-new : https://github.com/DAM-Protocol/Stroller-Protocol/blob/main/smart-contracts/contracts/strategies/ERC20StrollOut.sol
+    strollerSmartContractAddress: '0xae50C0F9D2EB9f89C109d0B61DD65a51403A65f6', // deplyed-new : https://github.com/DAM-Protocol/Stroller-Protocol/blob/main/smart-contracts/contracts/StrollManager.sol
+    opsAddress: '0xc1C6805B857Bef1f412519C4A842522431aFed39', // find-docs : https://docs.gelato.network/developer-products/gelato-ops-smart-contract-automation-hub/contract-addresses#goerli
+    gelatoKeeper: '0xbd07Cd2931c689CB31ea54e4E0F2918B39f4F8fD', // deploy-new : https://github.com/DAM-Protocol/Stroller-Protocol/blob/main/smart-contracts/contracts/GelatoStrollKeeper.sol
   },
   137: {
     hostAddress: '0x3E14dC1b13c488a8d5D310918780c983bD5982E7',
