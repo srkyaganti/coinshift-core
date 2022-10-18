@@ -1,6 +1,5 @@
 const { define } = require('src/containerHelper');
 const { intersection } = require('ramda');
-const { MultiCall } = require('eth-multicall');
 
 module.exports = define(
   'gnosisApiService',
@@ -8,7 +7,6 @@ module.exports = define(
     logger,
     constants: {
       networkTypes: { EVM },
-      RUNTIME_ERROR,
       ENS_NOT_FOUND,
       networkIds: supportedNetworkIds,
       gnosisApis,

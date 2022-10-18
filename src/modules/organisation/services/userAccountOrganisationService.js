@@ -556,10 +556,6 @@ module.exports = define(
     };
 
     const getSafeOwnersByWalletAddress = async (walletAddress, organisationId) => {
-      // const safes = await cache.get(cacheKeys.safeOwnersBlockchain(walletAddress));
-      // if (safes) {
-      //   return JSON.parse(safes);
-      // }
       const [formattGnosisResponse, gnosisOwnersList, safeMap] = [[], [], new Map()];
       const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(organisationId);
       for (let coinshiftSafe of coinshiftSafes) {
