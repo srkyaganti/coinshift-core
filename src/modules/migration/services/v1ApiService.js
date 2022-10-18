@@ -1,19 +1,21 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define('v1ApiService', ({ logger, httpClient, constants: { URLS, RUNTIME_ERROR }, config, CustomError }) => {
-  const getV1Safes = async ({ walletAddress }) => {
-    try {
-      return (
-        (
-          await httpClient.get({
-            url: `${config.coinshiftV1.endpoint}/${URLS.COINSHIFT_V1.GET_OWNER_SAFE_ADDRESSES}?owner=${walletAddress}`,
-          })
-        )?.data ?? []
-      );
-    } catch (e) {
-      logger.error(e);
-      return [];
+  const getV1Safes = async ({ walletAddress, networkIds }) => {
+    const v1Safes = [];
+    for (const networkId of networkIds) {
+      const v1SafesResponse = await httpClient
+        .get({
+          url: `${config.coinshiftV1.endpoint}/${URLS.COINSHIFT_V1.GET_ENCRYPTION_KEY_DATA}?owner=${walletAddress}&status=1&networkId=${networkId}`,
+        })
+        .catch();
+      if (!v1SafesResponse?.data) {
+        logger.error(`Unable to get safes from v1 for wallet address ${walletAddress}`);
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Unable to get safes from v1 for wallet address ${walletAddress}`);
+      }
+      v1Safes.push(...v1SafesResponse.data.safes.map((safe) => safe.safeAddress));
     }
+    return v1Safes;
   };
 
   const getV1SafeData = async ({ walletAddress, networkId, safeAddress }) => {
