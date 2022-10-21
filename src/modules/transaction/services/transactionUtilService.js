@@ -116,11 +116,10 @@ module.exports = define(
     const getAllTransactionHash = async (transactionHashes, accountId) => {
       const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes, accountId });
       return createdTransactionHashes.map((e) => e.get({ plan: true }).transactionHash);
-      // const createdTransactionLogsHashes = await transactionHashLogRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes });
-      // for (const transactionHash of createdTransactionLogsHashes) {
-      //   transactionhashList.push(transactionHash.get({ plain: true })?.transactionHash);
-      // }
     };
+
+    const transactionExistsByHashAccountId = async (transactionHash, accountId) =>
+      !!(await transactionRepository.findBy(['id'], { transactionHash, accountId }));
 
     const getIncomingAndOutgoingTransactions = async (accountIds, startDate, endDate) =>
       transactionRepository.findAllIncomingOutgoingTransactions(accountIds, startDate, endDate);
@@ -636,6 +635,7 @@ module.exports = define(
       getCreateNotificationEventName,
       getTransactionOrigin,
       isUserPartOfSafe,
+      transactionExistsByHashAccountId,
     };
   }
 );

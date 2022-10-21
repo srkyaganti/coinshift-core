@@ -14,7 +14,7 @@ module.exports = define(
     networkTokenDecimalAbiService,
     bigNumber,
     gnosisAssets,
-    superfluidTransactionService,
+    transactionUtilService,
   }) => {
     const networkEnum = {
       137: 'polygon',
@@ -31,7 +31,7 @@ module.exports = define(
       outgoing: TRANSACTION.OPERATIONS.ERC20_OUTGOING,
     };
 
-    const getTransactionHistory = async (accountAddress, networkId, networkTokens) => {
+    const getTransactionHistory = async (accountAddress, networkId, networkTokens, accountId) => {
       const apiKey = config.apiKeys.zapper;
       const zapperNetwork = networkEnum[networkId];
       const [transactionTransformerList, tokenAddresses] = [[], []];
@@ -178,14 +178,18 @@ module.exports = define(
 
               // get token price
               let fiatConversionRate = 0;
+
               if (tokenInfo?.sourceId) {
-                fiatConversionRate = await coinGeckoApiIntegrationService
-                  .getHistoricChangesLinearly({
-                    sourceId: tokenInfo?.sourceId,
-                    historicDate: transactionData.timeStamp,
-                    tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
-                  })
-                  .catch(() => 0);
+                const transactionExistsInDb = await transactionUtilService.transactionExistsByHashAccountId(transactionData.hash, accountId);
+                if (!transactionExistsInDb) {
+                  fiatConversionRate = await coinGeckoApiIntegrationService
+                    .getHistoricChangesLinearly({
+                      sourceId: tokenInfo?.sourceId,
+                      historicDate: transactionData.timeStamp,
+                      tokenAddress: subTransaction.address === ZERO_ADDRESS ? tokenInfo.nativeTokenPriceTokenAddress : subTransaction.address,
+                    })
+                    .catch(() => 0);
+                }
               } else {
                 logger.warn(
                   `coingecko source id not found for sourceId ${tokenInfo?.sourceId} and token address ${subTransaction.address} for timestamp ${transactionData.timeStamp}`

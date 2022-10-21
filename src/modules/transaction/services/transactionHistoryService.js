@@ -19,7 +19,7 @@ module.exports = define(
     superTokenService,
     streamPayoutRepository,
   }) => {
-    const _getTransactionHistoryFactory = async ({ accountAddress, networkId, networkTokens, superTokens, type }) => {
+    const _getTransactionHistoryFactory = async ({ accountAddress, networkId, networkTokens, superTokens, type, accountId }) => {
       switch (type) {
         case TRANSACTION.ORIGIN.SUPERFLUID: {
           const uniqueTransaction = new Map();
@@ -38,7 +38,7 @@ module.exports = define(
           return Array.from(uniqueTransaction.values());
         }
         default: {
-          const zapperTransactions = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId, networkTokens);
+          const zapperTransactions = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId, networkTokens, accountId);
           return zapperTransactions.transactionTransformerList.flat(2);
         }
       }
@@ -47,14 +47,20 @@ module.exports = define(
     const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
       const { accountAddress, networkId, type } = data;
       const account = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress, networkId);
+
       if (!account) {
         logger.error('Account not found');
         return;
       }
+
       const { id: accountId } = account.get({ plain: true });
-      const networkTokens = await networkTokenService.getTokenMapByNetworkId(networkId);
-      const superTokens = await superTokenService.getSuperTokenMapByNetworkId({ networkId });
-      const transactionHistory = await _getTransactionHistoryFactory({ accountAddress, networkId, networkTokens, superTokens, type });
+
+      const [networkTokens, superTokens] = await Promise.all([
+        networkTokenService.getTokenMapByNetworkId(networkId),
+        superTokenService.getSuperTokenMapByNetworkId({ networkId }),
+      ]);
+
+      const transactionHistory = await _getTransactionHistoryFactory({ accountAddress, networkId, networkTokens, superTokens, type, accountId });
       const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
       const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList, accountId);
       for (const transactionItem of transactionHistory) {
