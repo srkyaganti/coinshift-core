@@ -1,4 +1,4 @@
-const { BAD_REQUEST, UNAUTHORIZED, FORBIDDEN } = require('http-status');
+const { BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, INTERNAL_SERVER_ERROR } = require('http-status');
 
 module.exports = {
   RUNTIME_ERROR: { code: 'GENERIC_ERROR', status: BAD_REQUEST },
@@ -28,4 +28,6 @@ module.exports = {
   STREAM_EXIST_IN_COINSHIFT: { code: 'STREAM_EXIST_IN_COINSHIFT', status: BAD_REQUEST },
   STREAM_EXIST_IN_BLOCKCHAIN: { code: 'STREAM_EXIST_IN_BLOCKCHAIN', status: BAD_REQUEST },
   UNABLE_TO_PROCESS: { code: 'UNABLE_TO_PROCESS', status: BAD_REQUEST },
+  GNOSIS_API_FAILURE: { code: 'GNOSIS_API_FAILURE', status: INTERNAL_SERVER_ERROR },
+  ABI_NOT_FOUND: { code: 'ABI_NOT_FOUND', status: BAD_REQUEST },
 };

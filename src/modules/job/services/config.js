@@ -9,6 +9,8 @@ module.exports = define(
     transactionJob,
     superTokenSyncJobService,
     gelatoBotService,
+    gnosisApiTransactionsSyncService,
+    gnosisOnchainSyncService,
     migrationJobService,
     config: { cronConfig },
   }) => ({
@@ -60,6 +62,20 @@ module.exports = define(
         pattern: cronConfig.gelatoBotJob,
         fn: async () => gelatoBotService.init(),
         isLocalActive: false,
+        isActive: true,
+      },
+      {
+        jobName: 'gnosisApiSyncJob',
+        pattern: cronConfig.gnosisApiSyncJob,
+        fn: async () => gnosisApiTransactionsSyncService.syncTransactions(),
+        isLocalActive: true,
+        isActive: true,
+      },
+      {
+        jobName: 'gnosisOnchainSyncPastTransactions',
+        pattern: cronConfig.gnosisOnchainSyncPastTransactions,
+        fn: async () => gnosisOnchainSyncService.syncPastTransactions(),
+        isLocalActive: true,
         isActive: true,
       },
       {

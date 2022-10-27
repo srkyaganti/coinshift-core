@@ -42,12 +42,12 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
-  const findAndCountAll = async (attributesArr, search, orderBy, limit, offset) =>
+  const findAndCountAll = async (attributesArr, search, orderBy, limit, offset, order) =>
     transactionModel.findAll({
       attributes: attributesArr,
       subQuery: false,
       where: search,
-      order: [[orderBy, 'DESC']],
+      order: [[orderBy, order]],
       group: ['id'],
       include: [
         { model: transactionOperationModel, attributes: [] },
@@ -77,9 +77,18 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const findNonSubmittedTransactionByAccountId = (accountId, organisationId) =>
     transactionModel.count({
       where: {
-        accountId,
-        organisationId,
-        executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+        [Op.or]: [
+          {
+            accountId,
+            organisationId,
+            executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+          },
+          {
+            accountId,
+            origin: [TRANSACTION.ORIGIN.GNOSIS_API],
+            executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+          },
+        ],
       },
     });
 
@@ -127,7 +136,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       include: [
         {
           model: transactionUserActionModel,
-          attributes: ['signature', 'action'],
+          attributes: ['signature', 'action', 'createdAt', 'updatedAt'],
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email', 'id'] },
         },
         {
@@ -169,7 +178,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     transactionModel.count({
       where: {
         accountId,
-        organisationId,
+        // organisationId,
         executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
         createdAt: {
           [Op.lt]: dateTime,
@@ -272,6 +281,18 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findLatestPendingNonceByOrganisationId = async (accountId, organisationId) => {
+    const transactions = await transactionModel.findAll({
+      attributes: ['metadata'],
+      where: { accountId, organisationId, executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED] },
+    });
+
+    if (transactions.length === 0) {
+      return -1;
+    }
+
+    return Math.max(transactions.map((transaction) => transaction?.metadata?.input?.[TRANSACTION.USER_ACTION_STATUS.APPROVE]?.nonce || -1));
+  };
   const findTransactionByTransactionHashNetworkIdOrigin = (transactionHash, networkId, origin) =>
     transactionModel.findOne({
       attributes: ['id'],
@@ -336,6 +357,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findEntityId,
     count,
     findCreatedStreamTransactionByOrgId,
+    findLatestPendingNonceByOrganisationId,
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
     // updateByTransactionHash,

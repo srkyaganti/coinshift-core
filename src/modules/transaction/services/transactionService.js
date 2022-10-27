@@ -4,47 +4,61 @@ const { parse } = require('json2csv');
 const { Web3Adapter } = require('contract-proxy-kit');
 const { omit, uniq } = require('ramda');
 const { Op } = require('sequelize');
+const abiDecoder = require('abi-decoder');
 
 module.exports = define(
   'transactionService',
   ({
     accountService,
-    config,
-    userAccountOrgUtilService,
-    tokenPricesService,
-    entityTaggingService,
-    transactionUserService,
-    transactionOperationService,
-    transactionRepository,
-    userService,
-    transactionDecorator: { transaction },
-    gnosisService,
-    CustomError,
-    transactionUtilService,
-    constants: { RUNTIME_ERROR, cacheKeys, TRANSACTION, CACHE_EXPIRY, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
-    logger,
-    web3,
-    eventService,
-    utils,
-    networkTokenService,
-    transactionHashLogService,
-    nativeTokenUtilService,
     bigNumber,
-    transactionNotesService,
-    organisationAccountService,
     cache,
     cls,
+    config,
+    constants: { RUNTIME_ERROR, cacheKeys, TRANSACTION, CACHE_EXPIRY, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
+    contactService,
+    CustomError,
+    entityTaggingService,
+    eventService,
+    gnosisApiTransactionsService,
+    gnosisService,
+    httpClient,
+    logger,
+    nativeTokenUtilService,
+    networkTokenService,
+    organisationAccountService,
+    sequelize: { sequelize },
     streamPayoutService,
     superTokenService,
-    contactService,
-    sequelize: { sequelize },
+    tokenPricesService,
+    transactionDecorator: { transaction },
+    transactionHashLogService,
+    transactionNotesService,
+    transactionOperationService,
+    transactionRepository,
+    transactionSyncService,
+    transactionUserService,
+    transactionUtilService,
+    userAccountOrgUtilService,
+    userService,
+    utils,
+    web3,
+    gnosisAssets,
   }) => {
+    const OWNER_OPERATIONS = new Set([
+      TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
+      TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
+      TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+    ]);
+
     const isTransactionExecutable = async ({ transactionId }) => {
       let transactionInfo = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+
       if (!transactionInfo) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
+
       transactionInfo = transactionInfo.get({ plain: true });
+
       if (
         [
           TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
@@ -57,30 +71,70 @@ module.exports = define(
       ) {
         return { isExecutable: true, doPastTransactionExist: false };
       }
+
       const {
         account: { accountAddress, networkId },
         metadata,
         organisationId,
       } = transactionInfo;
+
       const coinshiftNonce = metadata?.input?.APPROVE?.nonce ?? 0;
+
       const blockChainNonce = await gnosisService.getTransactionNonce({
         safeAddress: accountAddress,
         networkId,
         organisationId,
       });
-      const isExecutable = blockChainNonce > coinshiftNonce;
-      let doPastTransactionExist = false;
-      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
-        transactionInfo.accountId,
-        transactionInfo.createdAt,
-        organisationId
-      );
-      if (isExecutable) {
+
+      const isExecutable = coinshiftNonce >= blockChainNonce;
+
+      const doPastTransactionExist = coinshiftNonce - blockChainNonce > 0;
+
+      if (!isExecutable) {
         logger.info(`blockChainNonce :: ${blockChainNonce} and coinshiftNonce :: ${coinshiftNonce} for transactionId :: ${transactionId}`);
-        await transactionRepository.update({ executionStatus: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transactionId);
+
+        const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        const gnosisContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, accountAddress);
+
+        const currentBlockNumber = await web3RpcInstance.eth.getBlockNumber();
+
+        let executionStatus = TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE;
+
+        const blockOfNonce = await gnosisService.getBlockOfNonce({
+          gnosisContract,
+          nonce: coinshiftNonce,
+          minBlock: currentBlockNumber - 450,
+          maxBlock: currentBlockNumber,
+        });
+
+        if (blockOfNonce.success) {
+          const block = await web3RpcInstance.eth.getBlock(blockOfNonce.blockNumber, true);
+
+          if (block) {
+            let blockchainTransactions = block.transactions.filter(({ to }) => to?.toLowerCase() === accountAddress.toLowerCase());
+
+            abiDecoder.addABI(gnosisAssets.latest.gnosisSafe.abi);
+
+            blockchainTransactions = blockchainTransactions
+              .map((e1) => {
+                e1.decodedData = abiDecoder.decodeMethod(e1.input);
+                return e1;
+              })
+              .filter((e2) => e2.decodedData.name === 'execTransaction');
+
+            executionStatus = await transactionUtilService.getTransactionExecutionStatusFromChain({
+              gnosisContract,
+              blockchainTransactions,
+              transactionInfo,
+              coinshiftNonce,
+            });
+          }
+        }
+
+        executionStatus && (await transactionRepository.update({ executionStatus, executedAt: new Date() }, transactionId));
       }
-      pastTransactionCount > 0 && (doPastTransactionExist = true);
-      return { isExecutable: !isExecutable, doPastTransactionExist };
+
+      return { isExecutable, doPastTransactionExist };
     };
 
     const _manageOwnersValidation = ({ owners, transactionType, operations }) => {
@@ -132,8 +186,9 @@ module.exports = define(
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
-      // TODO kamlesh, validations start, create new function to handle all validation
+
       const accountDetails = await accountService.findAccountByAccountId(accountId);
+
       if (!accountDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Account not exist');
       }
@@ -145,6 +200,7 @@ module.exports = define(
       const { networkId, accountAddress } = accountDetails;
 
       const user = await userService.findUserByUserId(loggedInUserId);
+
       const safeOwnersResult = await gnosisService.getSafeOwners({
         requests: [
           {
@@ -153,28 +209,29 @@ module.exports = define(
           },
         ],
       });
+
       const { owners } = safeOwnersResult[accountAddress][networkId];
+
       const isSigner = owners.includes(user.walletAddress);
-      if (
-        [TRANSACTION.TRANSACTION_TYPES.ADD_OWNER, TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER, TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER].includes(
-          transactionType
-        )
-      ) {
+
+      if (OWNER_OPERATIONS.has(transactionType)) {
         const { ownerValidation, message } = _manageOwnersValidation({
           owners,
           transactionType,
           operations: operationsInput,
         });
+
         if (ownerValidation) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, message);
         }
       }
+
       if (!isSigner && executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
       // validations end, create new function to handle all validation
-
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
+
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let [signingData, nonce] = ['', undefined];
       let metadata = '';
@@ -190,6 +247,7 @@ module.exports = define(
         feMetaData,
         transactionType,
       };
+
       if (executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED) {
         const encodeTransactionActionsSignatureDataResponse = await gnosisService.encodeTransactionActionsSignatureData({
           operations,
@@ -352,6 +410,129 @@ module.exports = define(
       return { accountId, transactionId, signingData };
     };
 
+    const submitTransactionToGnosisApi = async ({ data: eventData }) => {
+      const { networkId, transactionDetails, safeAddress, transactionHash, sender, transactionId, action } = eventData;
+      try {
+        const userActions = await transactionUserService.getUserActionsForTransactionId(transactionId);
+
+        {
+          const {
+            metadata: {
+              input: {
+                [TRANSACTION.USER_ACTION_STATUS.APPROVE]: {
+                  to,
+                  value,
+                  data,
+                  operation,
+                  gasToken,
+                  safeTxGas,
+                  baseGas,
+                  gasPrice,
+                  refundReceiver,
+                  nonce,
+                  contractTransactionHash,
+                },
+              },
+            },
+          } = transactionDetails;
+
+          const transactionSignatures = userActions
+            .filter(({ action: userAction }) => userAction === TRANSACTION.USER_ACTION_STATUS.APPROVE)
+            .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
+            .map(({ signature }) => signature.replace('0x', ''))
+            .join('');
+
+          if (transactionSignatures.length) {
+            const transactionPayload = {
+              to,
+              value,
+              data,
+              operation,
+              gasToken,
+              safeTxGas,
+              baseGas,
+              gasPrice,
+              refundReceiver,
+              nonce,
+              contractTransactionHash,
+              sender,
+              signature: `0x${transactionSignatures}`,
+            };
+
+            if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE) {
+              transaction.transactionHash = transactionHash;
+              transaction.isExecuted = true;
+            }
+
+            await gnosisApiTransactionsService.submitTransaction({
+              networkId,
+              safeAddress,
+              transactionData: transactionPayload,
+            });
+          }
+        }
+
+        {
+          const {
+            metadata: {
+              input: {
+                [TRANSACTION.USER_ACTION_STATUS.REJECT]: {
+                  to,
+                  value,
+                  data,
+                  operation,
+                  gasToken,
+                  safeTxGas,
+                  baseGas,
+                  gasPrice,
+                  refundReceiver,
+                  nonce,
+                  contractTransactionHash,
+                },
+              },
+            },
+          } = transactionDetails;
+
+          const transactionSignatures = userActions
+            .filter(({ action: userAction }) => userAction === TRANSACTION.USER_ACTION_STATUS.REJECT)
+            .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
+            .map(({ signature }) => signature.replace('0x', ''))
+            .join('');
+
+          if (transactionSignatures.length) {
+            const transactionPayload = {
+              to,
+              value,
+              data,
+              operation,
+              gasToken,
+              safeTxGas,
+              baseGas,
+              gasPrice,
+              refundReceiver,
+              nonce,
+              contractTransactionHash,
+              sender,
+              signature: `0x${transactionSignatures}`,
+            };
+
+            if (action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+              transaction.transactionHash = transactionHash;
+              transaction.isExecuted = true;
+            }
+
+            await gnosisApiTransactionsService.submitTransaction({
+              networkId,
+              safeAddress,
+              transactionData: transactionPayload,
+            });
+          }
+        }
+      } catch (error) {
+        logger.error(error);
+      }
+    };
+
     const captureUserAction = async ({ transactionId, body, loggedInUser }) => {
       const { action, transactionHash } = body;
       let { signature } = body;
@@ -378,6 +559,7 @@ module.exports = define(
           'executedBy',
           'createdAt',
           'transactionType',
+          'origin',
         ],
         {
           id: transactionId,
@@ -386,9 +568,9 @@ module.exports = define(
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
-      if (transactionDetails.organisationId !== organisationId) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to do any confirmation`);
-      }
+      // if (transactionDetails.organisationId !== organisationId && transactionDetails.origin !== TRANSACTION.ORIGIN.GNOSIS_API) {
+      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to do any confirmation`);
+      // }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         const executedUserAction = await transactionUserService.getExecutedActionByTransactionIdAction(transactionDetails.id, action);
         if (executedUserAction.length > 0) {
@@ -412,7 +594,7 @@ module.exports = define(
         organisationId
       );
       if (!userAccountOrg) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You have no rights to do any confirmation');
       }
       userAccountOrg = userAccountOrg.get({ plain: true });
 
@@ -422,7 +604,7 @@ module.exports = define(
         userAccountOrg.user_organisation.user.walletAddress
       );
       if (!isSigner) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer');
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You have no rights to do any confirmation');
       }
       // account existence
       const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
@@ -565,6 +747,18 @@ module.exports = define(
           notificationType: notifications.NOTIFICATION_TYPES.SLACK,
         });
       }
+
+      // submitting transaction to gnosis API
+      delete transactionDetails.feMetaData;
+      await eventService.publishAppEvent([events.GNOSIS_MIGRATION.SUBMIT_GNOSIS], {
+        transactionDetails,
+        safeAddress: accountAddress,
+        transactionHash,
+        sender: walletAddress,
+        transactionId,
+        action,
+        networkId,
+      });
     };
 
     const _generateSigninData = async (data) => {
@@ -610,7 +804,6 @@ module.exports = define(
       for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(execTransactionSigningData)) {
         for (const [actionName, confirmationObj] of Object.entries(execTransactionSigningDataItem)) {
           if (actionName === confirmationStep) {
-            signingData[singinStrategy][actionName] = {};
             signingData[singinStrategy][actionName] = confirmationObj;
           }
         }
@@ -618,10 +811,9 @@ module.exports = define(
       return signingData;
     };
 
-    // TODO: don't show signatures from other users
-    // TODO: always get the signers and threshold from blockchain directly
-    // TODO: filter out user actions while creating auto approval signatures in case the users change
     const getTransactionDetails = async ({ transactionId, user }) => {
+      await transactionSyncService.syncTransaction({ transactionId });
+
       const {
         walletAddress,
         id: loggedInUserId,
@@ -654,7 +846,6 @@ module.exports = define(
       });
       transactionInfo.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
       transactionInfo.totalFiatBalance = transactionFiatBalanceMap.get(transactionInfo.id);
-      // transactionInfo.ownersCount = owners.length;
       const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId,
         organisationId,
@@ -667,7 +858,6 @@ module.exports = define(
       if (transactionInfo.organisationId !== organisationId) {
         delete transactionInfo.metadata;
         delete transactionInfo.signingData;
-        // delete transactionInfo.notes;
       }
       const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({
         transactionId,
@@ -767,7 +957,7 @@ module.exports = define(
         if (transactionInfo.organisationId !== organisationId) {
           delete transactionInfo.feMetaData;
         }
-        return { transactionInfo, ...{} };
+        return { transactionInfo };
       }
       // add current user wallet address to eip712 structured data
       if (signingData) {
@@ -800,15 +990,22 @@ module.exports = define(
         }
       }
       // get past transactions
-      const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
-        transactionInfo.accountId,
-        transactionInfo.createdAt,
-        organisationId
-      );
+      // const pastTransactionCount = await transactionRepository.findPastTransactionsByAccountId(
+      //   transactionInfo.accountId,
+      //   transactionInfo.createdAt,
+      //   organisationId
+      // );
+      const coinshiftNonce = metadata?.input?.APPROVE?.nonce ?? 0;
+      const blockChainNonce = await gnosisService.getTransactionNonce({
+        safeAddress: accountAddress,
+        networkId,
+        organisationId,
+      });
+
       // append approve execute object in signin data only once
       if (
         transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
-        pastTransactionCount === 0 &&
+        blockChainNonce === coinshiftNonce &&
         otherApproveAction.length + 1 >= threshold &&
         currentOwnerSigningAddress
       ) {
@@ -827,7 +1024,7 @@ module.exports = define(
       // append reject execute object in signin data only once
       if (
         transactionInfo.executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
-        pastTransactionCount === 0 &&
+        blockChainNonce === coinshiftNonce &&
         otherRejectAction.length + 1 >= threshold &&
         currentOwnerSigningAddress
       ) {
@@ -865,16 +1062,11 @@ module.exports = define(
 
     const findAllTransactionsBy = async (filters) => {
       const { organisationId } = filters;
-      let [isHistory, isRecentTransaction] = [false, false];
+      let [isHistory, isRecentTransaction, isGnosisTransaction, order] = [false, false, false, 'DESC'];
       let orderBy = 'createdAt';
       const statusEnum = {
         QUEUED: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
-        HISTORY: [
-          TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-          TRANSACTION.EXECUTION_STATUS.FAILED,
-          TRANSACTION.EXECUTION_STATUS.REJECTED,
-          // TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
-        ],
+        HISTORY: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED],
         PROPOSAL: [TRANSACTION.EXECUTION_STATUS.PROPOSAL],
         DISCARD: [TRANSACTION.EXECUTION_STATUS.DISCARD],
       };
@@ -884,6 +1076,7 @@ module.exports = define(
         PROPOSAL: 'proposedAt',
         DISCARD: 'proposedAt',
       };
+      filters.origin = { [Op.notIn]: [TRANSACTION.ORIGIN.GNOSIS_API] };
       if (filters.status && Object.keys(statusEnum).includes(filters.status)) {
         const statuses = statusEnum[filters.status.toUpperCase()];
         orderBy = orderByEnum[filters.status.toUpperCase()] ?? 'createdAt';
@@ -891,6 +1084,9 @@ module.exports = define(
           isHistory = true;
           delete filters.organisationId;
           // FORM FILTER WHERE CLAUSE OPTIONALLY
+        } else if (['QUEUED'].includes(filters.status)) {
+          delete filters.organisationId;
+          isGnosisTransaction = true;
         }
         filters.status = statuses;
       } else {
@@ -900,7 +1096,7 @@ module.exports = define(
         const accounts = await accountService.findAccountByAccountAddressesNetworkId(filters.accountAddresses);
         filters.accountId = accounts.map((account) => account.id);
       }
-      let sequelizeWhere = await utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
+      let sequelizeWhere = utils.generateSequelizeWhereObj(filters, sequelizeSearch.transactionSearch);
       if (isHistory) {
         if (filters.accountAddresses) {
           const accountNetworkArr = [];
@@ -921,7 +1117,17 @@ module.exports = define(
               {
                 execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
                 accountId: filters.accountId,
-                // organisationId,
+                [Op.and]: myFilters,
+              },
+              {
+                execution_status: [
+                  TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                  TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+                  TRANSACTION.EXECUTION_STATUS.REJECTED,
+                  TRANSACTION.EXECUTION_STATUS.FAILED,
+                ],
+                origin: TRANSACTION.ORIGIN.GNOSIS_API,
+                accountId: filters.accountId,
                 [Op.and]: myFilters,
               },
             ],
@@ -932,7 +1138,16 @@ module.exports = define(
               sequelizeWhere,
               {
                 execution_status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
-                // organisationId,
+                [Op.and]: myFilters,
+              },
+              {
+                execution_status: [
+                  TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                  TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+                  TRANSACTION.EXECUTION_STATUS.REJECTED,
+                  TRANSACTION.EXECUTION_STATUS.FAILED,
+                ],
+                origin: TRANSACTION.ORIGIN.GNOSIS_API,
                 [Op.and]: myFilters,
               },
             ],
@@ -952,6 +1167,33 @@ module.exports = define(
                 TRANSACTION.EXECUTION_STATUS.SUBMITTED,
               ],
               organisationId,
+              accountId: filters.accountId,
+            },
+            {
+              execution_status: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+              origin: TRANSACTION.ORIGIN.GNOSIS_API,
+              accountId: filters.accountId,
+            },
+            {
+              execution_status: [
+                TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+                TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+                TRANSACTION.EXECUTION_STATUS.REJECTED,
+                TRANSACTION.EXECUTION_STATUS.FAILED,
+              ],
+              accountId: filters.accountId,
+            },
+          ],
+        };
+      } else if (isGnosisTransaction) {
+        orderBy = 'metadata.input,APPROVE.nonce';
+        order = 'ASC';
+        sequelizeWhere = {
+          [Op.or]: [
+            sequelizeWhere,
+            {
+              execution_status: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+              origin: TRANSACTION.ORIGIN.GNOSIS_API,
               accountId: filters.accountId,
             },
           ],
@@ -982,7 +1224,8 @@ module.exports = define(
         sequelizeWhere,
         orderBy,
         limit,
-        offset
+        offset,
+        order
       );
       const [transactionInitiatorMap, accountIds, transactionFiatBalanceMap] = [new Map(), [], new Map()];
       const [createdByIds, initiatedByIds, proposedByIds, executedByIds] = [[], [], [], []];
@@ -1062,8 +1305,10 @@ module.exports = define(
           delete transactionDetail?.executedBy?.email;
           delete transactionDetail?.executedBy?.name;
 
-          for (const operation of transactionDetail.operations) {
-            delete operation?.details?.metaInfo?.name;
+          if (transactionDetail.operations) {
+            for (const operation of transactionDetail.operations) {
+              delete operation?.details?.metaInfo?.name;
+            }
           }
         }
 
@@ -1320,6 +1565,9 @@ module.exports = define(
 
     const findTransactionById = (attr, transactionId) => transactionRepository.findBy(attr, { id: transactionId });
 
+    const decodeTransactionData = async (data) =>
+      // TODO: Rakesh to replace this with Sri's implementation
+      data;
     const findTransactionByTransactionHashNetworkIdOrigin = ({ transactionHash, networkId, origin }) =>
       transactionRepository.findTransactionByTransactionHashNetworkIdOrigin(transactionHash, networkId, origin);
 
@@ -1342,6 +1590,11 @@ module.exports = define(
       getSubmittedTransactions,
       updateTransactionMetadata,
       findTransactionById,
+      decodeTransactionData,
+      submitTransactionToGnosisApiEventHandler: eventService.subscribeToAppEvent(
+        [events.GNOSIS_MIGRATION.SUBMIT_GNOSIS],
+        submitTransactionToGnosisApi
+      ),
       findTransactionByTransactionHashNetworkIdOrigin,
       findTransactionByTransactionHashNetworkId,
       rawTransactionCreation,

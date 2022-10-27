@@ -86,6 +86,22 @@ module.exports = () => {
     }
   });
 
+  router.post('/decode', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`decode transaction data`);
+      const result = await transactionService.decodeTransactionData({ ...body, organisationId });
+      res.status(Status.CREATED).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/:transactionId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

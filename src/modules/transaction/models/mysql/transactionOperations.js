@@ -2,6 +2,8 @@ module.exports = (sequelize, DataTypes) => {
   const operationTypes = [
     'ERC20_OUTGOING',
     'ERC20_INCOMING',
+    'ERC20_OUTGOING_DELEGATE',
+    'ERC20_APPROVE',
     // owner management
     'ADD_OWNER',
     'ADD_OWNER_WITH_THRESHOLD',

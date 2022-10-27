@@ -21,23 +21,29 @@ module.exports = {
     superTokenJob: '* 0 3 * * *',
     gelatoBotJob: '* 0 */6 * * *',
     v1MigrationJob: '* 0 4 * * *',
+    gnosisApiSyncJob: '* */2 * * * *',
+    gnosisOnchainSyncPastTransactions: '* */2 * * * *',
   },
 
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
   isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
 
+  buckets: {
+    abis: process.env.ABIS_BUCKET,
+  },
+
   gelato: {
     walletAddress: process.env.GELATO_WALLET_ADDRESS,
     privateKey: process.env.GELATO_WALLET_ADDRESS_PRIVATE_KEY,
   },
 
-  referral: {
-    baseUrl: process.env.REFERRAL_BASE_URL,
-  },
-
   gasEstimation: {
     walletAddress: process.env.GAS_ESTIMATION_WALLET_ADDRESS,
+  },
+
+  referral: {
+    baseUrl: process.env.REFERRAL_BASE_URL,
   },
 
   awsRegion: process.env.AWS_REGION,
@@ -53,6 +59,13 @@ module.exports = {
   },
   WSServerBaseUrl: process.env.WS_BASE_URL,
   WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
+
+  // tenderly: {
+  //   baseUrl: process.env.TENDERLY_BASE_URL,
+  //   user: process.env.TENDERLY_USER,
+  //   project: process.env.TENDERLY_PROJECT,
+  //   accessKey: process.env.TENDERLY_ACCESS_KEY,
+  // },
 
   coinshiftV1: {
     endpoint: 'https://staging-api-v2.coinshift.xyz/api/v1',
@@ -102,6 +115,8 @@ module.exports = {
       networkName: 'mainnet',
       networkRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/sBCiIXNajxK0JIblrAWc-vH13J1jgaCB`,
       exploreUrl: 'https://etherscan.io/tx/',
+      explorerApiUrl: 'https://api.etherscan.io/api',
+      explorerApiKey: process.env.ETHERSCAN_API_KEY,
       accountExploreUrl: 'https://etherscan.io/address/',
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
@@ -129,6 +144,8 @@ module.exports = {
       networkName: 'polygon',
       networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/lQixqF7UnLQQ852V5irgB361OUmScoQo`,
       exploreUrl: 'https://polygonscan.com/tx/',
+      explorerApiUrl: 'https://api.polygonscan.com/api',
+      explorerApiKey: process.env.POLYGON_SCAN_API_KEY,
       accountExploreUrl: 'https://polygonscan.com/address/',
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
       wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/lQixqF7UnLQQ852V5irgB361OUmScoQo`,
@@ -155,6 +172,8 @@ module.exports = {
       networkName: 'binance-smart-chain',
       networkRpcUrl: `https://rpc.ankr.com/bsc/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       exploreUrl: 'https://bscscan.com/tx/',
+      explorerApiUrl: 'https://api.bscscan.com/api',
+      explorerApiKey: process.env.BSC_SCAN_API_KEY,
       accountExploreUrl: 'https://bscscan.com/address/',
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
       wsUrl: `wss://rpc.ankr.com/bsc/ws/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
@@ -179,13 +198,13 @@ module.exports = {
     },
     43114: {
       networkName: 'avalanche',
-      // networkRpcUrl: `https://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1/`,
       networkRpcUrl: `https://rpc.ankr.com/avalanche/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       exploreUrl: 'https://snowtrace.io/tx/',
+      explorerApiUrl: 'https://api.snowtrace.io/api',
+      explorerApiKey: process.env.SNOWTRACE_API_KEY,
       accountExploreUrl: 'https://snowtrace.io/address/',
       multiCallContract: '0x2b14Cd0A35B08dED055F22f0173ffe23AaEB8967',
       pollTimeInMs: 1000,
-      // wsUrl: `wss://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1/`,
       wsUrl: `wss://rpc.ankr.com/avalanche/ws/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
       shortName: 'avax',
       token: {
@@ -209,6 +228,8 @@ module.exports = {
       networkName: 'arbitrum',
       networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/vPSAvo4X-gt3S0neTTPysVIBlr0ZdEwA`,
       exploreUrl: 'https://arbiscan.io/tx/',
+      explorerApiUrl: 'https://api.arbiscan.io/api',
+      explorerApiKey: process.env.ARBISCAN_API_KEY,
       accountExploreUrl: 'https://arbiscan.io/address/',
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
       wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/vPSAvo4X-gt3S0neTTPysVIBlr0ZdEwA`,
@@ -235,6 +256,8 @@ module.exports = {
       networkName: 'xdai',
       networkRpcUrl: `https://dawn-winter-sky.xdai.quiknode.pro/7a38899eea8639a920147820b5c8b9aea803cb9f`,
       exploreUrl: 'https://blockscout.com/xdai/mainnet/tx/',
+      explorerApiUrl: 'https://blockscout.com/eth/mainnet/api',
+      explorerApiKey: process.env.BLOCKSCOUT_API_KEY,
       accountExploreUrl: 'https://blockscout.com/xdai/mainnet/address/',
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
       wsUrl: `wss://dawn-winter-sky.xdai.quiknode.pro/7a38899eea8639a920147820b5c8b9aea803cb9f`,
@@ -261,6 +284,8 @@ module.exports = {
       networkName: 'optimism',
       networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
       exploreUrl: 'https://optimistic.etherscan.io/tx/',
+      explorerApiUrl: 'https://api-optimistic.etherscan.io/api',
+      explorerApiKey: process.env.OPTIMISTIC_ETHERSCAN_API_KEY,
       accountExploreUrl: 'https://optimistic.etherscan.io/address/',
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/RZazZRC0yYg7TptDINp1pHrzmhWYhTsS`,
@@ -287,6 +312,8 @@ module.exports = {
       networkName: 'goerli',
       networkRpcUrl: `https://eth-goerli.g.alchemy.com/v2/96H6b6o5PuPNf5NfDvGfOABK6jxS3Ki9`,
       exploreUrl: 'https://goerli.etherscan.io/tx/',
+      explorerApiUrl: 'https://goerli.etherscan.io/api',
+      explorerApiKey: process.env.GOERLI_ETHERSCAN_API_KEY,
       accountExploreUrl: 'https://goerli.etherscan.io/address/',
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
       wsUrl: `wss://eth-goerli.g.alchemy.com/v2/96H6b6o5PuPNf5NfDvGfOABK6jxS3Ki9`,

@@ -16,19 +16,6 @@ module.exports = define(
     web3,
     config,
   }) => {
-    const estimateGas = async ({ safeAddress, to, value, data, operation, networkId }) => {
-      const baseGas = 100000;
-      const lastUsedNonce = null;
-      const estimateResponse = await httpClient.post({
-        url: `${gnosisApis[parseInt(networkId, 10)]}/safes/${safeAddress}/multisig-transactions/estimations/`,
-        data: { safe: safeAddress, to, value, data, operation },
-        headers: { 'content-type': 'application/json' },
-      });
-
-      const { safeTxGas } = await estimateResponse.data;
-      return { safeTxGas, baseGas, lastUsedNonce };
-    };
-
     const getOwnerSafes = async ({ owners, networkIds }) => {
       try {
         logger.info(`getsafeOwners ${JSON.stringify({ owners, networkIds })}`);
@@ -115,7 +102,6 @@ module.exports = define(
 
     return {
       getOwnerSafes,
-      estimateGas,
       getAddressFromENS,
       bulkGetAddressFromENS,
     };

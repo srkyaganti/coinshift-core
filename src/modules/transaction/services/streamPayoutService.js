@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const { uniqBy, uniq } = require('lodash');
 
 module.exports = define(
   'streamPayoutService',
@@ -12,6 +13,7 @@ module.exports = define(
     constants: { STREAM_PAYOUT, RUNTIME_ERROR, events, NOTIFICATION_LIST, notifications, TRANSACTION },
     transactionUtilService,
     organisationAccountService,
+    accountService,
     superTokenService,
     CustomError,
     streamPayoutUtilService,
@@ -310,7 +312,7 @@ module.exports = define(
             }
           }
         }
-        streamedAmount = await transactionUtilService.calculateStreamedAmount({ startStreamTimeStamp, streamedAmount, token, flowRate });
+        streamedAmount = transactionUtilService.calculateStreamedAmount({ startStreamTimeStamp, streamedAmount, token, flowRate });
         const streamObj = {
           id: streamPayoutId,
           sender,
@@ -345,9 +347,127 @@ module.exports = define(
       return { count: finalResponse.length, rows: finalResponse };
     };
 
+    const prepareAccountMap = async (senderIds) => {
+      const accounts = await accountService.findAccountByAccountIds(senderIds);
+
+      const accountMap = new Map();
+      for (let account of accounts) {
+        account = account.get({ plain: true });
+        account.accountId = account.id;
+        delete account.id;
+        account.tokens = [];
+        accountMap.set(account.accountId, account);
+      }
+      return accountMap;
+    };
+
+    const prepareAccountGelatoTaskMap = async (payoutStreamList) => {
+      const taskWhereClause = uniqBy(
+        payoutStreamList.map(({ sender, tokenAddress }) => ({ sender, tokenAddress, isActive: true })),
+        ({ sender, tokenAddress }) => `${sender}-${tokenAddress}`
+      );
+
+      return gelatoService.checkTaskIsRunningOnCoinshift(taskWhereClause);
+    };
+
+    const prepareAccountObjWithStreams = (accountObj, payoutStream, userMap) => {
+      const {
+        startStreamTimeStamp,
+        transaction_operation: {
+          details: { flowRate, token, superToken, interval, metaInfo: detailsMetaInfo },
+          metaInfo,
+        },
+        sender,
+        id: streamPayoutId,
+      } = payoutStream;
+      let { streamedAmount } = payoutStream;
+      payoutStream.transaction_operation.transaction.createdBy &&
+        (payoutStream.transaction_operation.transaction.createdBy = userMap.get(payoutStream.transaction_operation.transaction.createdBy));
+      payoutStream.transaction_operation.transaction.executedBy &&
+        (payoutStream.transaction_operation.transaction.executedBy = userMap.get(payoutStream.transaction_operation.transaction.executedBy));
+
+      if (startStreamTimeStamp != null) {
+        // otherwise the stream is closed and streamedAmount already calculated.
+        streamedAmount = transactionUtilService.calculateStreamedAmount({ startStreamTimeStamp, streamedAmount, token, flowRate });
+      }
+      const streamObj = {
+        id: streamPayoutId,
+        sender,
+        receiver: payoutStream.receiver,
+        transaction: payoutStream.transaction_operation.transaction,
+        startDate: startStreamTimeStamp,
+        token,
+        superToken,
+        streamedAmount,
+        flowRate,
+        interval,
+        metaInfo: metaInfo ?? detailsMetaInfo,
+        status: payoutStream.status,
+      };
+
+      if (!accountObj?.streams) {
+        accountObj.streams = [streamObj];
+      } else {
+        accountObj.streams.push(streamObj);
+      }
+    };
+
+    const findStreamsByAccounts = async (filters) => {
+      const [activeStreams, closedStreams] = await Promise.all([
+        streamPayoutRepository.findAllStreams({ sender: filters.accountIds, isActive: true }),
+        streamPayoutRepository.findAllStreams({
+          sender: filters.accountIds,
+          isActive: false,
+          startStreamTimeStamp: null,
+        }),
+      ]);
+
+      activeStreams.forEach((stream) => {
+        stream.status = 'active';
+      });
+      closedStreams.forEach((stream) => { 
+        stream.status = 'closed';   
+      });
+
+      const payoutStreams = [...activeStreams, ...closedStreams];
+
+      const userIds = uniq([
+        ...payoutStreams.map((stream) => stream.transaction_operation.transaction.createdBy).filter((id) => id),
+        ...payoutStreams.map((stream) => stream.transaction_operation.transaction.executedBy).filter((id) => id),
+      ]);
+
+      const [accountTaskMap, userMap, accountMap] = await Promise.all([
+        prepareAccountGelatoTaskMap(payoutStreams),
+        userService.getUserMapByUserIds(userIds),
+        prepareAccountMap(filters.accountIds),
+      ]);
+
+      for (const payoutStream of payoutStreams) {
+        const { sender } = payoutStream;
+        const accountObj = accountMap.get(sender);
+        prepareAccountObjWithStreams(accountObj, payoutStream, userMap);
+
+        const { token } = payoutStream.transaction_operation.details;
+        if (!accountTaskMap.has(`${sender}-${token.address}`)) {
+          accountTaskMap.set(`${sender}#${token.address}`, { token, hasTopUp: false });
+        }
+      }
+
+      for (const [uniqueKey, tokenObj] of accountTaskMap) {
+        const sender = uniqueKey.split('#')[0];
+        if (accountMap.has(sender)) {
+          const accountObj = accountMap.get(sender);
+          accountObj.tokens.push(tokenObj);
+        }
+      }
+      const finalResponse = Array.from(accountMap.values());
+      return { count: finalResponse.length, rows: finalResponse };
+    };
+
     return {
       createStreamPayouts,
       findStreamsBy,
+      findStreamsByAccounts,
       streamPayoutValidation,
       validateStream,
       checkStreamExistence,

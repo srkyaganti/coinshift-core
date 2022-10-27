@@ -53,7 +53,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
           attributes: ['id', 'organisationId', 'role_id', 'status'],
           where: { isActive: true },
           model: userOrganisationModel,
-          required: false,
+          required: true,
           include: [
             { where: { isActive: true }, model: userModel, attributes: ['id', 'walletAddress', 'name', 'email'] },
             { where: { isActive: true }, model: roleMasterModel, attributes: ['role'] },

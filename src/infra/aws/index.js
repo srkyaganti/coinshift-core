@@ -146,6 +146,15 @@ module.exports = ({ cls, config, logger }) => {
     }
   };
 
+  const getFileFromS3 = async ({ bucketName, key }) => {
+    try {
+      return await S3.getObject({ Bucket: bucketName, Key: key }).promise();
+    } catch (err) {
+      logger.error(err);
+      throw err;
+    }
+  };
+
   const getPresignedURL = (key, opts) => S3.getSignedUrl('getObject', { Key: key, Bucket: opts.bucketName, Expires: opts.expires });
 
   return {
@@ -153,6 +162,7 @@ module.exports = ({ cls, config, logger }) => {
     createQueue,
     registerSQSPooling,
     uploadLargeFileToS3,
+    getFileFromS3,
     getPresignedURL,
   };
 };

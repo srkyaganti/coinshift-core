@@ -20,13 +20,45 @@ module.exports = define(
     cache,
     date,
     bigNumber,
+    gnosisApiTransactionsService,
   }) => {
+    const ERC20_OPERATIONS = new Set([
+      TRANSACTION.OPERATIONS.ERC20_INCOMING,
+      TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+      TRANSACTION.OPERATIONS.ERC20_OUTGOING_DELEGATE,
+      TRANSACTION.OPERATIONS.ERC20_APPROVE,
+    ]);
+
+    const SUPERFLUID_OPERATIONS = new Set([
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_TRANSFER,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_APPROVE,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_TRANSFER_FROM,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_INCREASE_ALLOWANCE,
+      TRANSACTION.OPERATIONS.SUPER_TOKEN_DECREASE_ALLOWANCE,
+    ]);
+
+    const SWAP_OPERATIONS = new Set([TRANSACTION.OPERATIONS.SWAP]);
+
+    const OTHER_OPERATIONS = new Set(
+      Object.keys(TRANSACTION.OPERATIONS).filter(
+        (e) =>
+          !ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.includes(e) && !ERC20_OPERATIONS.has(e) && !SUPERFLUID_OPERATIONS.has(e) && !SWAP_OPERATIONS.has(e)
+      )
+    );
+
     const decorateTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
 
       const nonNativeTokenAddress = tokenAddresses.filter((e) => e !== ZERO_ADDRESS);
 
-      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: nonNativeTokenAddress });
+      const tokens = await networkTokenService.findAllByFilters({
+        networkType: networkTypes.EVM,
+        networkId,
+        address: nonNativeTokenAddress,
+      });
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
       if (tokens.length < nonNativeTokenAddress.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
@@ -42,25 +74,17 @@ module.exports = define(
       }));
     };
 
-    const decorateOwnerManagementOperations = async ({ operations }) => {
-      if (operations.length === 0) {
-        return [];
-      }
-      if (operations.length > 1) {
-        throw new CustomError(
-          RUNTIME_ERROR.code,
-          RUNTIME_ERROR.status,
-          `Only one of ${ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.join(', ')} can be done at a time`
-        );
-      }
-      return operations;
-    };
+    const decorateOwnerManagementOperations = async ({ operations }) => operations;
 
     const decorateStreamTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
       const nonNativeTokenAddress = tokenAddresses.filter((e) => e !== ZERO_ADDRESS);
 
-      const tokens = await networkTokenService.findAllByFilters({ networkType: networkTypes.EVM, networkId, address: nonNativeTokenAddress });
+      const tokens = await networkTokenService.findAllByFilters({
+        networkType: networkTypes.EVM,
+        networkId,
+        address: nonNativeTokenAddress,
+      });
       const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
       if (tokens.length < nonNativeTokenAddress.length) {
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
@@ -70,7 +94,11 @@ module.exports = define(
         type,
         to,
         amount,
-        token: { address: tokenAddress, decimal: supportedTokens[tokenAddress]?.decimal ?? 18, symbol: supportedTokens[tokenAddress]?.symbol }, // 18 for native token
+        token: {
+          address: tokenAddress,
+          decimal: supportedTokens[tokenAddress]?.decimal ?? 18,
+          symbol: supportedTokens[tokenAddress]?.symbol,
+        }, // 18 for native token
         networkId,
         metaInfo,
         flowRate,
@@ -79,42 +107,104 @@ module.exports = define(
       }));
     };
 
+    const decorateSwapOperations = async ({ networkId, operations }) => {
+      const tokenAddressesSet = new Set(operations.map(({ path }) => path).flat(1));
+      const tokenAddresses = Array.from(tokenAddressesSet);
+
+      const nonNativeTokenAddress = tokenAddresses.filter((e) => e !== ZERO_ADDRESS);
+
+      const tokens = await networkTokenService.findAllByFilters({
+        networkType: networkTypes.EVM,
+        networkId,
+        address: nonNativeTokenAddress,
+      });
+
+      const supportedTokens = Object.fromEntries(tokens.map((token) => [token.address, token]));
+
+      if (tokens.length < nonNativeTokenAddress.length) {
+        const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
+      }
+
+      return operations.map(
+        ({ platform, rawTransaction, type, path, amountIn, amountInMaximum, amountOut, amountOutMinimum, deadline, recipient }) => ({
+          platform,
+          rawTransaction,
+          type,
+          path: path.map((tokenAddress) => ({
+            address: tokenAddress,
+            decimal: supportedTokens[tokenAddress]?.decimal ?? 18,
+            symbol: supportedTokens[tokenAddress]?.symbol,
+          })),
+          amountIn: amountIn ? amountIn / 10 ** supportedTokens[path[0]].decimal : null,
+          amountInMaximum: amountInMaximum ? amountInMaximum / 10 ** supportedTokens[path[0]].decimal : null,
+          amountOut: amountOut ? amountOut / 10 ** supportedTokens[path[path.length - 1]].decimal : null,
+          amountOutMinimum: amountOutMinimum ? amountOutMinimum / 10 ** supportedTokens[path[path.length - 1]].decimal : null,
+          deadline,
+          recipient,
+        })
+      );
+    };
+
     const decorateOperations = async ({ networkId, operations }) => {
       operations = Array.isArray(operations) ? operations : [operations];
+
       const transferOperations = await decorateTransferOperations({
         networkId,
-        operations: operations.filter(({ type }) => [TRANSACTION.OPERATIONS.ERC20_OUTGOING].includes(type)),
+        operations: operations.filter(({ type }) => ERC20_OPERATIONS.has(type)),
       });
+
       const streamTransferOperations = await decorateStreamTransferOperations({
         networkId,
-        operations: operations.filter(({ type }) =>
-          [
-            TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
-            TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
-            TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
-          ].includes(type)
-        ),
+        operations: operations.filter(({ type }) => SUPERFLUID_OPERATIONS.has(type)),
       });
+
       const ownerManagementOperations = await decorateOwnerManagementOperations({
         networkId,
         operations: operations.filter(({ type }) => ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.includes(type)),
       });
-      const result = [...transferOperations, ...ownerManagementOperations, ...streamTransferOperations];
-      if (result.length < operations.length) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
-      }
-      return result;
+
+      const swapOperations = await decorateSwapOperations({
+        networkId,
+        operations: operations.filter(({ type }) => SWAP_OPERATIONS.has(type)),
+      });
+
+      const remainingOperations = operations.filter(({ type }) => OTHER_OPERATIONS.has(type));
+
+      return [...transferOperations, ...ownerManagementOperations, ...streamTransferOperations, ...swapOperations, ...remainingOperations];
     };
 
     const getTransactionNonce = async ({ account, networkId, organisationId }) => {
       const { id, accountAddress } = account;
       const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id, organisationId);
+      const coinshiftNonce = await transactionRepository.findLatestPendingNonceByOrganisationId(id, organisationId);
       const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
+
+      try {
+        const gnosisApiLatestTransaction = await gnosisApiTransactionsService.getLatestMultiSigTransaction({
+          networkId,
+          safeAddress: accountAddress,
+        });
+        logger.info(`coinshiftNonce :: ${coinshiftNonce} and blockchainNonce :: ${nonce}`);
+        if (gnosisApiLatestTransaction) {
+          const { nonce: gnosisApiNonce } = gnosisApiLatestTransaction;
+          logger.info(`Gnosis Queued Nonce :: ${gnosisApiNonce}`);
+          if (gnosisApiNonce > nonce) {
+            return Math.max(gnosisApiNonce, coinshiftNonce) + 1;
+          }
+        }
+      } catch (error) {
+        logger.error(error);
+      }
+
       return count + nonce;
     };
 
     const getAllTransactionHash = async (transactionHashes, accountId) => {
-      const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], { transactionHash: transactionHashes, accountId });
+      const createdTransactionHashes = await transactionRepository.findAllBy(['transactionHash'], {
+        transactionHash: transactionHashes,
+        accountId,
+      });
       return createdTransactionHashes.map((e) => e.get({ plan: true }).transactionHash);
     };
 
@@ -199,6 +289,7 @@ module.exports = define(
         executionStatus,
         account: { networkId, accountAddress },
       } = transactionInfo;
+      const { userOrganisationService } = container.cradle;
       transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
       transactionInfo.account.threshold = threshold;
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
@@ -237,14 +328,16 @@ module.exports = define(
       }
 
       users = await userService.findUsersAndOrgDetailsByWalletAddresses(owners, organisationId);
+      const userOrganisations = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
+      const userOrganisationList = userOrganisations.map((userOrganisation) => userOrganisation.userId);
       const transactionOrigin = transactionInfo.origin;
       for (const userAction of userActions) {
         const currentUser = users.find((signedUser) => signedUser.id === userAction.user.id);
         if (!!currentUser) {
           userAction.user.name =
-            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
+            userOrganisationList.includes(userAction.user.id) && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
           userAction.user.email =
-            transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '';
+            userOrganisationList.includes(userAction.user.id) && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.email : '';
         }
       }
       users = users && users.length ? users : [];
@@ -253,7 +346,7 @@ module.exports = define(
       });
 
       // append pending users in user action object, dont do in listing
-      if (transactionOrigin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
+      if ([TRANSACTION.ORIGIN.COINSHIFT_CORE, TRANSACTION.ORIGIN.GNOSIS_API].includes(transactionOrigin)) {
         for (const currentUser of users) {
           const currentUserAction = userActions.filter((userAction) => userAction.user.id === currentUser.id);
           if (currentUserAction.length === 0) {
@@ -266,11 +359,9 @@ module.exports = define(
               user: {
                 walletAddress: currentUser.walletAddress,
                 name:
-                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
-                    ? currentUser.name
-                    : '',
+                  userOrganisationList.includes(currentUser.id) && currentUser?.user_organisations?.[0]?.status === 'CREATED' ? currentUser.name : '',
                 email:
-                  transactionInfo.organisationId === organisationId && currentUser?.user_organisations?.[0]?.status === 'CREATED'
+                  userOrganisationList.includes(currentUser.id) && currentUser?.user_organisations?.[0]?.status === 'CREATED'
                     ? currentUser.email
                     : '',
                 id: currentUser.id,
@@ -293,7 +384,14 @@ module.exports = define(
         transactionInfo = transactionInfo.get({ plain: true });
       }
 
-      transactionInfo = await _getTransactionRealTimeData({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId });
+      transactionInfo = await _getTransactionRealTimeData({
+        transactionInfo,
+        owners,
+        threshold,
+        loggedInUserId,
+        walletAddress,
+        organisationId,
+      });
       if (
         [
           TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
@@ -330,7 +428,7 @@ module.exports = define(
       const { userOrganisationService } = container.cradle;
       const { id: transactionId, origin } = transactionInfo;
       // user actions send only for coinshift transactions
-      if (origin === TRANSACTION.ORIGIN.COINSHIFT_CORE) {
+      if ([TRANSACTION.ORIGIN.COINSHIFT_CORE, TRANSACTION.ORIGIN.GNOSIS_API].includes(origin)) {
         if (
           [
             TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
@@ -340,15 +438,27 @@ module.exports = define(
             TRANSACTION.EXECUTION_STATUS.REJECTED,
           ].includes(transactionInfo.executionStatus)
         ) {
-          let snapshot = await snapShotService.getSnapShotByEntityIdEntityType({ entityId: transactionId, entityType: 'TRANSACTION' });
+          let snapshot = await snapShotService.getSnapShotByEntityIdEntityType({
+            entityId: transactionId,
+            entityType: 'TRANSACTION',
+          });
           if (snapshot) {
             snapshot = JSON.parse(snapshot.snapshot);
-            const userOrgSearchParams = snapshot.transaction_user_actions.map((user) => [{ userId: user.id, organisationId }]).flat();
+            const userOrgSearchParams = snapshot.transaction_user_actions
+              .map((user) => [
+                {
+                  userId: user.id,
+                  organisationId,
+                },
+              ])
+              .flat();
             const userOrgDetails = await userOrganisationService.findUserOrgsByUserIdOrgId(userOrgSearchParams);
             const userOrgStatuses = new Map(userOrgDetails.map((userOrg) => [userOrg.id, userOrg.status]));
+            const userOrganisations = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
+            const userOrganisationUserIds = userOrganisations.map((userOrganisation) => userOrganisation.userId);
             for (const snapShotUserAction of snapshot.transaction_user_actions) {
               const currentUserStatus = userOrgStatuses.get(snapShotUserAction.user.id);
-              if (transactionInfo.organisationId !== organisationId && currentUserStatus !== 'CREATED') {
+              if (!userOrganisationUserIds.includes(snapShotUserAction.user.id) && currentUserStatus !== 'CREATED') {
                 snapShotUserAction.user.name = '';
                 snapShotUserAction.user.email = '';
               }
@@ -374,7 +484,14 @@ module.exports = define(
             return transactionInfo;
           }
         }
-        const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
+        const safeOwnersResult = await gnosisService.getSafeOwners({
+          requests: [
+            {
+              safeAddress: accountAddress,
+              networkId,
+            },
+          ],
+        });
         const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
         transactionInfo.ownersCount = owners.length;
         transactionInfo = await _getTransactionRealTimeData({
@@ -454,11 +571,11 @@ module.exports = define(
               }
             }
             // remove element from array
-            filterItems = filterItems.filter((filter) => ['INCOMING', 'EXCHANGE', 'OUTGOING'].includes(filter));
+            filterItems = filterItems.filter((filter) => ['INCOMING', 'EXCHANGE', 'OUTGOING', 'UNKNOWN'].includes(filter));
             // mass payout / stream payout conjunction with incoming/outgoing/exchange, dont allow owner management filter mixed up with other transaction types
             for (const filterItem of filterItems) {
               transactionalFilter.push({ $transaction_type$: filterItem });
-              if (transactionTypes.length > 0 && ['INCOMING', 'EXCHANGE'].includes(filterItem)) {
+              if (transactionTypes.length > 0 && ['INCOMING', 'EXCHANGE', 'UNKNOWN'].includes(filterItem)) {
                 const filterParamArr = [...filterEntities];
                 otherFilters = false;
                 const filteredQuery = { $transaction_type$: filterItem };
@@ -467,7 +584,12 @@ module.exports = define(
                 if (isOutgoingOperation && transactionTypeFilter.length > 0) {
                   const transactionTypeFilterClone = [...transactionTypeFilter];
                   transactionTypeFilter = [];
-                  transactionTypeFilter.push({ [Op.or]: { [Op.or]: [...transactionTypeFilterClone], [Op.and]: filterEntities } });
+                  transactionTypeFilter.push({
+                    [Op.or]: {
+                      [Op.or]: [...transactionTypeFilterClone],
+                      [Op.and]: filterEntities,
+                    },
+                  });
                 } else {
                   transactionTypeFilter.push(filterParamArr);
                 }
@@ -484,7 +606,7 @@ module.exports = define(
                       'OUTGOING',
                     ]);
                   }
-                  if (['INCOMING', 'EXCHANGE'].includes(filterItem)) {
+                  if (['INCOMING', 'EXCHANGE', 'UNKNOWN'].includes(filterItem)) {
                     directionFilterArr[0].$transaction_type$.push(filterItem);
                   }
                 } else {
@@ -493,7 +615,7 @@ module.exports = define(
                       $transaction_type$: [TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT, TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT, 'OUTGOING'],
                     });
                   }
-                  if (['INCOMING', 'EXCHANGE'].includes(filterItem)) {
+                  if (['INCOMING', 'EXCHANGE', 'UNKNOWN'].includes(filterItem)) {
                     directionFilterArr.push({ $transaction_type$: [filterItem] });
                   }
                 }
@@ -577,7 +699,7 @@ module.exports = define(
       return filtersArr;
     };
 
-    const calculateStreamedAmount = async ({ startStreamTimeStamp, streamedAmount, token, flowRate }) => {
+    const calculateStreamedAmount = ({ startStreamTimeStamp, streamedAmount, token, flowRate }) => {
       const duration = date.difference(startStreamTimeStamp, Date.now());
       streamedAmount = bigNumber.add(streamedAmount, bigNumber.wrap(duration * (flowRate / 10 ** 18)).toFixed(18)).toFixed(8);
       return streamedAmount;
@@ -602,6 +724,59 @@ module.exports = define(
       }
 
       return eventName;
+    };
+
+    // eslint-disable-next-line consistent-return
+    const getTransactionExecutionStatusFromChain = async ({ gnosisContract, blockchainTransactions, transactionInfo, coinshiftNonce }) => {
+      const blockchainTransaction = blockchainTransactions[0];
+      if (blockchainTransaction) {
+        const [
+          { value: to },
+          { value },
+          { value: data },
+          { value: operation },
+          { value: safeTxGas },
+          { value: baseGas },
+          { value: gasPrice },
+          { value: gasToken },
+          { value: refundReceiver },
+        ] = blockchainTransaction.decodedData.params;
+
+        if (`${value}` === '0' && data === null) {
+          return TRANSACTION.EXECUTION_STATUS.REJECTED;
+        }
+
+        const blockchainContractTransactionHash = await gnosisContract.methods
+          .getTransactionHash(to, value, data ?? '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, coinshiftNonce)
+          .call();
+
+        const {
+          to: _to,
+          value: _value,
+          data: _data,
+          operation: _operation,
+          safeTxGas: _safeTxGas,
+          baseGas: _baseGas,
+          gasPrice: _gasPrice,
+          gasToken: _gasToken,
+          refundReceiver: _refundReceiver,
+        } = transactionInfo.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE];
+
+        let { contractTransactionHash } = transactionInfo.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE];
+
+        if (!contractTransactionHash) {
+          contractTransactionHash = await gnosisContract.methods
+            .getTransactionHash(_to, _value, _data ?? '0x', _operation, _safeTxGas, _baseGas, _gasPrice, _gasToken, _refundReceiver, coinshiftNonce)
+            .call();
+        }
+
+        if (contractTransactionHash === blockchainContractTransactionHash) {
+          return TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
+        }
+
+        return TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE;
+      }
+      return TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE;
     };
 
     const getTransactionOrigin = (origin) => {
@@ -633,6 +808,7 @@ module.exports = define(
       generateFilterWhereClause,
       calculateStreamedAmount,
       getCreateNotificationEventName,
+      getTransactionExecutionStatusFromChain,
       getTransactionOrigin,
       isUserPartOfSafe,
       transactionExistsByHashAccountId,

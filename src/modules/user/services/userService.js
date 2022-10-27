@@ -123,13 +123,12 @@ module.exports = define(
     const findUserByUserIds = async (userIds) => userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
 
     const getUserMapByUserIds = async (userIds) => {
-      const userMap = new Map();
       const users = await userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { id: userIds });
-      for (let user of users) {
-        user = user.get({ plain: true });
-        userMap.set(user.id, user);
-      }
-      return userMap;
+
+      return users.reduce((acc, user) => {
+        acc.set(user.id, user);
+        return acc;
+      }, new Map());
     };
 
     const findUserByWalletAddresses = async (walletAddress) => userRepository.findAllBy(['id', 'walletAddress', 'name', 'email'], { walletAddress });

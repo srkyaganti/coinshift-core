@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('gnosisApiTransactionsService', ({ logger, constants: { gnosisApis }, httpClient }) => {
+module.exports = define('gnosisApiTransactionsServiceTemp', ({ logger, constants: { gnosisApis }, httpClient }) => {
   const DEFAULT_LIMIT = 1;
   const DEFAULT_OFFSET = 0;
 

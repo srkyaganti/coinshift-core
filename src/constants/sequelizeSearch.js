@@ -22,6 +22,7 @@ const transactionSearch = {
   accountId: { where: 'accountId' },
   organisationId: { where: 'organisationId' },
   status: { where: 'execution_status' },
+  origin: { where: 'origin' },
 };
 
 module.exports = {

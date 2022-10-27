@@ -32,10 +32,10 @@ module.exports = define('streamPayoutRepository', ({ sequelize }) => {
 
   const findAllBy = async (attributesArr, search) => streamPayoutModel.findAll({ attributes: attributesArr, where: search });
 
-  const findAllStreams = async ({ sender, isActive }) =>
+  const findAllStreams = async (conditions) =>
     streamPayoutModel.findAll({
       attributes: ['id', 'streamedAmount', 'sender', 'tokenAddress', 'receiver', 'createdAt', 'startStreamTimeStamp'],
-      where: { sender, isActive },
+      where: conditions,
       required: true,
       include: {
         model: transactionOperationModel,

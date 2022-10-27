@@ -2,6 +2,7 @@ const { define } = require('src/containerHelper');
 const { MultiCall } = require('eth-multicall');
 const semver = require('semver');
 const retry = require('async-retry');
+const _ = require('lodash');
 const { Web3Adapter } = require('contract-proxy-kit');
 
 module.exports = define(
@@ -61,6 +62,68 @@ module.exports = define(
         type: 'function',
       },
     ];
+
+    const getBlockOfNonce = async ({ gnosisContract, nonce, minBlock, maxBlock }) => {
+      let result = -1;
+      while (minBlock <= maxBlock) {
+        const mid = Math.floor((minBlock + maxBlock) / 2);
+        const nonceAtBlock = (await gnosisContract.methods.nonce().call({}, mid)) - 1;
+
+        if (nonceAtBlock === nonce) {
+          result = mid;
+          maxBlock = mid - 1;
+        } else if (nonce < nonceAtBlock) {
+          maxBlock = mid - 1;
+        } else {
+          minBlock = mid + 1;
+        }
+      }
+
+      return {
+        success: result !== -1,
+        blockNumber: result,
+      };
+    };
+
+    const getTransactionsAtNonceRange = async ({ web3RpcInstance, gnosisContract, safeAddress, minNonce, maxNonce }) => {
+      const currentBlock = await web3RpcInstance.eth.getBlockNumber();
+      const minBlock = currentBlock - 450;
+      const maxBlock = currentBlock;
+      const transactionsWithDuplicates = [];
+
+      for (let nonce = minNonce; nonce <= maxNonce; nonce++) {
+        const block = await getBlockOfNonce({ gnosisContract, nonce, minBlock, maxBlock });
+        logger.info(`block response :: ${JSON.stringify(block)}`);
+        if (!block.success) {
+          transactionsWithDuplicates.push({
+            nonce,
+            transactions: [],
+          });
+          continue;
+        }
+
+        const { transactions: blockTransactions, timestamp } = await web3RpcInstance.eth.getBlock(block.blockNumber, true);
+        transactionsWithDuplicates.push({
+          nonce,
+          transactions: blockTransactions
+            .filter(({ to }) => to?.toLowerCase() === safeAddress.toLowerCase())
+            .map((t) => {
+              t.nonce = nonce;
+              t.timestamp = timestamp;
+              return t;
+            }),
+        });
+      }
+      return Object.fromEntries(
+        Object.entries(_.groupBy(transactionsWithDuplicates, (e) => e.nonce)).map(([nonce, objects]) => [
+          nonce,
+          _.uniqBy(
+            objects.map(({ transactions }) => transactions),
+            'hash'
+          ),
+        ])
+      );
+    };
 
     const getSafeOwners = async ({ requests }) => {
       try {
@@ -206,7 +269,8 @@ module.exports = define(
       const operation = 1; // DELEGATECALL
       const gasPrice = 0;
       const gasToken = ZERO_ADDRESS;
-      const refundReceiver = COINSHIFT_ADDRESS;
+      const approveRefundReceiver = COINSHIFT_ADDRESS;
+      const rejectRefundReceiver = ZERO_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
       const nonce = await transactionUtilService.getTransactionNonce({
@@ -220,24 +284,24 @@ module.exports = define(
       const baseGas = 0;
       const approveTransactionHash = await utils.rpcCall(
         proxyContract.methods
-          .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+          .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, approveRefundReceiver, nonce)
           .call(),
         5
       );
 
       const rejectTransactionHash = await utils.rpcCall(
         proxyContract.methods
-          .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+          .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, rejectRefundReceiver, nonce)
           .call(),
         5
       );
 
-      const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver, safeTxGas, nonce };
+      const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver: approveRefundReceiver, safeTxGas, nonce };
       const eip712ApprovedTransactionHash = await signingService.eip712Signer({
         accountAddress: safeAddress,
         networkId,
         gnosisSafeVersionAbi,
-        metadata: { ...metadata, data: approveDataHash },
+        metadata: { ...metadata, refundReceiver: approveRefundReceiver, data: approveDataHash },
       });
       metadata.operation = 0;
       metadata.to = safeAddress;
@@ -245,14 +309,38 @@ module.exports = define(
         accountAddress: safeAddress,
         networkId,
         gnosisSafeVersionAbi,
-        metadata: { ...metadata, data: rejectDataHash },
+        metadata: { ...metadata, refundReceiver: rejectRefundReceiver, data: rejectDataHash },
       });
 
       return {
         metadata: {
           input: {
-            [APPROVE]: { to, value, data: approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce },
-            [REJECT]: { to: safeAddress, value, data: rejectDataHash, operation: 0, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce },
+            [APPROVE]: {
+              to,
+              value,
+              data: approveDataHash,
+              operation,
+              safeTxGas,
+              baseGas,
+              gasPrice,
+              gasToken,
+              refundReceiver: approveRefundReceiver,
+              nonce,
+              contractTransactionHash: approveTransactionHash,
+            },
+            [REJECT]: {
+              to: safeAddress,
+              value,
+              data: rejectDataHash,
+              operation: 0,
+              safeTxGas,
+              baseGas,
+              gasPrice,
+              gasToken,
+              refundReceiver: rejectRefundReceiver,
+              nonce,
+              contractTransactionHash: rejectTransactionHash,
+            },
           },
         },
         signingData: {
@@ -271,9 +359,27 @@ module.exports = define(
     const encodeExecTransactionCallData = async ({ operations, networkId, safeAddress, transaction, transactionUserActions = [], owner }) => {
       const safeOwnersResult = await getSafeOwners({ requests: { safeAddress, networkId } });
       const { owners } = safeOwnersResult[safeAddress][networkId];
+      if (!owners.some((e) => e === owner)) {
+        throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
+      }
 
-      const { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver } = transaction.metadata.input.APPROVE;
-      const { to: rejectTo, operation: rejectOperation, data: rejectionDataHash } = transaction.metadata.input.REJECT;
+      const {
+        to,
+        value,
+        data,
+        operation,
+        safeTxGas,
+        baseGas,
+        gasPrice,
+        gasToken,
+        refundReceiver: approveRefundReceiver,
+      } = transaction.metadata.input.APPROVE;
+      const {
+        to: rejectTo,
+        operation: rejectOperation,
+        data: rejectionDataHash,
+        refundReceiver: rejectRefundReceiver,
+      } = transaction.metadata.input.REJECT;
 
       if (!transactionUserActions.some((e) => e.signingAddress.toLowerCase() === owner.toLowerCase())) {
         // TODO: add auto approve signature if it doesn't exist
@@ -289,21 +395,28 @@ module.exports = define(
       }
 
       const signatureBytes = `0x${transactionUserActions
-        .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
+        .sort((a, b) => (a.signingAddress > b.signingAddress ? 1 : -1))
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
 
-      owner = owners.find((e) => e === owner);
-      if (!owner) {
-        throw new CustomError(TRANSACTION_PROHIBIT.code, TRANSACTION_PROHIBIT.status, 'The requested user cannot execute the trasaction');
-      }
       const proxyContract = await getSafeContract({ safeAddress, networkId });
 
       const approveCalldata = proxyContract.methods
-        .execTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
+        .execTransaction(to, `${value}`, data, operation, safeTxGas, baseGas, gasPrice, gasToken, approveRefundReceiver, signatureBytes)
         .encodeABI();
       const rejectCalldata = proxyContract.methods
-        .execTransaction(rejectTo, value, rejectionDataHash, rejectOperation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatureBytes)
+        .execTransaction(
+          rejectTo,
+          0,
+          rejectionDataHash,
+          rejectOperation,
+          safeTxGas,
+          baseGas,
+          gasPrice,
+          gasToken,
+          rejectRefundReceiver,
+          signatureBytes
+        )
         .encodeABI();
 
       const approveGasLimit = await transactionGasEstimationService.getEstimatedGas({
@@ -500,6 +613,8 @@ module.exports = define(
       doSafeExistInNetwork,
       isSigner,
       getSafeThresholds,
+      getBlockOfNonce,
+      getTransactionsAtNonceRange,
     };
   }
 );

@@ -108,7 +108,7 @@ module.exports = define(
       return { roleId: userOrg.role_id, roleName: userOrg.role_master.role };
     };
 
-    const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status'], { organisationId });
+    const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status', 'userId'], { organisationId });
 
     const acceptOrRejectInvitation = async (userId, organisationSlug, action) => {
       const org = await organisationService.findOrgBySlug(organisationSlug);
