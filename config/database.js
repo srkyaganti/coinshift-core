@@ -137,7 +137,7 @@ module.exports = {
       write: { host: process.env.DATABASE_HOST },
     },
     pool: {
-      max: 60,
+      max: 20,
       min: 10,
       acquire: 10000,
       idle: 1000,
