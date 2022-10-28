@@ -178,17 +178,11 @@ module.exports = define(
     };
 
     const getLatestMultiSigTransaction = async ({ networkId, safeAddress }) => {
-      const transactions = await getMultiSigTransactions({ networkId, safeAddress });
+      const transactions = await getMultiSigTransactions({ networkId, safeAddress, filters: { limit: 1, trusted: true, has_confirmations: true } });
 
       if (transactions.length === 0) {
         return null;
       }
-
-      // const validTransactions = transactions.filter(({ signatures }) => signatures && typeof signatures === 'string' && signatures.length > 0);
-
-      // if (validTransactions.length === 0) {
-      //   return null;
-      // }
 
       return transactions[0];
     };

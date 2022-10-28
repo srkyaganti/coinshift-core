@@ -176,8 +176,8 @@ module.exports = define(
 
     const getTransactionNonce = async ({ account, networkId, organisationId }) => {
       const { id, accountAddress } = account;
-      const count = await transactionRepository.findNonSubmittedTransactionByAccountId(id, organisationId);
       const coinshiftNonce = await transactionRepository.findLatestPendingNonceByOrganisationId(id, organisationId);
+
       const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
 
       try {
@@ -197,7 +197,7 @@ module.exports = define(
         logger.error(error);
       }
 
-      return count + nonce;
+      return coinshiftNonce < nonce ? nonce : coinshiftNonce + 1;
     };
 
     const getAllTransactionHash = async (transactionHashes, accountId) => {

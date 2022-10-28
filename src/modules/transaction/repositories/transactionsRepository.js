@@ -71,27 +71,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
-  // TODO: to be deleted
-  // const updateByTransactionHash = async (data, transactionHash) => transactionModel.update(data, { where: { transactionHash } });
-
-  const findNonSubmittedTransactionByAccountId = (accountId, organisationId) =>
-    transactionModel.count({
-      where: {
-        [Op.or]: [
-          {
-            accountId,
-            organisationId,
-            executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
-          },
-          {
-            accountId,
-            origin: [TRANSACTION.ORIGIN.GNOSIS_API],
-            executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
-          },
-        ],
-      },
-    });
-
   const findCreatedStreamTransactionByOrgId = (organisationId) =>
     transactionModel.findAll({
       where: {
@@ -284,14 +263,27 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const findLatestPendingNonceByOrganisationId = async (accountId, organisationId) => {
     const transactions = await transactionModel.findAll({
       attributes: ['metadata'],
-      where: { accountId, organisationId, executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED] },
+      where: {
+        [Op.or]: [
+          {
+            accountId,
+            organisationId,
+            executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+          },
+          {
+            accountId,
+            origin: [TRANSACTION.ORIGIN.GNOSIS_API],
+            executionStatus: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
+          },
+        ],
+      },
     });
 
     if (transactions.length === 0) {
       return -1;
     }
 
-    return Math.max(transactions.map((transaction) => transaction?.metadata?.input?.[TRANSACTION.USER_ACTION_STATUS.APPROVE]?.nonce || -1));
+    return Math.max(...transactions.map((transaction) => transaction?.metadata?.input?.[TRANSACTION.USER_ACTION_STATUS.APPROVE]?.nonce || -1));
   };
   const findTransactionByTransactionHashNetworkIdOrigin = (transactionHash, networkId, origin) =>
     transactionModel.findOne({
@@ -347,7 +339,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findBy,
     findTransactionInfoByTransactionId,
     findTransactionsByAccountId,
-    findNonSubmittedTransactionByAccountId,
     findAndCountAll,
     findPastTransactionsByAccountId,
     getSubmittedTransaction,
@@ -360,6 +351,5 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findLatestPendingNonceByOrganisationId,
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
-    // updateByTransactionHash,
   };
 });
