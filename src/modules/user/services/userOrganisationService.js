@@ -271,11 +271,7 @@ module.exports = define(
 
     const findAllUserOrgByUserId = async (userId) => userOrganisationRepository.findAllBy(['id', 'status'], { userId });
 
-    const findUserOrgsByUserIdOrgId = async (searchParams) =>
-      userOrganisationRepository.findAllBy({
-        attributes: ['status'],
-        [Op.or]: searchParams,
-      });
+    const findUserOrgsByUserIdOrgId = async (searchParams) => userOrganisationRepository.findAllBy(['userId', 'status'], searchParams);
 
     return {
       bulkCreate,

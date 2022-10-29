@@ -444,21 +444,11 @@ module.exports = define(
           });
           if (snapshot) {
             snapshot = JSON.parse(snapshot.snapshot);
-            const userOrgSearchParams = snapshot.transaction_user_actions
-              .map((user) => [
-                {
-                  userId: user.id,
-                  organisationId,
-                },
-              ])
-              .flat();
-            const userOrgDetails = await userOrganisationService.findUserOrgsByUserIdOrgId(userOrgSearchParams);
-            const userOrgStatuses = new Map(userOrgDetails.map((userOrg) => [userOrg.id, userOrg.status]));
-            const userOrganisations = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
-            const userOrganisationUserIds = userOrganisations.map((userOrganisation) => userOrganisation.userId);
+            const userIds = snapshot.transaction_user_actions.map(({ user }) => user.id).filter((id) => !!id);
+            const userOrgDetails = await userOrganisationService.findUserOrgsByUserIdOrgId({ organisationId, userId: userIds });
+            const userOrgStatuses = new Map(userOrgDetails.map((userOrg) => [userOrg.userId, userOrg.status]));
             for (const snapShotUserAction of snapshot.transaction_user_actions) {
-              const currentUserStatus = userOrgStatuses.get(snapShotUserAction.user.id);
-              if (!userOrganisationUserIds.includes(snapShotUserAction.user.id) && currentUserStatus !== 'CREATED') {
+              if (userOrgStatuses.get(snapShotUserAction.user.id) !== 'CREATED') {
                 snapShotUserAction.user.name = '';
                 snapShotUserAction.user.email = '';
               }

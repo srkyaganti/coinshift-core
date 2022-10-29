@@ -763,7 +763,27 @@ module.exports = define(
       // get transaction details
       filters.accountId = fetchedAccounts.map((fetchedAccount) => fetchedAccount.accountId);
       if (filters.accountId.length) {
-        return transactionService.findAllTransactionsBy(filters);
+        const transactions = await transactionService.findAllTransactionsBy(filters);
+        const rows = transactions?.rows ?? [];
+        const executedByUserIds = rows
+          .map((transactionRow) => transactionRow?.executedBy)
+          .filter((executedBy) => executedBy)
+          .map((executedBy) => executedBy?.id)
+          .filter((id) => id);
+
+        const userOrgDetails = await userOrganisationService.findUserOrgsByUserIdOrgId({ organisationId, userId: executedByUserIds });
+        const userOrgStatuses = new Map(userOrgDetails.map((userOrg) => [userOrg.userId, userOrg.status]));
+        for (const row of rows) {
+          if (row?.executedBy?.id && userOrgStatuses.get(row?.executedBy?.id) !== 'CREATED') {
+            row.executedBy.name = '';
+            row.executedBy.email = '';
+          }
+        }
+
+        return {
+          count: transactions.count,
+          rows,
+        };
       }
       return { count: 0, rows: [] };
     };
