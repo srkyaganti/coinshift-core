@@ -395,7 +395,7 @@ module.exports = define(
       }
 
       const signatureBytes = `0x${transactionUserActions
-        .sort((a, b) => (a.signingAddress > b.signingAddress ? 1 : -1))
+        .sort((a, b) => (a.signingAddress.toLowerCase() > b.signingAddress.toLowerCase() ? 1 : -1))
         .map(({ signature }) => signature.replace('0x', ''))
         .join('')}`;
 
