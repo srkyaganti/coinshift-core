@@ -11,9 +11,12 @@ module.exports = define('transactionGasEstimationService', ({ config, logger }) 
 
   const getEstimatedGas = async ({ operations, networkId, safeAddress, from, to, data }) => {
     try {
-      return await getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
-      // eslint-disable-next-line no-empty
-    } catch (error) {}
+      // noinspection UnnecessaryLocalVariableJS
+      const gasFee = await getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
+      return gasFee;
+    } catch (error) {
+      logger.error(`Error estimating gas for transaction`, error);
+    }
 
     const estimatedGasObject = config.networks[networkId].estimatedGas;
     const finalEstimatedGas = operations.reduce((initial, { type }) => initial + (estimatedGasObject[type.toUpperCase()] ?? 0), 0);
