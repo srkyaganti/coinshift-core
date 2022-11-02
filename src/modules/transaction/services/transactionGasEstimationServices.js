@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const ethers = require('ethers');
 
-module.exports = define('transactionGasEstimationService', ({ config, logger }) => {
+module.exports = define('transactionGasEstimationService', ({ config, logger, web3, gnosisAssets }) => {
   const BASE_GAS = 75_000;
 
   const getGasEstimationViaNode = async ({ from, to, data, networkId }) => {
@@ -11,9 +11,13 @@ module.exports = define('transactionGasEstimationService', ({ config, logger }) 
 
   const getEstimatedGas = async ({ operations, networkId, safeAddress, from, to, data }) => {
     try {
-      // noinspection UnnecessaryLocalVariableJS
-      const gasFee = await getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
-      return gasFee;
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const contract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
+      const safeVersion = await contract.methods.VERSION().call();
+
+      if (safeVersion === '1.3.0') {
+        return getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
+      }
     } catch (error) {
       logger.error(`Error estimating gas for transaction`, error);
     }

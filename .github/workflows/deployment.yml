@@ -2,7 +2,7 @@ name: Coinshift backend CI/CD Deployment
 
 on:
   push:
-    branches: [production, develop, stage]
+    branches: [production, stage]
 
 jobs:
   build-and-push:
@@ -42,11 +42,11 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: 'Deploy dev environment'
-        if: steps.branch-name.outputs.current_branch == 'develop'
-        run: |
-          aws ecs update-service --cluster dev-cluster --service coinshift-core --force-new-deployment
-          aws ecs update-service --cluster dev-cluster --service coinshift-core-jobs --force-new-deployment
+#      - name: 'Deploy dev environment'
+#        if: steps.branch-name.outputs.current_branch == 'develop'
+#        run: |
+#          aws ecs update-service --cluster dev-cluster --service coinshift-core --force-new-deployment
+#          aws ecs update-service --cluster dev-cluster --service coinshift-core-jobs --force-new-deployment
 
       - name: 'Deploy stage environment'
         if: steps.branch-name.outputs.current_branch == 'stage'
