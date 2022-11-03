@@ -15,9 +15,9 @@ module.exports = define('transactionGasEstimationService', ({ config, logger, we
       const contract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
       const safeVersion = await contract.methods.VERSION().call();
 
-      if (safeVersion === '1.3.0') {
-        return getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
-      }
+      const estimatedGas = await getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
+
+      return safeVersion === '1.3.0' ? estimatedGas : estimatedGas * 10;
     } catch (error) {
       logger.error(`Error estimating gas for transaction`, error);
     }
