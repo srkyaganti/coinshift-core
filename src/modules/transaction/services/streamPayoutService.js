@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const { uniqBy, uniq } = require('lodash');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'streamPayoutService',
@@ -20,6 +21,7 @@ module.exports = define(
     gelatoService,
     transactionRepository,
     userService,
+    accountRepository,
   }) => {
     const validateStream = async ({ sender, receiver, tokenAddress, networkId, flowType = STREAM_PAYOUT.FLOW_TYPE.CREATE }) => {
       const superTokenInfo = await superTokenService.getSuperTokenByUnderlyingAddressAndNetworkId({ networkId, tokenAddress });
@@ -412,11 +414,16 @@ module.exports = define(
       }
     };
 
-    const findStreamsByAccounts = async (filters) => {
+    const findStreamsByAccounts = async () => {
+      const accountList = await accountRepository.findAllBy(['id'], { isActive: true, accountAddress: { [Op.ne]: null } });
+      const accountIds = accountList.map((fetchedAccount) => fetchedAccount.id);
+      if (accountIds.length === 0) {
+        return { count: 0, rows: [] };
+      }
       const [activeStreams, closedStreams] = await Promise.all([
-        streamPayoutRepository.findAllStreams({ sender: filters.accountIds, isActive: true }),
+        streamPayoutRepository.findAllStreams({ sender: accountIds, isActive: true }),
         streamPayoutRepository.findAllStreams({
-          sender: filters.accountIds,
+          sender: accountIds,
           isActive: false,
           startStreamTimeStamp: null,
         }),
@@ -425,8 +432,8 @@ module.exports = define(
       activeStreams.forEach((stream) => {
         stream.status = 'active';
       });
-      closedStreams.forEach((stream) => { 
-        stream.status = 'closed';   
+      closedStreams.forEach((stream) => {
+        stream.status = 'closed';
       });
 
       const payoutStreams = [...activeStreams, ...closedStreams];
@@ -439,7 +446,7 @@ module.exports = define(
       const [accountTaskMap, userMap, accountMap] = await Promise.all([
         prepareAccountGelatoTaskMap(payoutStreams),
         userService.getUserMapByUserIds(userIds),
-        prepareAccountMap(filters.accountIds),
+        prepareAccountMap(accountIds),
       ]);
 
       for (const payoutStream of payoutStreams) {

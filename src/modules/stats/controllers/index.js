@@ -7,7 +7,7 @@ module.exports = () => {
   const {
     response: { Success },
   } = container.cradle;
-  const { logger, statsService, accountRepository, adminMiddleware, userContextMiddleware, streamPayoutService } = container.cradle;
+  const { logger, statsService, adminMiddleware, userContextMiddleware, streamPayoutService } = container.cradle;
 
   router.get('/', async (req, res, next) => {
     try {
@@ -21,17 +21,7 @@ module.exports = () => {
 
   router.get('/streams', adminMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
-      const { query: filters } = req;
-
-      const accountList = await accountRepository.findAllBy(['id'], { isActive: true });
-      filters.accountIds = accountList.map((fetchedAccount) => fetchedAccount.id);
-
-      let findStreamsBy;
-      if (filters.accountIds.length) {
-        findStreamsBy = await streamPayoutService.findStreamsByAccounts(filters);
-      } else {
-        findStreamsBy = { count: 0, rows: [] };
-      }
+      const findStreamsBy = await streamPayoutService.findStreamsByAccounts();
       res.status(Status.OK).json(Success(findStreamsBy));
     } catch (e) {
       next(e);
