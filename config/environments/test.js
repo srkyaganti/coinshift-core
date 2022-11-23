@@ -60,13 +60,6 @@ module.exports = {
   WSServerBaseUrl: process.env.WS_BASE_URL,
   WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
 
-  // tenderly: {
-  //   baseUrl: process.env.TENDERLY_BASE_URL,
-  //   user: process.env.TENDERLY_USER,
-  //   project: process.env.TENDERLY_PROJECT,
-  //   accessKey: process.env.TENDERLY_ACCESS_KEY,
-  // },
-
   coinshiftV1: {
     endpoint: 'https://staging-api-v2.coinshift.xyz/api/v1',
     username: 'tarun1475',
@@ -114,10 +107,10 @@ module.exports = {
   networks: {
     1: {
       networkName: 'mainnet',
-      networkRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/Bk5Ouj93GrT8hjeTFiOo9Qx3fjrl9VPH`,
+      networkRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/${process.env.MAINNET_RPC_API_KEY}`,
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
-      wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/Bk5Ouj93GrT8hjeTFiOo9Qx3fjrl9VPH`,
+      wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/${process.env.MAINNET_WS_API_KEY}`,
       pollTimeInMs: 5000,
       shortName: 'eth',
       token: {
@@ -136,9 +129,9 @@ module.exports = {
     },
     137: {
       networkName: 'polygon',
-      networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
+      networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/${process.env.POLYGON_RPC_API_KEY}`,
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
-      wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
+      wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/${process.env.POLYGON_WS_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'matic',
       token: {
@@ -147,30 +140,6 @@ module.exports = {
       },
       estimatedGas: {
         ERC20_OUTGOING: 250_000,
-        ADD_OWNER: 10000,
-        REMOVE_OWNER: 10000,
-        CHANGE_THRESHOLD: 10000,
-        REPLACE_OWNER: 10000,
-        ADD_SAFE: 270000,
-        BASE_GAS: 100000,
-        SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
-        SUPER_TOKEN_STOP_STREAM: 10_00_000,
-        SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
-      },
-    },
-    80001: {
-      networkName: 'polygon',
-      networkRpcUrl: `https://polygon-mumbai.g.alchemy.com/v2/JEjQI8xPBy3ymlD97S7JiJZlrDH_FFMG`,
-      multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
-      wsUrl: `wss://rpc-mumbai.matic.today`,
-      pollTimeInMs: 1000,
-      shortName: 'matic',
-      token: {
-        defaultSymbol: '',
-        defaultLogo: 'https://coinshift-core-assets.s3.amazonaws.com/default_logo_token.svg',
-      },
-      estimatedGas: {
-        ERC20_OUTGOING: 40000,
         ADD_OWNER: 10000,
         REMOVE_OWNER: 10000,
         CHANGE_THRESHOLD: 10000,
@@ -238,11 +207,11 @@ module.exports = {
     },
     42161: {
       networkName: 'arbitrum',
-      networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/vPSAvo4X-gt3S0neTTPysVIBlr0ZdEwA`,
+      networkRpcUrl: `https://arb-mainnet.g.alchemy.com/v2/${process.env.ARBITRUM_RPC_API_KEY}`,
       exploreUrl: 'https://arbiscan.io/tx/',
       accountExploreUrl: 'https://arbiscan.io/address/',
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
-      wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/vPSAvo4X-gt3S0neTTPysVIBlr0ZdEwA`,
+      wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/${process.env.ARBITRUM_WS_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
@@ -264,9 +233,9 @@ module.exports = {
     },
     100: {
       networkName: 'xdai',
-      networkRpcUrl: `https://dawn-winter-sky.xdai.quiknode.pro/7a38899eea8639a920147820b5c8b9aea803cb9f`,
+      networkRpcUrl: `https://dawn-winter-sky.xdai.quiknode.pro/${process.env.XDAI_RPC_API_KEY}`,
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
-      wsUrl: `wss://dawn-winter-sky.xdai.quiknode.pro/7a38899eea8639a920147820b5c8b9aea803cb9f`,
+      wsUrl: `wss://dawn-winter-sky.xdai.quiknode.pro/${process.env.XDAI_WS_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'gno',
       token: {
@@ -288,9 +257,9 @@ module.exports = {
     },
     10: {
       networkName: 'optimism',
-      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
+      networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/${process.env.OPTIMISM_RPC_API_KEY}`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
-      wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/HYT8aHK02cj7TInUs5iGXPxZwTMQNDuU`,
+      wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/${process.env.OPTIMISM_WS_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'oeth',
       token: {
@@ -312,13 +281,13 @@ module.exports = {
     },
     5: {
       networkName: 'goerli',
-      networkRpcUrl: `https://eth-goerli.g.alchemy.com/v2/96H6b6o5PuPNf5NfDvGfOABK6jxS3Ki9`,
+      networkRpcUrl: `https://eth-goerli.g.alchemy.com/v2/${process.env.GOERLI_RPC_API_KEY}`,
       exploreUrl: 'https://goerli.etherscan.io/tx/',
       explorerApiUrl: 'https://goerli.etherscan.io/api',
       explorerApiKey: process.env.GOERLI_ETHERSCAN_API_KEY,
       accountExploreUrl: 'https://goerli.etherscan.io/address/',
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
-      wsUrl: `wss://eth-goerli.g.alchemy.com/v2/96H6b6o5PuPNf5NfDvGfOABK6jxS3Ki9`,
+      wsUrl: `wss://eth-goerli.g.alchemy.com/v2/${process.env.GOERLI_WS_API_KEY}`,
       pollTimeInMs: 1000,
       shortName: 'GoerliETH',
       token: {
