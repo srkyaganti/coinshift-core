@@ -26,8 +26,6 @@ module.exports = define(
     userService,
     transactionUserService,
     sequelize: { sequelize },
-    transactionOperationService,
-    container,
     evmDataDecodingService,
   }) => {
     const SIMPLE_SIGN = 'simpleSign';
@@ -208,7 +206,7 @@ module.exports = define(
 
       const gnosisTransaction = {
         safe: safeAddress,
-        to,
+        to: web3.toCheckSum(to),
         value,
         data,
         operation,
@@ -224,22 +222,26 @@ module.exports = define(
         origin: refundReceiver,
       };
 
-      const response = await axios
-        .post(url, gnosisTransaction, {
+      try {
+        const response = await axios.post(url, gnosisTransaction, {
           headers: {
             accept: 'application/json',
           },
           timeout: 10000,
-        })
-        .catch((err) => logger.error(`Error while submitting transaction to gnosis :: `, err));
-      if (response.status !== 201) {
-        const errorMessage = `Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with status ${response.status}`;
-        logger.error(errorMessage);
-        throw new CustomError(GNOSIS_API_FAILURE.code, GNOSIS_API_FAILURE.status, errorMessage);
+        });
+
+        if (response.status !== 201) {
+          const errorMessage = `Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with status ${response.status}`;
+          logger.error(errorMessage);
+          logger.error(response.data);
+          throw new CustomError(GNOSIS_API_FAILURE.code, GNOSIS_API_FAILURE.status, errorMessage);
+        }
+        logger.info(
+          `Transaction submitted successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId} with status ${response.status}`
+        );
+      } catch (error) {
+        logger.error(`Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with error ${error}`);
       }
-      logger.info(
-        `Transaction submitted successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId} with status ${response.status}`
-      );
     };
 
     const getTransactionOperations = async ({ networkId, gnosisMultiSigTransaction }) => {

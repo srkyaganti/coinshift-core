@@ -22,7 +22,7 @@ module.exports = define(
         } = operation;
         let { amount } = operation;
         if (tokenAddress === nativeTokens[EVM]) {
-          return { operation: 0, data: '0x', to, value: bigNumber.multiply(amount, 10 ** decimal) };
+          return { operation: 0, data: '0x', to, value: bigNumber.multiply(amount, 10 ** decimal).toString() };
         }
         amount = parseFloat(amount).toFixed(decimal);
         const transferAmount = bigNumber.multiply(amount, 10 ** decimal);

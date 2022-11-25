@@ -22,7 +22,8 @@
           "key": "name",
           "valueExpr": "user.name"
         },
-        { "key": "amount", 
+        {
+          "key": "amount",
           "valueExpr": "transaction.fiatBalance"
         },
         {
@@ -44,6 +45,10 @@
         {
           "key": "renderType",
           "valueExpr": "'BELL'"
+        },
+        {
+          "key": "message",
+          "valueExpr": "message"
         }
       ]
     },
@@ -70,37 +75,37 @@
     {
       "name": "CREATE_PROPOSAL",
       "title": "'Transaction Proposal Initiated'",
-      "template": "<%=  name %> has proposed transfer of <%= amount %> USD",
+      "template": "<% if(message) { %><%= message %><% } else {%><%=  name %> has proposed a transfer of <%= amount %> USD<% }%>",
       "actionName": "'CREATE_PROPOSAL'"
     },
     {
       "name": "TRANSACTION_APPROVE",
       "title": "'Transaction Approval'",
-      "template": "<%=  name %> has approved transfer of <%= amount %> USD",
+      "template": "<% if(message) { %><%= message %><% } else {%><%=  name %> has approved transfer of <%= amount %> USD<% }%>",
       "actionName": "'TRANSACTION_APPROVE'"
     },
     {
       "name": "TRANSACTION_REJECT",
       "title": "'Transaction Rejection'",
-      "template": "<%=  name %> has reject transfer of <%= amount %> USD",
+      "template": "<% if(message) { %><%= message %><% } else {%><%=  name %> has rejected transfer of <%= amount %> USD<% }%>",
       "actionName": "'TRANSACTION_REJECT'"
     },
     {
       "name": "TRANSACTION_APPROVE_EXECUTE",
       "title": "'Transaction Executed'",
-      "template": "<%=  name %> has executed transfer of <%= amount %> USD",
+      "template": "<% if(message) { %><%= message %><% } else {%><%=  name %> has executed transfer of <%= amount %> USD<% }%>",
       "actionName": "'TRANSACTION_APPROVE_EXECUTE'"
     },
     {
       "name": "TRANSACTION_REJECT_EXECUTE",
       "title": "'Transaction Rejected'",
-      "template": "<%=  name %> has rejected transfer of <%= amount %> USD",
+      "template": "<% if(message) { %><%= message %><% } else {%><%=  name %> has rejected transfer of <%= amount %> USD<% }%>",
       "actionName": "'TRANSACTION_REJECT_EXECUTE'"
     },
     {
       "name": "PROPOSAL_DISCARD",
-      "title": "'Proposal Rejected'",
-      "template": "<%=  name %> has rejected transfer of <%= amount %> USD",
+      "title": "'Proposal Discarded'",
+      "template": "<%=  name %> has discarded a proposal",
       "actionName": "'PROPOSAL_DISCARD'"
     },
     {

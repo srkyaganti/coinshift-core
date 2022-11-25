@@ -19,9 +19,8 @@ module.exports = define(
     const _getAbi = async (where) => {
       try {
         const abi = await abiRepository.findBy(['id', 'location', 'hash'], where);
-
         if (!abi) {
-          throw new CustomError(ABI_NOT_FOUND.code, ABI_NOT_FOUND.status, 'ABI not found for given hash');
+          return null;
         }
 
         const file = await awsService.getFileFromS3({ bucketName: abisBucket, key: abi.location });
@@ -55,7 +54,6 @@ module.exports = define(
         }
 
         const key = utils.getUUID();
-
         await awsService.uploadLargeFileToS3(abi, key, { bucketName: abisBucket, contentType: 'json' });
 
         await abiRepository.create({ id: key, location: key, hash });
@@ -70,11 +68,8 @@ module.exports = define(
     const fetchAbiFromExplorer = async ({ networkId, contractAddress }) => {
       try {
         const { explorerApiUrl, explorerApiKey } = networks[networkId];
-
         if (!explorerApiUrl || !explorerApiKey) {
-          return {
-            success: false,
-          };
+          throw new Error(`AbiService explorerApiUrl || explorerApiKey are not defined`);
         }
 
         const url = `${explorerApiUrl}?module=contract&action=getabi&address=${contractAddress}&apikey=${explorerApiKey}`;
@@ -83,7 +78,7 @@ module.exports = define(
           throw new CustomError(ABI_NOT_FOUND.code, ABI_NOT_FOUND.status, 'ABI not found for given hash');
         }
 
-        if (response.data.status !== 1) {
+        if (response.data.status !== '1') {
           throw new CustomError(ABI_NOT_FOUND.code, ABI_NOT_FOUND.status, `ABI not found for given hash ${response.data.result}`);
         }
         const abiId = await saveAbi(response.data.result);
@@ -103,11 +98,37 @@ module.exports = define(
       }
     };
 
+    const fetchContractNameFromExplorer = async ({ networkId, contractAddress }) => {
+      try {
+        const { explorerApiUrl, explorerApiKey } = networks[networkId];
+        if (!explorerApiUrl || !explorerApiKey) {
+          throw new Error(`AbiService explorerApiUrl || explorerApiKey are not defined`);
+        }
+
+        const url = `${explorerApiUrl}?module=contract&action=getsourcecode&address=${contractAddress}&apikey=${explorerApiKey}`;
+        const response = await httpClient.get({ url, headers: { accept: 'application/json' }, options: { timeout: 10000 } }).catch();
+        if (response.status !== 200) {
+          logger.warn(`fetchContractNameFromExplorer - HTTP request failed (${response.status})`);
+          return null;
+        }
+
+        if (response.data.status !== '1') {
+          logger.warn(`fetchContractNameFromExplorer - API failed to get data (${contractAddress})`);
+          return null;
+        }
+        return response.data.result[0]?.ContractName;
+      } catch (error) {
+        logger.error(`Error while fetching ContractName from explorer for ${networkId} and ${contractAddress}`, error);
+        return null;
+      }
+    };
+
     return {
       getAbiById,
       getAbiByHash,
       saveAbi,
       fetchAbiFromExplorer,
+      fetchContractNameFromExplorer,
     };
   }
 );

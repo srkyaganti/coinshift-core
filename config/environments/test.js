@@ -111,6 +111,7 @@ module.exports = {
       ethGasStationApiKey: process.env.ETH_GAS_STATION_API_KEY,
       multiCallContract: '0x5Eb3fa2DFECdDe21C950813C665E9364fa609bD2',
       wsUrl: `wss://eth-mainnet.alchemyapi.io/v2/${process.env.MAINNET_WS_API_KEY}`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       pollTimeInMs: 5000,
       shortName: 'eth',
       token: {
@@ -132,6 +133,7 @@ module.exports = {
       networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/${process.env.POLYGON_RPC_API_KEY}`,
       multiCallContract: '0x504293610af571675991fb38e77c23103b9a4984',
       wsUrl: `wss://polygon-mainnet.g.alchemy.com/v2/${process.env.POLYGON_WS_API_KEY}`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       pollTimeInMs: 1000,
       shortName: 'matic',
       token: {
@@ -158,6 +160,7 @@ module.exports = {
       accountExploreUrl: 'https://bscscan.com/address/',
       multiCallContract: '0x2cC1971Ed2aB00BF83c9d800051Cfc2E409f865a',
       wsUrl: `wss://rpc.ankr.com/bsc/ws/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       pollTimeInMs: 1000,
       shortName: 'bnb',
       token: {
@@ -187,6 +190,7 @@ module.exports = {
       pollTimeInMs: 1000,
       // wsUrl: `wss://dark-muddy-sound.avalanche-mainnet.quiknode.pro/56da60c9bd095ac4a2fa07c1643e4c1d8c4294b1/`,
       wsUrl: `wss://rpc.ankr.com/avalanche/ws/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       shortName: 'avax',
       token: {
         defaultSymbol: '',
@@ -212,6 +216,7 @@ module.exports = {
       accountExploreUrl: 'https://arbiscan.io/address/',
       multiCallContract: '0x43B6CA5Bdf77eE13E6D4dDFbAE003b4e2A5d8F1F',
       wsUrl: `wss://arb-mainnet.g.alchemy.com/v2/${process.env.ARBITRUM_WS_API_KEY}`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       pollTimeInMs: 1000,
       shortName: 'arb1',
       token: {
@@ -236,6 +241,7 @@ module.exports = {
       networkRpcUrl: `https://dawn-winter-sky.xdai.quiknode.pro/${process.env.XDAI_RPC_API_KEY}`,
       multiCallContract: '0xD9258d391a8520754d6974A558a0d7Dd293D6f66',
       wsUrl: `wss://dawn-winter-sky.xdai.quiknode.pro/${process.env.XDAI_WS_API_KEY}`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       pollTimeInMs: 1000,
       shortName: 'gno',
       token: {
@@ -260,6 +266,7 @@ module.exports = {
       networkRpcUrl: `https://opt-mainnet.g.alchemy.com/v2/${process.env.OPTIMISM_RPC_API_KEY}`,
       multiCallContract: '0x616c8A1a3D8a10611286C60b30E60d0B03F835B8',
       wsUrl: `wss://opt-mainnet.g.alchemy.com/v2/${process.env.OPTIMISM_WS_API_KEY}`,
+      signMessageLibContract: '0xA65387F16B013cf2Af4605Ad8aA5ec25a2cbA3a2',
       pollTimeInMs: 1000,
       shortName: 'oeth',
       token: {

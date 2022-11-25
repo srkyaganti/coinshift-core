@@ -260,13 +260,14 @@ module.exports = define(
 
     const encodeTransactionActionsSignatureData = async ({ operations, networkId, safeAddress, accountId, organisationId, transactionType }) => {
       const { transactionUtilService } = container.cradle;
-      const approveDataHash = await evmOperationEncodingService.encode({ operations, networkId, safeAddress, transactionType });
+      const {
+        to,
+        value,
+        data: approveDataHash,
+        operation,
+      } = await evmOperationEncodingService.encode({ operations, networkId, safeAddress, transactionType });
       const rejectDataHash = '0x';
-      const numberNetworkId = parseInt(networkId, 10);
 
-      const to = gnosisAssets.latest.multiSend.networkAddresses[numberNetworkId];
-      const value = 0;
-      const operation = 1; // DELEGATECALL
       const gasPrice = 0;
       const gasToken = ZERO_ADDRESS;
       const approveRefundReceiver = COINSHIFT_ADDRESS;
@@ -309,7 +310,7 @@ module.exports = define(
         accountAddress: safeAddress,
         networkId,
         gnosisSafeVersionAbi,
-        metadata: { ...metadata, refundReceiver: rejectRefundReceiver, data: rejectDataHash },
+        metadata: { ...metadata, refundReceiver: rejectRefundReceiver, data: rejectDataHash, value: 0 },
       });
 
       return {
@@ -330,7 +331,7 @@ module.exports = define(
             },
             [REJECT]: {
               to: safeAddress,
-              value,
+              value: 0,
               data: rejectDataHash,
               operation: 0,
               safeTxGas,
@@ -419,16 +420,24 @@ module.exports = define(
         )
         .encodeABI();
 
-      const approveGasLimit = await transactionGasEstimationService.getEstimatedGas({
-        operations,
-        networkId,
-        safeAddress,
-        from: owner,
-        to: safeAddress,
-        data: approveCalldata,
-      });
-
-      const rejectGasLimit = 100_000;
+      const [approveGasLimit, rejectGasLimit] = await Promise.all([
+        transactionGasEstimationService.getEstimatedGas({
+          operations,
+          networkId,
+          safeAddress,
+          from: owner,
+          to: safeAddress,
+          data: approveCalldata,
+        }),
+        transactionGasEstimationService.getEstimatedGas({
+          operations: [],
+          networkId,
+          safeAddress,
+          from: owner,
+          to: safeAddress,
+          data: rejectCalldata,
+        }),
+      ]);
 
       return {
         signingData: {

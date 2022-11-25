@@ -14,7 +14,19 @@ module.exports = define(
     cache,
     cls,
     config,
-    constants: { RUNTIME_ERROR, cacheKeys, TRANSACTION, CACHE_EXPIRY, sequelizeSearch, events, TAG_TYPES, ZERO_ADDRESS, notifications, ACCOUNT },
+    constants: {
+      NOTIFICATION_LIST,
+      RUNTIME_ERROR,
+      cacheKeys,
+      TRANSACTION,
+      CACHE_EXPIRY,
+      sequelizeSearch,
+      events,
+      TAG_TYPES,
+      ZERO_ADDRESS,
+      notifications,
+      ACCOUNT,
+    },
     contactService,
     CustomError,
     entityTaggingService,
@@ -43,6 +55,8 @@ module.exports = define(
     utils,
     web3,
     gnosisAssets,
+    evmDataDecodingService,
+    evmOperationEncodingService,
   }) => {
     const OWNER_OPERATIONS = new Set([
       TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
@@ -234,7 +248,7 @@ module.exports = define(
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let [signingData, nonce] = ['', undefined];
-      let metadata = '';
+      let metadata = {};
       const transactionPayload = {
         accountId,
         organisationId,
@@ -263,7 +277,7 @@ module.exports = define(
         transactionPayload.signingData = encodeTransactionActionsSignatureDataResponse?.signingData;
         signingData = transactionPayload.signingData;
       } else {
-        delete transactionPayload.metadata;
+        // delete transactionPayload.metadata;
         delete transactionPayload.signingData;
       }
       let autoApprovedSignature;
@@ -292,6 +306,24 @@ module.exports = define(
       }
       let totalFiatBalance = 0;
 
+      const decodeTxData = async () => {
+        const {
+          to,
+          value,
+          data: approveData,
+        } = await evmOperationEncodingService.encode({ operations, networkId, safeAddress: accountAddress, transactionType });
+
+        const decodeRequest = {
+          to,
+          value,
+          data: approveData,
+          networkId,
+          from: null,
+        };
+        return evmDataDecodingService.decode(decodeRequest);
+      };
+
+      metadata.decodedInput = await decodeTxData();
       for (const operation of operations) {
         if (
           [
@@ -346,6 +378,11 @@ module.exports = define(
           }
         }
       }
+
+      // Note : Nex section works only in case of 1 operation (Specifically WalletConnect flow).
+      if (operations.length === 1) {
+        transactionPayload.metadata.appMeta = operations[0].metaInfo?.appMeta;
+      }
       let transactionId = '';
       await transaction(async () => {
         const transactionInstance = await transactionRepository.create({ ...transactionPayload });
@@ -363,8 +400,17 @@ module.exports = define(
             nonce,
           }));
       })();
+
       // notification
       const eventName = transactionUtilService.getCreateNotificationEventName({ transactionType, isProposal });
+      const message = await transactionUtilService.getNotificationMessage({
+        executionStatus,
+        userId: loggedInUserId,
+        transactionType,
+        action: NOTIFICATION_LIST.APPROVE,
+        transactionDetails: { metadata: transactionPayload.metadata },
+      });
+
       if (!!eventName) {
         await eventService.publishAppEvent(eventName, {
           account: accountDetails,
@@ -372,6 +418,7 @@ module.exports = define(
           organisation: { id: organisationId },
           transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId, transactionType },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          message,
         });
         await eventService.publishAppEvent(eventName, {
           payload: { accountId, origin, notes, transactionType, isProposal, tagIds },
@@ -380,14 +427,15 @@ module.exports = define(
           organisation: { id: organisationId },
           transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
           notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+          message,
         });
-      }
-      if (
+      } else if (
         [
           TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
           TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
           TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
+          TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
         ].includes(transactionType)
       ) {
         await eventService.publishAppEvent(transactionType, {
@@ -396,6 +444,7 @@ module.exports = define(
           organisation: { id: organisationId },
           transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          message,
         });
         await eventService.publishAppEvent(transactionType, {
           payload: { accountId, origin, notes, transactionType, isProposal, tagIds },
@@ -404,6 +453,7 @@ module.exports = define(
           organisation: { id: organisationId },
           transaction: { fiatBalance: bigNumber.wrap(totalFiatBalance).toFixed(5), id: transactionId },
           notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+          message,
         });
       }
 
@@ -717,34 +767,45 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
           TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
           TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+          TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
         ].includes(transactionDetails.transactionType)
       ) {
         const eventName = action;
+        const { accountId, executionStatus, transactionType } = transactionDetails;
+        const message = await transactionUtilService.getNotificationMessage({
+          executionStatus,
+          userId: loggedInUserId,
+          transactionType,
+          action,
+          transactionDetails,
+        });
         // notification transaction approval or reject
         await eventService.publishAppEvent(eventName, {
           account: {
-            id: transactionDetails.accountId,
+            id: accountId,
             networkId,
             name: accountDetails.name,
             accountAddress: accountDetails.accountAddress,
           },
           user: loggedInUser,
           organisation: { id: organisationId },
-          transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
+          transaction: { id: transactionId, transactionType },
           notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          message,
         });
         await eventService.publishAppEvent(eventName, {
           payload: { action, transactionHash },
           account: {
-            id: transactionDetails.accountId,
+            id: accountId,
             networkId,
             name: accountDetails.name,
             accountAddress: accountDetails.accountAddress,
           },
           user: loggedInUser,
           organisation: { id: organisationId },
-          transaction: { id: transactionId, transactionType: transactionDetails.transactionType },
+          transaction: { id: transactionId, transactionType },
           notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+          message,
         });
       }
 
@@ -812,7 +873,7 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      await transactionSyncService.syncTransaction({ transactionId });
+      await transactionSyncService.syncTransaction({ transactionId, user });
 
       const {
         walletAddress,
@@ -856,7 +917,6 @@ module.exports = define(
         transactionInfo.nonce = transactionInfo?.metadata?.input?.APPROVE.nonce;
       }
       if (transactionInfo.organisationId !== organisationId) {
-        delete transactionInfo.metadata;
         delete transactionInfo.signingData;
       }
       const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({
@@ -899,7 +959,7 @@ module.exports = define(
       const userActions = transactionInfo.transaction_user_actions;
       let totalFiatBalance = 0;
       for (const operation of operations) {
-        totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance).toFixed(5);
+        totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance ?? 0).toFixed(5);
         const operationMetadata = operation.transaction_operation_metadata.filter((item) => item.organisationId === organisationId);
         if (operationMetadata.length > 0) {
           operation.transaction_operation_metadata = operationMetadata;
@@ -1063,7 +1123,8 @@ module.exports = define(
     const findAllTransactionsBy = async (filters) => {
       const { organisationId } = filters;
       let [isHistory, isRecentTransaction, isGnosisTransaction, order] = [false, false, false, 'DESC'];
-      let orderBy = 'createdAt';
+      let orderBy = sequelize.fn('COALESCE', sequelize.col('proposedAt'), sequelize.col('createdAt'));
+
       const statusEnum = {
         QUEUED: [TRANSACTION.EXECUTION_STATUS.CREATED, TRANSACTION.EXECUTION_STATUS.SUBMITTED],
         HISTORY: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED],
@@ -1157,7 +1218,12 @@ module.exports = define(
         sequelizeWhere = {
           [Op.or]: [
             {
-              execution_status: [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.REJECTED, TRANSACTION.EXECUTION_STATUS.FAILED],
+              execution_status: [
+                TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+                TRANSACTION.EXECUTION_STATUS.REJECTED,
+                TRANSACTION.EXECUTION_STATUS.FAILED,
+                TRANSACTION.EXECUTION_STATUS.PROPOSAL,
+              ],
               accountId: filters.accountId,
             },
             {
@@ -1220,6 +1286,7 @@ module.exports = define(
           'origin',
           'createdBy',
           'createdAt',
+          'metadata',
         ],
         sequelizeWhere,
         orderBy,
@@ -1336,7 +1403,6 @@ module.exports = define(
         offset: 0,
         limit: Number.MAX_SAFE_INTEGER,
       });
-
       const contacts = (await contactService.getAllContactsByOrgId({ organisationId: user.organisation.id, searchParams: {} })).rows;
 
       await Promise.all(
@@ -1358,21 +1424,29 @@ module.exports = define(
                 break;
               }
             }
-            const { blockNumber } = receipt;
-            const block = await web3RpcInstance.eth.getBlock(blockNumber);
-            date = new Date(block.timestamp * 1000);
-            await transactionRepository.update({ executedAt: date }, e.id);
+            if (receipt) {
+              const { blockNumber } = receipt;
+              const block = await web3RpcInstance.eth.getBlock(blockNumber);
+              date = new Date(block.timestamp * 1000);
+              await transactionRepository.update({ executedAt: date }, e.id);
+            } else {
+              logger.error(`Could not get receipt for transaction hash ${e.transactionHash} on network:${networkId}`);
+            }
           }
+          if (date) {
+            const yyyy = date.getUTCFullYear();
+            let mm = date.getUTCMonth() + 1; // Months start at 0!
+            let dd = date.getUTCDate();
+            if (dd < 10) dd = `0${dd}`;
+            if (mm < 10) mm = `0${mm}`;
+            e.date = `${mm}/${dd}/${yyyy}`;
 
-          const yyyy = date.getUTCFullYear();
-          let mm = date.getUTCMonth() + 1; // Months start at 0!
-          let dd = date.getUTCDate();
-          if (dd < 10) dd = `0${dd}`;
-          if (mm < 10) mm = `0${mm}`;
-          e.date = `${mm}/${dd}/${yyyy}`;
-
-          // eslint-disable-next-line prefer-destructuring
-          e.time = date.toTimeString().split(' ')[0];
+            // eslint-disable-next-line prefer-destructuring
+            e.time = date.toTimeString().split(' ')[0];
+          } else {
+            e.time = '';
+            e.date = '';
+          }
 
           e.accountName = e?.account?.accountName;
           e.accountAddress = `${config.networks[networkId].shortName}:${e?.account?.accountAddress}`;
@@ -1565,9 +1639,39 @@ module.exports = define(
 
     const findTransactionById = (attr, transactionId) => transactionRepository.findBy(attr, { id: transactionId });
 
-    const decodeTransactionData = async (data) =>
-      // TODO: Rakesh to replace this with Sri's implementation
-      data;
+    const getContractABI = async ({ query }) => {
+      const { address, networkId = 137 } = query;
+      try {
+        const { explorerApiUrl, explorerApiKey } = config.networks[networkId];
+        if (explorerApiKey && explorerApiUrl) {
+          const apiResponse = await httpClient.get({
+            url: explorerApiUrl,
+            data: {
+              module: 'contract',
+              action: 'getabi',
+              apikey: explorerApiKey,
+              address,
+            },
+          });
+          if (apiResponse.status === 200 && apiResponse.data) {
+            const { result } = apiResponse.data;
+            try {
+              return JSON.parse(result);
+            } catch (err) {
+              logger.error(err);
+              throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not parse JSON');
+            }
+          }
+        }
+        return null;
+      } catch (error) {
+        logger.error(error);
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Could not fetch ABI');
+      }
+    };
+
+    const decodeTransactionData = async (data) => evmDataDecodingService.decode(data);
+
     const findTransactionByTransactionHashNetworkIdOrigin = ({ transactionHash, networkId, origin }) =>
       transactionRepository.findTransactionByTransactionHashNetworkIdOrigin(transactionHash, networkId, origin);
 
@@ -1591,6 +1695,7 @@ module.exports = define(
       updateTransactionMetadata,
       findTransactionById,
       decodeTransactionData,
+      getContractABI,
       submitTransactionToGnosisApiEventHandler: eventService.subscribeToAppEvent(
         [events.GNOSIS_MIGRATION.SUBMIT_GNOSIS],
         submitTransactionToGnosisApi

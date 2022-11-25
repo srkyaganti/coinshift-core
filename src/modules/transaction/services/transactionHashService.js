@@ -263,9 +263,11 @@ module.exports = define(
             TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
             TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
             TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+            TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
           ].includes(transactionDetails.transactionType) &&
             coinshiftCoreStatus !== TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) ||
-          transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT
+          transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT ||
+          transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT
         ) {
           await eventService.publishAppEvent(eventName, {
             account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
@@ -285,7 +287,7 @@ module.exports = define(
         }
       } catch (error) {
         logger.error(`Error while getting hash from blockchain for transactionId ${transactionId}`, error);
-        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash };
+        const updateTransactionData = { executionStatus: TRANSACTION.EXECUTION_STATUS.FAILED, transactionHash, executedAt: Date.now() };
         await transactionRepository.update(updateTransactionData, transactionId);
         if (
           [
@@ -295,6 +297,7 @@ module.exports = define(
             TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
             TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
             TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+            TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
           ].includes(transactionDetails.transactionType)
         ) {
           // transaction reject execute

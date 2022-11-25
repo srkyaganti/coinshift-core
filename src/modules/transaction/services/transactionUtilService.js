@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const { Op, fn, literal } = require('sequelize');
+const { raw } = require('body-parser');
 
 module.exports = define(
   'transactionUtilService',
@@ -45,7 +46,11 @@ module.exports = define(
     const OTHER_OPERATIONS = new Set(
       Object.keys(TRANSACTION.OPERATIONS).filter(
         (e) =>
-          !ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.includes(e) && !ERC20_OPERATIONS.has(e) && !SUPERFLUID_OPERATIONS.has(e) && !SWAP_OPERATIONS.has(e)
+          !ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.includes(e) &&
+          !ERC20_OPERATIONS.has(e) &&
+          !SUPERFLUID_OPERATIONS.has(e) &&
+          !SWAP_OPERATIONS.has(e) &&
+          !Object.hasOwn(TRANSACTION.WALLET_CONNECT_OPERATION_TYPES, e)
       )
     );
 
@@ -74,7 +79,37 @@ module.exports = define(
       }));
     };
 
-    const decorateOwnerManagementOperations = async ({ operations }) => operations;
+    const decoratePersonalSignOperations = ({ operations, networkId }) => {
+      if (operations.length === 0) {
+        return [];
+      }
+
+      if (operations.length > 1) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Only one message can be signed at a time');
+      }
+
+      return operations.map(({ type, rawData }) => ({
+        type,
+        data: rawData,
+        value: 0,
+        to: config.networks[networkId].signMessageLibContract,
+        metaInfo: {}, // TODO: build metainfo
+      }));
+    };
+
+    const decorateOwnerManagementOperations = async ({ operations }) => {
+      if (operations.length === 0) {
+        return [];
+      }
+      if (operations.length > 1) {
+        throw new CustomError(
+          RUNTIME_ERROR.code,
+          RUNTIME_ERROR.status,
+          `Only one of ${ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS.join(', ')} can be done at a time`
+        );
+      }
+      return operations;
+    };
 
     const decorateStreamTransferOperations = async ({ networkId, operations }) => {
       const tokenAddresses = Array.from(new Set(operations.map(({ tokenAddress }) => tokenAddress)));
@@ -158,6 +193,14 @@ module.exports = define(
         networkId,
         operations: operations.filter(({ type }) => SUPERFLUID_OPERATIONS.has(type)),
       });
+      const wallectConnectPersonalSignOperation = await decoratePersonalSignOperations({
+        networkId,
+        operations: operations.filter(({ type }) => [TRANSACTION.WALLET_CONNECT_OPERATION_TYPES.PERSONAL_SIGN].includes(type)),
+      });
+
+      const otherWalletConnectOperations = operations.filter(({ type }) =>
+        [TRANSACTION.WALLET_CONNECT_OPERATION_TYPES.ETH_SEND_TRANSACTION].includes(type)
+      );
 
       const ownerManagementOperations = await decorateOwnerManagementOperations({
         networkId,
@@ -171,13 +214,24 @@ module.exports = define(
 
       const remainingOperations = operations.filter(({ type }) => OTHER_OPERATIONS.has(type));
 
-      return [...transferOperations, ...ownerManagementOperations, ...streamTransferOperations, ...swapOperations, ...remainingOperations];
+      const result = [
+        ...transferOperations,
+        ...ownerManagementOperations,
+        ...streamTransferOperations,
+        ...wallectConnectPersonalSignOperation,
+        ...otherWalletConnectOperations,
+        ...swapOperations,
+        ...remainingOperations,
+      ];
+      if (result.length < operations.length) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
+      }
+      return result;
     };
 
     const getTransactionNonce = async ({ account, networkId, organisationId }) => {
       const { id, accountAddress } = account;
       const coinshiftNonce = await transactionRepository.findLatestPendingNonceByOrganisationId(id, organisationId);
-
       const nonce = await gnosisService.getTransactionNonce({ safeAddress: accountAddress, networkId });
 
       try {
@@ -554,7 +608,13 @@ module.exports = define(
             filterEntities = [];
             // mass payout / stream payout
             for (const filterItem of filterItems) {
-              if ([TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT, TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT].includes(filterItem)) {
+              if (
+                [
+                  TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
+                  TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
+                  TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+                ].includes(filterItem)
+              ) {
                 otherFilters = false;
                 filterEntities.push({ $transaction_type$: filterItem });
                 transactionTypes.push(filterItem);
@@ -593,6 +653,7 @@ module.exports = define(
                     directionFilterArr[0].$transaction_type$.push([
                       TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
                       TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+                      TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
                       'OUTGOING',
                     ]);
                   }
@@ -708,6 +769,7 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
           TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
+          TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
         ].includes(transactionType)
       ) {
         eventName = transactionType;
@@ -786,6 +848,72 @@ module.exports = define(
       return owners.includes(walletAddress);
     };
 
+    const getNotificationMessage = async ({ action, executionStatus, transactionType, userId, transactionDetails }) => {
+      let userName = 'Someone';
+      const isProposal = [TRANSACTION.EXECUTION_STATUS.PROPOSAL].includes(executionStatus);
+      let proposalStatusWord = '';
+      const proposalOrTransaction = isProposal ? 'proposal' : 'transaction';
+
+      if (isProposal) {
+        proposalStatusWord = isProposal ? 'initiated' : 'rejected';
+      } else {
+        switch (action) {
+          case TRANSACTION.USER_ACTION_STATUS.APPROVE:
+            proposalStatusWord = 'approved';
+            break;
+          case TRANSACTION.USER_ACTION_STATUS.REJECT:
+            proposalStatusWord = 'rejected';
+            break;
+          case TRANSACTION.USER_ACTION_STATUS.PROPOSAL_APPROVE:
+            proposalStatusWord = 'approved';
+            break;
+          case TRANSACTION.USER_ACTION_STATUS.PROPOSAL_DISCARD:
+            proposalStatusWord = 'discarded';
+            break;
+          case TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE:
+            proposalStatusWord = 'executed';
+            break;
+          case TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE:
+            proposalStatusWord = 'reject executed';
+            break;
+          default:
+            proposalStatusWord = '';
+        }
+      }
+      const user = await userService.findUserByUserId(userId);
+      if (user) {
+        userName = user.name;
+      }
+
+      switch (transactionType) {
+        case TRANSACTION.TRANSACTION_TYPES.ADD_OWNER: {
+          return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to add owner`;
+        }
+        case TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER: {
+          return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to remove owner`;
+        }
+        case TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER: {
+          return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to replace owner`;
+        }
+        case TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD: {
+          return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to change account threshold`;
+        }
+        case TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT: {
+          let walletConnectSuffix = 'with WalletConnect';
+          if (transactionDetails && transactionDetails.metadata?.appMeta) {
+            const { name } = transactionDetails.metadata.appMeta;
+            if (name) {
+              walletConnectSuffix = `with ${name} via WalletConnect`;
+            }
+          }
+          return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to interact ${walletConnectSuffix}`;
+        }
+        case TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT:
+        default:
+          return undefined;
+      }
+    };
+
     return {
       decorateOperations,
       getTransactionNonce,
@@ -802,6 +930,7 @@ module.exports = define(
       getTransactionOrigin,
       isUserPartOfSafe,
       transactionExistsByHashAccountId,
+      getNotificationMessage,
     };
   }
 );

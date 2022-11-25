@@ -23,7 +23,7 @@ module.exports = define('multiSendService', ({ config, gnosisAssets, web3 }) => 
       })
       .join('')}`;
 
-  const encodeMultiSendCallData = async ({ operations, networkId }) => {
+  const encodeMultiSendCallData = ({ operations, networkId }) => {
     if (operations.length === 0) {
       throw new Error('operations cannot be empty');
     }

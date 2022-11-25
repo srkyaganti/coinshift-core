@@ -2,8 +2,9 @@
 const Web3 = require('web3');
 const eip712 = require('eip-712');
 const util = require('ethereumjs-util');
+const { define } = require('../../containerHelper');
 
-module.exports = () => {
+module.exports = define('web3', ({ config }) => {
   const web3 = new Web3();
 
   const getRpcWeb3Instance = (url) => new Web3(new Web3.providers.HttpProvider(url));
@@ -72,6 +73,46 @@ module.exports = () => {
     return recoveredAddress;
   };
 
+  const findImplAddressOfProxyBySlot = async (proxyAddress, slotLocation, networkId) => {
+    const provider = getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    let implAddress = await provider.utils.toHex(await provider.eth.getStorageAt(proxyAddress, slotLocation));
+    implAddress = `0x${implAddress.slice(26)}`;
+    const addressType = await provider.eth.getCode(implAddress);
+    return addressType !== '0x' ? implAddress : null;
+  };
+
+  const findImplAddressOfProxyContract = async (proxyAddress, networkId) => {
+    let implAddress = await findImplAddressOfProxyBySlot(
+      proxyAddress,
+      '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc',
+      networkId
+    );
+    if (implAddress == null) {
+      implAddress = await findImplAddressOfProxyBySlot(proxyAddress, '0', networkId);
+    }
+
+    return implAddress;
+  };
+
+  const getContractName = async (contractAddress, networkId) => {
+    const abi = [
+      {
+        constant: true,
+        inputs: [],
+        name: 'NAME',
+        outputs: [{ internalType: 'string', name: '', type: 'string' }],
+        payable: false,
+        stateMutability: 'view',
+        type: 'function',
+      },
+    ];
+
+    const provider = getWsWeb3Instance(config.networks[networkId].wsUrl);
+
+    const contractObj = new provider.eth.Contract(abi, contractAddress);
+    return contractObj.methods.NAME().call();
+  };
+
   return {
     web3,
     sign,
@@ -84,5 +125,7 @@ module.exports = () => {
     eipSign,
     eipVerify,
     getWsWeb3InstanceWithProvidedOptions,
+    findImplAddressOfProxyContract,
+    getContractName,
   };
-};
+});

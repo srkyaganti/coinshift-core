@@ -23,6 +23,10 @@ module.exports = (sequelize, DataTypes) =>
         allowNull: false,
         unique: 'unique_network_contract_abi',
       },
+      contractName: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
     },
     {
       underscored: true,

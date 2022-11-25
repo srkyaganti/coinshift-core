@@ -23,8 +23,23 @@ const _transferSchema = Joi.object()
     type: Joi.string()
       .valid(...Object.keys(TRANSACTION.OPERATIONS))
       .required(),
+    rawData: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ETH_SEND_TRANSACTION, TRANSACTION.OPERATIONS.PERSONAL_SIGN),
+      then: Joi.string().required(),
+      otherwise: Joi.string().forbidden(),
+    }),
+    value: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ETH_SEND_TRANSACTION),
+      then: Joi.string().optional(),
+      otherwise: Joi.string().forbidden(),
+    }),
+    from: Joi.when('type', {
+      is: Joi.valid(TRANSACTION.OPERATIONS.ETH_SEND_TRANSACTION),
+      then: Joi.string().optional(),
+      otherwise: Joi.string().forbidden(),
+    }),
     to: Joi.when('type', {
-      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING, ...streamsOperations),
+      is: Joi.valid(TRANSACTION.OPERATIONS.ERC20_OUTGOING, ...streamsOperations, TRANSACTION.OPERATIONS.ETH_SEND_TRANSACTION),
       then: Joi.string().required(),
       otherwise: Joi.string().forbidden(),
     }),
@@ -136,6 +151,17 @@ const _transferSchema = Joi.object()
             oldOwner: Joi.string().required(),
             newOwner: Joi.string().required(),
             version: Joi.string().required().valid('V1'),
+          }),
+        },
+        {
+          is: Joi.valid(TRANSACTION.OPERATIONS.ETH_SEND_TRANSACTION),
+          then: Joi.object().keys({
+            appMeta: Joi.object().keys({
+              name: Joi.string().required(),
+              description: Joi.string().optional(),
+              icons: Joi.array().items(Joi.string()).optional(),
+              url: Joi.string().optional(),
+            }),
           }),
         },
       ],

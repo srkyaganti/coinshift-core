@@ -102,6 +102,23 @@ module.exports = () => {
     }
   });
 
+  router.get('/abi', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          organisation: { id: organisationId },
+        },
+        query,
+      } = req;
+      logger.info(`decode transaction data`);
+      const result = await transactionService.getContractABI({ query, organisationId });
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.get('/:transactionId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

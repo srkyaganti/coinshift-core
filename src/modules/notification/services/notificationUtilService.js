@@ -233,7 +233,7 @@ module.exports = define(
 
       if (variables.transactionId) {
         const transaction = await transactionService.findTransactionById(
-          ['accountId', 'origin', 'executionPlatform', 'transactionType', 'transactionHash'],
+          ['accountId', 'origin', 'executionPlatform', 'transactionType', 'transactionHash', 'metadata'],
           variables.transactionId
         );
         transactionData = {};
@@ -250,6 +250,9 @@ module.exports = define(
           }
           if (variables.fiatBalance) {
             transactionData.fiatBalance = variables.fiatBalance;
+          }
+          if (transaction.metadata?.appMeta) {
+            transactionData.appMeta = transaction.metadata.appMeta;
           }
         }
       }

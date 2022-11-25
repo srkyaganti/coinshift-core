@@ -9,7 +9,10 @@ module.exports = define(
     emvOperationEncodingGnosisRemoveOwner,
     emvOperationEncodingReplaceOwner,
     emvOperationEncodingGnosisChangeThreshold,
+    evmOperationEncodingWalletConnectPersonalSign,
+    evmOperationEncodingWalletConnectEthSend,
     multiSendService,
+    gnosisAssets,
     constants: { TRANSACTION },
   }) => {
     const encodeFactory = async ({ operation, networkId, safeAddress }) => {
@@ -30,6 +33,12 @@ module.exports = define(
         case 'CHANGE_THRESHOLD': {
           return emvOperationEncodingGnosisChangeThreshold.encode(operation, networkId, safeAddress);
         }
+        case 'PERSONAL_SIGN': {
+          return evmOperationEncodingWalletConnectPersonalSign.encode(operation, networkId, safeAddress);
+        }
+        case 'ETH_SEND_TRANSACTION': {
+          return evmOperationEncodingWalletConnectEthSend.encode(operation);
+        }
         default:
           throw new Error(`Unsupported operation type: ${operation.type} with payload: ${JSON.stringify(operation)}`);
       }
@@ -44,7 +53,16 @@ module.exports = define(
       } else {
         encodedOperations = (await Promise.all(operations.map((operation) => encodeFactory({ operation, networkId, safeAddress })))).flat(2);
       }
-      return multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId });
+
+      if (encodedOperations.length > 1) {
+        return {
+          to: gnosisAssets.latest.multiSend.networkAddresses[networkId.toString()],
+          value: 0,
+          operation: 1,
+          data: multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId }),
+        };
+      }
+      return encodedOperations[0];
     };
 
     return { encode };

@@ -5,16 +5,17 @@ module.exports = define(
   ({ networkContractAbiRepository, abiService, logger, CustomError, constants: { ABI_NOT_FOUND } }) => {
     const getAbiForNetworkContract = async ({ networkId, contractAddress, getFile = true }) => {
       try {
-        const networkContractAbi = await networkContractAbiRepository.findBy(['abiId'], { networkId, contractAddress });
+        const networkContractAbi = await networkContractAbiRepository.findBy(['abiId', 'contractName'], { networkId, contractAddress });
 
         if (!networkContractAbi) {
           const abi = await abiService.fetchAbiFromExplorer({ networkId, contractAddress });
-          await networkContractAbiRepository.create({ networkId, contractAddress, abiId: abi.id });
-          return abi.abi;
+          const contractName = await abiService.fetchContractNameFromExplorer({ networkId, contractAddress });
+          await networkContractAbiRepository.create({ networkId, contractAddress, abiId: abi.id, contractName });
+          return { ...abi, contractName };
         }
 
         if (!getFile) {
-          return { abiId: networkContractAbi.abiId };
+          return { abiId: networkContractAbi.abiId, contractName: networkContractAbi.contractName };
         }
 
         const abi = await abiService.getAbiById(networkContractAbi.abiId);
@@ -30,6 +31,7 @@ module.exports = define(
         return {
           abiId: networkContractAbi.abiId,
           abi: abi.abi,
+          contractName: networkContractAbi.contractName,
         };
       } catch (error) {
         if (error instanceof CustomError) {

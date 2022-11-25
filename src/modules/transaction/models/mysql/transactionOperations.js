@@ -19,6 +19,9 @@ module.exports = (sequelize, DataTypes) => {
     'SUPER_TOKEN_INCOMING_STREAM',
     'SUPER_TOKEN_STOP_STREAM',
     'SUPER_TOKEN_UPDATE_STREAM',
+    // WalletConnect
+    'PERSONAL_SIGN',
+    'ETH_SEND_TRANSACTION',
   ];
 
   const TransactionOperation = sequelize.define(

@@ -14,6 +14,8 @@ module.exports = define(
     logger,
     organisationAccountService,
     streamPayoutUtilService,
+    transactionUtilService,
+    transactionService,
   }) => {
     const _getFlowTypeAndStreamCount = (operations) => {
       const flowType = operations?.[0]?.details?.flowType?.toUpperCase();
@@ -33,6 +35,7 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER,
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
           TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
+          TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
         ].includes(eventName)
       ) {
         notificationName = eventName;
@@ -87,6 +90,7 @@ module.exports = define(
       transactionMap.set(transaction.id, 0);
       await transactionOperationService.getOperationsByTransactionIds([transaction.id], transactionMap);
       const fiatBalance = transactionMap.get(transaction.id);
+      let message;
       if (notificationType === notifications.NOTIFICATION_TYPES.SLACK) {
         if (data.transaction) {
           data.transaction.fiatBalance = fiatBalance;
@@ -102,6 +106,16 @@ module.exports = define(
         ].includes(transaction.transactionType)
       ) {
         notificationName = `${transaction.transactionType}_${NOTIFICATION_LIST[eventName]}`;
+      }
+      const currentTransaction = await transactionService.findTransactionById(['id', 'metadata'], transaction.id);
+      if (transaction.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT) {
+        message = transactionUtilService.getNotificationMessage({
+          executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED,
+          userId: user.id,
+          transactionType: transaction.transactionType,
+          action: eventName,
+          transactionDetails: currentTransaction || undefined,
+        });
       }
       let result;
       if (TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT === transaction.transactionType) {
@@ -125,6 +139,7 @@ module.exports = define(
       data.network = { networkShortName };
       data.streamCount = result?.streamCount;
       data.transaction.fiatBalance = transactionMap.get(transaction.id);
+      data.message = message;
       const results = await userAccountOrgUtilService.getUsersByOrgIdAccountId({ accountId: account.id, organisationId: organisation.id });
 
       await Promise.all(
@@ -238,24 +253,25 @@ module.exports = define(
       sendAllSafeImportedNotification,
       createTransactionNotificationEventHandler: eventService.subscribeToAppEvent(
         [
-          events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION,
-          events.NOTIFICATION.TRANSACTION.STREAM_PAYOUT,
           events.NOTIFICATION.TRANSACTION.ADD_OWNER,
-          events.NOTIFICATION.TRANSACTION.REMOVE_OWNER,
           events.NOTIFICATION.TRANSACTION.CHANGE_THRESHOLD,
-          events.NOTIFICATION.TRANSACTION.REPLACE_OWNER,
           events.NOTIFICATION.TRANSACTION.CREATE_PROPOSAL,
+          events.NOTIFICATION.TRANSACTION.CREATE_TRANSACTION,
+          events.NOTIFICATION.TRANSACTION.REMOVE_OWNER,
+          events.NOTIFICATION.TRANSACTION.REPLACE_OWNER,
+          events.NOTIFICATION.TRANSACTION.STREAM_PAYOUT,
+          events.NOTIFICATION.TRANSACTION.WALLET_CONNECT,
         ],
         createTransactionNotificationEventHandler
       ),
       createTransactionConfirmationNotificationEventHandler: eventService.subscribeToAppEvent(
         [
-          events.NOTIFICATION.TRANSACTION.APPROVE,
-          events.NOTIFICATION.TRANSACTION.REJECT,
           events.NOTIFICATION.TRANSACTION.APPROVE_EXECUTE,
-          events.NOTIFICATION.TRANSACTION.REJECT_EXECUTE,
+          events.NOTIFICATION.TRANSACTION.APPROVE,
           events.NOTIFICATION.TRANSACTION.PROPOSAL_APPROVE,
           events.NOTIFICATION.TRANSACTION.PROPOSAL_DISCARD,
+          events.NOTIFICATION.TRANSACTION.REJECT_EXECUTE,
+          events.NOTIFICATION.TRANSACTION.REJECT,
           events.NOTIFICATION.TRANSACTION.TRANSACTION_CONFIRMED,
           events.NOTIFICATION.TRANSACTION.TRANSACTION_FAILED,
         ],

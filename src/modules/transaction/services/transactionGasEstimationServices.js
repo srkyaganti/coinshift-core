@@ -16,8 +16,8 @@ module.exports = define('transactionGasEstimationService', ({ config, logger, we
       const safeVersion = await contract.methods.VERSION().call();
 
       const estimatedGas = await getGasEstimationViaNode({ from: from ?? config.gasEstimation.walletAddress, to, data, networkId });
+      return safeVersion === '1.3.0' ? Math.floor(estimatedGas * 1.2) : estimatedGas * 10;
 
-      return safeVersion === '1.3.0' ? estimatedGas : estimatedGas * 10;
     } catch (error) {
       logger.error(`Error estimating gas for transaction`, error);
     }
