@@ -42,10 +42,7 @@ module.exports = define('evmCoreDecodingService', ({ networkContractAbiService, 
       throw new Error(`We downloaded ABI but not able to decode.`);
     }
 
-    let contractName =
-      !!proxyVsImplContractAddrMapper[networkId] && proxyVsImplContractAddrMapper[networkId][to.toLowerCase()]
-        ? proxyVsImplContractAddrMapper[networkId][to.toLowerCase()].protocol
-        : TRANSACTION.OPERATIONS.UNKNOWN;
+    let contractName = contractAbi.contractName ?? 'Contract';
 
     try {
       if (contractName === TRANSACTION.OPERATIONS.UNKNOWN) contractName = await web3.getContractName(implAddr, networkId);
@@ -56,5 +53,20 @@ module.exports = define('evmCoreDecodingService', ({ networkContractAbiService, 
     return { decodedData, contractName };
   };
 
-  return { tryDecodeProxy };
+  const responseBuilder = ({ to, value, encodedData, networkId, from }, decodedData, metaInfo, internalTransactions) => {
+    const responseObj = {
+      to,
+      from,
+      value: value ? `0x${Number(value).toString(16)}` : '0x0',
+      networkId,
+      rawData: encodedData,
+      decodedData,
+      metaInfo,
+      internalTransactions,
+    };
+
+    return responseObj;
+  };
+
+  return { tryDecodeProxy, responseBuilder };
 });
