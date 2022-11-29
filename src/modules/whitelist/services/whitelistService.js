@@ -15,9 +15,13 @@ module.exports = define(
       let { walletAddress } = data;
       const { referralCode } = data;
       walletAddress = web3.toCheckSum(walletAddress);
-      let userInfo = await userService.findUserByWalletAddress(walletAddress);
 
-      const userExistInWhitelist = await whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress });
+      // eslint-disable-next-line prefer-const
+      let [userInfo, userExistInWhitelist] = await Promise.all([
+        userService.findUserByWalletAddress(walletAddress),
+        whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress }),
+      ]);
+
       if (!userInfo) {
         if (referralCode) {
           // if new user register with referral code, by pass flow
@@ -53,8 +57,10 @@ module.exports = define(
       }
       userInfo = userInfo.get({ plain: true });
 
-      const userOrgList = await userOrganisationService.findAllUserOrgByUserId(userInfo.id);
-      const referralCodeObj = await referralUtilService.getReferralCodeByUserId({ userId: userInfo.id });
+      const [userOrgList, referralCodeObj] = await Promise.all([
+        userOrganisationService.findAllUserOrgByUserId(userInfo.id),
+        referralUtilService.getReferralCodeByUserId({ userId: userInfo.id }),
+      ]);
 
       let doJoinWhitelist = false;
 
