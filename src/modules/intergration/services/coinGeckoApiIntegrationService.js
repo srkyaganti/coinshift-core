@@ -92,52 +92,39 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
   };
 
   const getAllCoinPrices = async (ids) => {
-    try {
-      const chunks = utils.chunk(ids, PAGE_SIZE);
-      const requests = [];
-      for (let page = 0; page < chunks.length; page++) {
-        const params = {
-          order: 'market_cap_desc',
-          vs_currency: 'usd',
-          ids: chunks[page].join(','),
-          sparkline: false,
-          x_cg_pro_api_key: config.apiKeys.coinGecko,
-        };
+    const chunks = utils.chunk(ids, PAGE_SIZE);
 
-        const request = httpClient
-          .get({
-            url: URLS.COINGECKO.MARKET_LIST_URL,
-            data: params,
-            headers: APPLICATION_JSON_HEADERS,
-            options: { timeout: TIMEOUT },
-          })
-          .catch((err) => {
-            throw err;
-          });
-        requests.push(request);
+    const result = [];
+
+    for (let page = 0; page < chunks.length; page++) {
+      const params = {
+        order: 'market_cap_desc',
+        vs_currency: 'usd',
+        ids: chunks[page].join(','),
+        sparkline: false,
+        x_cg_pro_api_key: config.apiKeys.coinGecko,
+      };
+
+      try {
+        const response = await httpClient.get({
+          url: URLS.COINGECKO.MARKET_LIST_URL,
+          data: params,
+          headers: APPLICATION_JSON_HEADERS,
+          options: { timeout: TIMEOUT },
+        });
+
+        if (response.status === 200) {
+          logger.info(`Page ${page} Coin Prices are fetched successfully`);
+          result.push(...(response.data ?? []));
+        } else {
+          logger.error(`Failed to fetch prices for page ${page} with status`, response.status);
+        }
+      } catch (err) {
+        logger.error(`Failed to fetch prices for page ${page} with error`, err);
       }
-      const requestInChunk = utils.chunk(requests, 50);
-      const batchCoins = await Promise.all(
-        requestInChunk.map(async (request) => {
-          const coins = await Promise.all(request).catch((err) => {
-            logger.error(`Error from coingecko token price api`, err);
-          });
-          const coinData = [];
-          if (coins) {
-            for (const coin of coins) {
-              coin?.data && coinData.push(...(coin?.data ?? []));
-            }
-            logger.info(`Coin Prices length :: ${coinData.length}`);
-          }
-          return coinData;
-        })
-      );
-      logger.info(`batchCoins Prices length :: ${batchCoins.flat(2).length}`);
-      return batchCoins.flat(2) ?? [];
-    } catch (error) {
-      logger.error(`Error while getting all coingecko prices`, error);
-      throw error;
     }
+
+    return result;
   };
 
   const getHistoricChangesLinearly = async ({ sourceId, historicDate }) => {
