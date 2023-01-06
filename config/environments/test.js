@@ -316,4 +316,9 @@ module.exports = {
     },
   },
   adminToken: `83ddbf1d-d459-4586-ab87-14b848befd82`,
+  signingMessageConfig: {
+    uri: 'https://test.coinshift.xyz',
+    domain: 'test.coinshift.xyz',
+    version: 1,
+  },
 };

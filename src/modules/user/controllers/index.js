@@ -37,8 +37,11 @@ module.exports = () => {
 
   router.get('/generate/signin-key', userContextMiddleware, async (req, res, next) => {
     try {
-      logger.info(`Get Unique Message`);
-      const payload = await userVerificationService.generateRandomStringForVerification();
+      const {
+        query: { walletAddress },
+      } = req;
+      logger.info(`attempting signing for ${walletAddress}`);
+      const payload = await userVerificationService.generateRandomStringForVerification(walletAddress);
       res.status(Status.OK).json(Success(payload));
     } catch (e) {
       next(e);

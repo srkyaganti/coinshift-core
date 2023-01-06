@@ -340,4 +340,9 @@ module.exports = {
     },
   },
   adminToken: `27136376-79a0-4d8f-842c-6c69256cbb94`,
+  signingMessageConfig: {
+    uri: 'https://local.coinshift.xyz',
+    domain: 'local.coinshift.xyz',
+    version: 1,
+  },
 };

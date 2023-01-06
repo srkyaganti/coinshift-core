@@ -2,20 +2,24 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'userVerificationService',
-  ({ userCodeRepository, date, utils, logger, CustomError, constants: { SIGNATURE_VERIFICATION_FAILED, TOKEN_EXPIRY }, web3 }) => {
-    const text = 'Please sign this message to verify your wallet address. ';
-
-    const generateRandomStringForVerification = async () => {
+  ({ userCodeRepository, date, utils, logger, CustomError, constants: { SIGNATURE_VERIFICATION_FAILED, TOKEN_EXPIRY }, web3, config }) => {
+    const generateRandomStringForVerification = async (walletAddress) => {
+      const checkSummedWalletAddress = web3.toCheckSum(walletAddress);
       const nanoId = utils.nanoId();
-      const signinKey = `${text} [${nanoId}]`;
+      const signinKey = `${
+        config.signingMessageConfig.domain
+      } wants you to sign in with your account:\n${checkSummedWalletAddress}\n\nWelcome to Coinshift V2. Please sign to verify that you are the owner of this address.\n\nURI: ${
+        config.signingMessageConfig.uri
+      }\nVersion: ${config.signingMessageConfig.version}\nNonce: ${nanoId}\nIssued At: ${new Date().toISOString()}`;
       await userCodeRepository.create({ code: nanoId });
       return signinKey;
     };
 
     const verifySignature = async (data) => {
       const { signature, walletAddress, message } = data;
-      let code = message.match(/\[(.*?)\]/);
+      let code = message.match(/Nonce: (.*)/);
       if (code) {
+        logger.debug(`extracted_token: ${code[1]}`);
         // eslint-disable-next-line prefer-destructuring
         code = code[1];
       }
