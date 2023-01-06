@@ -5,7 +5,7 @@ module.exports = define('userAccountOrgUtilService', ({ userService, accountServ
     const [userMap, userOrgMap, userAccountOrgMap] = [new Map(), new Map(), new Map()];
     for (let user of userAccountOrgDetails) {
       user = user.get({ plain: true });
-      userMap.set(`${user.walletAddress}`, { id: user.id });
+      userMap.set(`${user.walletAddress}`, { id: user.id, walletAddress: user.walletAddress });
       for (const userOrg of user.user_organisations) {
         userOrgMap.set(`${user.id}#${userOrg.organisationId}`, { id: userOrg.id });
         for (const userAccountOrg of userOrg.user_account_organisations) {

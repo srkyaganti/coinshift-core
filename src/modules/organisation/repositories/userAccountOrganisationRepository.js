@@ -13,7 +13,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
 
   const bulkCreate = (data) => userAccountOrganisationModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  const bulkUpdate = (data) => userAccountOrganisationModel.bulkCreate(data, { updateOnDuplicate: ['isActive'] });
+  const bulkUpdate = (data, attributesArr) => userAccountOrganisationModel.bulkCreate(data, { updateOnDuplicate: attributesArr });
 
   const findAllBy = (attributesArr, search) =>
     userAccountOrganisationModel.findAll({
@@ -462,27 +462,27 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     });
 
   return {
-    create,
     bulkCreate,
     bulkUpdate,
-    findAllBy,
-    findAccountsByWalletAddress,
-    update,
-    findBy,
-    findAccountByUserIdOrgId,
-    findUsersByAccountId,
-    findUserAccountOrgByUserIdOrgId,
-    findUsersByAccountIdOrganisationId,
-    findAccountsByOrganisationId,
-    findUsersByUserIdAccountIdOrganisationId,
-    findSignersByAccountIdOrganisationId,
-    findSignersByUserIdOrganisationId,
-    findSignersByUserIdAccountIdOrganisationId,
-    updateById,
-    findAccountsByOrgId,
+    create,
     findAccountAddressesByOrganisationId,
-    findUsersByAccountAddressNetworkIdOrganisationId,
+    findAccountByUserIdOrgId,
+    findAccountsByOrganisationId,
+    findAccountsByOrgId,
+    findAccountsByWalletAddress,
+    findAllBy,
+    findBy,
     findInvitationAcceptedSignersByUserIdAccountId,
+    findSignersByAccountIdOrganisationId,
+    findSignersByUserIdAccountIdOrganisationId,
+    findSignersByUserIdOrganisationId,
     findSignersByUserIdOrganisationIdNetworkId,
+    findUserAccountOrgByUserIdOrgId,
+    findUsersByAccountAddressNetworkIdOrganisationId,
+    findUsersByAccountId,
+    findUsersByAccountIdOrganisationId,
+    findUsersByUserIdAccountIdOrganisationId,
+    update,
+    updateById,
   };
 });

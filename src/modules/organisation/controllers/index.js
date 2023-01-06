@@ -10,7 +10,7 @@ module.exports = () => {
     authorizationMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { organisationService, userManagementService, date, userAccountOrganisationService, logger } = container.cradle;
+  const { organisationService, organisationAccountService, userManagementService, date, userAccountOrganisationService, logger } = container.cradle;
 
   router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -25,6 +25,22 @@ module.exports = () => {
     }
   });
 
+  // this API endpoint is used to unlink an account from an organisation
+  router.delete('/accounts/unlink/:accountId', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        params: { accountId },
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Unlink account payload :: ${JSON.stringify({ accountId })}`);
+      await organisationAccountService.unlinkAccount({ accountId, organisationId });
+      res.status(Status.OK).json(Success('Account unlinked successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
   router.get('/balance', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

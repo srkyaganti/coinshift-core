@@ -1,6 +1,5 @@
 const { define } = require('src/containerHelper');
 const { Op, fn, literal } = require('sequelize');
-const { raw } = require('body-parser');
 
 module.exports = define(
   'transactionUtilService',
@@ -11,7 +10,7 @@ module.exports = define(
     logger,
     web3,
     utils,
-    constants: { RUNTIME_ERROR, cacheKeys, events, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
+    constants: { ACCOUNT, RUNTIME_ERROR, cacheKeys, events, TRANSACTION, networkTypes, ELIGIBLE_OWNER_MANAGEMENT_OPERATIONS, ZERO_ADDRESS },
     networkTokenService,
     config,
     userService,
@@ -341,7 +340,7 @@ module.exports = define(
     const _getTransactionRealTimeData = async ({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId }) => {
       const {
         executionStatus,
-        account: { networkId, accountAddress },
+        account: { networkId, accountAddress, accountName },
       } = transactionInfo;
       const { userOrganisationService } = container.cradle;
       transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
@@ -363,6 +362,7 @@ module.exports = define(
       if (newUsersWalletAddresses.length > 0 || removedUserWalletAddresses.length > 0) {
         const accountList = [
           {
+            accountName: accountName || ACCOUNT.NAME,
             accountAddress: web3.toCheckSum(accountAddress),
             owners: owners.map((owner) => ({ walletAddress: owner })),
             isImported: true,

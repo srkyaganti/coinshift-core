@@ -5,26 +5,14 @@ module.exports = define(
   'organisationAccountService',
   ({
     organisationAccountRepository,
+    userAccountOrganisationRepository,
     logger,
     transactionDecorator: { transaction },
     accountService,
     CustomError,
-    constants: { RUNTIME_ERROR },
+    constants: { RUNTIME_ERROR, ENTITY_NOT_FOUND },
     constants,
   }) => {
-    // DEPRECATED
-    const createOrganisationAccount = async (data) => {
-      let { accountId } = data;
-      const { organisationId, accountAddress } = data;
-      const organisationAccountObj = { organisationId };
-      if (!accountId) {
-        const account = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress);
-        accountId = account.id;
-      }
-      organisationAccountObj.accountId = accountId;
-      return organisationAccountRepository.create(organisationAccountObj);
-    };
-
     const findOrganizationAccount = async (attributes, search) => organisationAccountRepository.findBy(attributes, search);
 
     const updateOrganisationAccount = async (data) => {
@@ -50,6 +38,7 @@ module.exports = define(
     };
 
     const bulkOperationOrganisationAccount = async (orgAccounts, organisationId) => {
+      logger.info(`Bulk operation for organisationId bulkOperationOrganisationAccount :: ${organisationId} :: ${JSON.stringify(orgAccounts)}`);
       const accountIds = orgAccounts.map((orgAccount) => orgAccount.accountId);
       const allMappedOrgAccounts = await organisationAccountRepository.findAllBy(['id', 'accountName', 'accountId', 'organisationId'], {
         organisationId,
@@ -59,28 +48,29 @@ module.exports = define(
       if (allMappedOrgAccounts && allMappedOrgAccounts.length) {
         allMappedOrgAccountIds = allMappedOrgAccounts.map((mappedOrgAccount) => mappedOrgAccount.accountId);
       }
-      const deletedAccountIds = difference(allMappedOrgAccountIds, accountIds);
       const addedAccountIds = difference(accountIds, allMappedOrgAccountIds);
       const addedOrgAccounts = [];
+      const alreadyExistingAccountInOrg = [];
       orgAccounts.forEach((item) => {
         if (addedAccountIds.includes(item.accountId)) {
           addedOrgAccounts.push(item);
+        } else {
+          alreadyExistingAccountInOrg.push(item);
         }
       });
-      const delAccounts = [];
-      allMappedOrgAccounts.forEach((item) => {
-        if (deletedAccountIds.includes(item.accountId)) {
-          delAccounts.push({ accountId: item.accountId, organisationId, isActive: false });
-        }
-      });
-      logger.info(`Organisation added are :: ${addedOrgAccounts.length} length`);
-      logger.info(`Organisation removed are :: ${delAccounts.length} length`);
+
+      logger.info(
+        `Added ${addedOrgAccounts.length} accounts and updated ${alreadyExistingAccountInOrg.length} in organisationId :: ${organisationId}`
+      );
       await transaction(async () => {
         if (addedOrgAccounts.length > 0) {
           await organisationAccountRepository.bulkCreate(addedOrgAccounts);
-          await organisationAccountRepository.bulkUpdate(addedOrgAccounts, ['isActive']);
+          await organisationAccountRepository.bulkUpdate(addedOrgAccounts, ['isActive', 'accountName']);
         }
-        delAccounts.length > 0 && (await organisationAccountRepository.bulkUpdate(delAccounts, ['isActive']));
+
+        if (alreadyExistingAccountInOrg.length > 0) {
+          await organisationAccountRepository.bulkUpdate(alreadyExistingAccountInOrg, ['isActive', 'accountName']);
+        }
       })();
     };
 
@@ -106,7 +96,7 @@ module.exports = define(
         account = account.get({ plain: true });
         if (orgAccount) {
           orgAccount = orgAccount.get({ plain: true });
-          account.accountName = orgAccount.accountName ? orgAccount.accountName : constants.ACCOUNT.NAME;
+          account.accountName = orgAccount.accountName ?? constants.ACCOUNT.NAME;
         } else {
           account.accountName = constants.ACCOUNT.NAME;
         }
@@ -115,14 +105,31 @@ module.exports = define(
       return accountMap;
     };
 
+    const unlinkAccount = async ({ accountId, organisationId }) => {
+      console.log({ accountId, organisationId });
+      const organisationAccount = await findOrganizationAccount(['id', 'accountName', 'accountId'], { accountId, organisationId });
+      if (!organisationAccount) {
+        throw new CustomError(ENTITY_NOT_FOUND.code, ENTITY_NOT_FOUND.status, 'Account does not exist in current organsiation');
+      }
+      const sequelizeObj = { id: accountId, isActive: true };
+      const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressNetworkIdOrganisationId(sequelizeObj, organisationId);
+      const userAccountOrgIdMap = userAccountOrgs
+        .filter(({ accountId: orgAccountId }) => accountId === orgAccountId)
+        .map((userAccountOrg) => userAccountOrg.id);
+      // unlink all user accounts from organisation
+      return Promise.all(
+        userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrganisationRepository.updateById({ isActive: false }, userAccountOrgId))
+      );
+    };
+
     return {
       updateOrganisationAccount,
-      createOrganisationAccount,
       findOrganizationAccount,
       createOrUpdateOrganisationAccount,
       bulkOperationOrganisationAccount,
       getAccountMapByAccountIds,
       getOrgAccountMap,
+      unlinkAccount,
     };
   }
 );

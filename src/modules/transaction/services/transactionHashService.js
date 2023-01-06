@@ -27,7 +27,7 @@ module.exports = define(
       const transactionAction = await transactionEntityActionLogService.findTransactionActionById(entityId);
       // TODO: validate callData with our callData
       if (!transactionAction) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Sorry, you cant play with our apis');
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not allowed to perform this action');
       }
       if (transactionAction.entityType === 'ACCOUNT') {
         const accountInfo = await accountService.findAccountByAccountId(entityId);
@@ -103,7 +103,6 @@ module.exports = define(
           const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
           await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
           const ownerResult = await gnosisService.getSafeOwners({ requests: { safeAddress: accountAddress, networkId: accountInfo.networkId } });
-          logger.info(`events.NOTIFICATION.SAFE.CREATE_SAFE ownerResult  -- ${ownerResult}`);
           await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
             payload: {
               entityId: accountInfo.id,
@@ -136,6 +135,150 @@ module.exports = define(
       }
     };
 
+    const captureReceiptByTransactionHashHandlerAsync = async ({ data }) => {
+      const {
+        entityType,
+        entityId,
+        account: { networkId },
+        userId,
+        invites,
+        transactionHash,
+        metadata,
+        walletAddress,
+        organisationId,
+        accountInfo,
+      } = data;
+
+      logger.info(`captureReceiptByTransactionHashHandlerAsync:: ${JSON.stringify(data)}`);
+
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const startBlockNumber = (await web3RpcInstance.eth.getBlockNumber()) - 10; // for safety, please decrease block number if not mined
+
+      // const startBlockNumber = 8139585 - 10;
+
+      logger.info(`Collect receipt for transaction hash ${transactionHash} for entityId ${entityId} of entityType ${entityType}`);
+
+      if (!accountInfo) {
+        logger.error(`Account not exist for given ${entityId}`);
+        return;
+      }
+      if (!!accountInfo.accountAddress) {
+        logger.error(`Account address already captured for ${entityId}`);
+        return;
+      }
+
+      const jobLock = await lock.constructRedisLock();
+      try {
+        await lock.lockResource(jobLock, transactionHash, 300000); // 5 minutes locking
+      } catch (error) {
+        logger.warn(`${transactionHash} is still processing`, error);
+        return;
+      }
+      const transactionMined = await web3Listener.getTransactionReceipt({
+        networkId: accountInfo.networkId,
+        transactionHash,
+        web3RpcInstance,
+        startBlockNumber,
+        executorAddress: walletAddress,
+        metadata,
+      });
+      const { transactionReceipt: response } = transactionMined;
+      // const response = await web3Listener.getTransactionReceiptMined({ transactionHash, web3RpcInstance, timeout: 20000 });
+      logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
+      const accountAddress = response?.logs[0]?.address;
+      if (accountAddress !== '0x0000000000000000000000000000000000001010') {
+        await accountService.addAccountAddress({ accountAddress, transactionHash, networkId: accountInfo.networkId });
+        // Exceptional use cases
+        if (entityType === 'ACCOUNT' && !!accountAddress) {
+          const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId: accountInfo.networkId };
+          await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
+          const ownerResult = await gnosisService.getSafeOwners({ requests: { safeAddress: accountAddress, networkId: accountInfo.networkId } });
+
+          const accounts = [
+            {
+              ...data.account,
+              accountAddress,
+              networkId: accountInfo.networkId,
+              organisationId,
+              isImported: false, // to skip existing calldata generation logic in bulkAccountImport
+            },
+          ];
+          await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+            body: {
+              accounts,
+              invites,
+            },
+            userId,
+            walletAddress,
+            organisationId,
+            internalCall: true,
+          });
+
+          await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+            payload: {
+              entityId: accountInfo.id,
+              transactionHash,
+              source: 'COINSHIFT',
+              accounts: [
+                {
+                  networkId: accountInfo.networkId,
+                  owners: ownerResult[accountInfo.networkId]?.owners,
+                  threshold: ownerResult[accountInfo.networkId]?.threshold,
+                },
+              ],
+            },
+            user: { id: accountInfo.createdBy },
+            networkId: accountInfo.networkId,
+            account: { ...accountInfo, accountAddress },
+            organisation: { id: organisationId },
+            transaction: {},
+            notificationType: notifications.NOTIFICATION_TYPES.SLACK,
+          });
+
+          // create safe notification
+          await eventService.publishAppEvent(events.NOTIFICATION.SAFE.CREATE_SAFE, {
+            userId: accountInfo.createdBy,
+            networkId: accountInfo.networkId,
+            account: { ...accountInfo, accountAddress },
+            organisationId,
+            notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+          });
+        }
+      }
+    };
+
+    /**
+     * This method is used to capture the transaction hash for the create safe transaction
+     * and invite users to the organisation
+     */
+    const captureTransactionAccountAddressAndInviteUsers = async ({ data }) => {
+      const {
+        transactionHash,
+        account: { networkId },
+        invites = [],
+        source,
+        organisationId,
+        userId,
+      } = data;
+      // TODO:  include the calldata metadata in the request both BE and FE and save in DB for debugging in future.
+
+      // add account without address
+      const account = await accountService.createAccountWithoutAddress({ networkId, source, isImported: false, transactionHash });
+      logger.info(`Created Account ::  ${JSON.stringify({ account })}`);
+      const notificationBody = {
+        transactionHash,
+        organisationId,
+        userId,
+        account,
+        notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+      };
+
+      const accountBody = { ...data, invites, entityId: account.id, accountInfo: account, entityType: 'ACCOUNT' };
+
+      await eventService.publishAppEvent(events.CAPTURE_ACCOUNT_ADDRESS_ASYNC, accountBody);
+      await eventService.publishAppEvent(events.NOTIFICATION.SAFE.SAFE_CREATION_REQUEST_SUBMISSION, notificationBody);
+    };
+
     const captureTransactionHash = async ({ data }) => {
       logger.info(`Fetching transaction status from blockchain for transaction id ${data.transactionId} started`);
       const jobLock = await lock.constructRedisLock();
@@ -146,7 +289,6 @@ module.exports = define(
           'organisationId',
           'accountId',
           'executionStatus',
-          'metadata',
           'signingData',
           'metadata',
           'transactionHash',
@@ -339,7 +481,12 @@ module.exports = define(
         [events.CAPTURE_ACCOUNT_ADDRESS],
         captureReceiptByTransactionHashHandler
       ),
+      captureReceiptByTransactionHashHandlerAsync: eventService.subscribeToAppEvent(
+        [events.CAPTURE_ACCOUNT_ADDRESS_ASYNC],
+        captureReceiptByTransactionHashHandlerAsync
+      ),
       captureTransactionHashEventHandler: eventService.subscribeToAppEvent([events.CAPTURE_TRANSACTION_HASH], captureTransactionHash),
+      captureTransactionAccountAddressAndInviteUsers,
     };
   }
 );

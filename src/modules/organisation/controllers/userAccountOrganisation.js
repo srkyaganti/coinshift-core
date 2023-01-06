@@ -29,6 +29,24 @@ module.exports = () => {
     }
   });
 
+  router.post('/import-invite', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          id: userId,
+          walletAddress,
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Import account payload :: ${JSON.stringify(body)}`);
+      await userAccountOrganisationService.importAccountsAndInviteMembers({ body, userId, walletAddress, organisationId });
+      res.status(Status.CREATED).json(Success('Accounts imported successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.post('/calldata', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
@@ -41,6 +59,24 @@ module.exports = () => {
       } = req;
       logger.info(`Create account payload :: ${JSON.stringify(body)}`);
       const callData = await userAccountOrganisationService.createCallData({ body, userId, walletAddress, organisationId });
+      res.status(Status.CREATED).json(Success(callData));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/calldata-new', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          id: userId,
+          walletAddress,
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Create account payload :: ${JSON.stringify(body)}`);
+      const callData = await userAccountOrganisationService.createNewCallData({ body, userId, walletAddress, organisationId });
       res.status(Status.CREATED).json(Success(callData));
     } catch (e) {
       next(e);

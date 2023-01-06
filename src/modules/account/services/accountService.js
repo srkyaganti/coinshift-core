@@ -5,20 +5,14 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
   const createOrActiveAccount = async (data) => {
     const { accountAddress, networkId } = data;
     let account = await accountRepository.findBy(['id', 'name', 'accountAddress', 'networkId', 'isActive'], { accountAddress, networkId });
-    if (account) {
-      logger.info(`Account marked as activate for given ${accountAddress} :: ${JSON.stringify(account)}`);
-      const accountObj = { isActive: true, ...data };
-      await accountRepository.update(accountObj, account.id);
-
-      const safeThresholdsResponse = await gnosisService.getSafeThresholds({
-        requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
-      });
-      account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
-
-      return account;
-    }
     const accountObj = { isActive: true, ...data };
-    account = await accountRepository.create(accountObj);
+    if (account) {
+      logger.info(`Account marked as activate for given account address ${accountAddress} :: ${JSON.stringify(account)}`);
+      await accountRepository.update(accountObj, account.id);
+    } else {
+      account = await accountRepository.create(accountObj);
+    }
+
     const safeThresholdsResponse = await gnosisService.getSafeThresholds({
       requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
     });
@@ -118,8 +112,8 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
 
   const bulkCreateAccounts = async (accounts) => accountRepository.bulkCreate(accounts);
 
-  const createAccountWithoutAddress = async ({ networkId, source, isImported }) => {
-    const account = await accountRepository.create({ isActive: true, networkId, source, isImported });
+  const createAccountWithoutAddress = async ({ networkId, source, isImported, transactionHash }) => {
+    const account = await accountRepository.create({ isActive: true, networkId, source, isImported, transactionHash });
     return account.get({ plain: true });
   };
 

@@ -86,6 +86,24 @@ module.exports = () => {
     }
   });
 
+  router.post('/safe', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body,
+        user: {
+          id: userId,
+          walletAddress,
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`Capture Transaction Hash`);
+      await transactionHashService.captureTransactionAccountAddressAndInviteUsers({ data: { ...body, walletAddress, organisationId, userId } });
+      res.status(Status.CREATED).json(Success('Transaction Action captured successfully'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
   router.post('/decode', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

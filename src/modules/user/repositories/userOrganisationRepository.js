@@ -55,6 +55,30 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
       ],
     });
 
+  const findNonPendingUserInOrgByWalletAddress = ({ organisationId, walletAddress }) =>
+    userOrganisationModel.findAll({
+      where: {
+        organisationId,
+        isActive: 1,
+        status: ORGANISATION_STATUS.CREATED,
+      },
+      include: [
+        {
+          model: userModel,
+          attributes: ['id', 'name', 'walletAddress', 'email'],
+          where: {
+            isActive: 1,
+            walletAddress,
+          },
+        },
+        {
+          model: roleMasterModel,
+          attributes: ['role'],
+          where: { isActive: 1 },
+        },
+      ],
+    });
+
   const findAllUsersByOrgId = async (organisationId) =>
     userOrganisationModel.findAll({
       where: { organisationId, isActive: 1 },
@@ -114,5 +138,6 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
     findRoleByUserIdOrgId,
     findOrgByUserIdOrgSlug,
     findCount,
+    findNonPendingUserInOrgByWalletAddress,
   };
 });

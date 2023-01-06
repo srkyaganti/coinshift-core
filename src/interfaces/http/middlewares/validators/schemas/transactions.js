@@ -212,6 +212,26 @@ module.exports = {
     transactionHash: Joi.string().required(),
   }),
 
+  captureTransactionHashAndInviteUsers: Joi.object()
+    .required()
+    .keys({
+      transactionHash: Joi.string().required(),
+      invites: Joi.array()
+        .items(Joi.object().keys({ address: Joi.string().required() }))
+        .required(),
+      source: Joi.string().valid('COINSHIFT', 'GNOSIS').required(),
+      account: Joi.object()
+        .keys({
+          networkId: Joi.number().required(),
+          threshold: Joi.number().required(),
+          owners: Joi.array()
+            .items({ walletAddress: Joi.string().required(), name: Joi.string().allow('').required() })
+            .required(),
+          accountName: Joi.string().required(),
+        })
+        .required(),
+    }),
+
   updateTransaction: Joi.object()
     .required()
     .keys({

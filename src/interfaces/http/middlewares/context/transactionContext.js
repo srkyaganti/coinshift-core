@@ -10,6 +10,7 @@ const {
   getFilterReport,
   validateStream,
   validateStreams,
+  captureTransactionHashAndInviteUsers,
 } = require('../validators/schemas/transactions');
 
 const MODULE = 'TRANSACTION';
@@ -33,6 +34,12 @@ module.exports = {
       module: MODULE,
       actionName: 'CAPTURE_TRANSACTION_HASH',
       description: 'Capture transaction hash of given entity. Entity id can be accountId or transactionId',
+    },
+    '/V1/transactions/safe': {
+      schema: captureTransactionHashAndInviteUsers,
+      module: MODULE,
+      actionName: 'CAPTURE_TRANSACTION_HASH_AND_INVITE_USERS',
+      description: 'Capture transaction hash and invite users',
     },
     '/V1/transactions/:transactionId/proposal/confirmation': {
       schema: captureProposalUserAction,

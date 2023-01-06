@@ -14,6 +14,7 @@ module.exports = define(
     userService,
     userOrganisationService,
     userAccountOrganisationRepository,
+    userOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
     CustomError,
@@ -193,6 +194,7 @@ module.exports = define(
         createdUserOrganisation = createdUserOrganisation.get({ plain: true });
         if (!userAccountOrgMap.has(`${createdUserOrganisation.id}#${createdAccount.id}`)) {
           userAccountOrganisationArr.push({
+            accountName: createdAccount.name || createdAccount.accountName,
             userOrganisationId: createdUserOrganisation.id,
             accountId: createdAccount.id,
             isActive: true,
@@ -203,6 +205,7 @@ module.exports = define(
       alreadyCreatedUserOrganisations.forEach((alreadyCreatedUserOrganisation) => {
         if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)) {
           userAccountOrganisationArr.push({
+            accountName: createdAccount.name || createdAccount.accountName,
             userOrganisationId: alreadyCreatedUserOrganisation.id,
             accountId: createdAccount.id,
             isActive: true,
@@ -212,9 +215,8 @@ module.exports = define(
       return userAccountOrganisationArr;
     };
 
-    const _formUserArr = ({ owners, userMap, organisationId }) => {
-      const contactArr = [];
-      const [userArr, alreadyCreatedUserArr] = [[], []];
+    const _formUserArr = ({ owners, invites, userMap, organisationId }) => {
+      const [userArr, alreadyCreatedUserArr, contactArr] = [[], [], []];
       owners.forEach((owner) => {
         // New users
         const walletAddress = web3.toCheckSum(owner.walletAddress);
@@ -227,8 +229,21 @@ module.exports = define(
         }
         contactArr.push({ address: walletAddress, organisationId });
       });
+
+      invites.forEach((invite) => {
+        const walletAddress = web3.toCheckSum(invite.address);
+        if (!userMap.has(walletAddress)) {
+          userArr.push({
+            walletAddress,
+            name: null,
+            user_additional_info: { isVerified: 0 },
+          });
+        }
+        contactArr.push({ address: walletAddress, organisationId });
+      });
+
       for (const user of userMap.values()) {
-        alreadyCreatedUserArr.push({ userId: user.id });
+        alreadyCreatedUserArr.push({ id: user.id, userId: user.id, walletAddress: user.walletAddress });
       }
       return { userArr, alreadyCreatedUserArr, contactArr };
     };
@@ -242,7 +257,7 @@ module.exports = define(
 
     const bulkCreateAccount = async (data) => {
       const {
-        body: { accounts },
+        body: { accounts, invites = [] },
         userId,
         organisationId,
         internalCall,
@@ -250,7 +265,7 @@ module.exports = define(
       let { walletAddress: creatorWalletAddress } = data;
       try {
         const memberRole = await roleManagementService.getRoleByRoleName(USER_ROLES.MEMBER);
-        const [contactArr, callDataPromisesArr, orgAccountArr] = [[], {}, []];
+        const [contactArr, orgAccountArr] = [[], []];
         creatorWalletAddress = web3.toCheckSum(creatorWalletAddress);
         // create accounts
         const creatorUserOrg = await userOrganisationService.findUserOrgByUserIdOrgId(userId, organisationId);
@@ -261,24 +276,37 @@ module.exports = define(
         }
         const accountIds = [];
         for (const account of accounts) {
-          const { owners, isImported, threshold, networkId, source, accountAddress } = account;
-          const callDataWalletAddress = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
+          const { owners, isImported, networkId, source, accountAddress, accountName } = account;
+          const callDataWalletAddresses = owners.map((owner) => web3.toCheckSum(owner.walletAddress));
+          const newInvitees = invites.map((invite) => web3.toCheckSum(invite.address));
           // walletAddresses.push(creatorWalletAddress);
           const createdAccount = await findAccountByAccountAddress({ isImported, source, accountAddress, networkId });
           const accountId = createdAccount.id;
-          orgAccountArr.push({ accountId, organisationId, isActive: true });
+          orgAccountArr.push({ accountName, accountId, organisationId, isActive: true });
           accountIds.push(accountId);
           const { userMap, userOrgMap, userAccountOrgMap } = await userAccountOrgUtilService.getUserOrgAccountInfoMapByWalletAddress({
-            walletAddresses: callDataWalletAddress,
+            walletAddresses: [...callDataWalletAddresses, ...newInvitees],
             organisationId,
           });
+
           // Get all fresh rows to insert
-          const userObj = _formUserArr({ owners, userMap, organisationId });
+          const userObj = _formUserArr({ owners, invites, userMap, organisationId });
+
           const { userArr, alreadyCreatedUserArr } = userObj;
           contactArr.push(...userObj.contactArr);
+
           await transaction(async () => {
             // owners flow
             const createdUsers = await userService.bulkCreateUsers(userArr);
+
+            // update invites users status to "INVITED"
+            const userIdsToInvite = [];
+            [...createdUsers, ...alreadyCreatedUserArr].forEach((user) => {
+              if ((newInvitees || []).includes(user.walletAddress)) {
+                userIdsToInvite.push(user.id);
+              }
+            });
+
             // Get all fresh rows to insert
             const { userOrganisationArr, alreadyUserOrganisationArr } = _formUserOrganisationArr({
               createdUsers,
@@ -287,6 +315,7 @@ module.exports = define(
               organisationId,
               memberRole,
             });
+
             const createdUserOrganisations = await userOrganisationService.bulkCreateUserOrganisation(userOrganisationArr);
             await userOrganisationService.bulkUpdateUserOrganisation(userOrganisationArr, ['status', 'is_active']);
             // Get all fresh rows to insert
@@ -297,7 +326,8 @@ module.exports = define(
               createdAccount,
             });
             await userAccountOrganisationRepository.bulkCreate(userAccountOrganisationArr);
-            await userAccountOrganisationRepository.bulkUpdate(userAccountOrganisationArr);
+            await userAccountOrganisationRepository.bulkUpdate(userAccountOrganisationArr, ['isActive', 'accountName']);
+
             // creator flow
             const userOrg = await userOrganisationService.findOrCreateUserOrganisation({
               userId,
@@ -307,69 +337,45 @@ module.exports = define(
             });
             await userAccountOrganisationRepository.bulkCreate([
               {
+                accountName,
                 userOrganisationId: userOrg.id,
                 accountId: createdAccount.id,
                 isActive: true,
               },
             ]);
+            await userOrganisationService.sendInvitation({ organisationId, userIds: userIdsToInvite });
           })();
-          if (!isImported) {
-            callDataPromisesArr[accountId] = gnosisService.createSafeCallData({
-              threshold: `${threshold}`,
-              networkId: `${networkId}`,
-              ownerAddresses: callDataWalletAddress,
-            });
-          } else if (!!accountAddress && !internalCall) {
+
+          logger.info(`bulkOperationOrganisationAccount ::   ${JSON.stringify(orgAccountArr)} ${organisationId}`);
+          if (!!accountAddress) {
             await organisationAccountService.bulkOperationOrganisationAccount(orgAccountArr, organisationId);
-            // const accountTokenBalanceBody = { accounts: [accountAddress], networkType: 'evm', networkId };
-            // pull token balance
-            // await eventService.publishAppEvent(events.PULL_ACCOUNT_TOKEN_BALANCE, accountTokenBalanceBody);
-            // pull past transactions
-            await transactionHistoryService.pullTransactionHistoryBySafeAddress({
-              accountAddress,
-              networkId,
-              type: TRANSACTION.ORIGIN.SUPERFLUID,
-            });
-            await transactionHistoryService.pullTransactionHistoryBySafeAddress({
-              accountAddress,
-              networkId,
-              type: TRANSACTION.ORIGIN.ZAPPER,
-            });
-            // import safe notification
-            await transactionNotificationService.sendSafeNotification({
-              userId,
-              account: createdAccount,
-              organisationId,
-              networkId,
-              notificationType: notifications.NOTIFICATION_TYPES.PUSH,
-            });
+
+            if (!internalCall) {
+              await transactionHistoryService.pullTransactionHistoryBySafeAddress({
+                accountAddress,
+                networkId,
+                type: TRANSACTION.ORIGIN.SUPERFLUID,
+              });
+              await transactionHistoryService.pullTransactionHistoryBySafeAddress({
+                accountAddress,
+                networkId,
+                type: TRANSACTION.ORIGIN.ZAPPER,
+              });
+              // import safe notification
+              await transactionNotificationService.sendSafeNotification({
+                userId,
+                account: createdAccount,
+                organisationId,
+                networkId,
+                notificationType: notifications.NOTIFICATION_TYPES.PUSH,
+              });
+            }
           }
         }
 
         // add contact
         await eventService.publishAppEvent(events.ADD_CONTACT, contactArr);
-        if (Object.keys(callDataPromisesArr).length) {
-          const callDataObj = await Promise.all(Object.entries(callDataPromisesArr).map(async ([accountId, callData]) => [accountId, await callData]))
-            .then(Object.values)
-            .catch((err) => {
-              logger.info(`Error while creating callData`, err.message);
-              throw err;
-            });
 
-          const [transactionActionArr, response] = [[], []];
-          for (const [accountId, accountData] of callDataObj) {
-            transactionActionArr.push({
-              entityId: accountId,
-              entityType: 'ACCOUNT',
-              action: 'SAFE_CREATION',
-              status: 'CREATED',
-              metadata: accountData,
-            });
-            response.push({ entityId: accountId, ...accountData });
-          }
-          await transactionEntityActionLogService.createBulkTransactionAction(transactionActionArr);
-          return response;
-        }
         !internalCall &&
           (await transactionNotificationService.sendAllSafeImportedNotification({
             userId,
@@ -522,6 +528,7 @@ module.exports = define(
         if (leftOutOwnersWalletAddresses.length > 0 || removeOutOwnersWalletAddresses.length > 0) {
           const accountList = [
             {
+              accountName: userAccount.accountName,
               accountAddress: web3.toCheckSum(userAccount.accountAddress),
               owners: owners.map((owner) => ({ walletAddress: owner })),
               isImported: true,
@@ -530,6 +537,7 @@ module.exports = define(
               source: TRANSACTION.ORIGIN.SOURCE,
             },
           ];
+          // this is to update the owners in the account table when syncing owners from blockchain
           await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
             body: { accounts: accountList },
             userId: loggedInUserId,
@@ -611,6 +619,7 @@ module.exports = define(
         if (accounts.safes) {
           for (const account of accounts.safes) {
             formattGnosisResponse.push({
+              accountId: safeMap.get(`${account}_${accounts.networkId}`)?.id ?? null,
               accountAddress: account,
               networkId: accounts.networkId,
               accountName: safeMap.get(`${account}_${accounts.networkId}`)?.account?.accountName ?? ACCOUNT.NAME,
@@ -632,6 +641,7 @@ module.exports = define(
         for (const [accountAddressNetworkId, coinshiftSafe] of safeMap.entries()) {
           const accountAddress = accountAddressNetworkId.split('_')[0];
           formattGnosisResponse.push({
+            accountId: coinshiftSafe?.id ?? null,
             accountAddress,
             networkId: coinshiftSafe?.account?.networkId,
             accountName: coinshiftSafe?.account?.accountName,
@@ -645,14 +655,23 @@ module.exports = define(
       }
       // get owners and threshold from gnosis
       const ownersMap = await gnosisService.getSafeOwners({ requests: gnosisOwnersList });
-      return formattGnosisResponse.map((item) => {
+      const finalResponse = formattGnosisResponse.map(async (item) => {
         const { accountAddress, networkId } = item;
         const { owners, threshold } = ownersMap?.[accountAddress]?.[networkId] || [];
+        const allActiveUsersInOrg = await userOrganisationRepository.findNonPendingUserInOrgByWalletAddress({
+          organisationId,
+          walletAddress: owners,
+        });
         const formOwnerResponse = [];
         if (owners) {
           // TODO: don't do this
           for (const owner of owners) {
-            formOwnerResponse.push({ walletAddress: owner });
+            const found = allActiveUsersInOrg.find((e) => e.user.walletAddress === owner);
+            const foundUser = found?.user.get({ plain: true }) || { name: '', email: '', id: '' };
+            formOwnerResponse.push({
+              walletAddress: owner,
+              ...foundUser,
+            });
           }
         }
         item.owners.push(...formOwnerResponse);
@@ -660,6 +679,8 @@ module.exports = define(
         item.watchedSafe = !owners.includes(walletAddress);
         return item;
       });
+
+      return Promise.all(finalResponse);
     };
 
     const getNetworkTokensForSafe = async ({ organisationId, accountAddress, networkIds, tokenPrice = {} }) => {
@@ -733,35 +754,63 @@ module.exports = define(
       });
     };
 
-    const bulkCreateAccountEventHandler = async ({ data }) => {
+    // this method is used to import accounts and invite members in one go
+    const importAccountsAndInviteMembers = async (data) => {
       const {
-        body: { accounts: accountList },
+        body: { accounts, source, invites },
+        userId,
+        walletAddress,
+        organisationId,
+      } = data;
+
+      const [safeAddressNetworkArr, safeAddressesNetworkIds] = [[], []];
+
+      const accountNameMap = new Map();
+      for (const account of accounts) {
+        accountNameMap.set(`${account.accountAddress}_${account.networkId}`, account.accountName);
+        safeAddressNetworkArr.push({ safeAddress: account.accountAddress, networkId: account.networkId });
+        safeAddressesNetworkIds.push(`${account.accountAddress}_${account.networkId}`);
+      }
+
+      const ownersList = await gnosisService.getSafeOwners({ requests: safeAddressNetworkArr });
+      const accountList = [];
+      for (const [safeAddress, networkObj] of Object.entries(ownersList)) {
+        for (const [networkId, { owners, threshold }] of Object.entries(networkObj)) {
+          const checkSumSafeAddress = web3.toCheckSum(safeAddress);
+          if (!checkSumSafeAddress) continue;
+          const accountName = accountNameMap.get(`${safeAddress}_${networkId}`) || ACCOUNT.NAME;
+          accountList.push({
+            accountName,
+            accountAddress: checkSumSafeAddress,
+            owners: owners.map((owner) => ({ walletAddress: owner })),
+            isImported: true,
+            threshold,
+            networkId: parseInt(networkId, 10),
+            source,
+          });
+        }
+      }
+
+      await eventService.publishAppEvent(events.BULK_ACCOUNT_IMPORT, {
+        body: { accounts: accountList, invites },
         userId,
         walletAddress,
         organisationId,
         safeAddressesNetworkIds,
+        internalCall: false,
+      });
+    };
+
+    const bulkCreateAccountEventHandler = async ({ data }) => {
+      const {
+        body: { accounts, invites = [] },
+        userId,
+        walletAddress,
+        organisationId,
         internalCall,
       } = data;
-      const allSafes = await userAccountOrganisationRepository.findAccountsByWalletAddress(walletAddress);
-      const allSafesAddresses = allSafes.map((allSafe) => `${allSafe.account.accountAddress}_${allSafe.account.networkId}`) ?? [];
-      const diffAddressesNetworkIds = difference(allSafesAddresses, safeAddressesNetworkIds);
-      !internalCall && logger.info(`Soft delete these addresses with networks :: ${JSON.stringify(diffAddressesNetworkIds)}`);
-      await bulkCreateAccount({ body: { accounts: accountList }, userId, walletAddress, organisationId, internalCall });
-      if (diffAddressesNetworkIds.length && !internalCall) {
-        const sequelizeObj = [];
-        for (const diffAddressesNetworkId of diffAddressesNetworkIds) {
-          const [accountAddress, networkId] = diffAddressesNetworkId.split('_');
-          sequelizeObj.push({ accountAddress, networkId, isActive: true });
-        }
-        const userAccountOrgs = await userAccountOrganisationRepository.findUsersByAccountAddressNetworkIdOrganisationId(
-          sequelizeObj,
-          organisationId
-        );
-        const userAccountOrgIdMap = userAccountOrgs.map((userAccountOrg) => userAccountOrg.id);
-        await Promise.all(
-          userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrganisationRepository.updateById({ isActive: false }, userAccountOrgId))
-        );
-      }
+
+      await bulkCreateAccount({ body: { accounts, invites }, userId, walletAddress, organisationId, internalCall });
     };
 
     const createCallData = async (data) => {
@@ -780,6 +829,7 @@ module.exports = define(
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Wallet addresses should be unique');
         }
         accountList.push({
+          accountName: account.accountName,
           owners: account.owners,
           isImported: false,
           threshold: account.threshold,
@@ -794,6 +844,27 @@ module.exports = define(
         organisationId,
         internalCall: false,
       });
+    };
+
+    const createNewCallData = async (data) => {
+      const {
+        body: { account },
+      } = data;
+      const ownersWalletAddress = account.owners.map((owner) => owner.walletAddress);
+      const uniqueWalletAddress = new Set(ownersWalletAddress);
+      if (ownersWalletAddress.length > uniqueWalletAddress.size) {
+        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Wallet addresses should be unique');
+      }
+      const callDataPromise = gnosisService.createSafeCallData({
+        threshold: `${account.threshold}`,
+        networkId: `${account.networkId}`,
+        ownerAddresses: account.owners.map((owner) => web3.toCheckSum(owner.walletAddress)),
+      });
+      const callDataObj = await Promise.resolve(callDataPromise).catch((error) => {
+        logger.info(`Error in creating call data :: ${error}`);
+        throw error;
+      });
+      return callDataObj;
     };
 
     const getTransactionByAccountIdWithFilters = async (filters) => {
@@ -1131,6 +1202,7 @@ module.exports = define(
       getSafeOwnersByWalletAddress,
       getNetworkTokensForSafe,
       importSafe,
+      importAccountsAndInviteMembers,
       getTransactionByAccountIdWithFilters,
       findAllOrganisationsByAccountId,
       getTransactionsByOrgIdWithFilters,
@@ -1143,6 +1215,7 @@ module.exports = define(
       bulkCreateAccountEventHandler: eventService.subscribeToAppEvent([events.BULK_ACCOUNT_IMPORT], bulkCreateAccountEventHandler),
       getStreamsByOrgIdWithFilters,
       nudgeUser,
+      createNewCallData,
     };
   }
 );
