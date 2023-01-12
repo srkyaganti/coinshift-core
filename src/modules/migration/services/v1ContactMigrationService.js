@@ -4,6 +4,7 @@ module.exports = define(
   'v1ContactMigrationService',
   ({ v1ApiService, contactService, v1MigrationRepository, logger, eventService, constants: { events, V1_MIGRATION } }) => {
     const _transformer = ({ contacts, organisationId }) => {
+      logger.error(`data received from v1 for v1ContactMigrationService is ${JSON.stringify(contacts)}`);
       const contactArr = [];
       for (const contact of contacts) {
         let name = contact.data.firstName;
