@@ -43,7 +43,6 @@ module.exports = define(
     superTokenService,
     tokenPricesService,
     transactionDecorator: { transaction },
-    transactionHashLogService,
     transactionNotesService,
     transactionOperationService,
     transactionRepository,
@@ -735,7 +734,6 @@ module.exports = define(
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         // capture transaction hash in log table
         await transaction(async () => {
-          await transactionHashLogService.createTransactionHashLog({ transactionHash, transactionId });
           await transactionRepository.update(
             {
               ...transactionObject,
