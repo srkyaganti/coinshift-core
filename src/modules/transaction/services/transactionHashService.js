@@ -5,7 +5,6 @@ module.exports = define(
   ({
     CustomError,
     constants: { RUNTIME_ERROR, events, TRANSACTION, notifications, NOTIFICATION_LIST },
-    transactionDecorator: { transaction },
     logger,
     web3Listener,
     config,
@@ -82,11 +81,10 @@ module.exports = define(
         return;
       }
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[metadata.defaultSigningStrategy.defaultAction.networkId].networkRpcUrl);
-      const transactionMined = await web3Listener.getTransactionReceipt({
+      const response = await web3Listener.getTransactionReceipt({
         transactionHash,
         web3RpcInstance,
       });
-      const { transactionReceipt: response } = transactionMined;
 
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0]?.address;
@@ -165,11 +163,10 @@ module.exports = define(
         logger.warn(`${transactionHash} is still processing`, error);
         return;
       }
-      const transactionMined = await web3Listener.getTransactionReceipt({
+      const response = await web3Listener.getTransactionReceipt({
         transactionHash,
         web3RpcInstance,
       });
-      const { transactionReceipt: response } = transactionMined;
 
       logger.info(`Account Address for entityId :: ${entityId} is ${JSON.stringify(response)}`);
       const accountAddress = response?.logs[0]?.address;
@@ -296,17 +293,15 @@ module.exports = define(
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
       try {
-        const { success: txnReceiptSuccess, transactionReceipt } = await web3Listener.getTransactionReceipt({
+        const transactionReceipt = await web3Listener.getTransactionReceipt({
           transactionHash,
           web3RpcInstance,
           safeAddress: accountInfo.accountAddress,
         });
 
-        if (!txnReceiptSuccess) {
-          return;
-        }
-
         const { status: transactionReceiptStatus } = transactionReceipt;
+
+        logger.info(`Transaction receipt status for transaction id ${transactionId} is ${transactionReceiptStatus}`);
 
         let txnStatus = TRANSACTION.EXECUTION_STATUS.FAILED;
         let eventName = NOTIFICATION_LIST.TRANSACTION_FAILED;
