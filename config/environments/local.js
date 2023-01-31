@@ -61,7 +61,7 @@ module.exports = {
   WSServerHealthCheckUrl: process.env.WS_HEALTH_CHECK_URL,
 
   coinshiftV1: {
-    endpoint: 'https://staging-api-v2.coinshift.xyz/api/v1',
+    endpoint: 'https://integration-api-v2.coinshift.xyz/api/v1',
     username: 'tarun1475',
     password: 'anubhavtarunadmin',
   },
