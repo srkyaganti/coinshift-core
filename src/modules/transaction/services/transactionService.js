@@ -26,6 +26,7 @@ module.exports = define(
       ZERO_ADDRESS,
       notifications,
       ACCOUNT,
+      ORGANISATION_STATUS,
     },
     contactService,
     CustomError,
@@ -56,6 +57,7 @@ module.exports = define(
     gnosisAssets,
     evmDataDecodingService,
     evmOperationEncodingService,
+    userOrganisationRepository,
   }) => {
     const OWNER_OPERATIONS = new Set([
       TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
@@ -1522,7 +1524,13 @@ module.exports = define(
             try {
               const createdByUser = await userService.findUserByUserId(e.createdBy.id);
               if (createdByUser) {
-                e.createdByName = createdByUser?.name ?? '';
+                const userOrgMappingExists = await userOrganisationRepository.findBy(['id'], {
+                  userId: createdByUser.id,
+                  organisationId,
+                  isActive: true,
+                  status: [ORGANISATION_STATUS.CREATED],
+                });
+                e.createdByName = userOrgMappingExists ? createdByUser?.name ?? '' : '';
               } else {
                 e.createdByName = '';
               }
