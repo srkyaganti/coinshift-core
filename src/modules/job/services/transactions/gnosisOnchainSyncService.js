@@ -5,91 +5,123 @@ const abiDecoder = require('abi-decoder');
 module.exports = define(
   'gnosisOnchainSyncService',
   ({
-    transactionUtilService,
-    logger,
+    // logger,
     sequelize: { sequelize },
     constants: {
       TRANSACTION: {
-        USER_ACTION_STATUS: { APPROVE, REJECT },
-        EXECUTION_STATUS: { CREATED, NOT_EXECUTABLE, REJECTED, SUCCESSFUL },
+        USER_ACTION_STATUS: {
+          APPROVE,
+          // REJECT
+        },
+        EXECUTION_STATUS: {
+          CREATED,
+          // NOT_EXECUTABLE,
+          // REJECTED,
+          // SUCCESSFUL
+        },
       },
       events,
     },
-    web3,
-    lock,
-    config: { networks },
+    // web3,
     gnosisAssets: {
       latest: {
         gnosisSafe: { abi: gnosisSafeAbi },
       },
     },
-    gnosisService,
-    transactionRepository,
+    gnosisUtils,
+    // gnosisService,
+    // transactionRepository,
     eventService,
   }) => {
-    const _getAccountsWithIds = async (accountIds) =>
+    const _getInputData = async () =>
       sequelize.query(
-        `SELECT id, account_address as accountAddress, network_id as networkId FROM account WHERE id in ('${accountIds.join(
-          "', '"
-        )}') and is_active = 1;`,
-        {
-          type: sequelize.QueryTypes.SELECT,
-        }
-      );
-
-    const getPendingTransactions = async () =>
-      sequelize.query(
-        `SELECT id, account_id as accountId, metadata, signing_data as signingData FROM transaction WHERE execution_status = '${CREATED}';`,
+        `SELECT account.id AS accountId, account.account_address AS accountAddress, account.networkId AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.signing_data AS signingData FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1;`,
         { type: sequelize.QueryTypes.SELECT }
       );
 
-    const syncAccountPastTransactions = async ({ data: eventData }) => {
-      // abiDecoder.addABI(gnosisSafeAbi);
-      //
-      // const pendingTransactions = await getPendingTransactions();
-      // const accountIdTransactionMap = _.groupBy(pendingTransactions, 'accountId');
-      // const { id, accountAddress, networkId } = eventData;
-      //
-      // const transactions = accountIdTransactionMap[id];
-      //
-      // if (!transactions) {
-      //   return;
-      // }
-      //
-      // const web3RpcInstance = web3.getRpcWeb3Instance(networks[networkId]?.networkRpcUrl);
-      // const gnosisContract = new web3RpcInstance.eth.Contract(gnosisSafeAbi, accountAddress);
-      // const blockChainNonce = await gnosisContract.methods.nonce().call();
-      //
-      // const pastTransactions = transactions.filter(
-      //   ({
-      //     metadata: {
-      //       input: {
-      //         [APPROVE]: { nonce },
-      //       },
-      //     },
-      //   }) => nonce < blockChainNonce
-      // );
-      //
-      // if (pastTransactions.length === 0) {
-      //   return;
-      // }
-      //
-      // const minNonce = pastTransactions.reduce(
-      //   (
-      //     min,
-      //     {
-      //       metadata: {
-      //         input: {
-      //           [APPROVE]: { nonce },
-      //         },
-      //       },
-      //     }
-      //   ) => Math.min(min, nonce),
-      //   Number.MAX_SAFE_INTEGER
-      // );
-      //
-      // const maxNonce = pastTransactions.reduce((max, transaction) => Math.max(max, transaction?.metadata?.input?.[APPROVE]?.nonce), 0);
-      //
+    const _removeUnprocessableTransactions = ({ networkIdAcctAddrTxnsMap, safesNonce }) => {
+      Object.entries(networkIdAcctAddrTxnsMap).forEach(([networkId, accountAddressTransactionMap]) => {
+        Object.entries(accountAddressTransactionMap).forEach(([accountAddress, txnDetails]) => {
+          const safeNonce = safesNonce?.[networkId]?.[accountAddress];
+          if (!safeNonce) {
+            delete accountAddressTransactionMap[accountAddress];
+          } else {
+            const processableTransactions = txnDetails.transactions.filter(
+              ({
+                metadata: {
+                  input: {
+                    [APPROVE]: { nonce },
+                  },
+                },
+              }) => nonce < safeNonce
+            );
+
+            if (processableTransactions.length === 0) {
+              delete accountAddressTransactionMap[accountAddress];
+            } else {
+              accountAddressTransactionMap[accountAddress].transactions = processableTransactions;
+            }
+          }
+        });
+      });
+    };
+
+    const _populateMinMaxNonce = ({ networkIdAcctAddrTxnsMap }) => {
+      Object.values(networkIdAcctAddrTxnsMap).forEach((acctAddrTxnDetailsMap) => {
+        Object.entries(acctAddrTxnDetailsMap).forEach(([acctAddr, txnDetails]) => {
+          const minNonce = txnDetails.transactions.reduce(
+            (
+              min,
+              {
+                metadata: {
+                  input: {
+                    [APPROVE]: { nonce },
+                  },
+                },
+              }
+            ) => Math.min(min, nonce),
+            Number.MAX_SAFE_INTEGER
+          );
+
+          const maxNonce = txnDetails.transactions.reduce((max, transaction) => Math.max(max, transaction?.metadata?.input?.[APPROVE]?.nonce), 0);
+
+          acctAddrTxnDetailsMap[acctAddr].minNonce = minNonce;
+          acctAddrTxnDetailsMap[acctAddr].maxNonce = maxNonce;
+        });
+      });
+    };
+
+    const syncAccountPastTransactions = async ({ data: transactions }) => {
+      abiDecoder.addABI(gnosisSafeAbi);
+
+      const networkIdTransactionMap = _.groupBy(transactions, 'networkId');
+
+      const networkIdAcctAddrTxnDetailsMap = {};
+      for (const [networkId, txns] of Object.entries(networkIdTransactionMap)) {
+        networkIdAcctAddrTxnDetailsMap[networkId] = {};
+        txns.forEach((transaction) => {
+          const { accountAddress } = transaction;
+          if (!networkIdAcctAddrTxnDetailsMap[networkId][accountAddress]) {
+            networkIdAcctAddrTxnDetailsMap[networkId][accountAddress] = {
+              transactions: [],
+            };
+          }
+          networkIdAcctAddrTxnDetailsMap[networkId][accountAddress].transactions.push(transaction);
+        });
+      }
+
+      const getSafesNonceRequest = Object.entries(networkIdAcctAddrTxnDetailsMap)
+        .map(([networkId, acctAddrTxnDetailsMap]) => Object.keys(acctAddrTxnDetailsMap).map((safeAddress) => ({ safeAddress, networkId })))
+        .flat(1);
+
+      const safesNonce = await gnosisUtils.getSafesNonce(getSafesNonceRequest);
+
+      _removeUnprocessableTransactions({ networkIdAcctAddrTxnDetailsMap, safesNonce });
+
+      _populateMinMaxNonce({ networkIdAcctAddrTxnDetailsMap });
+
+      // coded until here :point-up:
+
       // const nonceBlockchainTransactions = await gnosisService.getTransactionsAtNonceRange({
       //   web3RpcInstance,
       //   gnosisContract,
@@ -228,34 +260,11 @@ module.exports = define(
       //     return Promise.resolve();
       //   })
       // );
-      //
-      // logger.info(`Past transactions synced successfully`);
     };
 
     const syncPastTransactions = async () => {
-      const pendingTransactions = await getPendingTransactions();
-
-      const accountIdTransactionMap = _.groupBy(pendingTransactions, 'accountId');
-
-      const accountIds = Object.keys(accountIdTransactionMap);
-
-      if (accountIds.length) {
-        const accounts = await _getAccountsWithIds(accountIds);
-
-        for (const { id, accountAddress, networkId } of accounts) {
-          try {
-            const redisLock = await lock.constructRedisLock();
-            await lock.lockResource(redisLock, `${accountAddress}_${networkId}_GNOSIS_PAST_TRANSACTION_SYNC`, 1000 * 60 * 2);
-            await eventService.publishAppEvent([events.GNOSIS_MIGRATION.PAST_TRANSACTION], {
-              id,
-              accountAddress,
-              networkId,
-            });
-          } catch (error) {
-            return;
-          }
-        }
-      }
+      const input = await _getInputData();
+      await eventService.publishAppEvent([events.GNOSIS_MIGRATION.PAST_TRANSACTION], input);
     };
 
     return {
