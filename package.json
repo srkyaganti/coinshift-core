@@ -68,6 +68,7 @@
     "eslint-config-standard": "^16.0.3",
     "eslint-plugin-import": "^2.25.3",
     "eth-multicall": "^1.4.0",
+    "ethereum-block-by-date": "^1.4.6",
     "ethereumjs-util": "^7.1.4",
     "ethers": "^5.7.1",
     "events": "^3.3.0",

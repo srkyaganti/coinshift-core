@@ -1,11 +1,13 @@
 const { define } = require('src/containerHelper');
 const _ = require('lodash');
 const abiDecoder = require('abi-decoder');
+const EthDater = require('ethereum-block-by-date');
 
 module.exports = define(
   'gnosisOnchainSyncService',
   ({
-    // logger,
+    cache,
+    logger,
     sequelize: { sequelize },
     constants: {
       TRANSACTION: {
@@ -22,7 +24,7 @@ module.exports = define(
       },
       events,
     },
-    // web3,
+    web3,
     gnosisAssets: {
       latest: {
         gnosisSafe: { abi: gnosisSafeAbi },
@@ -32,93 +34,234 @@ module.exports = define(
     // gnosisService,
     // transactionRepository,
     eventService,
+    config,
   }) => {
     const _getInputData = async () =>
       sequelize.query(
-        `SELECT account.id AS accountId, account.account_address AS accountAddress, account.networkId AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.signing_data AS signingData FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1;`,
+        `SELECT account.id AS accountId, account.account_address AS accountAddress, account.networkId AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.signing_data AS signingData, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1;`,
         { type: sequelize.QueryTypes.SELECT }
       );
 
-    const _removeUnprocessableTransactions = ({ networkIdAcctAddrTxnsMap, safesNonce }) => {
-      Object.entries(networkIdAcctAddrTxnsMap).forEach(([networkId, accountAddressTransactionMap]) => {
-        Object.entries(accountAddressTransactionMap).forEach(([accountAddress, txnDetails]) => {
-          const safeNonce = safesNonce?.[networkId]?.[accountAddress];
-          if (!safeNonce) {
-            delete accountAddressTransactionMap[accountAddress];
-          } else {
-            const processableTransactions = txnDetails.transactions.filter(
-              ({
-                metadata: {
-                  input: {
-                    [APPROVE]: { nonce },
-                  },
-                },
-              }) => nonce < safeNonce
-            );
+    const SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN = 'syncAccountPastTransactionsLastRun';
+    const EXPIRY_TIME = 1000 * 60 * 60 * 24 * 7; // 1 week
+    const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
+    const GET_PAST_LOGS_TOPICS = [
+      [`0x23428b18acfb3ea64b08dc0c1d296ea9c09702c09083ca5272e64d115b687d23`, `0x442e715f626346e8c54381002da614f62bee8d27386535b2521ec8540898556e`],
+    ];
 
-            if (processableTransactions.length === 0) {
-              delete accountAddressTransactionMap[accountAddress];
-            } else {
-              accountAddressTransactionMap[accountAddress].transactions = processableTransactions;
-            }
-          }
-        });
-      });
+    const _getLastSyncedTimestamp = async ({ transactions, currentTimestamp }) => {
+      const timestamp = await cache.get(SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN);
+
+      if (timestamp) {
+        return timestamp;
+      }
+
+      // find the oldest timestamp
+      const oldestTransactionTimestamp = transactions.reduce((min, { createdAt }) => Math.min(min, createdAt.getTime()), Number.MAX_SAFE_INTEGER);
+
+      // return latest of oldestTransactionTimestamp and 30 days ago
+      return Math.max(oldestTransactionTimestamp, currentTimestamp - THIRTY_DAYS);
     };
 
-    const _populateMinMaxNonce = ({ networkIdAcctAddrTxnsMap }) => {
-      Object.values(networkIdAcctAddrTxnsMap).forEach((acctAddrTxnDetailsMap) => {
-        Object.entries(acctAddrTxnDetailsMap).forEach(([acctAddr, txnDetails]) => {
-          const minNonce = txnDetails.transactions.reduce(
-            (
-              min,
-              {
-                metadata: {
-                  input: {
-                    [APPROVE]: { nonce },
-                  },
-                },
-              }
-            ) => Math.min(min, nonce),
-            Number.MAX_SAFE_INTEGER
-          );
+    const _getNetworkIdWeb3Map = ({ transactions }) => {
+      const networkIdWeb3Map = {};
 
-          const maxNonce = txnDetails.transactions.reduce((max, transaction) => Math.max(max, transaction?.metadata?.input?.[APPROVE]?.nonce), 0);
+      transactions.forEach(({ networkId }) => {
+        if (!networkIdWeb3Map[networkId]) {
+          networkIdWeb3Map[networkId] = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        }
+      });
 
-          acctAddrTxnDetailsMap[acctAddr].minNonce = minNonce;
-          acctAddrTxnDetailsMap[acctAddr].maxNonce = maxNonce;
+      return networkIdWeb3Map;
+    };
+
+    const _getPastLogsForNetworks = async ({ networkIdWeb3Map, networkIdOldestBlockMap, networkIdCurrentBlockMap, networkGroupedTransactions }) => {
+      const networkIds = Object.keys(networkIdWeb3Map);
+
+      const requests = networkIds.map((networkId) => {
+        const web3Instance = networkIdWeb3Map[networkId];
+        const oldestBlock = networkIdOldestBlockMap[networkId];
+        const currentBlock = networkIdCurrentBlockMap[networkId];
+        const addresses = networkGroupedTransactions[networkId].map(({ accountAddress }) => accountAddress);
+
+        return web3Instance.eth.getPastLogs({
+          fromBlock: oldestBlock,
+          toBlock: currentBlock,
+          address: addresses,
+          topics: GET_PAST_LOGS_TOPICS,
         });
       });
+
+      const results = await Promise.allSettled(requests);
+
+      const networkIdPastLogsMap = {};
+
+      networkIds.forEach((networkId, index) => {
+        const { status, value, reason } = results[index];
+        if (status === 'fulfilled') {
+          networkIdPastLogsMap[networkId] = value;
+        } else {
+          logger.error(`Error while getting past logs for networkId ${networkId}: ${reason}`);
+        }
+      });
+
+      return networkIdPastLogsMap;
+    };
+
+    const _getNetworkIdBlockMap = async ({ networkIdWeb3Map, timestamp }) => {
+      const networkIdOldestBlockMap = {};
+
+      const networkIds = Object.keys(networkIdWeb3Map);
+
+      const requests = networkIds.map(({ networkId }) => {
+        const web3Instance = networkIdWeb3Map[networkId];
+        const ethDater = new EthDater(web3Instance);
+        return ethDater.getDate(timestamp, false);
+      });
+
+      const results = await Promise.allSettled(requests);
+
+      networkIds.forEach((networkId, index) => {
+        const { status, value, reason } = results[index];
+        if (status === 'fulfilled') {
+          networkIdOldestBlockMap[networkId] = value.block;
+        } else {
+          logger.error(`Error while getting oldest block for networkId ${networkId}: ${reason}`);
+        }
+      });
+
+      return networkIdOldestBlockMap;
     };
 
     const syncAccountPastTransactions = async ({ data: transactions }) => {
-      abiDecoder.addABI(gnosisSafeAbi);
+      // 1. get last synced timestamp for this job or (last created txn timestamp or 1 month whichever is later)
+      // 2. get the block numbers before that timestamp
+      // 3. run get past events for each network across that block number
+      // for all the accounts with the ExecutionSuccess and ExecutionFailure events
+      // 4. create a mapping between safe address and the transactions from the logs
+      // 5. get all the transactions for those hashes using a batch request of web3 to optimise the calls
+      // 6. create a decoder
+      // 7. add multisend and safe abi to the decoder to decode the transactions
+      // 8. write status pickup logic for each of them
+      // 9. update the transaction status in the db
 
-      const networkIdTransactionMap = _.groupBy(transactions, 'networkId');
+      const currentTimestamp = Date.now();
 
-      const networkIdAcctAddrTxnDetailsMap = {};
-      for (const [networkId, txns] of Object.entries(networkIdTransactionMap)) {
-        networkIdAcctAddrTxnDetailsMap[networkId] = {};
-        txns.forEach((transaction) => {
-          const { accountAddress } = transaction;
-          if (!networkIdAcctAddrTxnDetailsMap[networkId][accountAddress]) {
-            networkIdAcctAddrTxnDetailsMap[networkId][accountAddress] = {
-              transactions: [],
-            };
+      // get last synced timestamp
+      const lastSyncedTimestamp = _getLastSyncedTimestamp({ transactions, currentTimestamp });
+
+      // get block numbers at last synced timestamp and current timestamp
+      const networkIdWeb3Map = _getNetworkIdWeb3Map({ transactions });
+
+      const [networkIdOldestBlockMap, networkIdCurrentBlockMap] = await Promise.all([
+        _getNetworkIdBlockMap({ networkIdWeb3Map, timestamp: lastSyncedTimestamp }),
+        _getNetworkIdBlockMap({ networkIdWeb3Map, timestamp: currentTimestamp }),
+      ]);
+
+      const networkIdsWhichHaveBlock = _.intersection(Object.keys(networkIdOldestBlockMap), Object.keys(networkIdCurrentBlockMap));
+
+      // section:1
+      // The transactions which do not have a block number cannot be processed further
+      const transactionsWithoutBlock = transactions.filter(({ networkId }) => !networkIdsWhichHaveBlock.includes(networkId));
+
+      const networkGroupedTransactionsWithoutBlock = _.groupBy(transactionsWithoutBlock, 'networkId');
+      Object.entries(networkGroupedTransactionsWithoutBlock).forEach(([networkId, txns]) => {
+        logger.error(
+          `Transactions ${txns.map(({ transactionId }) => transactionId)} cannot be processed as block number is not found for networkId ${networkId}`
+        );
+      });
+      // end of section:1
+
+      // section:2
+      // transactions which have block numbers can be processed further
+
+      // section:2.1
+      // using getPastLogs to identify the transaction hashes that resulted in ExecutionSuccess and ExecutionFailure events
+      const transactionsWithBlock = transactions.filter(({ networkId }) => networkIdsWhichHaveBlock.includes(networkId));
+
+      const networkGroupedTransactionsWithBlock = _.groupBy(transactionsWithBlock, 'networkId');
+
+      const networkIdLogs = _getPastLogsForNetworks({
+        networkIdWeb3Map,
+        networkIdOldestBlockMap,
+        networkIdCurrentBlockMap,
+        networkGroupedTransactions: networkGroupedTransactionsWithBlock,
+      });
+
+      // create a mapping of networkId:accountAddress:transactionHashes
+      const networkIdAcctAddrTxnHashesMap = {};
+      for (const [networkId, logs] of Object.entries(networkIdLogs)) {
+        const sortedLogs = _.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']);
+        networkIdAcctAddrTxnHashesMap[networkId] = {};
+        sortedLogs.forEach((log) => {
+          const { address, transactionHash } = log;
+          if (!networkIdAcctAddrTxnHashesMap[networkId][address]) {
+            networkIdAcctAddrTxnHashesMap[networkId][address] = [];
           }
-          networkIdAcctAddrTxnDetailsMap[networkId][accountAddress].transactions.push(transaction);
+          // the transaction hashes are sorted by blockNumber, transactionIndex and logIndex so from oldest to newest
+          // we should remove duplicates as well, since multiple transactions can be executed in a single block or as a batch transaction
+          if (!networkIdAcctAddrTxnHashesMap[networkId][address].includes(transactionHash)) {
+            networkIdAcctAddrTxnHashesMap[networkId][address].push(transactionHash);
+          }
         });
       }
+      // end of section:2.1
 
-      const getSafesNonceRequest = Object.entries(networkIdAcctAddrTxnDetailsMap)
-        .map(([networkId, acctAddrTxnDetailsMap]) => Object.keys(acctAddrTxnDetailsMap).map((safeAddress) => ({ safeAddress, networkId })))
-        .flat(1);
+      // we now have all the transactions that have been executed for each account and their hashes
 
-      const safesNonce = await gnosisUtils.getSafesNonce(getSafesNonceRequest);
+      // section:2.2
+      // we should now fetch the transaction and transaction receipt from blockchain to decode and map it to the transaction in the db
+      const fetchTransactionsRequest = Object.entries(networkIdAcctAddrTxnHashesMap)
+        .map(([networkId, acctAddrTxnHashesMap]) => {
+          const transactionHashes = _.uniq(Object.values(acctAddrTxnHashesMap).flat());
+          return transactionHashes.map((transactionHash) => ({ networkId, transactionHash }));
+        })
+        .flat();
 
-      _removeUnprocessableTransactions({ networkIdAcctAddrTxnDetailsMap, safesNonce });
+      // [{ transactionHash, networkId, success, transaction }]
+      const blockchainTransactions = await web3.fetchTransactions(fetchTransactionsRequest);
+      // [{ transactionHash, networkId, success, receipt }]
+      const blockchainTransactionReceipts = await web3.fetchTransactionReceipts(fetchTransactionsRequest);
+      // end of section:2.2
 
-      _populateMinMaxNonce({ networkIdAcctAddrTxnDetailsMap });
+      // section:2.3
+      // we should now decode the transactions and map them to the transaction in the db
+      // how to map order the transactions
+
+      // firstly there could an overlap of transactions, so we should remove all the hashes that are in the database for a given account
+
+      // NOTE: coded till here :point_up:
+
+      // setting the current timestamp for the next run to continue from this timestamp
+      cache.set(SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN, currentTimestamp, EXPIRY_TIME);
+
+      // abiDecoder.addABI(gnosisSafeAbi);
+      //
+      // const networkIdTransactionMap = _.groupBy(transactions, 'networkId');
+      //
+      // const networkIdAcctAddrTxnDetailsMap = {};
+      // for (const [networkId, txns] of Object.entries(networkIdTransactionMap)) {
+      //   networkIdAcctAddrTxnDetailsMap[networkId] = {};
+      //   txns.forEach((transaction) => {
+      //     const { accountAddress } = transaction;
+      //     if (!networkIdAcctAddrTxnDetailsMap[networkId][accountAddress]) {
+      //       networkIdAcctAddrTxnDetailsMap[networkId][accountAddress] = {
+      //         transactions: [],
+      //       };
+      //     }
+      //     networkIdAcctAddrTxnDetailsMap[networkId][accountAddress].transactions.push(transaction);
+      //   });
+      // }
+      //
+      // const getSafesNonceRequest = Object.entries(networkIdAcctAddrTxnDetailsMap)
+      //   .map(([networkId, acctAddrTxnDetailsMap]) => Object.keys(acctAddrTxnDetailsMap).map((safeAddress) => ({ safeAddress, networkId })))
+      //   .flat(1);
+      //
+      // const safesNonce = await gnosisUtils.getSafesNonce(getSafesNonceRequest);
+      //
+      // _removeUnprocessableTransactions({ networkIdAcctAddrTxnDetailsMap, safesNonce });
+      //
+      // _populateMinMaxNonce({ networkIdAcctAddrTxnDetailsMap });
 
       // coded until here :point-up:
 

@@ -87,6 +87,7 @@ module.exports = define(
 
     const getTransactionsAtNonceRange = async ({ web3RpcInstance, gnosisContract, safeAddress, minNonce, maxNonce }) => {
       const currentBlock = await web3RpcInstance.eth.getBlockNumber();
+      // TODO: change minblock based on cron job frequency and block creation rate to be most accurate
       const minBlock = currentBlock - 450;
       const maxBlock = currentBlock;
       const transactionsWithDuplicates = [];

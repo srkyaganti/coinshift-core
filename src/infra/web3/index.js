@@ -113,7 +113,6 @@ module.exports = define('web3', ({ config }) => {
     const contractObj = new provider.eth.Contract(abi, contractAddress);
     return contractObj.methods.NAME().call();
   };
-
   const fetchTransactionReceipts = (transactions) => {
     return new Promise(async (resolve) => {
       const networkIdWeb3Mapping = {};
@@ -170,6 +169,65 @@ module.exports = define('web3', ({ config }) => {
       }
 
       resolve(transactionReceipts);
+    });
+  };
+
+  const fetchTransactions = (transactions) => {
+    return new Promise(async (resolve) => {
+      const networkIdWeb3Mapping = {};
+
+      const web3BatchRequests = {};
+
+      const result = [];
+
+      transactions.forEach(({ networkId, transactionHash }) => {
+        if (!web3BatchRequests[networkId]) {
+          web3BatchRequests[networkId] = [];
+        }
+
+        if (!networkIdWeb3Mapping[networkId]) {
+          networkIdWeb3Mapping[networkId] = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
+        }
+
+        const web3RpcInstance = networkIdWeb3Mapping[networkId];
+
+        web3BatchRequests[networkId].push(
+          web3RpcInstance.eth.getTransaction.request(transactionHash, (err, transaction) => {
+            if (err) {
+              console.log(`Failed to get transaction for ${transactionHash} on network ${networkId}`);
+              result.push({ networkId, transactionHash, success: false });
+            } else {
+              result.push({ networkId, transactionHash, success: true, transaction });
+            }
+          })
+        );
+      });
+
+      for (const [networkId, batchRequests] of Object.entries(web3BatchRequests)) {
+        // chunk batchRequests in batches of 500 using lodash to prevent callback overload
+        const batchRequestsChunks = chunk(batchRequests, 500);
+        for (const batchRequestsChunk of batchRequestsChunks) {
+          const batch = new networkIdWeb3Mapping[networkId].BatchRequest();
+          batchRequestsChunk.forEach((batchRequest) => {
+            batch.add(batchRequest);
+          });
+          batch.execute();
+
+          // sleep 1 second
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+
+      while (true) {
+        console.log(`fetched ${result.length} out of ${transactions.length} transactions`);
+        if (result.length === transactions.length) {
+          break;
+        }
+        // sleep 1 second
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+
+      resolve(result);
     });
   };
 
@@ -247,6 +305,7 @@ module.exports = define('web3', ({ config }) => {
     findImplAddressOfProxyContract,
     getContractName,
     fetchTransactionReceipts,
+    fetchTransactions,
     fetchBlocks,
   };
 });
