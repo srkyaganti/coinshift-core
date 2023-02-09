@@ -30,6 +30,42 @@ module.exports = define('gnosisUtils', ({ web3, config }) => {
     return result;
   };
 
+  // This method is dangerous to run with a lot of requests
+  // since it will make a lot of requests to the node
+  // and we didn't plan for batching and rate limiting with retries
+  const getSafesNonceAtBlock = async ({ requests }) => {
+    const networkWeb3Map = {};
+
+    const networkSafeContract = {};
+
+    const promises = requests.map(({ networkId, safeAddress, blockNumber }) => {
+      if (!networkWeb3Map[networkId]) {
+        networkWeb3Map[networkId] = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      }
+
+      const web3RpcInstance = networkWeb3Map[networkId];
+
+      if (!networkSafeContract[networkId]) {
+        networkSafeContract[networkId] = {};
+      }
+
+      if (!networkSafeContract[networkId][safeAddress]) {
+        networkSafeContract[networkId][safeAddress] = new web3RpcInstance.eth.Contract(nonceAbi, safeAddress);
+      }
+
+      const gnosisContract = networkSafeContract[networkId][safeAddress];
+
+      return gnosisContract.methods.nonce().call({}, blockNumber);
+    });
+
+    const response = await Promise.allSettled(promises);
+
+    return response.map(({ value }, index) => ({
+      ...requests[index],
+      nonce: value,
+    }));
+  };
+
   const getSafesNonce = async ({ requests }) => {
     const networkWeb3Mapping = {};
     const networkMultiCallMapping = {};
@@ -67,5 +103,6 @@ module.exports = define('gnosisUtils', ({ web3, config }) => {
 
   return {
     getSafesNonce,
+    getSafesNonceAtBlock,
   };
 });

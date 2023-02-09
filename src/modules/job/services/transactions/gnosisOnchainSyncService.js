@@ -190,11 +190,12 @@ module.exports = define(
 
       // create a mapping of networkId:accountAddress:transactionHashes
       const networkIdAcctAddrTxnHashesMap = {};
+      const networkIdAcctAddrBlockNumberMap = {};
       for (const [networkId, logs] of Object.entries(networkIdLogs)) {
         const sortedLogs = _.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']);
         networkIdAcctAddrTxnHashesMap[networkId] = {};
         sortedLogs.forEach((log) => {
-          const { address, transactionHash } = log;
+          const { address, transactionHash, blockNumber } = log;
           if (!networkIdAcctAddrTxnHashesMap[networkId][address]) {
             networkIdAcctAddrTxnHashesMap[networkId][address] = [];
           }
@@ -202,6 +203,14 @@ module.exports = define(
           // we should remove duplicates as well, since multiple transactions can be executed in a single block or as a batch transaction
           if (!networkIdAcctAddrTxnHashesMap[networkId][address].includes(transactionHash)) {
             networkIdAcctAddrTxnHashesMap[networkId][address].push(transactionHash);
+          }
+
+          if (!networkIdAcctAddrBlockNumberMap[networkId][address]) {
+            networkIdAcctAddrBlockNumberMap[networkId][address] = [];
+          }
+
+          if (!networkIdAcctAddrBlockNumberMap[networkId][address].includes(blockNumber)) {
+            networkIdAcctAddrBlockNumberMap[networkId][address].push(blockNumber);
           }
         });
       }
@@ -224,13 +233,65 @@ module.exports = define(
       const blockchainTransactionReceipts = await web3.fetchTransactionReceipts(fetchTransactionsRequest);
       // end of section:2.2
 
-      // section:2.3
+      // section:2.3.1
       // we should now decode the transactions and map them to the transaction in the db
-      // how to map order the transactions
+      // how to map order the transactions in the db
 
-      // firstly there could an overlap of transactions, so we should remove all the hashes that are in the database for a given account
+      // we could build a networkId:accountAddress:transactionHash:nonce map
+      // this will make it easier to map the transactions to the db transactions
+
+      // we should now fetch the nonce for each account to be able to map it to the transaction in the db
+      const getSafesNonceRequest = Object.entries(networkIdAcctAddrBlockNumberMap)
+        .map(([networkId, acctAddrBlockNumberMap]) =>
+          Object.entries(acctAddrBlockNumberMap).map(([safeAddress, blockNumber]) => ({ safeAddress, networkId, blockNumber }))
+        )
+        .flat(1);
+      const safesNonceAtBlock = await gnosisUtils.getSafesNonceAtBlock(getSafesNonceRequest);
+      const networkIdAcctAddrBlockNonceMap = {};
+      safesNonceAtBlock.forEach(({ safeAddress, networkId, blockNumber, nonce }) => {
+        if (!networkIdAcctAddrBlockNonceMap[networkId]) {
+          networkIdAcctAddrBlockNonceMap[networkId] = {};
+        }
+        if (!networkIdAcctAddrBlockNonceMap[networkId][safeAddress]) {
+          networkIdAcctAddrBlockNonceMap[networkId][safeAddress] = {};
+        }
+        networkIdAcctAddrBlockNonceMap[networkId][safeAddress][blockNumber] = nonce - 1; // nonce is the next nonce to be used, so we need to subtract 1
+      });
+      // end of section:2.3.1
+
+      // we now know the nonce at the end of each block for each account
+      // we now have to find the start tagging transactionHashes with nonce
+      // this is because we have batch transactions and multiple transaction hashes will have the same block number
+      // since we sorted it, we can backtrack the nonce for each transaction hash
+      // after this tagging is done, we should build a logic to map which hash to which txn in db
+
+      // section:2.3.2
+      // build the mapping b/w db txn with nonce to blockchain txn hash
+      const networkIdAcctAddrNonceTxnsMap = {};
+      transactions.forEach(({ accountAddress, networkId, transactionId, metadata }) => {
+        const { nonce } = metadata;
+        if (!networkIdAcctAddrNonceTxnsMap[networkId]) {
+          networkIdAcctAddrNonceTxnsMap[networkId] = {};
+        }
+        if (!networkIdAcctAddrNonceTxnsMap[networkId][accountAddress]) {
+          networkIdAcctAddrNonceTxnsMap[networkId][accountAddress] = {};
+        }
+        if (!networkIdAcctAddrNonceTxnsMap[networkId][accountAddress][nonce]) {
+          networkIdAcctAddrNonceTxnsMap[networkId][accountAddress][nonce] = [];
+        }
+        networkIdAcctAddrNonceTxnsMap[networkId][accountAddress][nonce].push(transactionId);
+      });
+      // end of section:2.3.2
+
+      // section:2.4
+      // start comparing transaction at blockchain nonces with blockchain transactions
 
       // NOTE: coded till here :point_up:
+
+      // Next steps
+      // if there are multiple txns in db with same nonce, we should find out which one got executed
+      // which ever did not match the blockchain txn hash should be marked not executable
+      // which ever matched should be marked the status based on hash
 
       // setting the current timestamp for the next run to continue from this timestamp
       cache.set(SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN, currentTimestamp, EXPIRY_TIME);
