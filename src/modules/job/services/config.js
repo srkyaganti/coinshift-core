@@ -40,7 +40,7 @@ module.exports = define(
         jobName: 'syncPastTransactions',
         pattern: cronConfig.syncPastTransactions,
         fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.ZAPPER),
-        isLocalActive: false,
+        isLocalActive: true,
         isActive: true,
       },
       {
@@ -82,7 +82,7 @@ module.exports = define(
         jobName: 'v1MigrationJob',
         pattern: cronConfig.v1MigrationJob,
         fn: async () => migrationJobService.runV1FailureMigrations(),
-        isLocalActive: true,
+        isLocalActive: false,
         isActive: true,
       },
     ],
