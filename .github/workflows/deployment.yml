@@ -13,7 +13,7 @@ jobs:
         uses: tj-actions/branch-names@v5
 
       - name: 'Checkout code'
-        uses: actions/checkout@v3
+        uses: actions/checkout@v2
 
       - name: 'Prepare .env file'
         uses: nohmad/aws-ssm-parameter-store-action@master
@@ -25,6 +25,16 @@ jobs:
           format: dotenv
           filename: .env
 
+      - name: 'Build and push image to AWS ECR'
+        uses: kciter/aws-ecr-action@v3
+        with:
+          access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          account_id: ${{ secrets.AWS_ACCOUNT_ID }}
+          repo: coinshift-core
+          region: us-east-1
+          tags: ${{ steps.branch-name.outputs.current_branch }}
+
       - name: 'Configure AWS credentials'
         uses: aws-actions/configure-aws-credentials@v1
         with:
@@ -32,11 +42,11 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - uses: whoan/docker-build-with-cache-action@v6
-        with:
-          registry: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-1.amazonaws.com
-          image_name: coinshift-core
-          image_tag: ${{ steps.branch-name.outputs.current_branch }}
+#      - name: 'Deploy dev environment'
+#        if: steps.branch-name.outputs.current_branch == 'develop'
+#        run: |
+#          aws ecs update-service --cluster dev-cluster --service coinshift-core --force-new-deployment
+#          aws ecs update-service --cluster dev-cluster --service coinshift-core-jobs --force-new-deployment
 
       - name: 'Deploy stage environment'
         if: steps.branch-name.outputs.current_branch == 'stage'
