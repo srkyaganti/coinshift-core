@@ -1,7 +1,10 @@
 const { define } = require('src/containerHelper');
 const _ = require('lodash');
-// const abiDecoder = require('abi-decoder');
+const abiDecoder = require('abi-decoder');
 const EthDater = require('ethereum-block-by-date');
+const multiSendCallOnlyV130 = require("../../../blockchain/services/evm/gnosis/assets/v1.3.0/multi_send_call_only.json");
+const gnosis = require("../../../../constants/gnosis");
+const {decodeMethod} = require("abi-decoder");
 
 module.exports = define(
   'gnosisOnchainSyncService',
@@ -10,11 +13,15 @@ module.exports = define(
     logger,
     sequelize: { sequelize },
     constants: {
+      gnosis: {
+        EXECUTION_SUCCESS_TOPIC,
+        EXECUTION_FAILED_TOPIC,
+      },
       TRANSACTION: {
-        // USER_ACTION_STATUS: {
-        //   APPROVE,
-        //   REJECT
-        // },
+        USER_ACTION_STATUS: {
+          APPROVE,
+          REJECT
+        },
         EXECUTION_STATUS: {
           CREATED,
           // NOT_EXECUTABLE,
@@ -25,17 +32,21 @@ module.exports = define(
       events,
     },
     web3,
-    // gnosisAssets: {
-    //   latest: {
-    //     gnosisSafe: { abi: gnosisSafeAbi },
-    //   },
-    // },
+    gnosisAssets: {
+      latest: {
+        gnosisSafe: { abi: gnosisSafeAbi },
+        multiSendCallOnlyV130: { abi: multiSendCallOnlyAbi },
+      },
+    },
     gnosisUtils,
     // gnosisService,
     // transactionRepository,
     eventService,
     config,
   }) => {
+    abiDecoder.addABI(gnosisSafeAbi);
+    abiDecoder.addABI(multiSendCallOnlyAbi);
+
     const _getInputData = async () =>
       sequelize.query(
         `SELECT account.id AS accountId, account.account_address AS accountAddress, account.networkId AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.signing_data AS signingData, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1;`,
@@ -45,8 +56,8 @@ module.exports = define(
     const SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN = 'syncAccountPastTransactionsLastRun';
     const EXPIRY_TIME = 1000 * 60 * 60 * 24 * 7; // 1 week
     const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
-    const GET_PAST_LOGS_TOPICS = [
-      [`0x23428b18acfb3ea64b08dc0c1d296ea9c09702c09083ca5272e64d115b687d23`, `0x442e715f626346e8c54381002da614f62bee8d27386535b2521ec8540898556e`],
+    const GNOSIS_EXECUTION_TOPICS = [
+      [EXECUTION_SUCCESS_TOPIC, EXECUTION_FAILED_TOPIC],
     ];
 
     const _getLastSyncedTimestamp = async ({ transactions, currentTimestamp }) => {
@@ -88,7 +99,7 @@ module.exports = define(
           fromBlock: oldestBlock,
           toBlock: currentBlock,
           address: addresses,
-          topics: GET_PAST_LOGS_TOPICS,
+          topics: GNOSIS_EXECUTION_TOPICS,
         });
       });
 
@@ -132,6 +143,95 @@ module.exports = define(
 
       return networkIdOldestBlockMap;
     };
+
+    const _splitBatchTransactions = (multiSendData) => {
+      let i = 0;
+      const operations = [];
+
+      while (i < multiSendData.length) {
+        const to = `0x${multiSendData.slice(i + 2, i + 42)}`;
+        const value = multiSendData.slice(i + 42, i + 106);
+        const dataLength = Number(`0x${multiSendData.slice(i + 106, i + 170)}`) * 2;
+        const data = `0x${multiSendData.slice(i + 170, i + 170 + dataLength)}`;
+        i = i + 170 + dataLength;
+
+        operations.push({ to, value, input: data });
+      }
+
+      return operations;
+    };
+
+    const _decodeBatchTransaction = async ({ transaction, receipt, accountAddress }) => {
+      const encodedBatchTxns = abiDecoder.decodeMethod(transaction.input);
+
+      const result = [];
+
+      const internalTxns = _splitBatchTransactions(encodedBatchTxns);
+
+      internalTxns.forEach(txn => {
+        const { to, value, input } = txn;
+        result.push({
+          transaction: {
+            to,
+            value,
+            input,
+          },
+          receipt: {
+            status: receipt.status,
+            logs: [],
+          }
+        });
+      });
+
+      receipt.logs.filter((log) => log.address.toLowerCase() === accountAddress.toLowerCase())
+        .filter((log) => GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]))
+        .forEach((log, index) => {
+          result[index].receipt.logs.push(log);
+        });
+
+      return result;
+    }
+
+    const _getExecTransactionData = (txnInput) => {
+      const decodedData = abiDecoder.decodeMethod(txnInput);
+
+      if (!decodedData.name === 'execTransaction') {
+        return {
+          success: false,
+        };
+      }
+
+      const [
+        { value: to },
+        { value },
+        { value: data },
+        { value: operation },
+        { value: safeTxGas },
+        { value: baseGas },
+        { value: gasPrice },
+        { value: gasToken },
+        { value: refundReceiver },
+        { value: signatures },
+      ] = decodedData.params;
+
+      // TODO: decode signatures to get signers and add it
+
+      return {
+        success: true,
+        data: {
+          to,
+          value: value || '0x',
+          data: data || '0x',
+          operation,
+          safeTxGas,
+          baseGas,
+          gasPrice,
+          gasToken,
+          refundReceiver,
+          signatures,
+        }
+      };
+    }
 
     const syncAccountPastTransactions = async ({ data: transactions }) => {
       // 1. get last synced timestamp for this job or (last created txn timestamp or 1 month whichever is later)
@@ -241,14 +341,25 @@ module.exports = define(
         .flat();
 
       // response:[{ transactionHash, networkId, success, transaction }]
-
-      // eslint-disable-next-line no-unused-vars
       const blockchainTransactions = await web3.fetchTransactions(fetchTransactionsRequest);
       // response:[{ transactionHash, networkId, success, receipt }]
-      // eslint-disable-next-line no-unused-vars
       const blockchainTransactionReceipts = await web3.fetchTransactionReceipts(fetchTransactionsRequest);
+
+      blockchainTransactions.forEach(({ networkId, transactionHash, success, transaction }) => {
+        if (success) {
+          networkIdAcctAddrDetails[networkId].transactions[transactionHash].transaction = transaction;
+        } else {
+          logger.error(`Transaction ${transactionHash} could not be fetched from blockchain for networkId ${networkId}`);
+        }
+      });
+      blockchainTransactionReceipts.forEach(({ networkId, transactionHash, success, receipt }) => {
+        if (success) {
+          networkIdAcctAddrDetails[networkId].transactions[transactionHash].receipt = receipt;
+        } else {
+          logger.error(`Transaction receipt ${transactionHash} could not be fetched from blockchain for networkId ${networkId}`);
+        }
+      });
       // end of section:2.2
-      // TODO: add these to networkIdAcctAddrDetails
 
       // section:2.3.1
       // we should now fetch the nonce for each account to be able to map it to the transaction in the db
@@ -271,13 +382,30 @@ module.exports = define(
         transactionHashesLatestToOldest.forEach((transactionHash) => {
           const txnsInHash = networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].count;
           networkIdAcctAddrDetails[networkId][safeAddress].nonces = {};
-          const currentNonce = nonce - 1;
+          let currentNonce = nonce - 1;
           // if txnsInHash is more than one, tag it as batch txn to decode it later
+
+          let internalTxns = [{
+            transaction: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].transaction,
+            receipt: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].receipt,
+          }];
+
           if (txnsInHash > 1) {
-            networkIdAcctAddrDetails[networkId][safeAddress].nonces.isBatch = true;
+            internalTxns = _decodeBatchTransaction({
+              transaction: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].transaction,
+              receipt: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].receipt,
+            });
+
+            internalTxns = _.reverse(internalTxns);
+            networkIdAcctAddrDetails[networkId][safeAddress].nonces[currentNonce].isBatch = true;
           }
+
           for (let i = 0; i < txnsInHash; i++) {
             networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].hash = transactionHash;
+            networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].transaction = internalTxns[i].transaction;
+            networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].receipt = internalTxns[i].receipt;
+
+            currentNonce--;
           }
         });
       });
@@ -286,207 +414,52 @@ module.exports = define(
       // section:2.3.2
       // build the mapping b/w db txn with nonce to blockchain txn hash
       transactions.forEach(({ accountAddress, networkId, transactionId, metadata }) => {
-        const { nonce } = metadata;
+        const { nonce, [APPROVE]: approveMetadata } = metadata;
         if (!networkIdAcctAddrDetails[networkId][accountAddress].nonces[nonce]) {
           // we don't have a transaction hash for this nonce
           // we cannot process this
         } else {
           // we have a transaction hash for this nonce and can be processed
-          const transactionHash = networkIdAcctAddrDetails[networkId][accountAddress].nonces[nonce].hash;
+          const { transaction: blockchainTransaction, receipt: txnReceipt } = networkIdAcctAddrDetails[networkId][accountAddress].nonces[nonce];
 
-          // TODO: remove this log
-          logger.info(transactionHash, transactionId);
-          // we should now find out if this transaction hash is a batch transaction
-          if (networkIdAcctAddrDetails[networkId][accountAddress].nonces.isBatch) {
-            // this is a batch transaction
-            // we should decode it and find out which transaction in the batch matches this transactionId
-            // we should then mark the status of this transaction based on the status of the transaction in the batch
+          const execTransactionData = _getExecTransactionData(blockchainTransaction.input);
+
+          // check reject case
+          if (execTransactionData.value === '0x' && execTransactionData.data === '0x') {
+            // this transaction was rejected
+            // we should mark this transaction as rejected
           } else {
-            // this is not a batch transaction
-            // we should mark the status of this transaction based on the status of the transaction in the blockchain
+            if (
+              approveMetadata.to === execTransactionData.to &&
+              approveMetadata.value === execTransactionData.value &&
+              approveMetadata.data === execTransactionData.data
+            ) {
+              // this transaction was the one that got executed
+              // we should mark this transaction execution status based on the txn receipt status
+              if (txnReceipt.status === false) {
+                // txn failed
+              } else if (txnReceipt.logs[0].topics[0] === EXECUTION_SUCCESS_TOPIC) {
+                // txn success
+              } else {
+                // txn failed
+              }
+            } else {
+              // some other txn got executed at this nonce
+              // mark this as not executable
+            }
           }
         }
       });
       // end of section:2.3.2
 
-      // NOTE: coded till here :point_up:
-
       // Next steps
       // if there are multiple txns in db with same nonce, we should find out which one got executed
       // which ever did not match the blockchain txn hash should be marked not executable
       // which ever matched should be marked the status based on hash
+      // if nothing matches, we should create that transaction
 
       // setting the current timestamp for the next run to continue from this timestamp
       cache.set(SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN, currentTimestamp, EXPIRY_TIME);
-
-      // abiDecoder.addABI(gnosisSafeAbi);
-      //
-      // const networkIdTransactionMap = _.groupBy(transactions, 'networkId');
-      //
-      // const networkIdAcctAddrTxnDetailsMap = {};
-      // for (const [networkId, txns] of Object.entries(networkIdTransactionMap)) {
-      //   networkIdAcctAddrTxnDetailsMap[networkId] = {};
-      //   txns.forEach((transaction) => {
-      //     const { accountAddress } = transaction;
-      //     if (!networkIdAcctAddrTxnDetailsMap[networkId][accountAddress]) {
-      //       networkIdAcctAddrTxnDetailsMap[networkId][accountAddress] = {
-      //         transactions: [],
-      //       };
-      //     }
-      //     networkIdAcctAddrTxnDetailsMap[networkId][accountAddress].transactions.push(transaction);
-      //   });
-      // }
-      //
-      // const getSafesNonceRequest = Object.entries(networkIdAcctAddrTxnDetailsMap)
-      //   .map(([networkId, acctAddrTxnDetailsMap]) => Object.keys(acctAddrTxnDetailsMap).map((safeAddress) => ({ safeAddress, networkId })))
-      //   .flat(1);
-      //
-      // const safesNonce = await gnosisUtils.getSafesNonce(getSafesNonceRequest);
-      //
-      // _removeUnprocessableTransactions({ networkIdAcctAddrTxnDetailsMap, safesNonce });
-      //
-      // _populateMinMaxNonce({ networkIdAcctAddrTxnDetailsMap });
-
-      // coded until here :point-up:
-
-      // const nonceBlockchainTransactions = await gnosisService.getTransactionsAtNonceRange({
-      //   web3RpcInstance,
-      //   gnosisContract,
-      //   networkId,
-      //   safeAddress: accountAddress,
-      //   minNonce,
-      //   maxNonce,
-      // });
-      //
-      // const validatedNonceBlockchainTransactions = [];
-      // let blockchainTransactions = Object.values(nonceBlockchainTransactions).flat(2);
-      //
-      // blockchainTransactions = (
-      //   await Promise.all(
-      //     blockchainTransactions
-      //       .map((transaction) => {
-      //         transaction.decodedData = abiDecoder.decodeMethod(transaction.input);
-      //         return transaction;
-      //       })
-      //       .filter((transaction) => transaction.decodedData.name === 'execTransaction')
-      //       .map(async (transaction) => {
-      //         const [
-      //           { value: to },
-      //           { value },
-      //           { value: data },
-      //           { value: operation },
-      //           { value: safeTxGas },
-      //           { value: baseGas },
-      //           { value: gasPrice },
-      //           { value: gasToken },
-      //           { value: refundReceiver },
-      //           { value: signatures },
-      //         ] = transaction.decodedData.params;
-      //
-      //         const { nonce } = transaction;
-      //
-      //         transaction.decodedData = {
-      //           to,
-      //           value,
-      //           data: data || '0x',
-      //           operation,
-      //           safeTxGas,
-      //           baseGas,
-      //           gasPrice,
-      //           gasToken,
-      //           refundReceiver,
-      //           nonce,
-      //         };
-      //
-      //         const contractTransactionHash = await gnosisContract.methods
-      //           .getTransactionHash(to, value, data || '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
-      //           .call();
-      //
-      //         transaction.contractTransactionHash = contractTransactionHash;
-      //         // try {
-      //         //   await gnosisContract.methods.checkSignatures(contractTransactionHash, encodedTransactionData, signatures).call();
-      //         // } catch (error) {
-      //         //   console.log(error);
-      //         //   logger.error(`nonce: ${nonce} didn't match for transaction ${transaction.hash}`);
-      //         //   return null;
-      //         // }
-      //
-      //         transaction.signatures = signatures
-      //           .slice(2)
-      //           .match(/.{1,130}/g)
-      //           .map((signature) => ({
-      //             signingAddress: web3.web3.eth.accounts.recover(contractTransactionHash, `0x${signature}`),
-      //             signature,
-      //           }));
-      //
-      //         if (validatedNonceBlockchainTransactions[nonce]) {
-      //           validatedNonceBlockchainTransactions[nonce].push(transaction);
-      //         } else {
-      //           validatedNonceBlockchainTransactions[nonce] = [transaction];
-      //         }
-      //
-      //         return transaction;
-      //       })
-      //   )
-      // ).filter((transaction) => transaction !== null);
-      //
-      // for (const t of blockchainTransactions) {
-      //   const { contractTransactionHash } = t;
-      //
-      //   let transactionFound = false;
-      //   let transactionId;
-      //   let transactionStatus;
-      //
-      //   const successfulTransaction = pastTransactions.find(
-      //     ({
-      //       metadata: {
-      //         input: {
-      //           [APPROVE]: { contractTransactionHash: _contractTransactionHash },
-      //         },
-      //       },
-      //     }) => contractTransactionHash === _contractTransactionHash
-      //   );
-      //   if (successfulTransaction) {
-      //     transactionFound = true;
-      //     transactionId = successfulTransaction.id;
-      //     transactionStatus = SUCCESSFUL;
-      //   }
-      //
-      //   const failedTransaction = pastTransactions.find(
-      //     ({
-      //       metadata: {
-      //         input: {
-      //           [REJECT]: { contractTransactionHash: _contractTransactionHash },
-      //         },
-      //       },
-      //     }) => contractTransactionHash === _contractTransactionHash
-      //   );
-      //   if (failedTransaction) {
-      //     transactionFound = true;
-      //     transactionId = failedTransaction.id;
-      //     transactionStatus = REJECTED;
-      //   }
-      //   if (transactionFound) {
-      //     logger.info(`Update transaction ${transactionId} to ${transactionStatus} with hash ${t.hash}`);
-      //     // TODO: fix this
-      //     // const transactionFee = await transactionUtilService.calculateTransactionFee(networkId, t.hash);
-      //     await transactionRepository.update(
-      //       { executionStatus: transactionStatus, executedAt: new Date(t.timestamp * 1000), transactionHash: t.hash },
-      //       transactionId
-      //     );
-      //   }
-      //
-      //   // TODO: process transaction logs for swap transaction to get exact value using decodedLogs
-      // }
-      //
-      // await Promise.all(
-      //   pendingTransactions.map((transaction) => {
-      //     if (validatedNonceBlockchainTransactions[transaction.metadata.input[APPROVE].nonce]) {
-      //       return transactionRepository.update({ status: NOT_EXECUTABLE }, transaction.id);
-      //     }
-      //     return Promise.resolve();
-      //   })
-      // );
     };
 
     const syncPastTransactions = async () => {
