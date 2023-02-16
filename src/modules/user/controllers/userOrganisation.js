@@ -15,9 +15,10 @@ module.exports = () => {
     try {
       const {
         user: { id: userId },
+        query: { status },
       } = req;
-      logger.info(`Organization Details by ${userId}`);
-      const orgDetails = await userOrganisationService.findAllOrganisationsByUserId(userId);
+      logger.info(`Organization Details by ${userId} ${status && `and with status ${status}`}`);
+      const orgDetails = await userOrganisationService.findAllOrganisationsByUserId(userId, { status });
       res.status(Status.OK).json(Success(orgDetails));
     } catch (e) {
       next(e);

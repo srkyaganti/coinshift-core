@@ -17,9 +17,9 @@ module.exports = define(
     container,
     eventService,
   }) => {
-    const findAllOrganisationsByUserId = async (userId) => {
+    const findAllOrganisationsByUserId = async (userId, { status }) => {
       const transformedOrgDetails = [];
-      const orgDetails = await userOrganisationRepository.findNonPendingOrgInvitationByUserId(userId);
+      const orgDetails = await userOrganisationRepository.findNonPendingOrgInvitationByUserId(userId, { status });
       for (let orgDetail of orgDetails) {
         orgDetail = orgDetail.get({ plain: true });
         transformedOrgDetails.push({
@@ -126,9 +126,8 @@ module.exports = define(
       }
       let status = '';
       status = action;
-      if (action === 'ACCEPT') {
-        status = 'CREATED';
-      }
+      if (action === 'ACCEPT') status = 'CREATED';
+      else if (action === 'REJECT') status = 'REJECTED';
       await userOrganisationRepository.update({ status }, organisationId, userId);
     };
 
