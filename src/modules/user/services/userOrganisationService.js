@@ -121,7 +121,7 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
-      if (userOrg.status === action) {
+      if ((action === 'ACCEPT' && userOrg.status === 'CREATED') || (action === 'REJECT' && userOrg.status === 'REJECTED')) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${action} Invitation is already taken for the organisation`);
       }
       let status = '';
