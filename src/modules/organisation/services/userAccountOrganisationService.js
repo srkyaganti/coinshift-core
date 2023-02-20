@@ -166,9 +166,10 @@ module.exports = define(
           });
         }
       });
+      const userOrgArrMap = userOrganisationArr.map((userOrg) => `${userOrg.userId}#${userOrg.organisationId}`);
       // create user organisation with those users who are not associated with any org
       alreadyCreatedUsers.forEach((user) => {
-        if (!userOrgMap.has(`${user.userId}#${organisationId}`)) {
+        if (!userOrgMap.has(`${user.userId}#${organisationId}`) && !userOrgArrMap.includes(`${user.userId}#${organisationId}`)) {
           userOrganisationArr.push({
             userId: user.userId,
             organisationId,
@@ -201,9 +202,16 @@ module.exports = define(
           });
         }
       });
+
+      const userAccountOrgArrMap = userAccountOrganisationArr.map(
+        (userAccountOrg) => `${userAccountOrg.userOrganisationId}#${userAccountOrg.accountId}`
+      );
       // create new user account organisation who are not associated with any org or accounts
       alreadyCreatedUserOrganisations.forEach((alreadyCreatedUserOrganisation) => {
-        if (!userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)) {
+        if (
+          !userAccountOrgMap.has(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`) &&
+          !userAccountOrgArrMap.includes(`${alreadyCreatedUserOrganisation.id}#${createdAccount.id}`)
+        ) {
           userAccountOrganisationArr.push({
             accountName: createdAccount.name || createdAccount.accountName,
             userOrganisationId: alreadyCreatedUserOrganisation.id,
@@ -217,6 +225,7 @@ module.exports = define(
 
     const _formUserArr = ({ owners, invites, userMap, organisationId }) => {
       const [userArr, alreadyCreatedUserArr, contactArr] = [[], [], []];
+      // const ownersList = owners.map((owner) => owner.walletAddress);
       owners.forEach((owner) => {
         // New users
         const walletAddress = web3.toCheckSum(owner.walletAddress);
@@ -230,9 +239,13 @@ module.exports = define(
         contactArr.push({ address: walletAddress, organisationId });
       });
 
+      const usersList = userArr.map((user) => user.walletAddress);
+
       invites.forEach((invite) => {
         const walletAddress = web3.toCheckSum(invite.address);
-        if (!userMap.has(walletAddress)) {
+        // if (!userMap.has(walletAddress)) {
+        // if (!userMap.has(walletAddress) && !ownersList.includes(walletAddress)) {
+        if (!userMap.has(walletAddress) && !usersList.includes(walletAddress)) {
           userArr.push({
             walletAddress,
             name: null,
