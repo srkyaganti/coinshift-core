@@ -21,7 +21,7 @@ module.exports = define('gnosisUtils', () => {
       if (!networkSafeContract[networkId][safeAddress]) {
         networkSafeContract[networkId][safeAddress] = new web3RpcInstance.eth.Contract(nonceAbi, safeAddress);
       }
-      getSafesNonceAtBlock;
+
       const gnosisContract = networkSafeContract[networkId][safeAddress];
 
       return gnosisContract.methods.nonce().call({}, blockNumber);

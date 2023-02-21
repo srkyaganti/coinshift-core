@@ -440,8 +440,11 @@ module.exports = define(
           })
         )
         .flat(3);
-      // response: [{ safeAddress, networkId, blockNumber, nonce }]
+      // response: [{ safeAddress, networkId, blockNumber, success, error, nonce }]
       const safesNonceAtBlock = await gnosisUtils.getSafesNonceAtBlock({ requests: getSafesNonceRequest, networkIdWeb3Map });
+
+      // NOTE: attaching nonce directly to the networkIdAcctAddrDetails is dangerous as some requests could fail
+      // for failed blocknumbers, skip processing them and log the error
 
       // creating a map of at which nonce which transaction hash got executed
       // build a mapping of networkId:accountAddress:nonce:transactionHash
@@ -526,7 +529,11 @@ module.exports = define(
       // if there are multiple txns in db with same nonce, we should find out which one got executed
       // which ever did not match the blockchain txn hash should be marked not executable
       // which ever matched should be marked the status based on hash
-      // if nothing matches, we should create that transaction
+
+      // if nothing matches the pending txn, we should create that transaction
+      // check db for txns irrespective of status at that nonce
+      // if matched, overwrite the status
+      // if not matched, create a new txn
     };
 
     const syncPastTransactions = async () => {
