@@ -439,9 +439,9 @@ module.exports = define(
             return blocks.map((blockNumber) => ({ safeAddress, networkId, blockNumber }));
           })
         )
-        .flat(1);
+        .flat(3);
       // response: [{ safeAddress, networkId, blockNumber, nonce }]
-      const safesNonceAtBlock = await gnosisUtils.getSafesNonceAtBlock(getSafesNonceRequest);
+      const safesNonceAtBlock = await gnosisUtils.getSafesNonceAtBlock({ requests: getSafesNonceRequest, networkIdWeb3Map });
 
       // creating a map of at which nonce which transaction hash got executed
       // build a mapping of networkId:accountAddress:nonce:transactionHash
