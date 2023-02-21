@@ -1,5 +1,5 @@
 const { define } = require('src/containerHelper');
-const abiDecoder = require('abi-decoder');
+// const abiDecoder = require('abi-decoder');
 
 module.exports = define(
   'transactionSyncService',
@@ -17,7 +17,8 @@ module.exports = define(
         gnosisSafe: { abi: gnosisSafeAbi },
       },
     },
-    gnosisService,
+    // gnosisService,
+    gnosisOnchainSyncService,
     config,
   }) => {
     const syncTransactionDetails = async ({ metadata, userActions, transactionId, action, executionStatus, networkId }) => {
@@ -126,143 +127,158 @@ module.exports = define(
       });
     };
 
-    const syncTransactionWithOnChainData = async ({ transactionDetails, gnosisContract, networkId, web3RpcInstance }) => {
-      logger.info('reached here');
-      abiDecoder.addABI(gnosisSafeAbi);
-
-      const pendingTransactions = [transactionDetails];
-      const pastTransactions = [transactionDetails];
-
-      const minNonce = transactionDetails.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE].nonce;
-      const maxNonce = transactionDetails.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE].nonce;
-
-      const nonceBlockchainTransactions = await gnosisService.getTransactionsAtNonceRange({
-        web3RpcInstance,
-        gnosisContract,
-        networkId,
-        safeAddress: transactionDetails.account.accountAddress,
-        minNonce,
-        maxNonce,
-      });
-
-      const validatedNonceBlockchainTransactions = [];
-      let blockchainTransactions = Object.values(nonceBlockchainTransactions).flat(2);
-
-      blockchainTransactions = (
-        await Promise.all(
-          blockchainTransactions
-            .map((transaction) => {
-              transaction.decodedData = abiDecoder.decodeMethod(transaction.input);
-              return transaction;
-            })
-            .filter((transaction) => transaction.decodedData.name === 'execTransaction')
-            .map(async (transaction) => {
-              const [
-                { value: to },
-                { value },
-                { value: data },
-                { value: operation },
-                { value: safeTxGas },
-                { value: baseGas },
-                { value: gasPrice },
-                { value: gasToken },
-                { value: refundReceiver },
-                { value: signatures },
-              ] = transaction.decodedData.params;
-
-              const { nonce } = transaction;
-
-              transaction.decodedData = {
-                to,
-                value,
-                data: data || '0x',
-                operation,
-                safeTxGas,
-                baseGas,
-                gasPrice,
-                gasToken,
-                refundReceiver,
-                nonce,
-              };
-
-              const contractTransactionHash = await gnosisContract.methods
-                .getTransactionHash(to, value, data || '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
-                .call();
-
-              transaction.contractTransactionHash = contractTransactionHash;
-
-              transaction.signatures = signatures
-                .slice(2)
-                .match(/.{1,130}/g)
-                .map((signature) => ({
-                  signingAddress: web3.web3.eth.accounts.recover(contractTransactionHash, `0x${signature}`),
-                  signature,
-                }));
-
-              if (validatedNonceBlockchainTransactions[nonce]) {
-                validatedNonceBlockchainTransactions[nonce].push(transaction);
-              } else {
-                validatedNonceBlockchainTransactions[nonce] = [transaction];
-              }
-
-              return transaction;
-            })
-        )
-      ).filter((transaction) => transaction !== null);
-
-      for (const t of blockchainTransactions) {
-        const { contractTransactionHash } = t;
-
-        let transactionFound = false;
-        let transactionId;
-        let transactionStatus;
-
-        const successfulTransaction = pastTransactions.find(
-          ({
-            metadata: {
-              input: {
-                [TRANSACTION.USER_ACTION_STATUS.APPROVE]: { contractTransactionHash: _contractTransactionHash },
-              },
+    const syncTransactionWithOnChainData = async ({ accountAddress, networkId, transactionId, metadata, createdAt }) => {
+      try {
+        await gnosisOnchainSyncService.syncAccountPastTransactions({
+          data: [
+            {
+              accountAddress,
+              networkId,
+              transactionId,
+              metadata,
+              createdAt,
             },
-          }) => contractTransactionHash === _contractTransactionHash
-        );
-        if (successfulTransaction) {
-          transactionFound = true;
-          transactionId = successfulTransaction.id;
-          transactionStatus = TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
-        }
-
-        const failedTransaction = pastTransactions.find(
-          ({
-            metadata: {
-              input: {
-                [TRANSACTION.USER_ACTION_STATUS.REJECT]: { contractTransactionHash: _contractTransactionHash },
-              },
-            },
-          }) => contractTransactionHash === _contractTransactionHash
-        );
-        if (failedTransaction) {
-          transactionFound = true;
-          transactionId = failedTransaction.id;
-          transactionStatus = TRANSACTION.EXECUTION_STATUS.REJECTED;
-        }
-        if (transactionFound) {
-          logger.info(`Updating transaction ${transactionId} to ${transactionStatus} with hash ${t.hash}`);
-          await transactionRepository.update(
-            { executionStatus: transactionStatus, executedAt: new Date(t.timestamp * 1000), transactionHash: t.hash },
-            transactionId
-          );
-        }
+          ],
+        });
+      } catch (error) {
+        logger.error(error);
       }
 
-      await Promise.all(
-        pendingTransactions.map((transaction) => {
-          if (validatedNonceBlockchainTransactions[transaction.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE].nonce]) {
-            return transactionRepository.update({ status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transaction.id);
-          }
-          return Promise.resolve();
-        })
-      );
+      // abiDecoder.addABI(gnosisSafeAbi);
+      //
+      // const pendingTransactions = [transactionDetails];
+      // const pastTransactions = [transactionDetails];
+      //
+      // const minNonce = transactionDetails.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE].nonce;
+      // const maxNonce = transactionDetails.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE].nonce;
+      //
+      // const nonceBlockchainTransactions = await gnosisService.getTransactionsAtNonceRange({
+      //   web3RpcInstance,
+      //   gnosisContract,
+      //   networkId,
+      //   safeAddress: transactionDetails.account.accountAddress,
+      //   minNonce,
+      //   maxNonce,
+      // });
+      //
+      // const validatedNonceBlockchainTransactions = [];
+      // let blockchainTransactions = Object.values(nonceBlockchainTransactions).flat(2);
+      //
+      // blockchainTransactions = (
+      //   await Promise.all(
+      //     blockchainTransactions
+      //       .map((transaction) => {
+      //         transaction.decodedData = abiDecoder.decodeMethod(transaction.input);
+      //         return transaction;
+      //       })
+      //       .filter((transaction) => transaction.decodedData.name === 'execTransaction')
+      //       .map(async (transaction) => {
+      //         const [
+      //           { value: to },
+      //           { value },
+      //           { value: data },
+      //           { value: operation },
+      //           { value: safeTxGas },
+      //           { value: baseGas },
+      //           { value: gasPrice },
+      //           { value: gasToken },
+      //           { value: refundReceiver },
+      //           { value: signatures },
+      //         ] = transaction.decodedData.params;
+      //
+      //         const { nonce } = transaction;
+      //
+      //         transaction.decodedData = {
+      //           to,
+      //           value,
+      //           data: data || '0x',
+      //           operation,
+      //           safeTxGas,
+      //           baseGas,
+      //           gasPrice,
+      //           gasToken,
+      //           refundReceiver,
+      //           nonce,
+      //         };
+      //
+      //         const contractTransactionHash = await gnosisContract.methods
+      //           .getTransactionHash(to, value, data || '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+      //           .call();
+      //
+      //         transaction.contractTransactionHash = contractTransactionHash;
+      //
+      //         transaction.signatures = signatures
+      //           .slice(2)
+      //           .match(/.{1,130}/g)
+      //           .map((signature) => ({
+      //             signingAddress: web3.web3.eth.accounts.recover(contractTransactionHash, `0x${signature}`),
+      //             signature,
+      //           }));
+      //
+      //         if (validatedNonceBlockchainTransactions[nonce]) {
+      //           validatedNonceBlockchainTransactions[nonce].push(transaction);
+      //         } else {
+      //           validatedNonceBlockchainTransactions[nonce] = [transaction];
+      //         }
+      //
+      //         return transaction;
+      //       })
+      //   )
+      // ).filter((transaction) => transaction !== null);
+      //
+      // for (const t of blockchainTransactions) {
+      //   const { contractTransactionHash } = t;
+      //
+      //   let transactionFound = false;
+      //   let transactionId;
+      //   let transactionStatus;
+      //
+      //   const successfulTransaction = pastTransactions.find(
+      //     ({
+      //       metadata: {
+      //         input: {
+      //           [TRANSACTION.USER_ACTION_STATUS.APPROVE]: { contractTransactionHash: _contractTransactionHash },
+      //         },
+      //       },
+      //     }) => contractTransactionHash === _contractTransactionHash
+      //   );
+      //   if (successfulTransaction) {
+      //     transactionFound = true;
+      //     transactionId = successfulTransaction.id;
+      //     transactionStatus = TRANSACTION.EXECUTION_STATUS.SUCCESSFUL;
+      //   }
+      //
+      //   const failedTransaction = pastTransactions.find(
+      //     ({
+      //       metadata: {
+      //         input: {
+      //           [TRANSACTION.USER_ACTION_STATUS.REJECT]: { contractTransactionHash: _contractTransactionHash },
+      //         },
+      //       },
+      //     }) => contractTransactionHash === _contractTransactionHash
+      //   );
+      //   if (failedTransaction) {
+      //     transactionFound = true;
+      //     transactionId = failedTransaction.id;
+      //     transactionStatus = TRANSACTION.EXECUTION_STATUS.REJECTED;
+      //   }
+      //   if (transactionFound) {
+      //     logger.info(`Updating transaction ${transactionId} to ${transactionStatus} with hash ${t.hash}`);
+      //     await transactionRepository.update(
+      //       { executionStatus: transactionStatus, executedAt: new Date(t.timestamp * 1000), transactionHash: t.hash },
+      //       transactionId
+      //     );
+      //   }
+      // }
+      //
+      // await Promise.all(
+      //   pendingTransactions.map((transaction) => {
+      //     if (validatedNonceBlockchainTransactions[transaction.metadata.input[TRANSACTION.USER_ACTION_STATUS.APPROVE].nonce]) {
+      //       return transactionRepository.update({ status: TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE }, transaction.id);
+      //     }
+      //     return Promise.resolve();
+      //   })
+      // );
     };
 
     /**
@@ -291,10 +307,11 @@ module.exports = define(
 
         if (nonce < blockChainNonce) {
           await syncTransactionWithOnChainData({
-            transactionDetails,
-            gnosisContract,
+            accountAddress: transactionDetails.account.accountAddress,
+            transactionId,
             networkId: transactionDetails.account.networkId,
-            web3RpcInstance,
+            metadata: transactionDetails.metadata,
+            createdAt: transactionDetails.createdAt,
           });
         } else {
           await syncTransactionWithGnosisOffChain({

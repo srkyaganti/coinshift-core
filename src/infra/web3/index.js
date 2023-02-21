@@ -160,7 +160,7 @@ module.exports = define('web3', ({ config }) => {
       }
 
       while (true) {
-        console.log(`fetched ${transactionReceipts.length} out of ${transactions.length} transactions`);
+        console.log(`fetched ${transactionReceipts.length} out of ${transactions.length} transactions receipts`);
         if (transactionReceipts.length === transactions.length) {
           break;
         }
