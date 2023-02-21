@@ -2,9 +2,9 @@ const { define } = require('src/containerHelper');
 const _ = require('lodash');
 const abiDecoder = require('abi-decoder');
 const EthDater = require('ethereum-block-by-date');
-const multiSendCallOnlyV130 = require("../../../blockchain/services/evm/gnosis/assets/v1.3.0/multi_send_call_only.json");
-const gnosis = require("../../../../constants/gnosis");
-const {decodeMethod} = require("abi-decoder");
+const { decodeMethod } = require('abi-decoder');
+const multiSendCallOnlyV130 = require('../../../blockchain/services/evm/gnosis/assets/v1.3.0/multi_send_call_only.json');
+const gnosis = require('../../../../constants/gnosis');
 
 module.exports = define(
   'gnosisOnchainSyncService',
@@ -13,15 +13,9 @@ module.exports = define(
     logger,
     sequelize: { sequelize },
     constants: {
-      gnosis: {
-        EXECUTION_SUCCESS_TOPIC,
-        EXECUTION_FAILED_TOPIC,
-      },
+      gnosis: { EXECUTION_SUCCESS_TOPIC, EXECUTION_FAILED_TOPIC },
       TRANSACTION: {
-        USER_ACTION_STATUS: {
-          APPROVE,
-          REJECT
-        },
+        USER_ACTION_STATUS: { APPROVE, REJECT },
         EXECUTION_STATUS: {
           CREATED,
           // NOT_EXECUTABLE,
@@ -44,36 +38,50 @@ module.exports = define(
     eventService,
     config,
   }) => {
+    /**
+     * adding ABIs during initialization that will be used for decoding
+     */
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
 
+    const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
+    const GNOSIS_EXECUTION_TOPICS = [[EXECUTION_SUCCESS_TOPIC, EXECUTION_FAILED_TOPIC]];
+
+    /**
+     * @return {Promise<[]>}: [{ networkId, accountAddress, transactionId, metadata, signingData, createdAt }]
+     * @private
+     */
     const _getInputData = async () =>
       sequelize.query(
         `SELECT account.id AS accountId, account.account_address AS accountAddress, account.networkId AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.signing_data AS signingData, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1;`,
         { type: sequelize.QueryTypes.SELECT }
       );
 
-    const SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN = 'syncAccountPastTransactionsLastRun';
-    const EXPIRY_TIME = 1000 * 60 * 60 * 24 * 7; // 1 week
-    const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
-    const GNOSIS_EXECUTION_TOPICS = [
-      [EXECUTION_SUCCESS_TOPIC, EXECUTION_FAILED_TOPIC],
-    ];
-
-    const _getLastSyncedTimestamp = async ({ transactions, currentTimestamp }) => {
-      const timestamp = await cache.get(SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN);
-
-      if (timestamp) {
-        return timestamp;
-      }
-
+    /**
+     * The last synced timestamp is the latest of:
+     * 1. The oldest transaction timestamp
+     * 2. 30 days ago
+     *
+     * This is used to optimize the number of blocks to lookback for past logs for each network.
+     *
+     * @param transactions:[{ networkId, accountAddress, transactionId, metadata, signingData, createdAt }]
+     * @param currentTimestamp: timestamp in milliseconds
+     * @return {Promise<number>}: timestamp in milliseconds
+     */
+    const _getOldestTimestampToSync = async ({ transactions, currentTimestamp }) => {
       // find the oldest timestamp
-      const oldestTransactionTimestamp = transactions.reduce((min, { createdAt }) => Math.min(min, createdAt.getTime()), Number.MAX_SAFE_INTEGER);
+      const oldestTransactionTimestamp = transactions.reduce((min, { createdAt }) => Math.min(min, createdAt.getTime()), currentTimestamp);
 
       // return latest of oldestTransactionTimestamp and 30 days ago
       return Math.max(oldestTransactionTimestamp, currentTimestamp - THIRTY_DAYS);
     };
 
+    /**
+     *
+     * @param transactions: [{ networkId, accountAddress, transactionId, metadata, signingData, createdAt }]
+     * @return {{}}:  { 1: { oldestBlock, currentBlock, transactions }, 137: { oldestBlock, currentBlock, transactions } }
+     * @private
+     */
     const _getNetworkIdWeb3Map = ({ transactions }) => {
       const networkIdWeb3Map = {};
 
@@ -86,6 +94,15 @@ module.exports = define(
       return networkIdWeb3Map;
     };
 
+    /**
+     *
+     * @param networkIdWeb3Map: { 1: web3Instance, 137: web3Instance }
+     * @param networkIdOldestBlockMap: { 1: 123, 137: 456 }
+     * @param networkIdCurrentBlockMap: { 1: 123, 137: 456 }
+     * @param networkGroupedTransactions: { 1: [{ networkId, accountAddress, transactionId, metadata, signingData, createdAt }], 137: [{ networkId, accountAddress, transactionId, metadata, signingData, createdAt }] }
+     * @return {Promise<{}>}: { 1: [{ transactionHash, blockNumber, logIndex, topics, data, address }], 137: [{ transactionHash, blockNumber, logIndex, topics, data, address }] }
+     * @private
+     */
     const _getPastLogsForNetworks = async ({ networkIdWeb3Map, networkIdOldestBlockMap, networkIdCurrentBlockMap, networkGroupedTransactions }) => {
       const networkIds = Object.keys(networkIdWeb3Map);
 
@@ -105,20 +122,27 @@ module.exports = define(
 
       const results = await Promise.allSettled(requests);
 
-      const networkIdPastLogsMap = {};
+      const result = {};
 
       networkIds.forEach((networkId, index) => {
         const { status, value, reason } = results[index];
         if (status === 'fulfilled') {
-          networkIdPastLogsMap[networkId] = value;
+          result[networkId] = value;
         } else {
           logger.error(`Error while getting past logs for networkId ${networkId}: ${reason}`);
         }
       });
 
-      return networkIdPastLogsMap;
+      return result;
     };
 
+    /**
+     * Returns a map of networkId to the block number at the given timestamp
+     * @param networkIdWeb3Map: { 1: web3Instance, 137: web3Instance }
+     * @param timestamp: timestamp in milliseconds
+     * @return {Promise<{}>}: { 1: blockNumber, 137: blockNumber }
+     * @private
+     */
     const _getNetworkIdBlockMap = async ({ networkIdWeb3Map, timestamp }) => {
       const networkIdOldestBlockMap = {};
 
@@ -144,31 +168,52 @@ module.exports = define(
       return networkIdOldestBlockMap;
     };
 
-    const _splitBatchTransactions = (multiSendData) => {
+    /**
+     * Split gnosis::multisend transaction data into individual gnosis transactions for given account
+     * @param multiSendData: string
+     * @param accountAddress: string
+     * @return {[]}: [{ to, value, input }]
+     * @private
+     */
+    const _splitBatchTransactions = ({ multiSendData, accountAddress }) => {
       let i = 0;
-      const operations = [];
+      const result = [];
 
       while (i < multiSendData.length) {
-        const to = `0x${multiSendData.slice(i + 2, i + 42)}`;
+        const to = web3.toCheckSum(`0x${multiSendData.slice(i + 2, i + 42)}`);
         const value = multiSendData.slice(i + 42, i + 106);
         const dataLength = Number(`0x${multiSendData.slice(i + 106, i + 170)}`) * 2;
         const data = `0x${multiSendData.slice(i + 170, i + 170 + dataLength)}`;
         i = i + 170 + dataLength;
 
-        operations.push({ to, value, input: data });
+        result.push({ to, value, input: data });
       }
 
-      return operations;
+      return result.filter((txn) => txn.to === accountAddress);
     };
 
+    /**
+     * Decode gnosis::multisend transaction input into individual gnosis transactions for a given account
+     * @param transaction: { to, value, input }
+     * @param receipt: { status, logs }
+     * @param accountAddress: string
+     * @return {Promise<[]>}: [{ transaction: { to, value, input }, receipt: { status, logs } }]
+     * @private
+     */
     const _decodeBatchTransaction = async ({ transaction, receipt, accountAddress }) => {
+      accountAddress = web3.toChecksum(accountAddress);
+
       const encodedBatchTxns = abiDecoder.decodeMethod(transaction.input);
+
+      if (!encodedBatchTxns || encodedBatchTxns.name !== 'multiSend') {
+        return [];
+      }
 
       const result = [];
 
-      const internalTxns = _splitBatchTransactions(encodedBatchTxns);
+      const internalTxns = _splitBatchTransactions({ multiSendData: encodedBatchTxns.params[0].value, accountAddress });
 
-      internalTxns.forEach(txn => {
+      internalTxns.forEach((txn) => {
         const { to, value, input } = txn;
         result.push({
           transaction: {
@@ -179,19 +224,26 @@ module.exports = define(
           receipt: {
             status: receipt.status,
             logs: [],
-          }
+          },
         });
       });
 
-      receipt.logs.filter((log) => log.address.toLowerCase() === accountAddress.toLowerCase())
+      receipt.logs
+        .filter((log) => log.address === accountAddress)
         .filter((log) => GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]))
         .forEach((log, index) => {
           result[index].receipt.logs.push(log);
         });
 
       return result;
-    }
+    };
 
+    /**
+     * Decode gnosis::execTransaction transaction input
+     * @param txnInput: string
+     * @return {{data: {data: string, safeTxGas: string, baseGas: string, refundReceiver: string, operation: string, gasPrice: string, to: string, gasToken: string, signatures: string, value: string}, success: boolean}}
+     * @private
+     */
     const _getExecTransactionData = (txnInput) => {
       const decodedData = abiDecoder.decodeMethod(txnInput);
 
@@ -215,6 +267,7 @@ module.exports = define(
       ] = decodedData.params;
 
       // TODO: decode signatures to get signers and add it
+      // NOTE: we need nonce for this, get nonce to this function and add decoded signatures
 
       return {
         success: true,
@@ -229,9 +282,32 @@ module.exports = define(
           gasToken,
           refundReceiver,
           signatures,
-        }
+        },
       };
-    }
+    };
+
+    const _getBlockChainTransactionsAndReceipts = async ({ fetchTransactionsRequest }) => {
+      const [blockchainTransactions, blockchainTransactionReceipts] = await Promise.all([
+        web3.fetchTransactions(fetchTransactionsRequest),
+        web3.fetchTransactionReceipts(fetchTransactionsRequest),
+      ]);
+
+      blockchainTransactions
+        .filter(({ success }) => !success)
+        .forEach(({ networkId, transactionHash }) => {
+          logger.error(`Transaction ${transactionHash} could not be fetched from blockchain for networkId ${networkId}`);
+        });
+      blockchainTransactionReceipts
+        .filter(({ success }) => !success)
+        .forEach(({ networkId, transactionHash }) => {
+          logger.error(`Transaction receipt ${transactionHash} could not be fetched from blockchain for networkId ${networkId}`);
+        });
+
+      return {
+        blockchainTransactions: blockchainTransactions.filter(({ success }) => success),
+        blockchainTransactionReceipts: blockchainTransactionReceipts.filter(({ success }) => success),
+      };
+    };
 
     const syncAccountPastTransactions = async ({ data: transactions }) => {
       // 1. get last synced timestamp for this job or (last created txn timestamp or 1 month whichever is later)
@@ -247,14 +323,14 @@ module.exports = define(
 
       const currentTimestamp = Date.now();
 
-      // get last synced timestamp
-      const lastSyncedTimestamp = _getLastSyncedTimestamp({ transactions, currentTimestamp });
+      // get timestamp for oldest transaction to be synced
+      const oldestTimestamp = _getOldestTimestampToSync({ transactions, currentTimestamp });
 
       // get block numbers at last synced timestamp and current timestamp
       const networkIdWeb3Map = _getNetworkIdWeb3Map({ transactions });
 
       const [networkIdOldestBlockMap, networkIdCurrentBlockMap] = await Promise.all([
-        _getNetworkIdBlockMap({ networkIdWeb3Map, timestamp: lastSyncedTimestamp }),
+        _getNetworkIdBlockMap({ networkIdWeb3Map, timestamp: oldestTimestamp }),
         _getNetworkIdBlockMap({ networkIdWeb3Map, timestamp: currentTimestamp }),
       ]);
 
@@ -266,8 +342,12 @@ module.exports = define(
 
       const networkGroupedTransactionsWithoutBlock = _.groupBy(transactionsWithoutBlock, 'networkId');
       Object.entries(networkGroupedTransactionsWithoutBlock).forEach(([networkId, txns]) => {
+        const currentBlockNumberFound = !!networkIdCurrentBlockMap[networkId];
+        const oldestBlockNumberFound = !!networkIdOldestBlockMap[networkId];
         logger.error(
-          `Transactions ${txns.map(({ transactionId }) => transactionId)} cannot be processed as block number is not found for networkId ${networkId}`
+          `Transactions ${txns.map(
+            ({ transactionId }) => transactionId
+          )} cannot be processed as currentBlockNumber found: ${currentBlockNumberFound} and oldestBlockNumber found: ${oldestBlockNumberFound} networkId ${networkId}`
         );
       });
       // end of section:1
@@ -276,11 +356,11 @@ module.exports = define(
       // transactions which have block numbers can be processed further
 
       // section:2.1
-      // using getPastLogs to identify the transaction hashes that resulted in ExecutionSuccess and ExecutionFailure events
       const transactionsWithBlock = transactions.filter(({ networkId }) => networkIdsWhichHaveBlock.includes(networkId));
 
       const networkGroupedTransactionsWithBlock = _.groupBy(transactionsWithBlock, 'networkId');
 
+      // using getPastLogs to identify the transaction hashes that resulted in ExecutionSuccess and ExecutionFailure events
       const networkIdLogs = _getPastLogsForNetworks({
         networkIdWeb3Map,
         networkIdOldestBlockMap,
@@ -293,7 +373,9 @@ module.exports = define(
 
       for (const [networkId, logs] of Object.entries(networkIdLogs)) {
         const sortedLogs = _.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']);
+
         networkIdAcctAddrDetails[networkId] = {};
+
         sortedLogs.forEach((log) => {
           const { address, transactionHash, blockNumber } = log;
           if (!networkIdAcctAddrDetails[networkId][address]) {
@@ -303,22 +385,21 @@ module.exports = define(
           if (!networkIdAcctAddrDetails[networkId][address][blockNumber]) {
             networkIdAcctAddrDetails[networkId][address][blockNumber] = {
               transactionHashesInOrder: [],
+              transactionHashes: {},
             };
           }
 
           // the transaction hashes are sorted by blockNumber, transactionIndex and logIndex so from oldest to newest
           // we should remove duplicates as well, since multiple transactions can be executed in a single block or as a batch transaction
-          if (!networkIdAcctAddrDetails[networkId][address][blockNumber][transactionHash]) {
+          if (!networkIdAcctAddrDetails[networkId][address][blockNumber].transactionHashes[transactionHash]) {
             networkIdAcctAddrDetails[networkId][address][blockNumber].transactionHashesInOrder.push(transactionHash);
-            networkIdAcctAddrDetails[networkId][address][blockNumber][transactionHash] = {
+            networkIdAcctAddrDetails[networkId][address][blockNumber].transactionHashes[transactionHash] = {
               // this is the count of the number of times tells us the number of transactions batched in a single transaction
               count: 0,
             };
           }
 
-          networkIdAcctAddrDetails[networkId][address][blockNumber][transactionHash] = {
-            count: networkIdAcctAddrDetails[networkId][address][blockNumber][transactionHash].count + 1,
-          };
+          networkIdAcctAddrDetails[networkId][address][blockNumber].transactionHashes[transactionHash].count++;
         });
       }
       // end of section:2.1
@@ -330,34 +411,22 @@ module.exports = define(
       const fetchTransactionsRequest = Object.entries(networkIdAcctAddrDetails)
         .map(([networkId, acctAddrDetails]) => {
           const transactionHashes = Object.values(acctAddrDetails)
-            .map((blockNumberDetails) => {
-              const transactionHashDetails = Object.values(blockNumberDetails);
-              return Object.keys(transactionHashDetails);
-            })
-            .flat();
+            .map((blockNumberDetails) => Object.values(blockNumberDetails).transactionHashesInOrder)
+            .flat(2);
           const uniqueTransactionHashes = _.uniq(transactionHashes);
           return uniqueTransactionHashes.map((transactionHash) => ({ networkId, transactionHash }));
         })
         .flat();
 
-      // response:[{ transactionHash, networkId, success, transaction }]
-      const blockchainTransactions = await web3.fetchTransactions(fetchTransactionsRequest);
-      // response:[{ transactionHash, networkId, success, receipt }]
-      const blockchainTransactionReceipts = await web3.fetchTransactionReceipts(fetchTransactionsRequest);
+      // blockchainTransactions:[{ transactionHash, networkId, transaction }]
+      // blockchainTransactionReceipts:[{ transactionHash, networkId, receipt }]
+      const [blockchainTransactions, blockchainTransactionReceipts] = await _getBlockChainTransactionsAndReceipts({ fetchTransactionsRequest });
 
-      blockchainTransactions.forEach(({ networkId, transactionHash, success, transaction }) => {
-        if (success) {
-          networkIdAcctAddrDetails[networkId].transactions[transactionHash].transaction = transaction;
-        } else {
-          logger.error(`Transaction ${transactionHash} could not be fetched from blockchain for networkId ${networkId}`);
-        }
+      blockchainTransactions.forEach(({ networkId, transactionHash, transaction }) => {
+        networkIdAcctAddrDetails[networkId].transactions[transactionHash].transaction = transaction;
       });
-      blockchainTransactionReceipts.forEach(({ networkId, transactionHash, success, receipt }) => {
-        if (success) {
-          networkIdAcctAddrDetails[networkId].transactions[transactionHash].receipt = receipt;
-        } else {
-          logger.error(`Transaction receipt ${transactionHash} could not be fetched from blockchain for networkId ${networkId}`);
-        }
+      blockchainTransactionReceipts.forEach(({ networkId, transactionHash, receipt }) => {
+        networkIdAcctAddrDetails[networkId].transactions[transactionHash].receipt = receipt;
       });
       // end of section:2.2
 
@@ -385,10 +454,12 @@ module.exports = define(
           let currentNonce = nonce - 1;
           // if txnsInHash is more than one, tag it as batch txn to decode it later
 
-          let internalTxns = [{
-            transaction: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].transaction,
-            receipt: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].receipt,
-          }];
+          let internalTxns = [
+            {
+              transaction: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].transaction,
+              receipt: networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].receipt,
+            },
+          ];
 
           if (txnsInHash > 1) {
             internalTxns = _decodeBatchTransaction({
@@ -402,7 +473,8 @@ module.exports = define(
 
           for (let i = 0; i < txnsInHash; i++) {
             networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].hash = transactionHash;
-            networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].transaction = internalTxns[i].transaction;
+            networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].transaction =
+              internalTxns[i].transaction;
             networkIdAcctAddrDetails[networkId][safeAddress][blockNumber][transactionHash].nonces[currentNonce].receipt = internalTxns[i].receipt;
 
             currentNonce--;
@@ -428,25 +500,23 @@ module.exports = define(
           if (execTransactionData.value === '0x' && execTransactionData.data === '0x') {
             // this transaction was rejected
             // we should mark this transaction as rejected
-          } else {
-            if (
-              approveMetadata.to === execTransactionData.to &&
-              approveMetadata.value === execTransactionData.value &&
-              approveMetadata.data === execTransactionData.data
-            ) {
-              // this transaction was the one that got executed
-              // we should mark this transaction execution status based on the txn receipt status
-              if (txnReceipt.status === false) {
-                // txn failed
-              } else if (txnReceipt.logs[0].topics[0] === EXECUTION_SUCCESS_TOPIC) {
-                // txn success
-              } else {
-                // txn failed
-              }
+          } else if (
+            approveMetadata.to === execTransactionData.to &&
+            approveMetadata.value === execTransactionData.value &&
+            approveMetadata.data === execTransactionData.data
+          ) {
+            // this transaction was the one that got executed
+            // we should mark this transaction execution status based on the txn receipt status
+            if (txnReceipt.status === false) {
+              // txn failed
+            } else if (txnReceipt.logs[0].topics[0] === EXECUTION_SUCCESS_TOPIC) {
+              // txn success
             } else {
-              // some other txn got executed at this nonce
-              // mark this as not executable
+              // txn failed
             }
+          } else {
+            // some other txn got executed at this nonce
+            // mark this as not executable
           }
         }
       });
@@ -457,13 +527,11 @@ module.exports = define(
       // which ever did not match the blockchain txn hash should be marked not executable
       // which ever matched should be marked the status based on hash
       // if nothing matches, we should create that transaction
-
-      // setting the current timestamp for the next run to continue from this timestamp
-      cache.set(SYNC_ACCOUNT_PAST_TRANSACTIONS_LAST_RUN, currentTimestamp, EXPIRY_TIME);
     };
 
     const syncPastTransactions = async () => {
       const input = await _getInputData();
+      if (!input) return;
       await eventService.publishAppEvent([events.GNOSIS_MIGRATION.PAST_TRANSACTION], input);
     };
 
