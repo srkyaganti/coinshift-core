@@ -5,7 +5,7 @@ const util = require('ethereumjs-util');
 const { define } = require('../../containerHelper');
 const chunk = require('lodash/chunk');
 
-module.exports = define('web3', ({ config }) => {
+module.exports = define('web3', ({ config, logger, utils }) => {
   const web3 = new Web3();
 
   const getRpcWeb3Instance = (url) => new Web3(new Web3.providers.HttpProvider(url));
@@ -62,16 +62,14 @@ module.exports = define('web3', ({ config }) => {
   const eipSign = (data, privateKey) => {
     data = eip712.getMessage(JSON.parse(data), true);
     const signedMessage = util.ecsign(data, Buffer.from(privateKey, 'hex'));
-    const signedHash = util.toRpcSig(signedMessage.v, signedMessage.r, signedMessage.s).toString('hex');
-    return signedHash;
+    return util.toRpcSig(signedMessage.v, signedMessage.r, signedMessage.s).toString('hex');
   };
 
   const eipVerify = (signature, signingData) => {
     signingData = eip712.getMessage(JSON.parse(signingData), true);
     const sigDecoded = util.fromRpcSig(signature);
     const recoveredPub = util.ecrecover(Buffer.from(signingData, 'hex'), sigDecoded.v, sigDecoded.r, sigDecoded.s);
-    const recoveredAddress = toCheckSum(`0x${util.pubToAddress(recoveredPub).toString('hex')}`);
-    return recoveredAddress;
+    return toCheckSum(`0x${util.pubToAddress(recoveredPub).toString('hex')}`);
   };
 
   const findImplAddressOfProxyBySlot = async (proxyAddress, slotLocation, networkId) => {
@@ -135,7 +133,7 @@ module.exports = define('web3', ({ config }) => {
         web3BatchRequests[networkId].push(
           web3RpcInstance.eth.getTransactionReceipt.request(transactionHash, (err, receipt) => {
             if (err) {
-              console.log(`Failed to get receipt for ${transactionHash} on network ${networkId}`);
+              logger.error(`Failed to get receipt for ${transactionHash} on network ${networkId}`);
               transactionReceipts.push({ networkId, transactionHash, success: false });
             } else {
               transactionReceipts.push({ networkId, transactionHash, success: true, receipt });
@@ -145,27 +143,30 @@ module.exports = define('web3', ({ config }) => {
       });
 
       for (const [networkId, batchRequests] of Object.entries(web3BatchRequests)) {
-        // chunk batchRequests in batches of 500 using lodash to prevent callback overload
-        const batchRequestsChunks = chunk(batchRequests, 500);
+        // chunk batchRequests in batches of 50 using lodash to prevent callback overload
+        const batchRequestsChunks = chunk(batchRequests, 50);
+
         for (const batchRequestsChunk of batchRequestsChunks) {
+          const fetchedSoFar = transactionReceipts.length;
+          const waitUntil = fetchedSoFar + batchRequestsChunk.length;
+
           const batch = new networkIdWeb3Mapping[networkId].BatchRequest();
           batchRequestsChunk.forEach((batchRequest) => {
             batch.add(batchRequest);
           });
           batch.execute();
 
-          // sleep 1 second
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-      }
+          // wait until the chunk is done
+          while (true) {
+            logger.info(`fetched ${transactionReceipts.length - fetchedSoFar} out of ${batchRequestsChunk.length} receipts`);
+            if (transactionReceipts.length === waitUntil) {
+              break;
+            }
 
-      while (true) {
-        console.log(`fetched ${transactionReceipts.length} out of ${transactions.length} transactions receipts`);
-        if (transactionReceipts.length === transactions.length) {
-          break;
+            // sleep 1 second
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
         }
-        // sleep 1 second
-        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
 
       resolve(transactionReceipts);
@@ -194,7 +195,7 @@ module.exports = define('web3', ({ config }) => {
         web3BatchRequests[networkId].push(
           web3RpcInstance.eth.getTransaction.request(transactionHash, (err, transaction) => {
             if (err) {
-              console.log(`Failed to get transaction for ${transactionHash} on network ${networkId}`);
+              logger.error(`Failed to get transaction for ${transactionHash} on network ${networkId}`);
               result.push({ networkId, transactionHash, success: false });
             } else {
               result.push({ networkId, transactionHash, success: true, transaction });
@@ -204,86 +205,74 @@ module.exports = define('web3', ({ config }) => {
       });
 
       for (const [networkId, batchRequests] of Object.entries(web3BatchRequests)) {
-        // chunk batchRequests in batches of 500 using lodash to prevent callback overload
-        const batchRequestsChunks = chunk(batchRequests, 500);
+        // chunk batchRequests in batches of 50 using lodash to prevent callback overload
+        const batchRequestsChunks = chunk(batchRequests, 50);
+
         for (const batchRequestsChunk of batchRequestsChunks) {
+          const fetchedSoFar = result.length;
+          const waitUntil = fetchedSoFar + batchRequestsChunk.length;
+
           const batch = new networkIdWeb3Mapping[networkId].BatchRequest();
           batchRequestsChunk.forEach((batchRequest) => {
             batch.add(batchRequest);
           });
           batch.execute();
 
-          // sleep 1 second
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-      }
+          // wait until the chunk is done
+          while (true) {
+            logger.info(`fetched ${result.length - fetchedSoFar} out of ${batchRequestsChunk.length} transactions`);
+            if (result.length === waitUntil) {
+              break;
+            }
 
-      while (true) {
-        console.log(`fetched ${result.length} out of ${transactions.length} transactions`);
-        if (result.length === transactions.length) {
-          break;
+            // sleep 1 second
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
         }
-        // sleep 1 second
-        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
 
       resolve(result);
     });
   };
 
-  const fetchBlocks = async (blockNumbers, networkId) => {
+  const fetchBlocks = async ({ blockNumbers, networkId, fetchTransactions = false }) => {
     return new Promise(async (resolve, _) => {
-      const networkIdWeb3Mapping = {};
-
-      const web3BatchRequests = {};
+      const web3RpcInstance = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
 
       const blocks = [];
 
-      blockNumbers.forEach((blockNumber) => {
-        if (!web3BatchRequests.hasOwnProperty(networkId)) {
-          web3BatchRequests[networkId] = [];
+      const batchRequests = blockNumbers.map((blockNumber) =>
+        web3RpcInstance.eth.getBlock.request(blockNumber, fetchTransactions, (err, block) => {
+          if (err) {
+            logger.error(`Failed to get block for ${blockNumber} on network ${networkId}`);
+            blocks.push({ blockNumber, success: false });
+          } else {
+            blocks.push({ blockNumber, success: true, block });
+          }
+        })
+      );
+
+      const batchRequestsChunks = chunk(batchRequests, 50);
+
+      for (const batchRequestsChunk of batchRequestsChunks) {
+        const fetchedSoFar = blocks.length;
+        const waitUntil = fetchedSoFar + batchRequestsChunk.length;
+
+        const batch = new web3RpcInstance.BatchRequest();
+        batchRequestsChunk.forEach((batchRequest) => {
+          batch.add(batchRequest);
+        });
+        batch.execute();
+
+        // wait until the chunk is done
+        while (true) {
+          logger.info(`fetched ${blocks.length - fetchedSoFar} out of ${batchRequestsChunk.length} blocks`);
+          if (blocks.length === waitUntil) {
+            break;
+          }
+
+          await utils.sleep(1000);
         }
-
-        if (!networkIdWeb3Mapping.hasOwnProperty(networkId)) {
-          networkIdWeb3Mapping[networkId] = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
-        }
-
-        const web3RpcInstance = networkIdWeb3Mapping[networkId];
-
-        web3BatchRequests[networkId].push(
-          web3RpcInstance.eth.getBlock.request(blockNumber, (err, block) => {
-            if (err) {
-              console.log(`Failed to get block for ${blockNumber} on network ${networkId}`);
-              blocks.push({ blockNumber, success: false });
-            } else {
-              blocks.push({ blockNumber, success: true, block });
-            }
-          })
-        );
-      });
-
-      for (const [networkId, batchRequests] of Object.entries(web3BatchRequests)) {
-        // chunk batchRequests in batches of 500 using lodash to prevent callback overload
-        const batchRequestsChunks = chunk(batchRequests, 500);
-        for (const batchRequestsChunk of batchRequestsChunks) {
-          const batch = new networkIdWeb3Mapping[networkId].BatchRequest();
-          batchRequestsChunk.forEach((batchRequest) => {
-            batch.add(batchRequest);
-          });
-          batch.execute();
-
-          // sleep 1 second
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-      }
-
-      while (true) {
-        console.log(`fetched ${blocks.length} out of ${blockNumbers.length} blocks`);
-        if (blocks.length === blockNumbers.length) {
-          break;
-        }
-        // sleep 1 second
-        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
 
       resolve(blocks);

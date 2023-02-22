@@ -1,40 +1,76 @@
 const { define } = require('src/containerHelper');
+const chunk = require('lodash/chunk');
 
-module.exports = define('gnosisUtils', () => {
+module.exports = define('gnosisUtils', ({ logger }) => {
   const nonceAbi = [
     { inputs: [], name: 'nonce', outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
   ];
 
-  // This method is dangerous to run with a lot of requests
-  // since it will make a lot of requests to the node
-  // we didn't plan for batching and rate limiting with retries
-  const getSafesNonceAtBlock = async ({ requests, networkIdWeb3Map }) => {
-    const networkSafeContract = {};
+  const getSafesNonceAtBlock = async ({ requests, networkWeb3 }) => {
+    return new Promise(async (resolve) => {
+      const networkBatchRequests = {};
+      const networkSafeContract = {};
 
-    const promises = requests.map(({ networkId, safeAddress, blockNumber }) => {
-      const web3RpcInstance = networkIdWeb3Map[networkId];
+      const result = [];
 
-      if (!networkSafeContract[networkId]) {
-        networkSafeContract[networkId] = {};
+      requests.forEach(({ networkId, address, blockNumber }) => {
+        const web3RpcInstance = networkWeb3[networkId];
+
+        if (!networkSafeContract[networkId]) {
+          networkSafeContract[networkId] = {};
+        }
+
+        if (!networkSafeContract[networkId][address]) {
+          networkSafeContract[networkId][address] = new web3RpcInstance.eth.Contract(nonceAbi, address);
+        }
+
+        const gnosisContract = networkSafeContract[networkId][address];
+
+        if (!networkBatchRequests[networkId]) {
+          networkBatchRequests[networkId] = [];
+        }
+
+        networkBatchRequests[networkId].push(
+          gnosisContract.methods.nonce().call.request({}, blockNumber, (err, nonce) => {
+            if (err) {
+              logger.error(`Failed to get nonce for safe ${address} on network ${networkId} at block ${blockNumber} with error: ${err}`);
+              result.push({ networkId, safeAddress: address, blockNumber, success: false });
+            } else {
+              result.push({ networkId, safeAddress: address, blockNumber, success: true, nonce });
+            }
+          })
+        );
+      });
+
+      for (const [networkId, batchRequests] of Object.entries(networkBatchRequests)) {
+        // chunk batchRequests in batches of 50 using lodash to prevent callback overload
+        const batchRequestsChunks = chunk(batchRequests, 50);
+
+        for (const batchRequestsChunk of batchRequestsChunks) {
+          const fetchedSoFar = result.length;
+          const waitUntil = fetchedSoFar + batchRequestsChunk.length;
+
+          const batch = new networkWeb3[networkId].BatchRequest();
+          batchRequestsChunk.forEach((batchRequest) => {
+            batch.add(batchRequest);
+          });
+          batch.execute();
+
+          // wait until the chunk is done
+          while (true) {
+            logger.info(`fetched ${result.length - fetchedSoFar} out of ${batchRequestsChunk.length} nonces for network ${networkId}`);
+            if (result.length === waitUntil) {
+              break;
+            }
+
+            // sleep 1 second
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+        }
       }
 
-      if (!networkSafeContract[networkId][safeAddress]) {
-        networkSafeContract[networkId][safeAddress] = new web3RpcInstance.eth.Contract(nonceAbi, safeAddress);
-      }
-
-      const gnosisContract = networkSafeContract[networkId][safeAddress];
-
-      return gnosisContract.methods.nonce().call({}, blockNumber);
+      resolve(result.filter((r) => r.success));
     });
-
-    const response = await Promise.allSettled(promises);
-
-    return response.map(({ value: nonce, status, reason: error }, index) => ({
-      ...requests[index],
-      success: status === 'fulfilled',
-      error,
-      nonce,
-    }));
   };
 
   return {
