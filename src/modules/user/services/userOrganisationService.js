@@ -17,9 +17,9 @@ module.exports = define(
     container,
     eventService,
   }) => {
-    const findAllOrganisationsByUserId = async (userId) => {
+    const findAllOrganisationsByUserId = async (userId, { status }) => {
       const transformedOrgDetails = [];
-      const orgDetails = await userOrganisationRepository.findNonPendingOrgInvitationByUserId(userId);
+      const orgDetails = await userOrganisationRepository.findNonPendingOrgInvitationByUserId(userId, { status });
       for (let orgDetail of orgDetails) {
         orgDetail = orgDetail.get({ plain: true });
         transformedOrgDetails.push({
@@ -121,14 +121,13 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User Org not found');
       }
       userOrg = userOrg.get({ plain: true });
-      if (userOrg.status === action) {
+      if ((action === 'ACCEPT' && userOrg.status === 'CREATED') || (action === 'REJECT' && userOrg.status === 'REJECTED')) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${action} Invitation is already taken for the organisation`);
       }
       let status = '';
       status = action;
-      if (action === 'ACCEPT') {
-        status = 'CREATED';
-      }
+      if (action === 'ACCEPT') status = 'CREATED';
+      else if (action === 'REJECT') status = 'REJECTED';
       await userOrganisationRepository.update({ status }, organisationId, userId);
     };
 
