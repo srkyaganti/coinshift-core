@@ -136,7 +136,7 @@ module.exports = {
     },
     137: {
       networkName: 'polygon',
-      networkRpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/${process.env.POLYGON_RPC_API_KEY}`,
+      networkRpcUrl: `https://rpc.ankr.com/polygon`,
       exploreUrl: 'https://polygonscan.com/tx/',
       explorerApiUrl: 'https://api.polygonscan.com/api',
       explorerApiKey: process.env.POLYGON_SCAN_API_KEY,

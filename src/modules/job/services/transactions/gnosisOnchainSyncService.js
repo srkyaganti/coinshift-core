@@ -24,7 +24,8 @@ module.exports = define(
     },
     gnosisUtils,
     config,
-    date,
+    transactionRepository,
+    transactionDecorator: { transaction: txnHook },
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -296,19 +297,6 @@ module.exports = define(
       }
     };
 
-    const _generateBulkUpdateQuery = ({ updates }) => {
-      const query = 'INSERT INTO `transaction` (id, transaction_hash, execution_status, executed_at) VALUES ';
-      const updateQuery =
-        ' ON DUPLICATE KEY UPDATE transaction_hash = VALUES(transaction_hash), execution_status = VALUES(execution_status), executed_at = VALUES(executed_at);';
-      const values = [];
-
-      updates.forEach(({ transactionId, transactionHash, status, executedAt }) => {
-        values.push(`('${transactionId}', '${transactionHash}', '${status}', '${new Date(executedAt * 1000)}')`);
-      });
-
-      return query + values.join(',') + updateQuery;
-    };
-
     const _getNetworkTransactionReceipts = async ({ networkLogs }) => {
       const networkIds = Object.keys(networkLogs);
 
@@ -546,10 +534,13 @@ module.exports = define(
 
       const updates = [];
       // TODO: add insert
+      const networkTransactionHashCount = {};
 
       const dbAddressNonceTxnDetails = _getDbAddressNonceTxnDetails({ transactions });
 
       for (const [networkId, accountBlockNonceTxnDetails] of Object.entries(networkAccountBlockNonceTxnDetails)) {
+        networkTransactionHashCount[networkId] = {};
+
         for (const [address, blockNonceTxnDetails] of Object.entries(accountBlockNonceTxnDetails)) {
           for (const [nonce, txnDetails] of Object.entries(blockNonceTxnDetails)) {
             const { transaction: blockchainTxn, receipt: txnReceipt } = txnDetails;
@@ -575,16 +566,19 @@ module.exports = define(
               const transactionHash = blockchainTxn.hash;
               const { executedAt } = txnReceipt;
 
+              const subTransactionId = networkTransactionHashCount[networkId][transactionHash] || 0;
+              networkTransactionHashCount[networkId][transactionHash] = subTransactionId + 1;
+
               // check reject case
               if (execTransactionData.contractTransactionHash === rejectHash) {
-                updates.push({ transactionId, status: REJECTED, transactionHash, executedAt });
+                updates.push({ transactionId, status: REJECTED, transactionHash, subTransactionId, executedAt });
               } else if (execTransactionData.contractTransactionHash === approveHash) {
                 if (txnReceipt.status === false) {
-                  updates.push({ transactionId, status: FAILED, transactionHash, executedAt });
+                  updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt });
                 } else if ((txnReceipt?.logs || []).some(({ topics }) => topics[0] === EXECUTION_SUCCESS_TOPIC)) {
-                  updates.push({ transactionId, status: SUCCESSFUL, transactionHash, executedAt });
+                  updates.push({ transactionId, status: SUCCESSFUL, transactionHash, subTransactionId, executedAt });
                 } else {
-                  updates.push({ transactionId, status: FAILED, transactionHash, executedAt });
+                  updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt });
                 }
               } else {
                 updates.push({ transactionId, status: NOT_EXECUTABLE, transactionHash: null, executedAt: null });
@@ -594,465 +588,30 @@ module.exports = define(
         }
       }
 
-      logger.info('test');
-      logger.info('test');
-      logger.info('test');
-      logger.info('test');
+      await txnHook(async () => {
+        const updatePromises = updates.map(({ transactionId, transactionHash, subTransactionId, status, executedAt }) =>
+          transactionRepository.update(
+            {
+              executionStatus: status,
+              executedAt: new Date(executedAt * 1000).toDateString().slice(0, 19).replace('T', ' '),
+              transactionHash,
+              subTransactionId,
+            },
+            transactionId
+          )
+        );
 
-      logger.info(`${JSON.stringify(updates)}`);
-
-      // const updateQuery = _generateBulkUpdateQuery({ updates });
-      // await sequelize.query(updateQuery);
+        await Promise.all(updatePromises);
+      });
     };
 
     const syncPastTransactions = async () => {
-      // const input = await _getInputData();
-      // if (input.length === 0) {
-      //   return;
-      // }
-      // await syncAccountPastTransactions({ data: input });
-
-      // test setup
-      // let transactions = require("./databaseTransactions.json");
-
-      let transactions = [
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: '476c4047-e3c3-447f-9f7b-3c58efc5a332',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 25,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0xe3f46013adda9243d436a12343cabddb7c06ed77bfc16f2e4beea488d381ab4b',
-              },
-              APPROVE: {
-                to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33',
-                data: '0x',
-                nonce: 25,
-                value: 1e23,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x5418da4ba08679de14f019decf15d5a43bd1deadfdf77ef82cef498afa51c3cc',
-              },
-            },
-            rawTransaction: { to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33', data: null, value: 1e23 },
-          },
-          createdAt: '2023-02-20 18:08:46',
-        },
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: '5740b351-5ba3-4f8d-acf3-45f588d1d474',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 21,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0xcedc9956392291fc2cd2c088834088daecb2e3ff3bd481696ac137794e834933',
-              },
-              APPROVE: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x0d582f13000000000000000000000000d804ab3355a634aebd45e1252d6208807defd5540000000000000000000000000000000000000000000000000000000000000002',
-                nonce: 21,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x63dd7330df3b50b090c0656e95cd22f129f1243e74bb1643f6b821d1b7c4ee67',
-              },
-            },
-            rawTransaction: {
-              to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-              data: '0x0d582f13000000000000000000000000d804ab3355a634aebd45e1252d6208807defd5540000000000000000000000000000000000000000000000000000000000000002',
-              value: 0,
-            },
-          },
-          createdAt: '2023-02-14 19:52:53',
-        },
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: '6597a75d-1142-4284-af4b-d8e9a478e01b',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 24,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0xf44ec3bc8ba07361356d79e9acd46e4f222c611c9c01241dee5c5ba4fcc87d63',
-              },
-              APPROVE: {
-                to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33',
-                data: '0x',
-                nonce: 24,
-                value: 1e23,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0xb11728c216202a3244a183636f3af845fcf0135f05e9d729c3002eed5c2d12a0',
-              },
-            },
-            rawTransaction: { to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33', data: null, value: 1e23 },
-          },
-          createdAt: '2023-02-17 16:32:16',
-        },
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: '67480740-35ae-4287-9ab9-869c86e54a12',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 23,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x7eec1583ae5dcdded0ceb059a1ce4bec35bc159a4f3b28f3c4bf7241314d24b3',
-              },
-              APPROVE: {
-                to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33',
-                data: '0x',
-                nonce: 23,
-                value: 1e23,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x3de19941b400e02b8e1fc422296efe14141d85f4628a1bdd16a8e9f2a344ad44',
-              },
-            },
-            rawTransaction: { to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33', data: null, value: 1e23 },
-          },
-          createdAt: '2023-02-16 10:06:35',
-        },
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: '7d237963-6b9f-4e92-b5c4-55833fb5c3f9',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 22,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x9c483b070b12dead20ccc9a062dbc30cf6a582f26e15642d130f1f1ae8ee3f8c',
-              },
-              APPROVE: {
-                to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33',
-                data: '0x',
-                nonce: 22,
-                value: 5.08613849692014e22,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x4045a108b765f5bf70b5f942b32baa0315b6de99380ab024588c407449539e0b',
-              },
-            },
-            rawTransaction: { to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33', data: null, value: 5.08613849692014e22 },
-          },
-          createdAt: '2023-02-14 20:02:00',
-        },
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: 'ced88ac1-baaa-4baf-8369-c6f5a9a7428a',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 19,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x8aff66d34b48cba64d908e402e68b589df367330da8442820ca026857e76ecd1',
-              },
-              APPROVE: {
-                to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33',
-                data: '0x',
-                nonce: 19,
-                value: 4e22,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0xbe00a53edcd089e045fb1027a0f6dd3e72eaa4eb206cbeac731e45343486d624',
-              },
-            },
-            rawTransaction: { to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33', data: null, value: 4e22 },
-          },
-          createdAt: '2023-02-11 15:37:42',
-        },
-        {
-          accountAddress: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-          networkId: 137,
-          transactionId: 'ded272ba-b5c3-4823-81c7-b79eb0820df6',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x6832dc0375845b652288eA87aC6a6285437D4701',
-                data: '0x',
-                nonce: 20,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x0a583561ceb3fab3af3bd88e1d81d0b9a636157124b980b05a2404e34df9c971',
-              },
-              APPROVE: {
-                to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33',
-                data: '0x',
-                nonce: 20,
-                value: 5.722595e22,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x80d8e4ad1af17448ce43ed885c79bef43bf0e90e963a2815e51796bfc8489202',
-              },
-            },
-            rawTransaction: { to: '0x58f367E88CC6B7cA9F07b01A3DfA98f1cE952D33', data: null, value: 5.722595e22 },
-          },
-          createdAt: '2023-02-13 19:21:54',
-        },
-        {
-          accountAddress: '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e',
-          networkId: 137,
-          transactionId: '7f5854e3-1764-4121-8bf7-eed18797c357',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e',
-                data: '0x',
-                nonce: 54,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x8650ea16d1b191ab6a3bdde1a6402b1854925bc2360366e8923a1ac1f69b60d7',
-              },
-              APPROVE: {
-                to: '0x9467223908395bb4112d3e740574d7889ee64487',
-                data: '0x',
-                nonce: 54,
-                value: '10000000000000000',
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x5970892478aC8987B7069819eE307D0C255528cc',
-                contractTransactionHash: '0xf626110c9d510ab60539e2873bf67ed13f27906183a4840d8c56cea983642fab',
-              },
-            },
-            decodedInput: { to: '0x9467223908395bb4112d3e740574d7889ee64487', from: null, value: '0x2386f26fc10000', rawData: '0x', networkId: 137 },
-          },
-          createdAt: '2023-02-21 14:19:53',
-        },
-        {
-          accountAddress: '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e',
-          networkId: 137,
-          transactionId: '3c48f43e-44d9-4228-8a60-844faa9dd67d',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e',
-                data: '0x',
-                nonce: 55,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0x3b68ded3ba01fb5f0eb7007731518bdd3457f7f3ac0a7cb5903988356c6aecb4',
-              },
-              APPROVE: {
-                to: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174',
-                data: '0xa9059cbb0000000000000000000000009467223908395bb4112d3e740574d7889ee644870000000000000000000000000000000000000000000000000000000000002710',
-                nonce: 55,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x5970892478aC8987B7069819eE307D0C255528cc',
-                contractTransactionHash: '0x80155d5cf0d5c938c7318b0145955ba75f54a90266c43a31b30d24d0700ef1e1',
-              },
-            },
-            decodedInput: {
-              to: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174',
-              from: null,
-              value: '0x0',
-              rawData:
-                '0xa9059cbb0000000000000000000000009467223908395bb4112d3e740574d7889ee644870000000000000000000000000000000000000000000000000000000000002710',
-              metaInfo: {
-                to: '0x9467223908395bb4112d3e740574d7889ee64487',
-                type: 'ERC20_OUTGOING',
-                token: {
-                  name: 'USD Coin',
-                  symbol: 'USDC',
-                  address: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174',
-                  decimal: 6,
-                  logoUrl: 'https://assets.coingecko.com/coins/images/6319/large/USD_Coin_icon.png?1547042389',
-                },
-                amount: 0.01,
-                contractName: 'USD Coin',
-              },
-              networkId: 137,
-              decodedData: {
-                name: 'transfer',
-                params: [
-                  { name: '_to', type: 'address', value: '0x9467223908395bb4112d3e740574d7889ee64487' },
-                  { name: '_value', type: 'uint256', value: '10000' },
-                ],
-              },
-              internalTransactions: null,
-            },
-          },
-          createdAt: '2023-02-21 14:20:35',
-        },
-        {
-          accountAddress: '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e',
-          networkId: 137,
-          transactionId: 'e2456b7b-554d-4e34-93a7-cc7ae8b03f39',
-          metadata: {
-            input: {
-              REJECT: {
-                to: '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e',
-                data: '0x',
-                nonce: 56,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x0000000000000000000000000000000000000000',
-                contractTransactionHash: '0xc03060980b5a45f1da10344b403612e8524786b99a6fb954370d7ca2d5a10bfa',
-              },
-              APPROVE: {
-                to: '0xD6DF932A45C0f255f85145f286eA0b292B21C90B',
-                data: '0xa9059cbb0000000000000000000000009467223908395bb4112d3e740574d7889ee6448700000000000000000000000000000000000000000000000000038d7ea4c68000',
-                nonce: 56,
-                value: 0,
-                baseGas: 0,
-                gasPrice: 0,
-                gasToken: '0x0000000000000000000000000000000000000000',
-                operation: 0,
-                safeTxGas: 0,
-                refundReceiver: '0x5970892478aC8987B7069819eE307D0C255528cc',
-                contractTransactionHash: '0xc397893cb17004bc9088393d8b6850cc5f241768396c5dd30015d8c532e94a4c',
-              },
-            },
-            decodedInput: {
-              to: '0xD6DF932A45C0f255f85145f286eA0b292B21C90B',
-              from: null,
-              value: '0x0',
-              rawData:
-                '0xa9059cbb0000000000000000000000009467223908395bb4112d3e740574d7889ee6448700000000000000000000000000000000000000000000000000038d7ea4c68000',
-              metaInfo: {
-                to: '0x9467223908395bb4112d3e740574d7889ee64487',
-                type: 'ERC20_OUTGOING',
-                token: {
-                  name: 'Aave',
-                  symbol: 'AAVE',
-                  address: '0xD6DF932A45C0f255f85145f286eA0b292B21C90B',
-                  decimal: 18,
-                  logoUrl: 'https://assets.coingecko.com/coins/images/12645/large/AAVE.png?1601374110',
-                },
-                amount: 0.001,
-                contractName: 'Aave',
-              },
-              networkId: 137,
-              decodedData: {
-                name: 'transfer',
-                params: [
-                  { name: '_to', type: 'address', value: '0x9467223908395bb4112d3e740574d7889ee64487' },
-                  { name: '_value', type: 'uint256', value: '1000000000000000' },
-                ],
-              },
-              internalTransactions: null,
-            },
-          },
-          createdAt: '2023-02-21 14:21:30',
-        },
-      ];
-      for (const transaction of transactions) {
-        transaction.createdAt = date.mysqlDatetimeStringToDate(transaction.createdAt);
+      const input = await _getInputData();
+      if (input.length === 0) {
+        return;
       }
-      transactions = transactions.filter(({ accountAddress }) => accountAddress === '0x188c05a58D210abd83a64cfA15d8f0E91fFE861e');
-      logger.info(`Running on chain sync service`);
-      await syncAccountPastTransactions({ data: transactions });
+      logger.info('started processing pending transactions using onchain sync service');
+      await syncAccountPastTransactions({ data: input });
     };
 
     return {
