@@ -22,7 +22,7 @@ module.exports = {
     gelatoBotJob: '* 0 */6 * * *',
     v1MigrationJob: '* 0 4 * * *',
     gnosisApiSyncJob: '* */2 * * * *',
-    gnosisOnchainSyncPastTransactions: '* */2 * * * *',
+    gnosisOnchainSyncPastTransactions: '* * * * * */2',
   },
 
   secretKey: process.env.SECRET_KEY,
@@ -165,7 +165,7 @@ module.exports = {
     },
     56: {
       networkName: 'binance-smart-chain',
-      networkRpcUrl: `https://rpc.ankr.com/bsc/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
+      networkRpcUrl: `https://bscrpc.com`,
       exploreUrl: 'https://bscscan.com/tx/',
       explorerApiUrl: 'https://api.bscscan.com/api',
       explorerApiKey: process.env.BSC_SCAN_API_KEY,
@@ -194,7 +194,7 @@ module.exports = {
     },
     43114: {
       networkName: 'avalanche',
-      networkRpcUrl: `https://rpc.ankr.com/avalanche/86b90f6c485a73647fbe33ed0d18680a1eeeb94e4dfc02afce87b75456ea79f0`,
+      networkRpcUrl: `https://avalanche.blockpi.network/v1/rpc/public`,
       exploreUrl: 'https://snowtrace.io/tx/',
       explorerApiUrl: 'https://api.snowtrace.io/api',
       explorerApiKey: process.env.SNOWTRACE_API_KEY,

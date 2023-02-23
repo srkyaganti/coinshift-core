@@ -40,7 +40,7 @@ module.exports = define(
         jobName: 'syncPastTransactions',
         pattern: cronConfig.syncPastTransactions,
         fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.ZAPPER),
-        isLocalActive: true,
+        isLocalActive: false,
         isActive: true,
       },
       {
@@ -68,7 +68,7 @@ module.exports = define(
         jobName: 'gnosisApiSyncJob',
         pattern: cronConfig.gnosisApiSyncJob,
         fn: async () => gnosisApiTransactionsSyncService.syncTransactions(),
-        isLocalActive: true,
+        isLocalActive: false,
         isActive: true,
       },
       {
