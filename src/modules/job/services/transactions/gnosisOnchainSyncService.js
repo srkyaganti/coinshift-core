@@ -25,7 +25,6 @@ module.exports = define(
     gnosisUtils,
     config,
     transactionRepository,
-    transactionDecorator: { transaction: txnHook },
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -60,7 +59,7 @@ module.exports = define(
         case '43114':
           return 3000;
         default:
-          return 50000;
+          return config.env === 'local' ? 3000 : 10000;
       }
     };
 
@@ -90,7 +89,7 @@ module.exports = define(
 
       const result = {};
 
-      let counter = 0;
+      const counter = 0;
 
       for (const networkId of networkIds) {
         result[networkId] = [];
@@ -104,23 +103,16 @@ module.exports = define(
 
         const blockRanges = _generateBlockRangesToFetchLogs({ startBlock, endBlock, networkId });
 
-        logger.info(
-          `totalCalls: ${blockRanges.length * addressChunks.length}. blockRanges: ${blockRanges.length}, addressChunks: ${addressChunks.length}`
-        );
-
         for (const addressChunk of addressChunks) {
           // can we lower RPC calls by fetching logs for all addresses in one call?
           for (const blockRange of blockRanges) {
             try {
-              console.log(`${counter++}`);
-
               const logs = await web3Instance.eth.getPastLogs({
                 fromBlock: blockRange.startBlock,
                 toBlock: blockRange.endBlock,
                 address: addressChunk,
                 topics: GNOSIS_EXECUTION_TOPICS,
               });
-              // const logs = [];
 
               const nonRemovedLogs = logs.filter((log) => !log.removed);
               result[networkId] = result[networkId].concat(nonRemovedLogs);
@@ -144,12 +136,8 @@ module.exports = define(
       for (const networkId of networkIds) {
         const logs = networkLogs[networkId];
         const blockNumbers = _.uniq(logs.map(({ blockNumber }) => blockNumber));
-        try {
-          const fetchBlocksResponse = await web3.fetchBlocks({ blockNumbers, networkId, fetchTransactions: true });
-          result[networkId] = fetchBlocksResponse.filter(({ success }) => success).map(({ block }) => block);
-        } catch (error) {
-          logger.error(`Error while fetching blocks for networkId: ${networkId} with error: ${error}`);
-        }
+        const fetchBlocksResponse = await web3.fetchBlocks({ blockNumbers, networkId, fetchTransactions: true });
+        result[networkId] = fetchBlocksResponse.filter(({ success }) => success).map(({ block }) => block);
       }
 
       return result;
@@ -241,60 +229,53 @@ module.exports = define(
     };
 
     const _getExecTransactionData = async ({ txnInput, nonce, networkWeb3, networkId, address }) => {
-      try {
-        const decodedData = abiDecoder.decodeMethod(txnInput);
+      const decodedData = abiDecoder.decodeMethod(txnInput);
 
-        if (!decodedData.name === 'execTransaction') {
-          return {
-            success: false,
-          };
-        }
-
-        const [
-          { value: to },
-          { value },
-          { value: data },
-          { value: operation },
-          { value: safeTxGas },
-          { value: baseGas },
-          { value: gasPrice },
-          { value: gasToken },
-          { value: refundReceiver },
-          { value: signatures },
-        ] = decodedData.params;
-
-        const safeContract = new networkWeb3[networkId].eth.Contract(gnosisSafeAbi, address);
-
-        const contractTransactionHash = await safeContract.methods
-          .getTransactionHash(to, value || '0x', data || '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
-          .call();
-
-        // TODO: use contractTransactionHash and signatures to get signers
-        const signers = [];
-
-        return {
-          success: true,
-          data: {
-            to,
-            value: value || '0',
-            data: data || '0x',
-            operation,
-            safeTxGas,
-            baseGas,
-            gasPrice,
-            gasToken,
-            refundReceiver,
-            signatures,
-          },
-          contractTransactionHash,
-          signers,
-        };
-      } catch (e) {
-        logger.error(`Error while decoding gnosis::execTransaction input: ${e}`);
+      if (!decodedData.name === 'execTransaction') {
         return {
           success: false,
         };
       }
+
+      const [
+        { value: to },
+        { value },
+        { value: data },
+        { value: operation },
+        { value: safeTxGas },
+        { value: baseGas },
+        { value: gasPrice },
+        { value: gasToken },
+        { value: refundReceiver },
+        { value: signatures },
+      ] = decodedData.params;
+
+      const safeContract = new networkWeb3[networkId].eth.Contract(gnosisSafeAbi, address);
+
+      const contractTransactionHash = await safeContract.methods
+        .getTransactionHash(to, value || '0x', data || '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
+        .call();
+
+      // TODO: use contractTransactionHash and signatures to get signers
+      const signers = [];
+
+      return {
+        success: true,
+        data: {
+          to,
+          value: value || '0',
+          data: data || '0x',
+          operation,
+          safeTxGas,
+          baseGas,
+          gasPrice,
+          gasToken,
+          refundReceiver,
+          signatures,
+        },
+        contractTransactionHash,
+        signers,
+      };
     };
 
     const _getNetworkTransactionReceipts = async ({ networkLogs }) => {
@@ -588,21 +569,23 @@ module.exports = define(
         }
       }
 
-      await txnHook(async () => {
-        const updatePromises = updates.map(({ transactionId, transactionHash, subTransactionId, status, executedAt }) =>
-          transactionRepository.update(
-            {
-              executionStatus: status,
-              executedAt: new Date(executedAt * 1000).toDateString().slice(0, 19).replace('T', ' '),
-              transactionHash,
-              subTransactionId,
-            },
-            transactionId
-          )
-        );
+      const updatePromises = updates.map(({ transactionId, transactionHash, subTransactionId, status, executedAt }) =>
+        transactionRepository.update(
+          {
+            executionStatus: status,
+            executedAt: new Date(executedAt * 1000),
+            transactionHash,
+            subTransactionId,
+          },
+          transactionId
+        )
+      );
 
-        await Promise.all(updatePromises);
-      });
+      // NOTE: dear friend, here I am hoping that the db won't break with parallel writes and if they do
+      // I'm hoping the next sync will backfill and living with the fact that a lot of compute cycles already spent coming to this state.
+      // I will rewrite this to use a single update query sometime in the future.
+      // @srikar
+      await Promise.allSettled(updatePromises);
     };
 
     const syncPastTransactions = async () => {
@@ -610,7 +593,6 @@ module.exports = define(
       if (input.length === 0) {
         return;
       }
-      logger.info('started processing pending transactions using onchain sync service');
       await syncAccountPastTransactions({ data: input });
     };
 
