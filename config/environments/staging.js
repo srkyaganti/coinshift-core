@@ -21,10 +21,8 @@ module.exports = {
     superTokenJob: '* 0 3 * * *',
     gelatoBotJob: '* 0 */6 * * *',
     v1MigrationJob: '* 0 4 * * *',
-    // gnosisApiSyncJob: '* */2 * * * *',
-    // gnosisOnchainSyncPastTransactions: '* */2 * * * *',
     gnosisApiSyncJob: '* 0 0 * * *',
-    gnosisOnchainSyncPastTransactions: '* 0 0 * * *',
+    gnosisOnchainSyncPastTransactions: '* */10 * * * *',
   },
 
   secretKey: process.env.SECRET_KEY,
