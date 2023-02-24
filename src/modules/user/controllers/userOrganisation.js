@@ -15,9 +15,10 @@ module.exports = () => {
     try {
       const {
         user: { id: userId },
+        query: { status },
       } = req;
-      logger.info(`Organization Details by ${userId}`);
-      const orgDetails = await userOrganisationService.findAllOrganisationsByUserId(userId);
+      logger.info(`Organization Details by ${userId} ${status && `and with status ${status}`}`);
+      const orgDetails = await userOrganisationService.findAllOrganisationsByUserId(userId, { status });
       res.status(Status.OK).json(Success(orgDetails));
     } catch (e) {
       next(e);
@@ -51,7 +52,11 @@ module.exports = () => {
       const actionProvided = action.toUpperCase();
       logger.info(`Organization confirmation invitation by ${userId} for organisation ${organisationSlug} : action : ${action}`);
       await userOrganisationService.acceptOrRejectInvitation(userId, organisationSlug, actionProvided);
-      res.status(Status.OK).json(Success('Invitation is accepted'));
+      const actionToMsg = {
+        ACCEPT: 'accepted',
+        REJECT: 'rejected',
+      };
+      res.status(Status.OK).json(Success(`Invitation is ${actionToMsg[actionProvided]}}`));
     } catch (e) {
       next(e);
     }

@@ -34,13 +34,13 @@ module.exports = define('userOrganisationRepository', ({ sequelize, constants: {
 
   const update = (data, organisationId, userId) => userOrganisationModel.update(data, { where: { userId, organisationId } });
 
-  const findNonPendingOrgInvitationByUserId = (userId) =>
+  const findNonPendingOrgInvitationByUserId = (userId, { status }) =>
     userOrganisationModel.findAll({
       attributes: ['id', 'userId', 'organisationId', 'role_id', 'status'],
       where: {
         userId,
         isActive: 1,
-        status: Object.values(omit([ORGANISATION_STATUS.PENDING, ORGANISATION_STATUS.REJECTED], ORGANISATION_STATUS)),
+        status: status || Object.values(omit([ORGANISATION_STATUS.PENDING], ORGANISATION_STATUS)),
       },
       include: [
         { model: userModel, as: 'created_by_user', attributes: ['name'] },
