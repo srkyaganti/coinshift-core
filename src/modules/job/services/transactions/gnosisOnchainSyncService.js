@@ -31,11 +31,16 @@ module.exports = define(
 
     const GNOSIS_EXECUTION_TOPICS = [[EXECUTION_SUCCESS_TOPIC, EXECUTION_FAILURE_TOPIC]];
 
-    const _getInputData = async () =>
-      sequelize.query(
-        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1;`,
+    const _getInputData = async () => {
+      const currentTimestamp = new Date().getTime();
+      const oneDayAgoTimestamp = currentTimestamp - 24 * 60 * 60 * 1000;
+      const oneDayAgoMysqlTimestamp = new Date(oneDayAgoTimestamp).toISOString().slice(0, 19).replace('T', ' ');
+
+      return sequelize.query(
+        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
         { type: sequelize.QueryTypes.SELECT }
       );
+    };
 
     const _getOldestTimestampToSync = ({ transactions, currentTimestamp }) =>
       transactions.reduce((min, { createdAt }) => Math.min(min, createdAt.getTime()), currentTimestamp);
@@ -593,6 +598,7 @@ module.exports = define(
       if (input.length === 0) {
         return;
       }
+      logger.info(`Syncing past transactions for ${input.length} accounts using on chain sync service`);
       await syncAccountPastTransactions({ data: input });
     };
 
