@@ -94,8 +94,6 @@ module.exports = define(
 
       const result = {};
 
-      const counter = 0;
-
       for (const networkId of networkIds) {
         result[networkId] = [];
 
@@ -108,6 +106,10 @@ module.exports = define(
 
         const blockRanges = _generateBlockRangesToFetchLogs({ startBlock, endBlock, networkId });
 
+        logger.info(
+          `Block ranges for networkId: ${networkId}, startBlock: ${startBlock}, endBlock: ${endBlock}, addressChunks: ${addressChunks.length}, blockRanges: ${blockRanges.length}`
+        );
+
         for (const addressChunk of addressChunks) {
           // can we lower RPC calls by fetching logs for all addresses in one call?
           for (const blockRange of blockRanges) {
@@ -118,6 +120,10 @@ module.exports = define(
                 address: addressChunk,
                 topics: GNOSIS_EXECUTION_TOPICS,
               });
+
+              logger.info(
+                `Fetched ${logs.length} logs for networkId: ${networkId}, addressChunk: ${addressChunk}, startBlock: ${blockRange.startBlock}, endBlock: ${blockRange.endBlock}`
+              );
 
               const nonRemovedLogs = logs.filter((log) => !log.removed);
               result[networkId] = result[networkId].concat(nonRemovedLogs);
@@ -486,6 +492,14 @@ module.exports = define(
 
       const networkTransactions = _.groupBy(transactions, 'networkId');
 
+      logger.info(
+        `fetching networkLogs with payload:: ${JSON.stringify({
+          networkStartBlock,
+          networkIdEndBlock,
+          networkTransactions,
+        })}`
+      );
+
       // using getPastLogs to identify the transaction hashes that resulted in ExecutionSuccess and ExecutionFailure events
       const networkLogs = await _getNetworkPastLogs({
         networkWeb3,
@@ -615,7 +629,7 @@ module.exports = define(
       if (input.length === 0) {
         return;
       }
-      logger.info(`Syncing past transactions for ${input.length} accounts using on chain sync service`);
+      logger.info(`Syncing past transactions for ${input.length} transactions using on chain sync service`);
       await syncAccountPastTransactions({ data: input });
     };
 
