@@ -520,6 +520,20 @@ module.exports = define(
 
       logger.info(`Fetched all the transaction details for ${transactions.length} transactions`);
 
+      logger.info(
+        `onchain sync service payload: ${JSON.stringify({
+          networksWithBlockRange,
+          unprocessableTransactionIds,
+          transactions,
+          networkTransactions,
+          networkLogs,
+          networkBlocks,
+          networkTransactionReceipts,
+          networkAccountBlockNonce,
+          networkAccountBlockNonceTxnDetails,
+        })}`
+      );
+
       const updates = [];
       // TODO: add insert
       const networkTransactionHashCount = {};
