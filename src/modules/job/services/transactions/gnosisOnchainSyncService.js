@@ -544,6 +544,20 @@ module.exports = define(
       });
 
       logger.info(`Fetched all the transaction details for ${transactions.length} transactions`);
+      logger.info(
+        `networkAccountBlockNonceTxnDetails: ${JSON.stringify({
+          networkLogs,
+          networkBlocks: Object.entries(networkBlocks).map(([networkId, blocks]) => ({
+            networkId,
+            blocks: blocks.map(({ number }) => number),
+          })),
+          networkTransactionReceipts: Object.entries(networkTransactionReceipts).map(([networkId, receipts]) => ({
+            networkId,
+            receipts: Object.keys(receipts),
+          })),
+          networkAccountBlockNonce,
+        })}`
+      );
 
       logger.info(
         `onchain sync service payload: ${JSON.stringify({
