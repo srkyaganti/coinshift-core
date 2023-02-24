@@ -64,18 +64,26 @@ module.exports = define(
         case '43114':
           return 3000;
         default:
-          return config.env === 'local' ? 3000 : 10000;
+          return 3000;
       }
     };
 
     const _generateBlockRangesToFetchLogs = ({ startBlock, endBlock, networkId }) => {
-      // TODO: clean this up to have block range based on networkId
       const blockRange = _getBlockRangeForNetwork(networkId);
 
       const result = [];
 
-      // split minBlock and maxBlock into chunks of 10000
       const chunks = Math.ceil((endBlock - startBlock) / blockRange);
+
+      logger.info(
+        `_generateBlockRangesToFetchLogs:: ${JSON.stringify({
+          startBlock,
+          endBlock,
+          networkId,
+          blockRange,
+          chunks,
+        })}`
+      );
 
       for (let i = 0; i < chunks; i++) {
         const localStartBlock = startBlock + i * blockRange;
@@ -85,6 +93,17 @@ module.exports = define(
           endBlock: localEndBlock,
         });
       }
+
+      logger.info(
+        `_generateBlockRangesToFetchLogs:: ${JSON.stringify({
+          startBlock,
+          endBlock,
+          networkId,
+          blockRange,
+          chunks,
+          result,
+        })}`
+      );
 
       return result;
     };
@@ -491,14 +510,6 @@ module.exports = define(
       transactions = transactions.filter(({ networkId }) => networksWithBlockRange.includes(networkId));
 
       const networkTransactions = _.groupBy(transactions, 'networkId');
-
-      logger.info(
-        `fetching networkLogs with payload:: ${JSON.stringify({
-          networkStartBlock,
-          networkIdEndBlock,
-          networkTransactions,
-        })}`
-      );
 
       // using getPastLogs to identify the transaction hashes that resulted in ExecutionSuccess and ExecutionFailure events
       const networkLogs = await _getNetworkPastLogs({
