@@ -524,7 +524,10 @@ module.exports = define(
         `onchain sync service payload: ${JSON.stringify({
           networksWithBlockRange,
           networkLogs,
-          networkBlocks,
+          networkBlocks: Object.entries(networkBlocks).map(([networkId, blocks]) => ({
+            networkId,
+            blocks: blocks.map(({ number }) => number),
+          })),
           networkTransactionReceipts: Object.entries(networkTransactionReceipts).map(([networkId, receipts]) => ({
             networkId,
             receipts: Object.keys(receipts),
