@@ -585,6 +585,8 @@ module.exports = define(
 
       const dbAddressNonceTxnDetails = _getDbAddressNonceTxnDetails({ transactions });
 
+      logger.info(`dbAddressNonceTxnDetails: ${JSON.stringify(dbAddressNonceTxnDetails)} `);
+
       for (const [networkId, accountBlockNonceTxnDetails] of Object.entries(networkAccountBlockNonceTxnDetails)) {
         networkTransactionHashCount[networkId] = {};
 
@@ -608,6 +610,7 @@ module.exports = define(
 
             if (!dbTransaction) {
               // TODO: insert
+              logger.info(`Transaction with nonce ${nonce} and address ${address} in networkId ${networkId} not found in db`);
             } else {
               const { transactionId, approveHash, rejectHash } = dbTransaction;
               const transactionHash = blockchainTxn.hash;
