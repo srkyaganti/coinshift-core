@@ -523,12 +523,12 @@ module.exports = define(
       logger.info(
         `onchain sync service payload: ${JSON.stringify({
           networksWithBlockRange,
-          unprocessableTransactionIds,
-          transactions,
-          networkTransactions,
           networkLogs,
           networkBlocks,
-          networkTransactionReceipts,
+          networkTransactionReceipts: Object.entries(networkTransactionReceipts).map(([networkId, receipts]) => ({
+            networkId,
+            receipts: Object.keys(receipts),
+          })),
           networkAccountBlockNonce,
           networkAccountBlockNonceTxnDetails,
         })}`
