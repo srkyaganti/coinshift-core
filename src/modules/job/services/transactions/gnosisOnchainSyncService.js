@@ -431,6 +431,7 @@ module.exports = define(
               }
 
               let currentNonce = nonceAfterBlock - 1;
+              let subTransactionId = internalTxns.length - 1;
 
               for (let i = 0; i < internalTxns.length; i++) {
                 if (!result[networkId]) result[networkId] = {};
@@ -439,8 +440,10 @@ module.exports = define(
                   transactionHash,
                   transaction: internalTxns[i].transaction,
                   receipt: internalTxns[i].receipt,
+                  subTransactionId,
                 };
                 currentNonce--;
+                subTransactionId--;
               }
             }
           }
@@ -587,7 +590,7 @@ module.exports = define(
 
         for (const [address, blockNonceTxnDetails] of Object.entries(accountBlockNonceTxnDetails)) {
           for (const [nonce, txnDetails] of Object.entries(blockNonceTxnDetails)) {
-            const { transaction: blockchainTxn, receipt: txnReceipt } = txnDetails;
+            const { transaction: blockchainTxn, receipt: txnReceipt, subTransactionId } = txnDetails;
 
             const execTransactionData = await _getExecTransactionData({
               txnInput: blockchainTxn.input,
@@ -609,9 +612,6 @@ module.exports = define(
               const { transactionId, approveHash, rejectHash } = dbTransaction;
               const transactionHash = blockchainTxn.hash;
               const { executedAt } = txnReceipt;
-
-              const subTransactionId = networkTransactionHashCount[networkId][transactionHash] || 0;
-              networkTransactionHashCount[networkId][transactionHash] = subTransactionId + 1;
 
               // check reject case
               if (execTransactionData.contractTransactionHash === rejectHash) {
@@ -646,7 +646,10 @@ module.exports = define(
         )
       );
 
-      await Promise.allSettled(updatePromises);
+      const updateResponse = await Promise.allSettled(updatePromises);
+      updateResponse
+        .filter(({ status }) => status !== 'fulfilled')
+        .forEach(({ reason }) => logger.error(`Error while updating transaction status: ${reason}`));
     };
 
     const syncPastTransactions = async () => {
