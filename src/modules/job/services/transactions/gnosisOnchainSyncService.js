@@ -518,6 +518,8 @@ module.exports = define(
         networkAccountBlockNonce,
       });
 
+      logger.info(`Fetched all the transaction details for ${transactions.length} transactions`);
+
       const updates = [];
       // TODO: add insert
       const networkTransactionHashCount = {};
@@ -574,6 +576,8 @@ module.exports = define(
         }
       }
 
+      logger.info(`Updating transactions::${JSON.stringify(updates.length)}`);
+
       const updatePromises = updates.map(({ transactionId, transactionHash, subTransactionId, status, executedAt }) =>
         transactionRepository.update(
           {
@@ -586,10 +590,6 @@ module.exports = define(
         )
       );
 
-      // NOTE: dear friend, here I am hoping that the db won't break with parallel writes and if they do
-      // I'm hoping the next sync will backfill and living with the fact that a lot of compute cycles already spent coming to this state.
-      // I will rewrite this to use a single update query sometime in the future.
-      // @srikar
       await Promise.allSettled(updatePromises);
     };
 
