@@ -22,7 +22,7 @@ module.exports = {
     gelatoBotJob: '* 0 */6 * * *',
     v1MigrationJob: '* 0 4 * * *',
     gnosisApiSyncJob: '* 0 0 * * *',
-    gnosisOnchainSyncPastTransactions: '* */2 * * * *',
+    gnosisOnchainSyncPastTransactions: '* * * */2 * *',
   },
 
   secretKey: process.env.SECRET_KEY,

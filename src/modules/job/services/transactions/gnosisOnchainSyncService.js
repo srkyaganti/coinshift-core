@@ -14,6 +14,7 @@ module.exports = define(
         USER_ACTION_STATUS: { APPROVE, REJECT },
         EXECUTION_STATUS: { CREATED, NOT_EXECUTABLE, REJECTED, SUCCESSFUL, FAILED },
       },
+      TAG_TYPES,
     },
     web3,
     gnosisAssets: {
@@ -25,6 +26,11 @@ module.exports = define(
     gnosisUtils,
     config,
     transactionRepository,
+    entityTaggingRepository,
+    transactionNotesRepository,
+    transactionOperationRepository,
+    transactionUserActionRepository,
+    transactionDecorator: { transaction: databaseTransaction },
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -33,11 +39,11 @@ module.exports = define(
 
     const _getInputData = async () => {
       const currentTimestamp = new Date().getTime();
-      const oneDayAgoTimestamp = currentTimestamp - 24 * 60 * 60 * 1000;
+      const oneDayAgoTimestamp = currentTimestamp - 27 * 24 * 60 * 60 * 1000;
       const oneDayAgoMysqlTimestamp = new Date(oneDayAgoTimestamp).toISOString().slice(0, 19).replace('T', ' ');
 
       return sequelize.query(
-        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
+        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
         { type: sequelize.QueryTypes.SELECT }
       );
     };
@@ -64,6 +70,7 @@ module.exports = define(
         case '43114':
           return 3000;
         default:
+          // TODO: increase this based on node provider used
           return 3000;
       }
     };
@@ -75,16 +82,6 @@ module.exports = define(
 
       const chunks = Math.ceil((endBlock - startBlock) / blockRange);
 
-      logger.info(
-        `_generateBlockRangesToFetchLogs:: ${JSON.stringify({
-          startBlock,
-          endBlock,
-          networkId,
-          blockRange,
-          chunks,
-        })}`
-      );
-
       for (let i = 0; i < chunks; i++) {
         const localStartBlock = startBlock + i * blockRange;
         const localEndBlock = Math.min(localStartBlock + blockRange - 1, endBlock);
@@ -93,17 +90,6 @@ module.exports = define(
           endBlock: localEndBlock,
         });
       }
-
-      logger.info(
-        `_generateBlockRangesToFetchLogs:: ${JSON.stringify({
-          startBlock,
-          endBlock,
-          networkId,
-          blockRange,
-          chunks,
-          result,
-        })}`
-      );
 
       return result;
     };
@@ -125,10 +111,6 @@ module.exports = define(
 
         const blockRanges = _generateBlockRangesToFetchLogs({ startBlock, endBlock, networkId });
 
-        logger.info(
-          `Block ranges for networkId: ${networkId}, startBlock: ${startBlock}, endBlock: ${endBlock}, addressChunks: ${addressChunks.length}, blockRanges: ${blockRanges.length}`
-        );
-
         for (const addressChunk of addressChunks) {
           // can we lower RPC calls by fetching logs for all addresses in one call?
           for (const blockRange of blockRanges) {
@@ -139,10 +121,6 @@ module.exports = define(
                 address: addressChunk,
                 topics: GNOSIS_EXECUTION_TOPICS,
               });
-
-              logger.info(
-                `Fetched ${logs.length} logs for networkId: ${networkId}, addressChunk: ${addressChunk}, startBlock: ${blockRange.startBlock}, endBlock: ${blockRange.endBlock}`
-              );
 
               const nonRemovedLogs = logs.filter((log) => !log.removed);
               result[networkId] = result[networkId].concat(nonRemovedLogs);
@@ -459,6 +437,7 @@ module.exports = define(
       transactions.forEach((transaction) => {
         const {
           transactionId,
+          accountId,
           networkId,
           accountAddress,
           metadata: {
@@ -474,6 +453,7 @@ module.exports = define(
 
         result[networkId][accountAddress][nonce] = {
           transactionId,
+          accountId,
           approveHash,
           rejectHash,
         };
@@ -482,8 +462,126 @@ module.exports = define(
       return result;
     };
 
+    const _copyTagsFromConflictedToReconciledTransaction = async ({ transactionId, conflictingTransaction }) => {
+      const conflictingTransactionTags = await entityTaggingRepository.findAllBy(['tagId'], {
+        isActive: true,
+        entityType: TAG_TYPES.TRANSACTION,
+        entityId: conflictingTransaction.id,
+      });
+
+      await Promise.all(
+        conflictingTransactionTags.map(({ tagId }) =>
+          entityTaggingRepository.create({
+            entityType: TAG_TYPES.TRANSACTION,
+            entityId: transactionId,
+            tagId,
+            isActive: true,
+          })
+        )
+      );
+    };
+
+    /**
+     * Append notes from the conflicting transaction to the reconciled transaction or create a new note if it doesn't exist
+     * @param transactionId: string
+     * @param conflictingTransaction: Transaction
+     * @return {Promise<void>}
+     * @private
+     */
+    const _copyNotesFromConflictedToReconciledTransaction = async ({ transactionId, conflictingTransaction }) => {
+      const conflictingTransactionNotes = await transactionNotesRepository.findAllBy(['organisationId', 'notes'], {
+        transactionId: conflictingTransaction.id,
+      });
+
+      const transactionNotes = await transactionNotesRepository.findAllBy(['id', 'organisationId', 'notes'], {
+        transactionId,
+      });
+
+      const transactionNotePromises = [];
+
+      _.intersectionBy(transactionNotes, conflictingTransactionNotes, 'organisationId').forEach(({ id, organisationId: _organisationId, notes }) => {
+        const conflictingTransactionNote = conflictingTransactionNotes.find(({ organisationId }) => organisationId === _organisationId);
+        transactionNotePromises.push(transactionNotesRepository.update({ notes: `${notes} | ${conflictingTransactionNote.note}` }, { id }));
+      });
+
+      _.differenceBy(conflictingTransactionNotes, transactionNotes, 'organisationId').forEach(({ _organisationId, notes }) => {
+        transactionNotePromises.push(
+          transactionNotesRepository.create({
+            notes,
+            transactionId,
+            organisationId: _organisationId,
+          })
+        );
+      });
+
+      await Promise.all(transactionNotePromises);
+    };
+
+    const _repairTransactions = async ({ failedTransactions }) => {
+      logger.info(`Attempting repair for ${failedTransactions.length} transactions`);
+
+      const repairPromises = failedTransactions.map(
+        async ({ executionStatus, executedAt, transactionHash, subTransactionId, accountId, transactionId }) => {
+          const conflictingTransaction = await transactionRepository.findBy(['id'], {
+            transactionHash,
+            subTransactionId,
+            accountId,
+            origin: 'ZAPPER',
+          });
+
+          if (!conflictingTransaction) {
+            logger.error(`No conflicting transaction found for ${transactionHash} - ${subTransactionId} - ${accountId}, but it should exist`);
+            return Promise.resolve();
+          }
+
+          return databaseTransaction(async () => {
+            try {
+              // copy tags from zapper transaction to reconciled transaction
+              await _copyTagsFromConflictedToReconciledTransaction({ transactionId, conflictingTransaction });
+
+              // appending notes from zapper transaction to reconciled transaction or create a new note if it doesn't exist
+              await _copyNotesFromConflictedToReconciledTransaction({ transactionId, conflictingTransaction });
+
+              // delete tags
+              await entityTaggingRepository.destroy({ where: { entityType: TAG_TYPES.TRANSACTION, entityId: conflictingTransaction.id } });
+
+              // delete notes
+              await transactionNotesRepository.destroy({ where: { transactionId: conflictingTransaction.id } });
+
+              // delete zapper transaction operation
+              await transactionOperationRepository.deleteByTransactionId(conflictingTransaction.id);
+
+              // delete zapper transaction user action
+              await transactionUserActionRepository.destroy({ where: { transactionId: conflictingTransaction.id } });
+
+              // delete zapper transaction
+              await transactionRepository.destroy({ where: { id: conflictingTransaction.id } });
+
+              // update the reconciled transaction
+              await transactionRepository.update(
+                {
+                  executionStatus,
+                  executedAt,
+                  transactionHash,
+                  subTransactionId,
+                },
+                transactionId
+              );
+            } catch (error) {
+              logger.error(
+                `Failed to repair transaction ${transactionId} - ${transactionHash} - ${subTransactionId} - ${accountId} with error: ${error}`
+              );
+              console.error(error);
+              throw error;
+            }
+          })();
+        }
+      );
+
+      await Promise.allSettled(repairPromises);
+    };
+
     const syncAccountPastTransactions = async ({ data: transactions }) => {
-      // TODO: remove this after we have checksummed addresses in the database
       transactions.forEach((transaction) => {
         transaction.accountAddress = web3.toCheckSum(transaction.accountAddress);
       });
@@ -546,46 +644,11 @@ module.exports = define(
         networkAccountBlockNonce,
       });
 
-      logger.info(`Fetched all the transaction details for ${transactions.length} transactions`);
-      logger.info(
-        `networkAccountBlockNonceTxnDetails: ${JSON.stringify({
-          networkLogs,
-          networkBlocks: Object.entries(networkBlocks).map(([networkId, blocks]) => ({
-            networkId,
-            blocks: blocks.map(({ number }) => number),
-          })),
-          networkTransactionReceipts: Object.entries(networkTransactionReceipts).map(([networkId, receipts]) => ({
-            networkId,
-            receipts: Object.keys(receipts),
-          })),
-          networkAccountBlockNonce,
-        })}`
-      );
-
-      logger.info(
-        `onchain sync service payload: ${JSON.stringify({
-          networksWithBlockRange,
-          networkLogs,
-          networkBlocks: Object.entries(networkBlocks).map(([networkId, blocks]) => ({
-            networkId,
-            blocks: blocks.map(({ number }) => number),
-          })),
-          networkTransactionReceipts: Object.entries(networkTransactionReceipts).map(([networkId, receipts]) => ({
-            networkId,
-            receipts: Object.keys(receipts),
-          })),
-          networkAccountBlockNonce,
-          networkAccountBlockNonceTxnDetails,
-        })}`
-      );
-
       const updates = [];
       // TODO: add insert
       const networkTransactionHashCount = {};
 
       const dbAddressNonceTxnDetails = _getDbAddressNonceTxnDetails({ transactions });
-
-      logger.info(`dbAddressNonceTxnDetails: ${JSON.stringify(dbAddressNonceTxnDetails)} `);
 
       for (const [networkId, accountBlockNonceTxnDetails] of Object.entries(networkAccountBlockNonceTxnDetails)) {
         networkTransactionHashCount[networkId] = {};
@@ -609,59 +672,84 @@ module.exports = define(
             const dbTransaction = dbAddressNonceTxnDetails[networkId]?.[address]?.[nonce];
 
             if (!dbTransaction) {
-              // TODO: insert
-              logger.info(`Transaction with nonce ${nonce} and address ${address} in networkId ${networkId} not found in db`);
+              // TODO: insert transaction if not present in the database since
             } else {
-              const { transactionId, approveHash, rejectHash } = dbTransaction;
+              const { transactionId, approveHash, rejectHash, accountId } = dbTransaction;
               const transactionHash = blockchainTxn.hash;
               const { executedAt } = txnReceipt;
 
               // check reject case
               if (execTransactionData.contractTransactionHash === rejectHash) {
-                updates.push({ transactionId, status: REJECTED, transactionHash, subTransactionId, executedAt });
+                updates.push({ transactionId, status: REJECTED, transactionHash, subTransactionId, executedAt, accountId });
               } else if (execTransactionData.contractTransactionHash === approveHash) {
                 if (txnReceipt.status === false) {
-                  updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt });
+                  updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt, accountId });
                 } else if ((txnReceipt?.logs || []).some(({ topics }) => topics[0] === EXECUTION_SUCCESS_TOPIC)) {
-                  updates.push({ transactionId, status: SUCCESSFUL, transactionHash, subTransactionId, executedAt });
+                  updates.push({ transactionId, status: SUCCESSFUL, transactionHash, subTransactionId, executedAt, accountId });
                 } else {
-                  updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt });
+                  updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt, accountId });
                 }
               } else {
-                updates.push({ transactionId, status: NOT_EXECUTABLE, transactionHash: null, executedAt: null });
+                updates.push({ transactionId, status: NOT_EXECUTABLE, transactionHash: null, executedAt: null, accountId });
               }
             }
           }
         }
       }
 
-      logger.info(`Updating transactions::${JSON.stringify(updates.length)}`);
-
-      const updatePromises = updates.map(({ transactionId, transactionHash, subTransactionId, status, executedAt }) =>
+      const updatePromises = updates.map(({ transactionId, transactionHash, subTransactionId, accountId, status, executedAt }) =>
         transactionRepository.update(
           {
             executionStatus: status,
             executedAt: new Date(executedAt * 1000),
             transactionHash,
             subTransactionId,
+            accountId,
           },
           transactionId
         )
       );
 
       const updateResponse = await Promise.allSettled(updatePromises);
-      updateResponse
-        .filter(({ status }) => status !== 'fulfilled')
-        .forEach(({ reason }) => logger.error(`Error while updating transaction status: ${reason}`));
+
+      logger.info(`Reconciled ${updatePromises.length - updateResponse.length} transactions successfully`);
+
+      const failedTransactions = updateResponse.map(
+        ({
+          reason: {
+            original: {
+              parameters: [executionStatus, executedAt, transactionHash, subTransactionId, accountId, transactionId],
+            },
+          },
+        }) => ({
+          executionStatus,
+          executedAt,
+          transactionHash,
+          subTransactionId,
+          accountId,
+          transactionId,
+        })
+      );
+      await _repairTransactions({ failedTransactions });
     };
 
     const syncPastTransactions = async () => {
-      const input = await _getInputData();
-      if (input.length === 0) {
-        return;
+      try {
+        const input = await _getInputData();
+        if (input.length === 0) {
+          return;
+        }
+
+        // if redis lock is present, return
+        // the next time this function is called, it will try to reconcile the transactions again
+
+        logger.info(`Reconciling ${input.length} transactions using on chain sync service`);
+        await syncAccountPastTransactions({ data: input });
+      } catch (error) {
+        logger.error(`Error while reconciling on chain transactions using on chain sync service: ${error}`);
       }
-      logger.info(`Syncing past transactions for ${input.length} transactions using on chain sync service`);
-      await syncAccountPastTransactions({ data: input });
+
+      // TODO: remove redis lock after the sync is complete
     };
 
     return {

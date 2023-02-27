@@ -24,6 +24,8 @@ module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
 
   const update = async (data, userId, transactionId) => transactionUserActionsModel.update(data, { where: { userId, transactionId } });
 
+  const destroy = async ({ where }) => transactionUserActionsModel.destroy({ where });
+
   return {
     create,
     findAllBy,
@@ -31,5 +33,6 @@ module.exports = define('transactionUserActionRepository', ({ sequelize }) => {
     findBy,
     bulkCreate,
     bulkUpdate,
+    destroy,
   };
 });

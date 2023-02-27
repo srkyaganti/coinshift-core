@@ -15,6 +15,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const create = async (data) => transactionModel.create(data);
 
+  const destroy = async ({ where }) => transactionModel.destroy({ where });
+
   const findAllBy = async (attributesArr, search) => transactionModel.findAll({ attributes: attributesArr, where: search });
 
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
@@ -351,5 +353,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findLatestPendingNonceByOrganisationId,
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
+    destroy,
   };
 });

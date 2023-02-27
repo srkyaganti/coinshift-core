@@ -14,11 +14,14 @@ module.exports = define('transactionNotesRepository', ({ sequelize, constants: {
 
   const update = async (data, whereClause) => transactionNotesModel.update(data, { where: whereClause });
 
+  const destroy = async ({ where }) => transactionNotesModel.destroy({ where });
+
   return {
     create,
     findAllBy,
     update,
     findBy,
     findAndCountAll,
+    destroy,
   };
 });
