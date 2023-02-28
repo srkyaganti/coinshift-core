@@ -32,6 +32,7 @@ module.exports = define(
     transactionUserActionRepository,
     transactionDecorator: { transaction: databaseTransaction },
     lock,
+    date,
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -40,13 +41,13 @@ module.exports = define(
 
     const _getInputData = async () => {
       const currentTimestamp = new Date().getTime();
-      const oneHourAgoTimestamp = currentTimestamp - 60 * 60 * 1000;
-      const oneDayAgoMysqlTimestamp = new Date(oneHourAgoTimestamp).toISOString().slice(0, 19).replace('T', ' ');
+      const oneHourAgoTimestamp = date.timestampToMomentDate(currentTimestamp - 60 * 60 * 1000).format('YYYY-MM-DD HH:mm:ss');
 
-      return sequelize.query(
-        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
-        { type: sequelize.QueryTypes.SELECT }
-      );
+      const query = `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneHourAgoTimestamp}';`;
+
+      logger.info(`onchain sync query: ${query}`);
+
+      return sequelize.query(query, { type: sequelize.QueryTypes.SELECT });
     };
 
     const _getOldestTimestampToSync = ({ transactions, currentTimestamp }) =>
@@ -735,8 +736,6 @@ module.exports = define(
     };
 
     const syncPastTransactions = async () => {
-      const lockName = 'on-chain-sync-lock';
-
       const jobLock = await lock.constructRedisLock({
         retryCount: 0,
       });
@@ -744,25 +743,20 @@ module.exports = define(
       try {
         const input = await _getInputData();
         if (input.length === 0) {
+          logger.info(`No transactions to reconcile using on chain sync service`);
           return;
         }
 
-        try {
-          logger.info(`Acquiring lock for ${lockName} job`);
-          await lock.lockResource(jobLock, 'lockName', 1000 * 60 * 15); // 15 minutes locking
-          logger.info(`Acquired lock for ${lockName} job`);
-        } catch (error) {
-          logger.warn(`Could not acquire lock for ${lockName} job`);
-          return;
-        }
+        const lockName = 'on-chain-sync-lock';
+        await lock.lockResource(jobLock, lockName, 1000 * 60 * 15); // 15 minutes locking
 
         logger.info(`Reconciling ${input.length} transactions using on chain sync service`);
         await syncAccountPastTransactions({ data: input });
       } catch (error) {
         logger.error(`Error while reconciling on chain transactions using on chain sync service: ${error}`);
+      } finally {
+        await lock.unlockResource(jobLock);
       }
-
-      await lock.unlockResource(jobLock);
     };
 
     return {
