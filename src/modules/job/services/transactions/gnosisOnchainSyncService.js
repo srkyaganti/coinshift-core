@@ -728,6 +728,8 @@ module.exports = define(
           transactionId,
         })
       );
+
+      logger.info(`Failed to reconcile ${JSON.stringify(updatePromises)} transactions`);
       await _repairTransactions({ failedTransactions });
     };
 
