@@ -15,6 +15,7 @@ module.exports = define(
         EXECUTION_STATUS: { CREATED, NOT_EXECUTABLE, REJECTED, SUCCESSFUL, FAILED, SUBMITTED },
       },
       TAG_TYPES,
+      events,
     },
     web3,
     gnosisAssets: {
@@ -33,6 +34,7 @@ module.exports = define(
     transactionDecorator: { transaction: databaseTransaction },
     lock,
     date,
+    eventService,
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -42,7 +44,7 @@ module.exports = define(
     const _getInputData = async () => {
       const currentTimestamp = new Date().getTime();
       const oneDayAgoTimestamp = date
-        .timestampToMomentDate(Math.floor((currentTimestamp - 1000 * 24 * 60 * 60 * 1000) / 1000))
+        .timestampToMomentDate(Math.floor((currentTimestamp - 24 * 60 * 60 * 1000) / 1000))
         .format('YYYY-MM-DD HH:mm:ss');
       const query = `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND transaction.created_at >= '${oneDayAgoTimestamp}';`;
       return sequelize.query(query, { type: sequelize.QueryTypes.SELECT });
@@ -121,6 +123,10 @@ module.exports = define(
                 address: addressChunk,
                 topics: GNOSIS_EXECUTION_TOPICS,
               });
+
+              logger.info(
+                `Fetched ${logs.length} logs for networkId: ${networkId}, startBlock: ${blockRange.startBlock}, endBlock: ${blockRange.endBlock}`
+              );
 
               const nonRemovedLogs = logs.filter((log) => !log.removed);
               result[networkId] = result[networkId].concat(nonRemovedLogs);
@@ -518,6 +524,8 @@ module.exports = define(
     };
 
     const _repairTransactions = async ({ failedTransactions }) => {
+      if (!failedTransactions.length) return;
+
       logger.info(`Attempting repair for ${failedTransactions.length} transactions`);
 
       const repairPromises = failedTransactions.map(
@@ -581,7 +589,22 @@ module.exports = define(
       await Promise.allSettled(repairPromises);
     };
 
-    const syncAccountPastTransactions = async ({ data: transactions }) => {
+    const syncPastTransactions = async () => {
+      let transactions = await _getInputData();
+
+      if (transactions.length === 0) {
+        logger.info(`No transactions to reconcile using on chain sync service`);
+        return;
+      }
+
+      const jobLock = await lock.constructRedisLock({
+        retryCount: 0,
+      });
+      const lockName = 'on-chain-sync-lock';
+      await lock.lockResource(jobLock, lockName, 1000 * 60 * 10); // 10 minutes locking
+
+      logger.info(`Reconciling ${transactions.length} transactions using on chain sync service`);
+
       transactions.forEach((transaction) => {
         transaction.accountAddress = web3.toCheckSum(transaction.accountAddress);
       });
@@ -740,31 +763,8 @@ module.exports = define(
       await _repairTransactions({ failedTransactions });
     };
 
-    const syncPastTransactions = async () => {
-      const jobLock = await lock.constructRedisLock({
-        retryCount: 0,
-      });
-
-      try {
-        const input = await _getInputData();
-        if (input.length === 0) {
-          logger.info(`No transactions to reconcile using on chain sync service`);
-          return;
-        }
-
-        const lockName = 'on-chain-sync-lock';
-        await lock.lockResource(jobLock, lockName, 1000 * 60 * 10); // 10 minutes locking
-
-        logger.info(`Reconciling ${input.length} transactions using on chain sync service`);
-        await syncAccountPastTransactions({ data: input });
-      } catch (error) {
-        logger.error(`Error while reconciling on chain transactions using on chain sync service: ${error}`);
-      }
-    };
-
     return {
       syncPastTransactions,
-      syncAccountPastTransactions,
     };
   }
 );
