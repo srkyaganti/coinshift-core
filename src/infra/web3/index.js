@@ -74,7 +74,7 @@ module.exports = define('web3', ({ config, logger, utils }) => {
 
   const findImplAddressOfProxyBySlot = async (proxyAddress, slotLocation, networkId) => {
     const provider = getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-    let implAddress = await provider.utils.toHex(await provider.eth.getStorageAt(proxyAddress, slotLocation));
+    let implAddress = provider.utils.toHex(await provider.eth.getStorageAt(proxyAddress, slotLocation));
     implAddress = `0x${implAddress.slice(26)}`;
     const addressType = await provider.eth.getCode(implAddress);
     return addressType !== '0x' ? implAddress : null;
@@ -143,8 +143,7 @@ module.exports = define('web3', ({ config, logger, utils }) => {
       });
 
       for (const [networkId, batchRequests] of Object.entries(web3BatchRequests)) {
-        // chunk batchRequests in batches of 50 using lodash to prevent callback overload
-        const batchRequestsChunks = chunk(batchRequests, 50);
+        const batchRequestsChunks = chunk(batchRequests, 100);
 
         for (const batchRequestsChunk of batchRequestsChunks) {
           const fetchedSoFar = transactionReceipts.length;
@@ -205,8 +204,7 @@ module.exports = define('web3', ({ config, logger, utils }) => {
       });
 
       for (const [networkId, batchRequests] of Object.entries(web3BatchRequests)) {
-        // chunk batchRequests in batches of 50 using lodash to prevent callback overload
-        const batchRequestsChunks = chunk(batchRequests, 50);
+        const batchRequestsChunks = chunk(batchRequests, 100);
 
         for (const batchRequestsChunk of batchRequestsChunks) {
           const fetchedSoFar = result.length;
@@ -252,7 +250,7 @@ module.exports = define('web3', ({ config, logger, utils }) => {
         })
       );
 
-      const batchRequestsChunks = chunk(batchRequests, 50);
+      const batchRequestsChunks = chunk(batchRequests, 100);
 
       for (const batchRequestsChunk of batchRequestsChunks) {
         const fetchedSoFar = blocks.length;
