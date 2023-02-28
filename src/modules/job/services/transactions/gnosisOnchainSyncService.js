@@ -12,7 +12,7 @@ module.exports = define(
       gnosis: { EXECUTION_SUCCESS_TOPIC, EXECUTION_FAILURE_TOPIC },
       TRANSACTION: {
         USER_ACTION_STATUS: { APPROVE, REJECT },
-        EXECUTION_STATUS: { CREATED, NOT_EXECUTABLE, REJECTED, SUCCESSFUL, FAILED },
+        EXECUTION_STATUS: { CREATED, NOT_EXECUTABLE, REJECTED, SUCCESSFUL, FAILED, SUBMITTED },
       },
       TAG_TYPES,
     },
@@ -44,7 +44,7 @@ module.exports = define(
       const oneDayAgoMysqlTimestamp = new Date(oneHourAgoTimestamp).toISOString().slice(0, 19).replace('T', ' ');
 
       return sequelize.query(
-        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
+        `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
         { type: sequelize.QueryTypes.SELECT }
       );
     };
