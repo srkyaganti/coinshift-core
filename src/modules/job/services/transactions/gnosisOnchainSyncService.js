@@ -712,6 +712,8 @@ module.exports = define(
 
       logger.info(`Reconciled ${updatePromises.length - updateResponse.length} transactions successfully`);
 
+      logger.info(`Failed to reconcile ${JSON.stringify(updateResponse)} transactions`);
+
       const failedTransactions = updateResponse.map(
         ({
           reason: {
@@ -729,7 +731,6 @@ module.exports = define(
         })
       );
 
-      logger.info(`Failed to reconcile ${JSON.stringify(updatePromises)} transactions`);
       await _repairTransactions({ failedTransactions });
     };
 
