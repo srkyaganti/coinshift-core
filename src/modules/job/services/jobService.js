@@ -1,6 +1,5 @@
 const { define } = require('src/containerHelper');
-// eslint-disable-next-line prefer-destructuring
-const CronJob = require('cron').CronJob;
+const cron = require('node-cron');
 
 module.exports = define('cronService', ({ config, logger, cronConfigDef, constants: { environments } }) => {
   const runJobsOnBootUp = async () => {
@@ -27,8 +26,7 @@ module.exports = define('cronService', ({ config, logger, cronConfigDef, constan
           continue;
         }
 
-        const job = new CronJob(cronConfig.pattern, cronConfig.fn);
-        job.start();
+        cron.schedule(cronConfig.pattern, cronConfig.fn);
         logger.info(`Job ${cronConfig.jobName} with pattern ${cronConfig.pattern} started successfully`);
       } catch (error) {
         logger.error(`Error in running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`, error);

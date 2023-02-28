@@ -74,7 +74,7 @@ module.exports = define(
       {
         jobName: 'gnosisOnchainSyncPastTransactions',
         pattern: cronConfig.gnosisOnchainSyncPastTransactions,
-        fn: async () => gnosisOnchainSyncService.syncPastTransactions(),
+        fn: gnosisOnchainSyncService.syncPastTransactions,
         isLocalActive: true,
         isActive: true,
       },

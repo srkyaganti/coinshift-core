@@ -600,8 +600,13 @@ module.exports = define(
       const jobLock = await lock.constructRedisLock({
         retryCount: 0,
       });
-      const lockName = 'on-chain-sync-lock';
-      await lock.lockResource(jobLock, lockName, 1000 * 60 * 10); // 10 minutes locking
+
+      try {
+        await lock.lockResource(jobLock, 'on-chain-sync-lock', 120000);
+      } catch (error) {
+        logger.error(`Failed to acquire lock for on-chain-sync-lock`);
+        return;
+      }
 
       logger.info(`Reconciling ${transactions.length} transactions using on chain sync service`);
 
