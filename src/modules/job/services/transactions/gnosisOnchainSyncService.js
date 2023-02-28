@@ -42,7 +42,7 @@ module.exports = define(
     const _getInputData = async () => {
       const currentTimestamp = new Date().getTime();
       const oneDayAgoTimestamp = date
-        .timestampToMomentDate(Math.floor((currentTimestamp - 24 * 60 * 60 * 1000) / 1000))
+        .timestampToMomentDate(Math.floor((currentTimestamp - 1000 * 24 * 60 * 60 * 1000) / 1000))
         .format('YYYY-MM-DD HH:mm:ss');
       const query = `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND transaction.created_at >= '${oneDayAgoTimestamp}';`;
       return sequelize.query(query, { type: sequelize.QueryTypes.SELECT });
