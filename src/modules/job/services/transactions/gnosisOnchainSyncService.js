@@ -31,6 +31,7 @@ module.exports = define(
     transactionOperationRepository,
     transactionUserActionRepository,
     transactionDecorator: { transaction: databaseTransaction },
+    lock,
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -39,8 +40,8 @@ module.exports = define(
 
     const _getInputData = async () => {
       const currentTimestamp = new Date().getTime();
-      const oneDayAgoTimestamp = currentTimestamp - 27 * 24 * 60 * 60 * 1000;
-      const oneDayAgoMysqlTimestamp = new Date(oneDayAgoTimestamp).toISOString().slice(0, 19).replace('T', ' ');
+      const oneHourAgoTimestamp = currentTimestamp - 60 * 60 * 1000;
+      const oneDayAgoMysqlTimestamp = new Date(oneHourAgoTimestamp).toISOString().slice(0, 19).replace('T', ' ');
 
       return sequelize.query(
         `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status = '${CREATED}' AND account.is_active = 1 AND DATE(transaction.created_at) >= '${oneDayAgoMysqlTimestamp}';`,
@@ -734,14 +735,26 @@ module.exports = define(
     };
 
     const syncPastTransactions = async () => {
+      const lockName = 'on-chain-sync-lock';
+
+      const jobLock = await lock.constructRedisLock({
+        retryCount: 0,
+      });
+
       try {
         const input = await _getInputData();
         if (input.length === 0) {
           return;
         }
 
-        // if redis lock is present, return
-        // the next time this function is called, it will try to reconcile the transactions again
+        try {
+          logger.info(`Acquiring lock for ${lockName} job`);
+          await lock.lockResource(jobLock, 'lockName', 1000 * 60 * 15); // 15 minutes locking
+          logger.info(`Acquired lock for ${lockName} job`);
+        } catch (error) {
+          logger.warn(`Could not acquire lock for ${lockName} job`);
+          return;
+        }
 
         logger.info(`Reconciling ${input.length} transactions using on chain sync service`);
         await syncAccountPastTransactions({ data: input });
@@ -749,7 +762,7 @@ module.exports = define(
         logger.error(`Error while reconciling on chain transactions using on chain sync service: ${error}`);
       }
 
-      // TODO: remove redis lock after the sync is complete
+      await lock.unlockResource(jobLock);
     };
 
     return {
