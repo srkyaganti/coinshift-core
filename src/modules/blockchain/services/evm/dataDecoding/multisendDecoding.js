@@ -25,7 +25,7 @@ module.exports = define(
       },
       // 5: {'0xa238cbeb142c10ef7ad8442c6d1f9e89e07e7761' : { contractName: 'Safe: Multi Send 1.3.0', abi : multiSendAbi  } },
       10: {
-        '0x998739bfdaadde7c933b942a68053933098f9eda': { contractName: 'MultiSend' },
+        '0x998739bfdaadde7c933b942a68053933098f9eda': { contractName: 'MultiSend', abi: multiSendAbi },
         '0xa1dabef33b3b82c7814b6d82a79e50f4ac44102b': { contractName: 'Safe: Multi Send Call Only 1.3.0 ', abi: multiSendCallOnlyAbi },
       },
       56: {
@@ -45,14 +45,14 @@ module.exports = define(
         '0x40a2accbd92bca938b02010e17a5b8929b49130d': { contractName: 'Safe: Multi Send Call Only 1.3.0 ', abi: multiSendCallOnlyAbi },
       },
       43114: {
-        '0x998739bfdaadde7c933b942a68053933098f9eda': { contractName: 'MultiSend' },
+        '0x998739bfdaadde7c933b942a68053933098f9eda': { contractName: 'MultiSend', abi: multiSendAbi },
         '0xa1dabef33b3b82c7814b6d82a79e50f4ac44102b': { contractName: 'Safe: Multi Send Call Only 1.3.0 ', abi: multiSendCallOnlyAbi },
       },
     };
 
     const isSupported = ({ to, networkId }) => {
       const res = networkIdAddressMapping[networkId][to.toLowerCase()];
-      return { result: res, info: res };
+      return { result: !!res, info: res };
     };
 
     const decodeMultiSendOperations = async (multiSendData, networkId, evmDecoderFunc) => {
@@ -102,7 +102,6 @@ module.exports = define(
         }
       }
     };
-
 
     const decode = async ({ to, value, encodedData, networkId, from }, evmDecoderFunc) => {
       try {
