@@ -41,8 +41,10 @@ module.exports = define(
 
     const _getInputData = async () => {
       const currentTimestamp = new Date().getTime();
-      const oneHourAgoTimestamp = date.timestampToMomentDate(Math.floor((currentTimestamp - 60 * 60 * 1000) / 1000)).format('YYYY-MM-DD HH:mm:ss');
-      const query = `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND transaction.created_at >= '${oneHourAgoTimestamp}';`;
+      const oneDayAgoTimestamp = date
+        .timestampToMomentDate(Math.floor((currentTimestamp - 24 * 60 * 60 * 1000) / 1000))
+        .format('YYYY-MM-DD HH:mm:ss');
+      const query = `SELECT account.account_address AS accountAddress, account.network_id AS networkId, account.id AS accountId, transaction.id AS transactionId, transaction.metadata AS metadata, transaction.created_at as createdAt FROM transaction JOIN account ON transaction.account_id = account.id WHERE transaction.execution_status in ('${CREATED}', '${NOT_EXECUTABLE}', '${SUBMITTED}') AND account.is_active = 1 AND transaction.created_at >= '${oneDayAgoTimestamp}';`;
       return sequelize.query(query, { type: sequelize.QueryTypes.SELECT });
     };
 
@@ -710,26 +712,30 @@ module.exports = define(
 
       const updateResponse = await Promise.allSettled(updatePromises);
 
-      logger.info(`Reconciled ${updatePromises.length - updateResponse.length} transactions successfully`);
+      const failedUpdates = updateResponse.filter(({ status }) => status !== 'fulfilled');
 
-      logger.info(`Failed to reconcile ${JSON.stringify(updateResponse)} transactions`);
+      logger.info(`Reconciled ${updatePromises.length - failedUpdates.length} transactions successfully`);
 
-      const failedTransactions = updateResponse.map(
-        ({
-          reason: {
-            original: {
-              parameters: [executionStatus, executedAt, transactionHash, subTransactionId, accountId, transactionId],
+      logger.info(`Failed to reconcile ${JSON.stringify(failedUpdates)} transactions`);
+
+      const failedTransactions = updateResponse
+        .filter(({ status }) => status !== 'fulfilled')
+        .map(
+          ({
+            reason: {
+              original: {
+                parameters: [executionStatus, executedAt, transactionHash, subTransactionId, accountId, transactionId],
+              },
             },
-          },
-        }) => ({
-          executionStatus,
-          executedAt,
-          transactionHash,
-          subTransactionId,
-          accountId,
-          transactionId,
-        })
-      );
+          }) => ({
+            executionStatus,
+            executedAt,
+            transactionHash,
+            subTransactionId,
+            accountId,
+            transactionId,
+          })
+        );
 
       await _repairTransactions({ failedTransactions });
     };
