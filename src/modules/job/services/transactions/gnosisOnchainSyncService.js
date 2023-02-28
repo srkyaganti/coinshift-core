@@ -15,7 +15,6 @@ module.exports = define(
         EXECUTION_STATUS: { CREATED, NOT_EXECUTABLE, REJECTED, SUCCESSFUL, FAILED, SUBMITTED },
       },
       TAG_TYPES,
-      events,
     },
     web3,
     gnosisAssets: {
@@ -34,7 +33,7 @@ module.exports = define(
     transactionDecorator: { transaction: databaseTransaction },
     lock,
     date,
-    eventService,
+    userService,
   }) => {
     abiDecoder.addABI(gnosisSafeAbi);
     abiDecoder.addABI(multiSendCallOnlyAbi);
@@ -270,8 +269,12 @@ module.exports = define(
         .getTransactionHash(to, value || '0x', data || '0x', operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce)
         .call();
 
-      // TODO: use contractTransactionHash and signatures to get signers
-      const signers = [];
+      // const decodedSignatures = signatures.slice(2).match(/.{1,130}/g)
+      //   .map((signature) => ({
+      //     signingAddress: web3.web3.eth.accounts.recover(contractTransactionHash, `0x${signature}`),
+      //     signature,
+      //   }));
+      const decodedSignatures = [];
 
       return {
         success: true,
@@ -288,7 +291,7 @@ module.exports = define(
           signatures,
         },
         contractTransactionHash,
-        signers,
+        decodedSignatures,
       };
     };
 
@@ -589,14 +592,18 @@ module.exports = define(
       await Promise.allSettled(repairPromises);
     };
 
-    const syncPastTransactions = async () => {
-      let transactions = await _getInputData();
+    // const _getUserSignatures = async ({ decodedSignatures }) => {
+    //   const signingAddresses = decodedSignatures.map(({ signingAddress }) => signingAddress);
+    //
+    //   const users = await Promise.all(signingAddresses.map((walletAddress) => userService.findOrCreateUser({ walletAddress })));
+    //
+    //   return decodedSignatures.map(({signature, signingAddress}) => {
+    //     const user = users.find(({walletAddress}) => walletAddress === signingAddress);
+    //     return {signature, userId: user.id, signingAddress };
+    //   });
+    // }
 
-      if (transactions.length === 0) {
-        logger.info(`No transactions to reconcile using on chain sync service`);
-        return;
-      }
-
+    const _syncPastTransactions = async ({ transactions }) => {
       const jobLock = await lock.constructRedisLock({
         retryCount: 0,
       });
@@ -673,6 +680,7 @@ module.exports = define(
       });
 
       const updates = [];
+      const signatureUpdates = [];
       // TODO: add insert
       const networkTransactionHashCount = {};
 
@@ -697,6 +705,8 @@ module.exports = define(
               continue;
             }
 
+            // const userSignatures = await _getUserSignatures({ decodedSignatures: execTransactionData.decodedSignatures });
+
             const dbTransaction = dbAddressNonceTxnDetails[networkId]?.[address]?.[nonce];
 
             if (!dbTransaction) {
@@ -708,13 +718,17 @@ module.exports = define(
 
               // check reject case
               if (execTransactionData.contractTransactionHash === rejectHash) {
+                // signatureUpdates.push({ transactionId, userSignatures, status: REJECTED });
                 updates.push({ transactionId, status: REJECTED, transactionHash, subTransactionId, executedAt, accountId });
               } else if (execTransactionData.contractTransactionHash === approveHash) {
                 if (txnReceipt.status === false) {
+                  // signatureUpdates.push({ transactionId, userSignatures, status: FAILED });
                   updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt, accountId });
                 } else if ((txnReceipt?.logs || []).some(({ topics }) => topics[0] === EXECUTION_SUCCESS_TOPIC)) {
+                  // signatureUpdates.push({ transactionId, userSignatures, status: SUCCESSFUL });
                   updates.push({ transactionId, status: SUCCESSFUL, transactionHash, subTransactionId, executedAt, accountId });
                 } else {
+                  // signatureUpdates.push({ transactionId, userSignatures, status: FAILED });
                   updates.push({ transactionId, status: FAILED, transactionHash, subTransactionId, executedAt, accountId });
                 }
               } else {
@@ -737,6 +751,21 @@ module.exports = define(
           transactionId
         )
       );
+
+      // const signatureUpdatesPromises = signatureUpdates.map(async ({ transactionId, userSignatures, status }) => {
+      //   const signatureChanges = userSignatures.map(({ userId, signature, signingAddress }) => {
+      //     return {
+      //       transactionId,
+      //       userId,
+      //       action: status === REJECTED ? REJECT : APPROVE,
+      //       signingAddress,
+      //       signature,
+      //     }
+      //   })
+      //   return transactionUserActionRepository.bulkCreate(signatureChanges);
+      // });
+      //
+      // const signatureUpdatePromises = await Promise.allSettled(signatureUpdatesPromises);
 
       const updateResponse = await Promise.allSettled(updatePromises);
 
@@ -768,8 +797,22 @@ module.exports = define(
       await _repairTransactions({ failedTransactions });
     };
 
+    const syncPastTransactions = async () => {
+      const transactions = await _getInputData();
+
+      if (transactions.length === 0) {
+        logger.info(`No transactions to reconcile using on chain sync service`);
+        return;
+      }
+
+      await _syncPastTransactions({ transactions });
+    };
+
+    const syncRequiredPastTransactions = ({ transactions }) => _syncPastTransactions({ transactions });
+
     return {
       syncPastTransactions,
+      syncRequiredPastTransactions,
     };
   }
 );
