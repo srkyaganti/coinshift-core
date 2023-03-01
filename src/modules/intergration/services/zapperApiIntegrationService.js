@@ -35,7 +35,7 @@ module.exports = define(
 
     const _getExecutedTimestamp = ({ transactionData, transactionHashReceiptMap, blockTimestampMap }) =>
       /* eslint-disable */
-       transactionHashReceiptMap[transactionData.hash]?.blockNumber
+      transactionHashReceiptMap[transactionData.hash]?.blockNumber
         ? blockTimestampMap[transactionHashReceiptMap[transactionData.hash].blockNumber]
           ? date.timestampToDate(blockTimestampMap[transactionHashReceiptMap[transactionData.hash].blockNumber])
           : transactionData.timeStamp
@@ -43,10 +43,8 @@ module.exports = define(
           : undefined
         : transactionData.timeStamp
         ? date.timestampToDate(transactionData.timeStamp)
-        : undefined
-      /* eslint-enable */
-    ;
-
+        : undefined;
+    /* eslint-enable */
     const _getExecutionStatus = ({ transactionHashReceiptMap, transactionData, accountAddress }) => {
       let executionStatus;
       if (transactionHashReceiptMap[transactionData.hash]) {
@@ -126,7 +124,7 @@ module.exports = define(
       );
 
       const blockNumbers = uniq(transactionReceipts.filter(({ success }) => !!success).map(({ receipt }) => receipt.blockNumber));
-      const blocks = await web3.fetchBlocks(blockNumbers, networkId);
+      const blocks = await web3.fetchBlocks({ blockNumbers, networkId });
 
       const blockTimestampMap = {};
       blocks

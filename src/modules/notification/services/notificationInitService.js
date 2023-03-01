@@ -4,7 +4,7 @@ module.exports = define('notificationInitService', ({ logger, httpClient, config
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
   const TIMEOUT = 5000;
   const init = async () => {
-    logger.info(`Notification init service reached`);
+    logger.info(`Notification service init`);
     try {
       const response = await httpClient.get({
         url: config.WSServerHealthCheckUrl,

@@ -51,6 +51,8 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
 
   const updateByEntityIdEntityType = (data, entityId, entityType) => entityTagModel.update(data, { where: { entityId, entityType } });
 
+  const destroy = ({ where }) => entityTagModel.destroy({ where });
+
   return {
     findAllByOrganisationIdEntityId,
     create,
@@ -62,5 +64,6 @@ module.exports = define('entityTaggingRepository', ({ sequelize }) => {
     findAllWithTagsBy,
     updateByEntityIdEntityType,
     findAllByOrganisationIdEntityIdEntityType,
+    destroy,
   };
 });

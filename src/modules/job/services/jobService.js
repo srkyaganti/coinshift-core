@@ -1,64 +1,36 @@
 const { define } = require('src/containerHelper');
-// eslint-disable-next-line prefer-destructuring
-const CronJob = require('cron').CronJob;
-const httpContext = require('express-http-context');
+const cron = require('node-cron');
 
-const allCronJobs = {};
-
-module.exports = define('cronService', ({ cls, config, logger, lock, utils, cronConfigDef, constants: { environments } }) => {
-  const runJobs = async () => {
-    for (const cronConfig of cronConfigDef.config) {
-      const jobLock = await lock.constructRedisLock();
-      try {
-        if (!cronConfig.isActive || (config.env === environments.LOCAL && !cronConfig.isLocalActive)) {
-          continue;
-        }
-        if (allCronJobs[cronConfig.jobName]?.job?.running) {
-          continue;
-        }
-        if (allCronJobs[cronConfig.jobName]) {
-          logger.info(`Job ${cronConfig.jobName} deleted`);
-          allCronJobs[cronConfig.jobName].job.stop();
-          delete allCronJobs[cronConfig.jobName];
-        }
-        httpContext.middleware(null, null, async () => {
-          await lock.lockResource(jobLock, cronConfig.jobName, 5000).catch(() => {});
-          cls.setJob({ jobId: utils.getUUID(), jobName: cronConfig.jobName });
-          const job = new CronJob(cronConfig.pattern, cronConfig.fn);
-          allCronJobs[cronConfig.jobName] = { cronConfig, job };
-          allCronJobs[cronConfig.jobName].job.start();
-        });
-      } catch (error) {
-        logger.error(`Error in running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`, error);
-      }
-    }
-  };
-
+module.exports = define('cronService', ({ config, logger, cronConfigDef, constants: { environments } }) => {
   const runJobsOnBootUp = async () => {
-    for (const cronConfig of cronConfigDef.config) {
-      const redisLock = await lock.constructRedisLock();
+    for (const { fn, isActive, isLocalActive, jobName } of cronConfigDef.config) {
       try {
-        if (!cronConfig.isActive || (config.env === environments.LOCAL && !cronConfig.isLocalActive)) {
+        if (!isActive || (config.env === environments.LOCAL && !isLocalActive)) {
           continue;
         }
-        httpContext.middleware(null, null, async () => {
-          await lock.lockResource(redisLock, cronConfig.jobName, 1000 * 10).catch(() => {});
-          cls.setJob({ jobId: utils.getUUID(), jobName: cronConfig.jobName });
-          cronConfig.fn();
-        });
+        fn();
       } catch (error) {
-        logger.error(`Error in running Boot Job ${cronConfig.jobName}`, error);
+        logger.error(`Error in running Boot Job ${jobName}`, error);
       }
     }
   };
 
   const initJob = async () => {
-    if (config.isCronEnabled && config.isCronEnabled === 'true') {
-      logger.info('Job Runner started successfully');
-      const job = new CronJob('0 * * * * *', async () => {
-        await runJobs(allCronJobs);
-      });
-      job.start();
+    if (config.isCronEnabled && config.isCronEnabled === 'false') {
+      return;
+    }
+
+    for (const cronConfig of cronConfigDef.config) {
+      try {
+        if (!cronConfig.isActive || (config.env === environments.LOCAL && !cronConfig.isLocalActive)) {
+          continue;
+        }
+
+        cron.schedule(cronConfig.pattern, cronConfig.fn);
+        logger.info(`Job ${cronConfig.jobName} with pattern ${cronConfig.pattern} started successfully`);
+      } catch (error) {
+        logger.error(`Error in running Job ${cronConfig.jobName} with pattern ${cronConfig.pattern}`, error);
+      }
     }
   };
 

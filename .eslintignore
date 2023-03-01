@@ -1,1 +1,2 @@
 src/infra/web3/index.js
+src/modules/gnosis/services/gnosisUtils.js

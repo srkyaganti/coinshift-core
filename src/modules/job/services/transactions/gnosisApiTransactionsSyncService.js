@@ -29,9 +29,12 @@ module.exports = define(
     };
 
     const _getAccounts = async () =>
-      sequelize.query(`SELECT id, account_address as accountAddress, network_id as networkId FROM account WHERE is_active = 1;`, {
-        type: sequelize.QueryTypes.SELECT,
-      });
+      sequelize.query(
+        `SELECT id, account_address as accountAddress, network_id as networkId FROM account WHERE is_active = 1 AND account.account_address IS NOT NULL;`,
+        {
+          type: sequelize.QueryTypes.SELECT,
+        }
+      );
 
     const _getUsers = (walletAddresses) =>
       sequelize.query(`SELECT id as userId, wallet_address as walletAddress FROM user WHERE wallet_address in ('${walletAddresses.join("', '")}');`, {
