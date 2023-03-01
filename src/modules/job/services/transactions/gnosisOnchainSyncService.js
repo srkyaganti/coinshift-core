@@ -71,8 +71,7 @@ module.exports = define(
         case '43114':
           return 3000;
         default:
-          // TODO: increase this based on node provider used
-          return 3000;
+          return 10000;
       }
     };
 
