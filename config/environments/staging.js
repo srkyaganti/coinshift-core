@@ -15,13 +15,13 @@ module.exports = {
   cronConfig: {
     networkTokenJob: '0 0 * * *',
     networkTokenTopCoinsJob: '0 1 * * *',
-    syncTokenPricesJob: '0/30 * * * *',
-    syncPastTransactions: '0 0 * * *',
-    syncSuperfluidPastTransactions: '0 0 * * *',
+    syncTokenPricesJob: '*/30 * * * *',
+    syncPastTransactions: '0 */1 * * *',
+    syncSuperfluidPastTransactions: '15 */1 * * *',
     superTokenJob: '0 3 * * *',
     gelatoBotJob: '0 */6 * * *',
     v1MigrationJob: '0 4 * * *',
-    gnosisApiSyncJob: '0 0 * * *',
+    gnosisApiSyncJob: '*/2 * * * *',
     gnosisOnchainSyncPastTransactions: '*/2 * * * *',
   },
 

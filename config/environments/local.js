@@ -15,9 +15,9 @@ module.exports = {
   cronConfig: {
     networkTokenJob: '0 0 * * *',
     networkTokenTopCoinsJob: '0 1 * * *',
-    syncTokenPricesJob: '0 2 * * *',
-    syncPastTransactions: '*/10 */2 * * *',
-    syncSuperfluidPastTransactions: '*/20 */2 * * *',
+    syncTokenPricesJob: '*/30 * * * *',
+    syncPastTransactions: '0 */1 * * *',
+    syncSuperfluidPastTransactions: '15 */1 * * *',
     superTokenJob: '0 3 * * *',
     gelatoBotJob: '0 */6 * * *',
     v1MigrationJob: '0 4 * * *',
