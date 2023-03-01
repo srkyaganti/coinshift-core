@@ -54,7 +54,7 @@ module.exports = define(
         networkId,
         tokenMap,
       }) => {
-        const cfaTx = cfa.methods.updateFlow(superTokenAddress, RECEIVER_ADDRESS, flowRate, '0x').encodeABI();
+        const cfaTx = cfa.methods.updateFlow(superTokenAddress, RECEIVER_ADDRESS, `${flowRate}`, '0x').encodeABI();
         const erc20Contract = new web3.eth.Contract(erc20Abi, tokenAddress);
         const superTokenContract = new web3.eth.Contract(superTokenAbi, superTokenAddress);
         let upgradedTokenAmount = await _getSuperTokenBalance({ decimal, networkId, tokenAddress, safeAddress, flowRate, symbol });
@@ -80,7 +80,7 @@ module.exports = define(
         networkId,
         tokenMap,
       }) => {
-        const cfaTx = cfa.methods.createFlow(superTokenAddress, RECEIVER_ADDRESS, flowRate, '0x').encodeABI();
+        const cfaTx = cfa.methods.createFlow(superTokenAddress, RECEIVER_ADDRESS, `${flowRate}`, '0x').encodeABI();
 
         const erc20Contract = new web3.eth.Contract(erc20Abi, tokenAddress);
         const superTokenContract = new web3.eth.Contract(superTokenAbi, superTokenAddress);
