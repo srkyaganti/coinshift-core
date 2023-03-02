@@ -21,7 +21,7 @@ module.exports = {
     superTokenJob: '0 3 * * *',
     gelatoBotJob: '0 */6 * * *',
     v1MigrationJob: '0 4 * * *',
-    gnosisApiSyncJob: '*/2 * * * *',
+    gnosisApiSyncJob: '*/15 * * * *',
     gnosisOnchainSyncPastTransactions: '*/2 * * * *',
   },
 
