@@ -128,14 +128,16 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
   };
 
   const getHistoricChangesLinearly = async ({ sourceId, historicDate }) => {
-    const price = await cache.get(cacheKeys.historicPrice(sourceId, historicDate));
+    const formattedTime = date.timestampToMomentDate(historicDate).format('DD-MM-YYYY');
+    const key = cacheKeys.historicPrice(sourceId, formattedTime);
+    const price = await cache.get(key);
     if (!!price) {
       return price;
     }
     const response = await httpClient
       .get({
         url: `${URLS.COINGECKO.HISTORIC_PRICE_URL}/${sourceId}/history`,
-        data: { date: date.timestampToMomentDate(historicDate).format('DD-MM-YYYY'), x_cg_pro_api_key: config.apiKeys.coinGecko },
+        data: { date: formattedTime, x_cg_pro_api_key: config.apiKeys.coinGecko },
         headers: APPLICATION_JSON_HEADERS,
         options: { timeout: TIMEOUT },
       })
@@ -143,8 +145,9 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
         throw err;
       });
     if (response?.data?.market_data?.current_price?.usd) {
-      await cache.set(cacheKeys.historicPrice(sourceId, historicDate), response.data.market_data.current_price.usd);
-      return response.data.market_data.current_price.usd;
+      const convertedPrice = response.data.market_data.current_price.usd;
+      await cache.set(key, convertedPrice);
+      return convertedPrice;
     }
     return 0;
   };

@@ -13,6 +13,7 @@ module.exports = define(
         coinGecko: { networkNameToIdMapping },
       },
     },
+    networkTokenRepository,
   }) => {
     const getNetworkTypeTokenPrices = async (networkType, tokens) => {
       switch (networkType) {
@@ -26,8 +27,12 @@ module.exports = define(
 
     const init = async () => {
       const promises = [];
+
       for (const chainId of Object.values(networkNameToIdMapping)) {
-        const tokens = await networkTokenService.findAllByNetworkId(chainId);
+        const tokens = await networkTokenRepository.findAllBy(
+          ['id', 'isActive', 'symbol', 'name', 'networkType', 'decimal', 'networkId', 'source', 'sourceId', 'networkType', 'address', 'logoUrl'],
+          { networkId: chainId, isActive: 1 }
+        );
         const prices = await getNetworkTypeTokenPrices('evm', tokens);
         for (const [networkId, tokenBalances] of Object.entries(prices)) {
           for (const [tokenAddress, currentPrice] of Object.entries(tokenBalances)) {
