@@ -56,10 +56,13 @@ module.exports = define('v1ApiService', ({ logger, httpClient, constants: { URLS
         headers: { username: config.coinshiftV1.username, password: config.coinshiftV1.password },
       })
       .catch();
-    const v1Transactions = response?.data;
+    const v1Transactions = response?.data ?? {};
     if (!v1Transactions) {
       logger.error(`Unable to get transactions by ${accountAddress} and ${networkId}`);
-      return [];
+      return {
+        transactions: [],
+        gnosisApiTransactions: [],
+      };
     }
     return v1Transactions;
   };

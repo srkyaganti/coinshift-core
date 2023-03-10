@@ -141,7 +141,7 @@ module.exports = define(
       return { metaInfo, details };
     };
 
-    const ownerManagementTxOperationData = async ({ labels, to, networkId, transactionId, organisationId, operationName }) => {
+    const ownerManagementTxOperationData = ({ labels, to, transactionId, organisationId, operationName }) => {
       const txOperations = [];
       const metaInfoLabels = labels.map((e) => ({ label: e.labelId, value: e.name }));
       for (const operation of to) {

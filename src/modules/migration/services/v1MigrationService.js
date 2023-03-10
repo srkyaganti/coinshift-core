@@ -103,6 +103,7 @@ module.exports = define(
         id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
+
       let account = await accountService.findAccountByAccountId(accountId);
       if (!account) {
         logger.error(`AccountId doesnt exist`);
@@ -110,6 +111,7 @@ module.exports = define(
       }
       account = account.get({ plain: true });
       const { accountAddress, networkId } = account;
+
       const isUserPartOfSafe = await transactionUtilService.isUserPartOfSafe({
         accountAddress,
         networkId,
@@ -119,12 +121,14 @@ module.exports = define(
         logger.error(`You are not part of safe`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You are not part of safe`);
       }
+
       let v1MigrationObj = await v1MigrationRepository.findBy(['migrationStatus'], { accountId, organisationId });
       if (!!v1MigrationObj) {
         v1MigrationObj = v1MigrationObj.get({ plain: true });
         logger.error(`Job is already in ${v1MigrationObj.migrationStatus} status`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Job is already in ${v1MigrationObj.migrationStatus} status`);
       }
+
       v1MigrationObj = await v1MigrationRepository.findBy(['signature', 'id'], { userId: loggedInUserId, signature: { [Op.ne]: null } });
       if (!signature) {
         if (!v1MigrationObj) {
@@ -138,6 +142,7 @@ module.exports = define(
         }
         signature = v1MigrationObj.signature;
       }
+
       logger.info(`Signature for ${loggedInUserId} is ${signature}`);
       const address = web3.verify(SIGNIN_MESSAGE, signature);
       const isValidUser = walletAddress.toLowerCase() === address.toLowerCase();
@@ -145,6 +150,7 @@ module.exports = define(
         logger.error(`V1 Signature verification failed`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `V1 Signature verification failed`);
       }
+
       const v1SafeData = await v1ApiService.getV1SafeData({ walletAddress, networkId, safeAddress: accountAddress });
       const { encryptionKeyData, organisationType } = v1SafeData;
       const encryptionKey = await v1MigrationUtilService.getEncryptionKey(encryptionKeyData, signature, organisationType);
@@ -152,6 +158,7 @@ module.exports = define(
         logger.error(`Unable to get encryption key from V1`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Unable to get encryption key from V1`);
       }
+
       try {
         const data = { organisationId, userId: loggedInUserId, accountId: account.id, signature, encryptionKey };
         v1MigrationObj = await v1MigrationRepository.create(data);
