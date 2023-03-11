@@ -25,6 +25,7 @@ module.exports = (sequelize, DataTypes) => {
       subTransactionId: {
         type: DataTypes.INTEGER,
         allowNull: false,
+        defaultValue: 0,
         unique: 'unique_account_id_transaction_hash_sub_transaction_id',
       },
       origin: {
