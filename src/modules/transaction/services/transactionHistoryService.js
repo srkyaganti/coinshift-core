@@ -94,6 +94,7 @@ module.exports = define(
             (await Promise.all(
               operationUpdatedData.map((operation) => transactionOperationRepository.update({ details: operation.details }, operation.id))
             ));
+          continue;
         }
         transactionItem.accountId = accountId;
         const transactionObj = omit(['transactionOperations'], transactionItem);
