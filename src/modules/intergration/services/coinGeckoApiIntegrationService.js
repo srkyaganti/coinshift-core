@@ -98,23 +98,24 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
 
     for (let page = 0; page < chunks.length; page++) {
       const params = {
-        vs_currencies: 'usd',
+        order: 'market_cap_desc',
+        vs_currency: 'usd',
         ids: chunks[page].join(','),
+        sparkline: false,
         x_cg_pro_api_key: config.apiKeys.coinGecko,
       };
 
       try {
         const response = await httpClient.get({
-          url: URLS.COINGECKO.SIMPLE_PRICE_URL,
+          url: URLS.COINGECKO.MARKET_LIST_URL,
           data: params,
           headers: APPLICATION_JSON_HEADERS,
           options: { timeout: TIMEOUT },
         });
 
         if (response.status === 200) {
-          Object.entries(response.data ?? {}).forEach(([id, { usd: price }]) => {
-            result.push({ id, price });
-          });
+          logger.info(`Page ${page} Coin Prices are fetched successfully`);
+          result.push(...(response.data ?? []));
         } else {
           logger.error(`Failed to fetch prices for page ${page} with status`, response.status);
         }

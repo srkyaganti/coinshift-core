@@ -6,7 +6,6 @@ module.exports = {
     COIN_LIST_URL: 'https://pro-api.coingecko.com/api/v3/coins/list',
     MARKET_LIST_URL: 'https://pro-api.coingecko.com/api/v3/coins/markets',
     HISTORIC_PRICE_URL: 'https://pro-api.coingecko.com/api/v3/coins',
-    SIMPLE_PRICE_URL: 'https://pro-api.coingecko.com/api/v3/simple/price',
   },
   SLACK: {
     URL: 'https://slack.com/api/chat.postMessage',
