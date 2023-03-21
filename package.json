@@ -1,14 +1,10 @@
 {
-  "name": "v",
+  "name": "coinshift-core",
   "version": "0.0.0",
   "private": true,
   "scripts": {
     "start": "NODE_PATH=. node start.js",
-    "start_cluster": "NODE_PATH=. NODE_ENV=local nodemon cluster.js",
     "start_local": "NODE_PATH=. NODE_ENV=local nodemon start.js",
-    "start_dev": "NODE_PATH=. NODE_ENV=development nodemon start.js",
-    "start_stage": "NODE_PATH=. NODE_ENV=staging node start.js",
-    "start_prod": "NODE_PATH=. NODE_ENV=production node start.js",
     "test": " NODE_PATH=. NODE_ENV=test npx mocha test/setup.js",
     "seed_data": " NODE_PATH=. NODE_ENV=test npx mocha test/seed/index.js",
     "format:check": "prettier --check .",
@@ -50,7 +46,6 @@
     "body-parser": "^1.19.1",
     "chai": "^4.3.4",
     "cls-hooked": "^4.2.2",
-    "cluster": "^0.7.7",
     "coinshift-sdk": "^1.0.1",
     "compression": "^1.7.4",
     "connect-multiparty": "^2.2.0",

@@ -10,10 +10,10 @@ jobs:
     steps:
       - name: 'Get branch name'
         id: branch-name
-        uses: tj-actions/branch-names@v5
+        uses: tj-actions/branch-names@v6
 
       - name: 'Checkout code'
-        uses: actions/checkout@v2
+        uses: actions/checkout@v3
 
       - name: 'Prepare .env file'
         uses: nohmad/aws-ssm-parameter-store-action@master
@@ -25,22 +25,31 @@ jobs:
           format: dotenv
           filename: .env
 
-      - name: 'Build and push image to AWS ECR'
-        uses: kciter/aws-ecr-action@v3
-        with:
-          access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          account_id: ${{ secrets.AWS_ACCOUNT_ID }}
-          repo: coinshift-core
-          region: us-east-1
-          tags: ${{ steps.branch-name.outputs.current_branch }}
-
       - name: 'Configure AWS credentials'
-        uses: aws-actions/configure-aws-credentials@v1
+        uses: aws-actions/configure-aws-credentials@v2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
+
+      - name: 'Login to Amazon ECR'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: 'Set up QEMU'
+        uses: docker/setup-qemu-action@v2
+
+      - name: 'Set up Docker Buildx'
+        uses: docker/setup-buildx-action@v2
+
+      - name: 'Build and push'
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/coinshift-core:${{ steps.branch-name.outputs.current_branch }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: 'Deploy stage environment'
         if: steps.branch-name.outputs.current_branch == 'stage'

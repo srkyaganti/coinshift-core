@@ -31,8 +31,8 @@ function loadDbConfig() {
 }
 
 function loadAppConfig() {
-  if (fs.existsSync(path.join(__dirname, `./environments/${ENV}.js`))) {
-    const envs = require(`./environments/${ENV}.js`);
+  if (fs.existsSync(path.join(__dirname, `./environment.js`))) {
+    const envs = require(path.join(__dirname, `./environment.js`));
     checkUndefined('App configuration is required', envs);
     return envs;
   }
@@ -41,7 +41,7 @@ function loadAppConfig() {
 
 function loadRedisConfig() {
   if (fs.existsSync(path.join(__dirname, `./redis.js`))) {
-    const envs = require(`./redis.js`)[ENV];
+    const envs = require(`./redis.js`);
     checkUndefined('Redis configuration is required', envs);
     return envs;
   }

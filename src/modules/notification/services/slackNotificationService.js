@@ -6,7 +6,7 @@ module.exports = define('slackNotificationService', ({ config, logger, constants
       const msgObj = JSON.stringify(msg, null, 2);
       const text = `\`\`\`${msgObj}\`\`\``;
       const payload = {
-        channel: config.NOTIFICATIONS.SLACK_CHANNEL[config.env],
+        channel: config.NOTIFICATIONS.SLACK_CHANNEL,
         blocks: [
           {
             type: 'section',
@@ -39,7 +39,7 @@ module.exports = define('slackNotificationService', ({ config, logger, constants
         ],
       };
 
-      const SLACK_BOT_TOKEN = config.NOTIFICATIONS.SLACK[config.env];
+      const SLACK_BOT_TOKEN = config.NOTIFICATIONS.SLACK;
       await httpClient.post({
         url: URLS.SLACK.URL,
         data: payload,

@@ -4,9 +4,12 @@ RUN mkdir -p /usr/src/app
 
 WORKDIR /usr/src/app
 
-COPY . .
+COPY package.json ./
+COPY yarn.lock ./
 
-RUN yarn install --prod
+RUN yarn install --prod RUN --frozen-lockfile
+
+COPY . .
 
 EXPOSE 3000
 
