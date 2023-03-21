@@ -112,37 +112,8 @@ module.exports = define(
     const activateNetworkTokens = (dataList) => networkTokenRepository.bulkUpdate(dataList);
 
     const setOrGetCacheByNetworkIdTokenAddress = async (networkId, tokenAddress) => {
-      const cacheTokenFamilyExist = await cache.exist(cacheKeys.tokensInfo(networkId));
-      let tokenInfo;
-      tokenAddress = web3.toCheckSum(tokenAddress);
-      if (!cacheTokenFamilyExist) {
-        const tokens = await findAllByNetworkId(networkId);
-        const promises = [];
-        for (let token of tokens) {
-          token = token.get({ plain: true });
-          token.address = web3.toCheckSum(token.address);
-          promises.push(cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN));
-          token.address === tokenAddress && (tokenInfo = token);
-        }
-        await Promise.all(promises);
-        logger.info(`Token return from database ${JSON.stringify(tokenInfo)}`);
-        return tokenInfo;
-      }
-      const cacheTokenInfoExist = await cache.hexist(cacheKeys.tokensInfo(networkId), tokenAddress);
-      if (!cacheTokenInfoExist) {
-        const tokens = await findAllByFilters({ networkId, address: tokenAddress });
-        for (let token of tokens) {
-          token = token.get({ plain: true });
-          token.address = web3.toCheckSum(token.address);
-          token.address === tokenAddress && (tokenInfo = token);
-          await cache.hset(cacheKeys.tokensInfo(token.networkId), token.address, JSON.stringify(token), CACHE_EXPIRY.TOKEN);
-        }
-        logger.info(`Token return from database but hash key not exist  ${JSON.stringify(tokenInfo)}`);
-        return tokenInfo;
-      }
-      tokenInfo = await cache.hget(cacheKeys.tokensInfo(networkId), tokenAddress);
-      logger.info(`Tokens return from cache ${JSON.stringify(tokenInfo)}`);
-      return JSON.parse(tokenInfo);
+      const tokens = await findAllByFilters({ networkId, address: tokenAddress });
+      return tokens[0].get({ plain: true });
     };
 
     const cacheToken = (tokenInfo) =>

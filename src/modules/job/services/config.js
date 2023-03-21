@@ -33,7 +33,7 @@ module.exports = define(
         jobName: 'syncTokenPricesJob',
         pattern: cronConfig.syncTokenPricesJob,
         fn: async () => syncTokenPricesJob.init(),
-        isLocalActive: false,
+        isLocalActive: true,
         isActive: true,
       },
       {
