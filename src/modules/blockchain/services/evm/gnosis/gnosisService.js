@@ -423,6 +423,7 @@ module.exports = define(
 
       const [approveGasLimit, rejectGasLimit] = await Promise.all([
         transactionGasEstimationService.getEstimatedGas({
+          operations,
           networkId,
           safeAddress,
           from: owner,
@@ -430,6 +431,7 @@ module.exports = define(
           data: approveCalldata,
         }),
         transactionGasEstimationService.getEstimatedGas({
+          operations: [],
           networkId,
           safeAddress,
           from: owner,

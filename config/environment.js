@@ -87,6 +87,19 @@ module.exports = {
     zapper: process.env.ZAPPER_API_KEY,
   },
 
+  estimatedGas: {
+    ERC20_OUTGOING: 50_000,
+    ADD_OWNER: 40000,
+    REMOVE_OWNER: 40000,
+    CHANGE_THRESHOLD: 40000,
+    REPLACE_OWNER: 40000,
+    ADD_SAFE: 40000,
+    BASE_GAS: 100000,
+    SUPER_TOKEN_OUTGOING_STREAM: 10_00_000,
+    SUPER_TOKEN_STOP_STREAM: 10_00_000,
+    SUPER_TOKEN_UPDATE_STREAM: 10_00_000,
+  },
+
   // all network related config should be defined here
   networks: {
     1: {
