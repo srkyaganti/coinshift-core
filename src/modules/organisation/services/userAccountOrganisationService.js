@@ -36,7 +36,6 @@ module.exports = define(
     roleManagementService,
     eventService,
     gnosisService,
-    transactionEntityActionLogService,
     transactionService,
     tokenPricesService,
     bigNumber,
@@ -54,8 +53,6 @@ module.exports = define(
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
       const networkType = 'evm';
-      // get org active tokens and merge with network tokens and create new set. @Kamlesh
-      // const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
       // eslint-disable-next-line no-use-before-define
       const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId });
       const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
@@ -79,14 +76,12 @@ module.exports = define(
       const rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const balance = bigNumber.wrap(rpcWeb3Instance.utils.fromWei(await rpcWeb3Instance.eth.getBalance(accountAddress))).toNumber();
       const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
-      const { nativeTokenPriceNetworkId, nativeTokenPriceTokenAddress } = nativeTokenInfo;
-      let nativeTokenPrice = 0;
-      if (nativeTokenPriceNetworkId && nativeTokenPriceTokenAddress) {
-        nativeTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
-          networkId: nativeTokenPriceNetworkId,
-          tokenAddress: nativeTokenPriceTokenAddress,
-        });
-      }
+      const { nativeTokenPriceTokenAddress } = nativeTokenInfo;
+      const nativeTokenPrice = await tokenPricesService.getPricesByNetworkIdTokenAddress({
+        networkId: nativeTokenInfo.networkId,
+        tokenAddress: nativeTokenInfo.address,
+      });
+
       const nativeBalance = {
         tokenInfo: nativeTokenInfo,
         balance,
@@ -147,7 +142,6 @@ module.exports = define(
           CACHE_EXPIRY.SAFE_BALANCE
         );
         return { networkId, balance: accountBalanceInfo };
-        // safeBalances.push({ networkId, balance: accountBalanceInfo });
       }
       return {};
     };
@@ -699,21 +693,7 @@ module.exports = define(
     const getNetworkTokensForSafe = async ({ organisationId, accountAddress, networkIds, tokenPrice = {} }) => {
       const safeBalances = [];
       for (const networkId of networkIds) {
-        let safeBalance = await cache.get(cacheKeys.safeBalance(accountAddress, networkId));
-        if (safeBalance) {
-          logger.info(`Fetching balance from cache for accountAddress :: ${accountAddress}`);
-          safeBalances.push(JSON.parse(safeBalance));
-          await eventService.publishAppEvent(events.UPDATE_ACCOUNT_BALANCE_CACHE, {
-            organisationId,
-            accountAddress,
-            networkId,
-            tokenPrice,
-          });
-          continue;
-        }
-        logger.info(`Fetching balance from blockchain for accountAddress :: ${accountAddress}`);
-        // for safety side, if cache got flushed
-        safeBalance = await updateAccountBalanceCacheEventHandler({
+        const safeBalance = await updateAccountBalanceCacheEventHandler({
           data: {
             organisationId,
             accountAddress,
@@ -1045,6 +1025,12 @@ module.exports = define(
       const networkType = 'evm';
       // eslint-disable-next-line no-use-before-define
       const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId: networkIds });
+      // add native tokens
+      for (const networkId of networkIds) {
+        const nativeToken = await nativeTokenUtilService.getNativeTokenInfo(networkId);
+        tokens.push(nativeToken);
+      }
+
       const networkGroupedTokens = groupByNetwork(tokens);
       const [tokenPricePromises, tokenPrice] = [[], {}];
       // get token prices
@@ -1054,13 +1040,12 @@ module.exports = define(
       const resolvedPricesPromises = await Promise.allSettled(tokenPricePromises);
       resolvedPricesPromises
         .filter((tokenPriceObj) => tokenPriceObj.status === 'fulfilled')
+        .map((tokenPriceObj) => tokenPriceObj.value)
         .forEach((tokenPriceObj) => {
-          tokenPriceObj = tokenPriceObj.value;
           if (!tokenPrice[tokenPriceObj.networkId]) {
-            tokenPrice[tokenPriceObj.networkId] = { [tokenPriceObj.tokenAddress]: tokenPriceObj.currentPrice };
-          } else {
-            tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
+            tokenPrice[tokenPriceObj.networkId] = {};
           }
+          tokenPrice[tokenPriceObj.networkId][tokenPriceObj.tokenAddress] = tokenPriceObj.currentPrice;
         });
 
       const networkIdSet = new Set();
@@ -1137,18 +1122,16 @@ module.exports = define(
 
     // this method gets all active token from network token clubbed with org_network_token
     const getAllTokenWithOrgTokens = async ({ organisationId, networkType, networkId }) => {
-      let tokens;
       if (!organisationId) {
-        tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
-        return tokens;
+        return networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
       }
+
       const orgTokens = await organizationNetworkTokenService.findOrganizationNetworkTokenByOrganisationId(organisationId);
       const orgTokenIdArray = orgTokens.map((orgToken) => orgToken.networkTokenId);
       const organisationNetworkTokens = await networkTokenService.findAllByFilters({ id: orgTokenIdArray });
-      tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
+      const tokens = await networkTokenService.findAllByFilters({ networkType, networkId, isActive: true });
       const filteredTokens = await tokens.filter((token) => !orgTokenIdArray.includes(token.id));
-      const finalResult = filteredTokens.concat(organisationNetworkTokens);
-      return finalResult;
+      return filteredTokens.concat(organisationNetworkTokens);
     };
 
     const getStreamsByOrgIdWithFilters = async (filters) => {

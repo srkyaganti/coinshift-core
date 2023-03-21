@@ -1,52 +1,32 @@
 const { define } = require('src/containerHelper');
+const _ = require('lodash');
 
 module.exports = define(
   'syncTokenPricesJob',
-  ({
-    cache,
-    networkTokenService,
-    constants: { cacheKeys, CACHE_EXPIRY },
-    logger,
-    evmSyncTokenPrices,
-    config: {
-      networkTokens: {
-        coinGecko: { networkNameToIdMapping },
-      },
-    },
-    networkTokenRepository,
-  }) => {
-    const getNetworkTypeTokenPrices = async (networkType, tokens) => {
-      switch (networkType) {
-        case 'evm':
-          return evmSyncTokenPrices.getTokenPrices(tokens);
-        default:
-          logger.error(`${networkType} is not supported for syncTokenPricesJob`);
-          return {};
-      }
-    };
-
+  ({ cache, nativeTokenUtilService, constants: { cacheKeys, CACHE_EXPIRY }, logger, networkTokenRepository, coinGeckoApiIntegrationService }) => {
     const init = async () => {
-      const promises = [];
-
-      for (const chainId of Object.values(networkNameToIdMapping)) {
-        const tokens = await networkTokenRepository.findAllBy(
-          ['id', 'isActive', 'symbol', 'name', 'networkType', 'decimal', 'networkId', 'source', 'sourceId', 'networkType', 'address', 'logoUrl'],
-          { networkId: chainId, isActive: 1 }
-        );
-        const prices = await getNetworkTypeTokenPrices('evm', tokens);
-        for (const [networkId, tokenBalances] of Object.entries(prices)) {
-          for (const [tokenAddress, currentPrice] of Object.entries(tokenBalances)) {
-            if (currentPrice?.currentPrice !== null) {
-              promises.push(cache.hset(cacheKeys.tokenPrices(networkId), tokenAddress, JSON.stringify(currentPrice), CACHE_EXPIRY.TOKEN_PRICE));
-            }
-          }
-        }
-      }
       try {
+        const promises = [];
+
+        const tokens = await networkTokenRepository.findAllBy(['networkId', 'address', 'priceSourceId'], { isActive: 1, priceSource: 'COIN_GECKO' });
+
+        // Add native tokens
+        Object.values(nativeTokenUtilService.nativeTokenInfo).forEach(({ networkId, address, priceSourceId }) => {
+          tokens.push({ networkId, address, priceSourceId });
+        });
+
+        const priceSourceIdTokens = _.groupBy(tokens, 'priceSourceId');
+        const priceSourceIds = Object.keys(priceSourceIdTokens);
+
+        const prices = await coinGeckoApiIntegrationService.getAllCoinPrices(priceSourceIds);
+
+        prices.forEach(({ id: sourceId, price: currentPrice }) => {
+          (priceSourceIdTokens[sourceId] ?? []).forEach(({ networkId, address }) => {
+            promises.push(cache.hset(cacheKeys.tokenPrices(networkId), address, JSON.stringify({ currentPrice }), CACHE_EXPIRY.TOKEN_PRICE));
+          });
+        });
+
         await Promise.all(promises);
-        logger.info(
-          `All token prices are synced successfully in redis for networks ${JSON.stringify(Object.values(networkNameToIdMapping).join(','))}`
-        );
       } catch (error) {
         logger.error(`Error while syncing tokens in coinshift`, error);
       }
