@@ -77,14 +77,7 @@ module.exports = ({ fs, cls, container }) => {
     return models;
   };
 
-  const loadDynamoModels = (dynamo, dataTypes) => {
-    const rootPath = `/../../modules/`;
-    const models = _loadModels(rootPath, 'dynamo', dynamo, dataTypes);
-    return models;
-  };
-
   return {
     loadSequelizeModels,
-    loadDynamoModels,
   };
 };

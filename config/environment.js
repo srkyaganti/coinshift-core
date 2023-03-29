@@ -46,11 +46,6 @@ module.exports = {
     sqs: {
       appEventSqsName: process.env.APP_EVENT_SQS_NAME,
     },
-    dynamodb: {
-      region: process.env.AWS_REGION,
-      accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    },
   },
 
   WSServerBaseUrl: process.env.WS_BASE_URL,
