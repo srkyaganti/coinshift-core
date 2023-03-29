@@ -7,7 +7,7 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => networkTokenModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  const bulkUpdate = (data) =>
+  const bulkUpsert = (data) =>
     networkTokenModel.bulkCreate(data, {
       updateOnDuplicate: [
         'networkId',
@@ -27,6 +27,8 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
         'updated_at',
       ],
     });
+
+  const bulkUpdate = bulkUpsert;
 
   const findAllBy = (attributesArr, search, options = {}) =>
     networkTokenModel.findAll({
@@ -66,5 +68,6 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
     findAll,
     updateBy,
     bulkUpdate,
+    bulkUpsert,
   };
 });

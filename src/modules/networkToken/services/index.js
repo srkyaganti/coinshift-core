@@ -25,7 +25,7 @@ module.exports = define(
       return networkToken;
     };
 
-    const bulkCreateNetworkTokens = (networkTokens) => networkTokenRepository.bulkCreate(networkTokens);
+    const bulkUpsertNetworkTokens = (networkTokens) => networkTokenRepository.bulkUpsert(networkTokens);
 
     const findBy = (attributes, search) => networkTokenRepository.findBy(attributes, search);
 
@@ -178,7 +178,7 @@ module.exports = define(
 
     return {
       activateNetworkTokens,
-      bulkCreateNetworkTokens,
+      bulkUpsertNetworkTokens,
       createNetworkToken,
       findNetworkTokenBySourceNetworkIdTokenAddress,
       updateNetworkToken,

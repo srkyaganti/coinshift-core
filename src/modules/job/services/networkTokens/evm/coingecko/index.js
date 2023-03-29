@@ -8,10 +8,10 @@ module.exports = define(
     const syncCoins = async (constants) => {
       const [bulkWriteRequests, networkTokenMappingForDecimalInfo, ids] = [[], {}, []];
       try {
-        const { SOURCE, NETWORK_TYPE, SYMBOL_RETRY_API_BATCH_SIZE, TOKEN_DECIMAL_ABI_BATCH_SIZE } = constants;
+        const { SOURCE, NETWORK_TYPE, SYMBOL_RETRY_API_BATCH_SIZE } = constants;
         const allTokensPromises = await Promise.all([coingeckoJobAuxUtil.getAllNetworkTokens(), coinGeckoApiIntegrationService.getAllCoins()]);
         const [networkList, allCoins] = allTokensPromises;
-        logger.info(`${allCoins.length} coins fetched succesfully of length`);
+        logger.info(`${allCoins.length} coins fetched successfully of length`);
         allCoins
           .filter((e) => Object.keys(e.platforms).length)
           .forEach(({ id, symbol, name, platforms }) => {
@@ -19,9 +19,10 @@ module.exports = define(
               const networkId = networkNameToIdMapping[networkName];
               let address = platforms[networkName]?.trim();
               address = web3.toCheckSum(address);
-              if (!networkId || !address || !address) continue;
-              const uniqueId = `${networkId}_${address}_${SOURCE}`;
-              if (!networkList[uniqueId]) {
+              if (!networkId || !address) continue;
+              const uniqueId = `${networkId}_${address}`;
+              const dbToken = networkList[uniqueId];
+              if (!dbToken) {
                 const payload = networkTokenJobUtilService.getNetworkTokenObj({
                   networkType: NETWORK_TYPE,
                   networkId,
@@ -35,13 +36,30 @@ module.exports = define(
                   isActive: false,
                   logoUrl: '',
                 });
+
                 ids.push(payload.sourceId);
-                bulkWriteRequests.push({ ...payload });
+                bulkWriteRequests.push(payload);
+
                 if (!networkTokenMappingForDecimalInfo[networkId]) {
-                  networkTokenMappingForDecimalInfo[networkId] = [address];
-                } else {
-                  networkTokenMappingForDecimalInfo[networkId].push(address);
+                  networkTokenMappingForDecimalInfo[networkId] = [];
                 }
+                networkTokenMappingForDecimalInfo[networkId].push(address);
+              } else if (!dbToken.source || !dbToken.sourceId || !dbToken.priceSource || !dbToken.priceSourceId) {
+                const payload = networkTokenJobUtilService.getNetworkTokenObj({
+                  ...dbToken.get({ plain: true }),
+                  source: SOURCE,
+                  sourceId: id,
+                  priceSource: SOURCE,
+                  priceSourceId: id,
+                });
+
+                ids.push(payload.sourceId);
+                bulkWriteRequests.push(payload);
+
+                if (!networkTokenMappingForDecimalInfo[networkId]) {
+                  networkTokenMappingForDecimalInfo[networkId] = [];
+                }
+                networkTokenMappingForDecimalInfo[networkId].push(address);
               }
             }
           });
@@ -50,7 +68,7 @@ module.exports = define(
         logger.info('Remaining Symbols and decimals all are fetched parallelly');
         const multiplePromises = await Promise.all([
           coingeckoJobAuxUtil.getLogosMapByIds(chunks),
-          coingeckoJobAuxUtil.getDecimalInfoMap({ networkTokenMappingForDecimalInfo, TOKEN_DECIMAL_ABI_BATCH_SIZE }),
+          coingeckoJobAuxUtil.getDecimalInfoMap({ networkTokenMappingForDecimalInfo }),
         ]).catch((err) => {
           throw err;
         });

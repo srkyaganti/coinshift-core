@@ -18,9 +18,16 @@ module.exports = define('networkTokenJobService', ({ coingeckoJobAuxService, net
           };
           const networkTokens = await networkTokenDef.fn(constants);
           if (networkTokens.length) {
-            const bulkWriteRequestInChunks = utils.chunk(networkTokens, constants.BULK_INSERT_BATCH_SIZE);
-            for (const bulkWriteRequestItem of bulkWriteRequestInChunks) {
-              await networkTokenService.bulkCreateNetworkTokens(bulkWriteRequestItem);
+            // coingecko started returning very long string values as image url
+            // this is breaking the db schema and causing the job to fail
+            // so we are processing one by one and ignore the ones that are not valid
+            // this is a temporary fix and we should remove this once we have our own image url
+            for (const token of networkTokens) {
+              try {
+                await networkTokenService.bulkUpsertNetworkTokens([token]);
+              } catch (e) {
+                logger.error(`error in bulk upserting network tokens for payload:: ${JSON.stringify(token)}`, e);
+              }
             }
             const endDate = new Date();
             const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
