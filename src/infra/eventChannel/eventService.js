@@ -13,15 +13,12 @@ module.exports = define(
           _appEventInstance = new CustomEvent();
           return _appEventInstance;
         },
-        getQueueName: () => aws.sqs.appEventSqsName,
-        getEventType: () => 'APP_EVENT', // hardcore for now
+        getQueueUrl: () => aws.sqs.appEventSqsUrl,
       };
     })();
 
-    const forwardEventToSQS = async (queueName, eventName, data, opts) => sendEventToSQS(queueName, eventName, data, opts);
-
     // eslint-disable-next-line no-unused-vars
-    const subscribeEvent = async function (eventNameOrEventArray, fn, opts) {
+    const subscribeEvent = async function (eventNameOrEventArray, fn) {
       const eventInstance = this.getEventInstance();
       const eventNameArray = Array.isArray(eventNameOrEventArray) ? eventNameOrEventArray : [eventNameOrEventArray];
       if (eventNameArray && eventNameArray.length) {
@@ -48,47 +45,21 @@ module.exports = define(
     };
     const subscribeToAppEvent = subscribeEvent.bind(appEventInstanceWrapper);
 
-    const publishEvent = async function (eventName, data, opts) {
-      const eventInstance = this.getEventInstance();
-      const eventType = this.getEventType();
-      logger.info(`Publishing Event :: ${eventName}, Type:: ${eventType}, Data: ${JSON.stringify(data)}, opts: ${opts}`);
-      if (opts?.isInternalEvent) {
-        return eventInstance.publishEvent(eventName, data);
-      }
-      const messageReceipt = await forwardEventToSQS(this.getQueueName(), eventName, data, opts);
+    const publishEvent = async function (eventName, data) {
+      logger.info(`Publishing Event :: ${eventName}, Data: ${JSON.stringify(data)}`);
+      const messageReceipt = await sendEventToSQS(this.getQueueUrl(), eventName, data);
       return { messageId: messageReceipt?.MessageId };
     };
+
     const publishAppEvent = publishEvent.bind(appEventInstanceWrapper);
 
-    const publishFromAppQueue = async ({ eventName, data, opts }) => {
-      const eventInstance = appEventInstanceWrapper.getEventInstance();
-      if (opts?.executeAllSync) {
-        const results = [];
-        const listenersArry = eventInstance.rawListeners(eventName);
-        if (listenersArry && listenersArry.length) {
-          for await (const listenerWrapper of listenersArry) {
-            const result = await listenerWrapper({ eventName, data }).catch(async (err) => {
-              logger.error(
-                `${listenersArry.length}/${listenersArry.indexOf(listenerWrapper) + 1} :: AppEvent eventName ${eventName}, data :: ${JSON.stringify(
-                  data
-                )}, Exec Sync Failed with :: fnName :: ${listenerWrapper.name || null} Error :: `,
-                err
-              );
-              throw err;
-            });
-            logger.info(` Successfully Consumed ${eventName}`);
-            results.push(result);
-          }
-          return results;
-        }
-        logger.warn(`No Listener Registered For ${eventName} App Event`);
-      }
-      return eventInstance.publishEvent(`${eventName}`, data);
+    const publishFromAppQueue = async ({ eventName, data }) => {
+      await appEventInstanceWrapper.getEventInstance().publishEvent(eventName, { data });
     };
 
     const initAppEvents = async () => {
       if (isEventServiceEnabled && isEventServiceEnabled === 'true') {
-        bindEmitterWithSQS(publishFromAppQueue, aws.sqs.appEventSqsName);
+        bindEmitterWithSQS(publishFromAppQueue, aws.sqs.appEventSqsUrl);
       }
     };
 

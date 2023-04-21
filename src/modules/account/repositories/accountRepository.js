@@ -15,14 +15,6 @@ module.exports = define('accountRepository', ({ sequelize }) => {
       where: search,
     });
 
-  const findAllByWithLimit = (attributesArr, search, offset, limit) =>
-    accountModel.findAll({
-      attributes: attributesArr,
-      where: search,
-      limit,
-      offset,
-    });
-
   const findBy = (attributesArr, search) =>
     accountModel.findOne({
       attributes: attributesArr,
@@ -45,7 +37,6 @@ module.exports = define('accountRepository', ({ sequelize }) => {
     update,
     findBy,
     updateBy,
-    findAllByWithLimit,
     bulkUpdate,
     findCount,
   };

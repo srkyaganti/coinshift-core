@@ -120,21 +120,11 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
   const findOrCreateAccount = async ({ networkId, accountAddress, source, isImported }) =>
     createOrActiveAccount({ networkId, accountAddress, source, isImported });
 
-  const getAccountsToSyncPastTransactions = async ({ offset, limit }) =>
-    accountRepository.findAllByWithLimit(
-      ['id', 'networkId', 'accountAddress'],
-      { accountAddress: { [Op.ne]: null }, networkId: { [Op.ne]: 4 } },
-      offset,
-      limit
-    );
+  const getAccountsToSyncPastTransactions = async () =>
+    accountRepository.findAllBy(['id', 'networkId', 'accountAddress'], { accountAddress: { [Op.ne]: null }, networkId: { [Op.notIn]: [4, 5] } });
 
-  const getAccountsToSyncActiveSuperfluidTransactions = async ({ offset, limit }) =>
-    accountRepository.findAllByWithLimit(
-      ['id', 'networkId', 'accountAddress'],
-      { accountAddress: { [Op.ne]: null }, networkId: { [Op.in]: [137] } },
-      offset,
-      limit
-    );
+  const getAccountsToSyncActiveSuperfluidTransactions = async () =>
+    accountRepository.findAllBy(['id', 'networkId', 'accountAddress'], { accountAddress: { [Op.ne]: null }, networkId: { [Op.in]: [137] } });
 
   const captureNonce = async ({ accountId, nonce }) => accountRepository.update({ nonce }, accountId);
 

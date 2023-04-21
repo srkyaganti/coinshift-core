@@ -40,7 +40,7 @@ module.exports = define(
         jobName: 'syncPastTransactions',
         pattern: cronConfig.syncPastTransactions,
         fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.ZAPPER),
-        isLocalActive: false,
+        isLocalActive: true,
         isActive: true,
       },
       {

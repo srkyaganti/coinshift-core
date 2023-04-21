@@ -44,7 +44,7 @@ module.exports = {
   awsRegion: process.env.AWS_REGION,
   aws: {
     sqs: {
-      appEventSqsName: process.env.APP_EVENT_SQS_NAME,
+      appEventSqsUrl: process.env.APP_EVENT_SQS_URL,
     },
   },
 

@@ -5,7 +5,6 @@ const { Op } = require('sequelize');
 module.exports = define(
   'transactionHistoryService',
   ({
-    accountService,
     transactionDecorator: { transaction },
     transactionRepository,
     transactionOperationRepository,
@@ -45,15 +44,7 @@ module.exports = define(
     };
 
     const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
-      const { accountAddress, networkId, type } = data;
-      const account = await accountService.findAccountByAccountAddressAndNetworkId(accountAddress, networkId);
-
-      if (!account) {
-        logger.error('Account not found');
-        return;
-      }
-
-      const { id: accountId } = account.get({ plain: true });
+      const { accountId, accountAddress, networkId, type } = data;
 
       const [networkTokens, superTokens] = await Promise.all([
         networkTokenService.getTokenMapByNetworkId(networkId),
@@ -145,9 +136,8 @@ module.exports = define(
       }
     };
 
-    const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId, type }) => {
-      await eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountAddress, networkId, type });
-    };
+    const pullTransactionHistoryBySafeAddress = async ({ accountId, accountAddress, networkId, type }) =>
+      eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountId, accountAddress, networkId, type });
 
     return {
       pullTransactionHistoryBySafeAddressEventHandler: eventService.subscribeToAppEvent(

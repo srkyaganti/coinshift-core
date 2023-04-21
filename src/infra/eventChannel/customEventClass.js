@@ -17,10 +17,6 @@ module.exports = () => {
     async subscribeEvent(eventName, fn) {
       this.on(eventName, fn);
     }
-
-    async unsubscribeEvent(eventName, fn) {
-      this.off(eventName, fn);
-    }
   }
 
   return CustomEvent;

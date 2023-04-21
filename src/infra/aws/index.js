@@ -1,136 +1,88 @@
 const AWS = require('aws-sdk');
 const { omit } = require('ramda');
+const { SQSClient, SendMessageCommand, DeleteMessageCommand, ReceiveMessageCommand } = require('@aws-sdk/client-sqs');
 
 const httpContext = require('express-http-context');
 
 const S3 = new AWS.S3();
 
 module.exports = ({ cls, config, logger }) => {
-  AWS.config.update({ region: config.AWS_REGION });
+  AWS.config.update({ region: config.awsRegion });
+  const sqsClient = new SQSClient({ region: config.awsRegion });
 
-  const queueUrlConfig = new Map();
-
-  const createQueue = (queueName, attributes) => {
-    const sqs = new AWS.SQS({ apiVersion: '2012-11-05' });
-    const params = { QueueName: queueName, Attributes: attributes };
-
-    return sqs.createQueue(params).promise();
-  };
-
-  const getQueueUrlFromName = async (queueName) => {
-    const sqs = new AWS.SQS({ apiVersion: '2012-11-05' });
-    const params = { QueueName: queueName };
-    let queueUrl = null;
-    let queueResult = null;
-    try {
-      queueResult = await sqs.getQueueUrl(params).promise();
-      queueUrl = queueResult.QueueUrl;
-      return queueUrl;
-    } catch (e) {
-      await createQueue(queueName, {
-        ReceiveMessageWaitTimeSeconds: '5',
-      });
-      queueResult = await sqs.getQueueUrl(params).promise();
-      queueUrl = queueResult.QueueUrl;
-      return queueUrl;
-    }
-  };
-
-  const sendToQueue = async (queueName, message) => {
-    const sqs = new AWS.SQS({
-      apiVersion: '2012-11-05',
-    });
-    let queueUrl = queueUrlConfig.get(queueName);
-    if (!queueUrl) {
-      queueUrl = await getQueueUrlFromName(queueName);
-      queueUrlConfig.set(queueName, queueUrl);
-    }
+  const sendToQueue = async (queueUrl, message) => {
     message.context = cls.getAllContext();
     delete message.context?.request?.resource?.schema;
     const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
-    const sended = await sqs.sendMessage(params).promise();
-    return sended;
+    return sqsClient.send(new SendMessageCommand(params));
   };
 
-  const registerSQSPooling = async (
-    eventPublisher,
-    queueName,
-    opts = {
-      executeAllSync: true,
-    }
-  ) => {
-    const queueUrl = await getQueueUrlFromName(queueName);
+  const registerSQSPooling = async (eventPublisher, queueUrl) => {
     const params = {
       AttributeNames: ['SentTimestamp'],
-      MaxNumberOfMessages: opts.maxNumberOfMessages || 10,
+      MaxNumberOfMessages: 10,
       MessageAttributeNames: ['All'],
       QueueUrl: queueUrl,
-      VisibilityTimeout: opts.visibilityTimeout || 60,
-      WaitTimeSeconds: opts.waitTimeSeconds || 10,
+      VisibilityTimeout: 60,
+      WaitTimeSeconds: 10,
     };
-    AWS.config.update({ region: config.AWS_REGION });
-    const sqs = new AWS.SQS({ apiVersion: '2012-11-05' });
+
     const deleteMsgFromSQS = async (deleteParams, eventName) => {
-      sqs
-        .deleteMessage(deleteParams)
-        .promise()
+      sqsClient
+        .send(new DeleteMessageCommand(deleteParams))
         .then(() => {
-          logger.info(`Deleting ${eventName} From ${queueName} Successful, Delete Params :: ${JSON.stringify(deleteParams)}`);
+          logger.info(`Deleting ${eventName} From ${queueUrl} Successful, Delete Params :: ${JSON.stringify(deleteParams)}`);
         })
         .catch((err) => {
-          logger.error(`Failed To delete ${eventName} from ${queueName} :: Error :: `, err);
+          logger.error(`Failed To delete ${eventName} from ${queueUrl} :: Error :: `, err);
         });
     };
+
     // eslint-disable-next-line no-constant-condition
     const pullMsgFromQueue = async () => {
       try {
-        const data = await sqs.receiveMessage(params).promise();
-        if (data.Messages && data.Messages.length > 0) {
-          for (const message of data.Messages) {
-            let messageBody = JSON.parse(message.Body);
-            httpContext.middleware(null, null, async () => {
-              cls.setAllContext(messageBody.context);
-              messageBody = omit(['context'], messageBody);
-              if (messageBody) {
-                const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
-                const { eventName } = messageBody;
-                logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody.data)}`);
-                if (opts && opts.executeAllSync) {
-                  await eventPublisher({ ...messageBody, opts })
-                    .then(async () => {
-                      logger.info(`Running Listeners in Sync for event :: ${eventName}`);
-                      await deleteMsgFromSQS(deleteParams, eventName);
-                    })
-                    .catch(async (error) => {
-                      logger.error(
-                        `Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`,
-                        error
-                      );
-                      if (!error?.stack?.includes('Redlock._execute')) {
-                        await deleteMsgFromSQS(deleteParams, eventName);
-                      }
-                    });
-                } else {
-                  await eventPublisher(messageBody)
-                    .then(async () => {
-                      logger.info(`Published Event Async:: ${eventName}`);
-                      await deleteMsgFromSQS(deleteParams, eventName);
-                    })
-                    .catch((error) => {
-                      logger.error(`Error Publishing Async Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
-                    });
-                }
-              }
-            });
-          }
+        const data = await sqsClient.send(new ReceiveMessageCommand(params));
+        if (!data.Messages) {
+          setTimeout(pullMsgFromQueue, 5000);
+          return;
         }
-        setImmediate(pullMsgFromQueue, 1000);
+
+        for (const message of data.Messages) {
+          let messageBody = JSON.parse(message.Body);
+          httpContext.middleware(null, null, async () => {
+            cls.setAllContext(messageBody.context);
+            messageBody = omit(['context'], messageBody);
+            if (!messageBody) {
+              return;
+            }
+
+            const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
+
+            const { eventName } = messageBody;
+
+            logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody)}`);
+
+            eventPublisher(messageBody)
+              .then(async () => {
+                await deleteMsgFromSQS(deleteParams, eventName);
+              })
+              .catch(async (error) => {
+                logger.error(`Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
+                if (!error?.stack?.includes('Redlock._execute')) {
+                  await deleteMsgFromSQS(deleteParams, eventName);
+                }
+              });
+          });
+        }
+
+        setTimeout(pullMsgFromQueue, 5000);
       } catch (error) {
-        logger.error(`Failed To Pull Message, ${queueName} Error ::`, error);
-        setImmediate(pullMsgFromQueue, 1000);
+        logger.error(`Failed To Pull Message, ${queueUrl} Error ::`, error);
+        setTimeout(pullMsgFromQueue, 5000);
       }
     };
-    setImmediate(pullMsgFromQueue, 1000);
+
+    setImmediate(pullMsgFromQueue);
   };
 
   const uploadLargeFileToS3 = async (largeObj, id, opts) => {
@@ -159,7 +111,6 @@ module.exports = ({ cls, config, logger }) => {
 
   return {
     sendToQueue,
-    createQueue,
     registerSQSPooling,
     uploadLargeFileToS3,
     getFileFromS3,
