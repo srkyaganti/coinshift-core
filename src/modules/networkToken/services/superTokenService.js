@@ -48,12 +48,12 @@ module.exports = define(
 
     const getSuperTokenByNetworkId = async ({ networkId }) => {
       const tokens = await superTokenRepository.findAllByNetworkId(networkId);
-      const underlyginTokens = [];
+      const underlyingTokens = [];
       for (let token of tokens) {
         token = token.get({ plain: true });
-        underlyginTokens.push(token.network_token);
+        underlyingTokens.push(token.network_token);
       }
-      return underlyginTokens;
+      return underlyingTokens;
     };
 
     const getSuperTokenMapByNetworkId = async ({ networkId }) => {

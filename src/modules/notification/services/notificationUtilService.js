@@ -270,11 +270,14 @@ module.exports = define(
       };
     };
 
+    const enrichNotificationData = async (notificationData) => notificationData;
+
     return {
       getProviderConfig,
       parseConfig,
       parseActionConfig,
       enrichSlackNotificationData,
+      enrichNotificationData,
     };
   }
 );

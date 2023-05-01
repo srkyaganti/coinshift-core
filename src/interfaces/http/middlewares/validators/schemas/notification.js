@@ -13,4 +13,8 @@ module.exports = {
       .valid(...Object.values(notifications.NOTIFICATION_TYPES))
       .optional(),
   }),
+  publishNotificationSchema: Joi.object().keys({
+    eventName: Joi.string().required(),
+    notificationBody: Joi.object().required(),
+  }),
 };

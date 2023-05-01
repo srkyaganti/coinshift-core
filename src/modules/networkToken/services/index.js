@@ -1,3 +1,5 @@
+const { CostExplorer } = require('aws-sdk');
+const { Op } = require('sequelize');
 const { define } = require('src/containerHelper');
 
 module.exports = define(
@@ -12,6 +14,7 @@ module.exports = define(
     logger,
     utils,
     nativeTokenUtilService,
+    superTokenService,
   }) => {
     const createNetworkToken = async (data) => {
       const { address, networkId, source } = data;
@@ -176,6 +179,65 @@ module.exports = define(
       return symbolMap;
     };
 
+    const findAllActiveTokensByNetworkId = async ({ networkId }) => {
+      const orgTokens = await organizationNetworkTokenService.findAllByFilters({
+        isActive: true,
+      });
+      const orgTokensActive = orgTokens.map((orgToken) => orgToken.networkTokenId);
+      const filters = {
+        [Op.or]: [
+          {
+            isActive: true,
+            networkId,
+          },
+          {
+            id: {
+              [Op.in]: orgTokensActive,
+            },
+            networkId,
+          },
+        ],
+      };
+      const erc20Result = await networkTokenRepository.findAll(
+        [
+          'id',
+          'networkId',
+          'name',
+          'symbol',
+          'address',
+          'source',
+          'sourceId',
+          'logoUrl',
+          'decimal',
+          'priceSource',
+          'priceSourceId',
+          'networkType',
+          'isActive',
+        ],
+        filters
+      );
+
+      const superTokenResult = await superTokenService.getSuperTokenMapByNetworkId({ networkId });
+      let result = [];
+
+      erc20Result.forEach((token) => {
+        const plainToken = token.get({ plain: true });
+        result.push({ ...plainToken, tokenType: 'ERC20' });
+      });
+
+      result = result.concat(
+        Array.from(superTokenResult, ([_, value]) => ({ ...value, logoUrl: value.network_token.logoUrl, tokenType: 'SUPER_TOKEN' }))
+      );
+
+      // hack to skip duplicate MATIC 0x00..0000 token
+      if (networkId !== 137) {
+        const nativeTokenResult = await nativeTokenUtilService.getNativeTokenInfo(networkId);
+        result.push({ ...nativeTokenResult, tokenType: 'NATIVE_TOKEN' });
+      }
+
+      return result;
+    };
+
     return {
       activateNetworkTokens,
       bulkUpsertNetworkTokens,
@@ -194,6 +256,7 @@ module.exports = define(
       findBy,
       findAttributesByFilters,
       getSymbolMap,
+      findAllActiveTokensByNetworkId,
     };
   }
 );

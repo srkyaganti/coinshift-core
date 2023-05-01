@@ -33,4 +33,8 @@ module.exports = {
     TRANSACTIONS: 'transactions/multisig/adminGet',
     CONTACTS: 'people/adminGet',
   },
+
+  PORTFOLIO_HISTORY_SERVICE: {
+    JOBS: 'jobs',
+  },
 };

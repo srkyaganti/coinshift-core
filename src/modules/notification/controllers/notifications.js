@@ -11,7 +11,7 @@ module.exports = () => {
     },
   } = container.cradle;
 
-  const { authenticateMiddleware, userContextMiddleware, notificationLogService, slackNotificationService } = container.cradle;
+  const { authenticateMiddleware, notificationService, userContextMiddleware, clientMiddleware, notificationLogService } = container.cradle;
 
   // router.use(userContextMiddleware);
 
@@ -40,6 +40,18 @@ module.exports = () => {
       res.status(Status.OK).json(Success('Notification marked as read successfully'));
     } catch (e) {
       next(e);
+    }
+  });
+
+  // Temporary API for client services to publish Notifications to the existing system
+  router.post('/publish', clientMiddleware, async (req, res, next) => {
+    try {
+      const { body } = req;
+      const { eventName, notificationBody } = body;
+      await notificationService.publishNotification(eventName, notificationBody);
+      res.status(Status.OK).json(Success('Notification published successfully'));
+    } catch (error) {
+      next(error);
     }
   });
 

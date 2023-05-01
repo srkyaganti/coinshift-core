@@ -62,9 +62,9 @@ module.exports = define(
       return networkTokenRepository.findAllBy(['id', 'networkTokenId', 'organizationId'], {}, { offset, limit });
     };
 
-    const findAll = () => networkTokenRepository.findAll(['id', 'networkTokenId', 'organizationId']);
+    const findAll = () => organizationNetworkTokenRepository.findAll(['id', 'networkTokenId', 'organizationId']);
 
-    const findAllByFilters = (filters) => networkTokenRepository.findAll(['id', 'networkTokenId', 'organizationId'], filters);
+    const findAllByFilters = (filters) => organizationNetworkTokenRepository.findAll(['id', 'networkTokenId'], filters);
 
     const findOrganizationNetworkTokenByOrganisationId = (organisationId) =>
       organizationNetworkTokenRepository.findAll(['id', 'networkTokenId', 'organisationId'], { organisationId, isActive: true });

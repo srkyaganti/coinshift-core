@@ -17,6 +17,7 @@ const gnosisAssets = require('./modules/blockchain/services/evm/gnosis/assets');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
+const clientMiddleware = require('./interfaces/http/middlewares/clientMiddleware');
 const individualUserAuthMiddleware = require('./interfaces/http/middlewares/individualUserAuthMiddleware');
 const routeContextMiddleware = require('./interfaces/http/middlewares/routeContextMiddleware');
 const userContextMiddleware = require('./interfaces/http/middlewares/userContextMiddleware');
@@ -75,6 +76,7 @@ container.register({
 container.register({
   containerMiddleware: asValue(scopePerRequest(container)),
   authenticateMiddleware: asFunction(authenticateMiddleware).singleton(),
+  clientMiddleware: asFunction(clientMiddleware).singleton(),
   individualUserAuthMiddleware: asFunction(individualUserAuthMiddleware).singleton(),
   errorHandlerMiddleware: asFunction(errorHandlerMiddleware).singleton(),
   routeContextMiddleware: asFunction(routeContextMiddleware).singleton(),

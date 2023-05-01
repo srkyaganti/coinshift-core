@@ -19,4 +19,7 @@ module.exports = {
     networkId: Joi.number().required(),
     tokenContractAddress: Joi.string().required(),
   }),
+  getActiveTokensSchema: Joi.object().keys({
+    networkId: Joi.number().required(),
+  }),
 };

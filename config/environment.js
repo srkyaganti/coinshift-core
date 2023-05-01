@@ -57,6 +57,12 @@ module.exports = {
     password: process.env.COINSHIFT_V1_PASSWORD,
   },
 
+  portfolioHistory: {
+    endpoint: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_ENDPOINT,
+    clientId: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_CLIENT_ID,
+    clientSecret: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_CLIENT_SECRET,
+  },
+
   // token definitions
   networkTokens: {
     coinGecko: {
@@ -231,4 +237,6 @@ module.exports = {
     domain: process.env.SIGNING_MESSAGE_CONFIG_DOMAIN,
     version: process.env.SIGNING_MESSAGE_CONFIG_VERSION,
   },
+  clientKeys: [process.env.API_CLIENT_KEY],
+  clientSecrets: [process.env.API_CLIENT_SECRET],
 };

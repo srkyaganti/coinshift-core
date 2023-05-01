@@ -8,6 +8,7 @@ module.exports = () => {
     response: { Success },
     authenticateMiddleware,
     userContextMiddleware,
+    clientMiddleware,
     organizationNetworkTokenService,
     nativeTokenUtilService,
     superTokenService,
@@ -76,6 +77,18 @@ module.exports = () => {
     try {
       const { body, user } = req;
       const result = await organizationNetworkTokenService.createOrganisationNetworkToken({ data: body, user });
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/active', clientMiddleware, async (req, res, next) => {
+    try {
+      const { networkId } = req.query;
+
+      const result = await networkTokenService.findAllActiveTokensByNetworkId({ networkId });
+
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

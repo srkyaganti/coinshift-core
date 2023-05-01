@@ -83,6 +83,7 @@ module.exports = define(
           await sendPushNotification(notificationName, notificationType, processedNotifConfig, notificationData);
           break;
         default:
+          logger.info('no notification type found');
           break;
       }
     };
@@ -132,6 +133,7 @@ module.exports = define(
           continue;
         }
         logger.info(`Eligible rule found to send notfication : rule :  ${notificationConfigs[i].rule} `);
+        logger.info(`notification log START : notfication Name : ${notificationName} : notification Type : ${notificationType} `);
         await sendNotificationAux(notificationName, notificationType, notificationConfigs[i].get({ plain: true }), notificationData);
       }
       if (!isEligibleToSend) {
@@ -144,8 +146,16 @@ module.exports = define(
       }
     };
 
+    const publishNotification = async (notificationName, notificationType, notificationData) => {
+      // TODO: enrich notification body
+      const enrichedNotificationData = await notificationUtilService.enrichNotificationData(notificationData);
+
+      return enrichedNotificationData;
+    };
+
     return {
       sendNotification,
+      publishNotification,
     };
   }
 );
