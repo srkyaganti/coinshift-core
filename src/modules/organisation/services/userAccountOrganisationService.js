@@ -55,7 +55,8 @@ module.exports = define(
       const networkType = 'evm';
       // eslint-disable-next-line no-use-before-define
       const tokens = await getAllTokenWithOrgTokens({ organisationId, networkType, networkId });
-      const allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
+      let allTokenInfo = await getAccountBalancesMultiCall.getAccountBalances([accountAddress], tokens);
+      allTokenInfo = Object.fromEntries(Object.entries(allTokenInfo).map(([key, value]) => [web3.toCheckSum(key), value]));
 
       const tokensInfo = allTokenInfo?.[accountAddress]?.[networkId] ?? {};
       const [networkBalancesPromises, tokenPricePromises] = [[], []];
@@ -111,7 +112,7 @@ module.exports = define(
           const tokenObj = {};
           const sanitizedBalance = omit(['networkType', 'source'], networkBalances.value);
           tokenObj.tokenInfo = sanitizedBalance;
-          tokenObj.balance = tokensInfo[sanitizedBalance.address];
+          tokenObj.balance = tokensInfo[web3.toCheckSum(sanitizedBalance.address)];
           tokenObj.fiatConversion = tokenPrice?.[sanitizedBalance.networkId]?.[sanitizedBalance.address] ?? 0;
           tokenObj.fiatBalance = bigNumber.multiply(tokenObj.balance, tokenObj.fiatConversion).decimalPlaces(5).toNumber();
           return tokenObj;
