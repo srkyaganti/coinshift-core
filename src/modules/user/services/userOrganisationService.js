@@ -259,10 +259,6 @@ module.exports = define(
       if (userId === loggedInUser.id) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You cant delete your self');
       }
-      const signersList = await userAccountOrgUtilService.getSignersByUserIdOrgId({ userId, organisationId });
-      if (signersList.length) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Signers are not allowed to be deleted`);
-      }
       const userOrg = await userOrganisationRepository.findBy(['id'], { userId, organisationId });
       await userOrganisationRepository.update({ isActive: false, status: ORGANISATION_STATUS.INVITED }, organisationId, userId);
       return userOrg.get({ plain: true });
