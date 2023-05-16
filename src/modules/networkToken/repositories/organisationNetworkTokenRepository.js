@@ -1,5 +1,4 @@
 const { define } = require('src/containerHelper');
-const { Op } = require('sequelize');
 
 module.exports = define('organizationNetworkTokenRepository', ({ sequelize }) => {
   const organisationNetworkTokenModel = sequelize.organisation_network_token;
