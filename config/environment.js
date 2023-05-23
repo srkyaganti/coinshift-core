@@ -63,6 +63,12 @@ module.exports = {
     clientSecret: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_CLIENT_SECRET,
   },
 
+  livePortfolio: {
+    endpoint: process.env.COINSHIFT_LIVE_PORTFOLIO_SERVICE_ENDPOINT,
+    clientId: process.env.COINSHIFT_LIVE_PORTFOLIO_SERVICE_CLIENT_ID,
+    clientSecret: process.env.COINSHIFT_LIVE_PORTFOLIO_SERVICE_CLIENT_SECRET,
+  },
+
   // token definitions
   networkTokens: {
     coinGecko: {

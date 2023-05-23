@@ -25,6 +25,8 @@ module.exports = () => {
     return seconds;
   };
 
+  const momentify = (date) => moment(date);
+
   const mysqlDatetimeStringToDate = (mysqlDatetime) => moment(mysqlDatetime, 'YYYY-MM-DD HH:mm:ss').toDate();
 
   return {
@@ -38,6 +40,7 @@ module.exports = () => {
     addDaysToCurrentDate,
     formatDate,
     difference,
+    momentify,
     mysqlDatetimeStringToDate,
   };
 };

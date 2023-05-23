@@ -58,6 +58,7 @@ module.exports = define(
     evmDataDecodingService,
     evmOperationEncodingService,
     userOrganisationRepository,
+    date: moment,
   }) => {
     const OWNER_OPERATIONS = new Set([
       TRANSACTION.TRANSACTION_TYPES.ADD_OWNER,
@@ -1411,7 +1412,7 @@ module.exports = define(
 
           let date;
           if (e.executedAt) {
-            date = new Date(e.executedAt);
+            date = moment.momentify(e.executedAt);
           } else {
             let retry = 5;
             const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
@@ -1427,25 +1428,18 @@ module.exports = define(
             if (receipt) {
               const { blockNumber } = receipt;
               const block = await web3RpcInstance.eth.getBlock(blockNumber);
-              date = new Date(block.timestamp * 1000);
-              await transactionRepository.update({ executedAt: date }, e.id);
+              date = moment.timestampToMomentDate(block.timestamp * 1000);
+              await transactionRepository.update({ executedAt: moment.formatDate(date, 'YYYY-MM-DD HH:mm:ss') }, e.id);
             } else {
               logger.error(`Could not get receipt for transaction hash ${e.transactionHash} on network:${networkId}`);
             }
           }
           if (date) {
-            const yyyy = date.getUTCFullYear();
-            let mm = date.getUTCMonth() + 1; // Months start at 0!
-            let dd = date.getUTCDate();
-            if (dd < 10) dd = `0${dd}`;
-            if (mm < 10) mm = `0${mm}`;
-            e.date = `${mm}/${dd}/${yyyy}`;
-
-            // eslint-disable-next-line prefer-destructuring
-            e.time = date.toTimeString().split(' ')[0];
+            e.date = moment.formatDate(date.utc(), 'MMM-DD-YYYY');
+            e.time = moment.formatDate(date.utc(), 'HH:mm:ss');
           } else {
-            e.time = '';
             e.date = '';
+            e.time = '';
           }
 
           e.accountName = e?.account?.accountName;
@@ -1517,8 +1511,7 @@ module.exports = define(
 
           e.tags = (e?.tags ?? []).map(({ label }) => label).join(', ');
 
-          e.totalFiatBalance =
-            e.transactionType.includes('MASS_PAYOUT') && e.direction.includes('OUTGOING') ? -e.totalFiatBalance : e.totalFiatBalance;
+          e.totalFiatBalance = e.direction.includes('OUTGOING') ? -e.totalFiatBalance : e.totalFiatBalance;
 
           if (e.walletAddress) {
             try {
@@ -1539,6 +1532,10 @@ module.exports = define(
             }
           }
 
+          if (e.direction === 'INCOMING') {
+            e.transactionFee = 0;
+          }
+
           if (e.direction === 'OUTGOING' && fromAddresses.length === 0) {
             e.from = e?.account?.accountAddress ?? '';
           }
@@ -1546,6 +1543,11 @@ module.exports = define(
           if (e.direction === 'INCOMING' && toAddresses.length === 0) {
             e.to = e?.account?.accountAddress ?? '';
             e.toNames = e?.account?.accountName ?? '';
+          }
+
+          if (['FAILED', 'REJECTED'].includes(e.executionStatus)) {
+            e.amount = 0;
+            e.totalFiatBalance = 0;
           }
         })
       );
@@ -1560,7 +1562,7 @@ module.exports = define(
           { value: 'transactionType', label: 'Transaction Type' },
           // { value: 'direction', label: 'Transaction Type' },
           // { value: 'transactionType', label: 'Transaction Mode' },
-          { value: 'executionStatus', label: 'status' },
+          { value: 'executionStatus', label: 'Status' },
           { value: 'symbol', label: 'Token' },
           { value: 'amount', label: 'Total amount spent(in Token)' },
           { value: 'totalFiatBalance', label: 'Total amount spent(in fiat)' },
@@ -1572,7 +1574,7 @@ module.exports = define(
           { value: 'to', label: 'To Address' },
           { value: 'createdByName', label: 'Created By Name' },
           { value: 'walletAddress', label: 'Created By Address' },
-          { value: 'tags', label: 'Tag' },
+          { value: 'tags', label: 'Label' },
           { value: 'notes', label: 'Note' },
           { value: 'transactionHash', label: 'Transaction Hash' },
           { value: 'link', label: 'Explorer URL' },

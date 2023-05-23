@@ -57,7 +57,24 @@ module.exports = () => {
       next(e);
     }
   });
-
+  // NFT router
+  router.get('/balance/nft', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        user,
+        query: { accountAddresses },
+      } = req;
+      const {
+        id: loggedInUserId,
+        organisation: { id: organisationId },
+      } = user;
+      logger.info(`Get NFT collection balance for organisation ${organisationId}`);
+      const balances = await userAccountOrganisationService.getNFTBalanceOfOrganisations({ user, loggedInUserId, organisationId, accountAddresses });
+      res.status(Status.OK).json(Success(balances));
+    } catch (e) {
+      next(e);
+    }
+  });
   router.get('/direction/balance', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {

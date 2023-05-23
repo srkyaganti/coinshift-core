@@ -1,5 +1,6 @@
 const { omit, difference, groupBy } = require('ramda');
 const { define } = require('src/containerHelper');
+const { buildAccountsHonorMetaData } = require('./utils');
 
 module.exports = define(
   'userAccountOrganisationService',
@@ -17,6 +18,7 @@ module.exports = define(
     userOrganisationRepository,
     accountService,
     userAccountOrgUtilService,
+    organisationAccountRepository,
     CustomError,
     constants: {
       ACCOUNT,
@@ -30,11 +32,15 @@ module.exports = define(
       RUNTIME_ERROR,
       notifications,
       V1_MIGRATION,
+      URLS,
+      LIVE_PORTFOLIO_ERROR,
+      FAILED_TO_GET_LIVE_PORTFOLIO_ERROR,
     },
     logger,
     cache,
     roleManagementService,
     eventService,
+    httpClient,
     gnosisService,
     transactionService,
     tokenPricesService,
@@ -50,6 +56,11 @@ module.exports = define(
     v1MigrationUtilService,
     v1ApiService,
   }) => {
+    const headers = {
+      'Content-Type': 'application/json',
+      'x-client-id': config.livePortfolio.clientId,
+      'x-client-secret': config.livePortfolio.clientSecret,
+    };
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
       const networkType = 'evm';
@@ -1102,6 +1113,55 @@ module.exports = define(
         networkCount: networkIdSet.size,
       };
     };
+    const getNFTBalanceOfOrganisations = async ({ user, organisationId, accountAddresses = [] }) => {
+      const accountIds = await organisationAccountRepository.findAllBy(['accountId'], {
+        organisationId,
+        isActive: true,
+      });
+      const accountIdList = accountIds.map((orgAccount) => orgAccount.get({ plain: true }).accountId);
+      const accounts = await accountService.findAccountByAccountIds(accountIdList);
+      const accountAddressList = accounts.map((accountObj) => {
+        const { accountAddress, networkId } = accountObj.get({ plain: true });
+        return `${networkId}_${accountAddress}`;
+      });
+      const tenantId = 'COINSHIFT_CORE'; // todo: add in live portfolio
+      let filteredAccountAddressList = accountAddressList;
+      if (accountAddresses.length > 0) {
+        filteredAccountAddressList = accountAddressList.filter((addressString) => accountAddresses.includes(addressString));
+      }
+      const accountData = await getAccountDetails({ user, accountAddresses: filteredAccountAddressList });
+      const accountHashMap = new Map();
+      accountData.forEach((eachAccount) => {
+        const hashKey = `${eachAccount.networkId}_${eachAccount.accountAddress}`;
+        if (!accountHashMap.has(hashKey)) {
+          accountHashMap.set(hashKey, eachAccount);
+        }
+      });
+      const finalResponse = [];
+      for (const accountAddress of filteredAccountAddressList) {
+        let liveTrackingResponse;
+        try {
+          const response = await httpClient.get({
+            url: `${config.livePortfolio.endpoint}/${URLS.LIVE_PORTFOLIO_SERVICE.NFT}/${URLS.LIVE_PORTFOLIO_SERVICE.portfolio}/${URLS.LIVE_PORTFOLIO_SERVICE.collection}?addresses=${accountAddress}`,
+            headers,
+          });
+          logger.info(`Fetched live portfolio request data for accounts`);
+          liveTrackingResponse = response.data.flat(2);
+        } catch (error) {
+          logger.error(`Failed to fetch live portfolio data`);
+          throw new CustomError(FAILED_TO_GET_LIVE_PORTFOLIO_ERROR.code, FAILED_TO_GET_LIVE_PORTFOLIO_ERROR.status);
+        }
+        const accountMapping = liveTrackingResponse.map((liveTrackingObject) => {
+          const { identifier } = liveTrackingObject;
+          return {
+            ...liveTrackingObject,
+            account: accountHashMap.get(identifier),
+          };
+        });
+        finalResponse.push(accountMapping);
+      }
+      return finalResponse.flat(2);
+    };
 
     const getIncomingOutGoingBalanceOfOrganisation = async ({ organisationId, startDate, endDate, accountAddresses }) => {
       const userOrgAccount = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
@@ -1204,6 +1264,7 @@ module.exports = define(
       findAllOrganisationsByAccountId,
       getTransactionsByOrgIdWithFilters,
       getAggregateBalanceOfOrganisation,
+      getNFTBalanceOfOrganisations,
       getIncomingOutGoingBalanceOfOrganisation,
       updateAccountBalanceCacheEventHandler: eventService.subscribeToAppEvent(
         [events.UPDATE_ACCOUNT_BALANCE_CACHE],

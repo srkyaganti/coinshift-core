@@ -9,6 +9,7 @@ const {
   transactionListinSchema,
   invitationConfirmationSchema,
   balanceSchema,
+  nxyzNftSchema,
 } = require('../validators/schemas/organisation');
 
 const MODULE = 'ORGANISATION';
@@ -66,6 +67,12 @@ module.exports = {
       schema: balanceSchema,
       module: MODULE,
       actionName: 'ORGANISATION_BALANCE',
+      description: 'Show token balances of organisation',
+    },
+    '/V1/organisations/balance/nft': {
+      schema: nxyzNftSchema,
+      module: MODULE,
+      actionName: 'ORGANISATION_NFT_BALANCE',
       description: 'Show token balances of organisation',
     },
     '/V1/organisations/direction/balance': {

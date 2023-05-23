@@ -106,7 +106,6 @@ module.exports = define(
     };
 
     const unlinkAccount = async ({ accountId, organisationId }) => {
-      console.log({ accountId, organisationId });
       const organisationAccount = await findOrganizationAccount(['id', 'accountName', 'accountId'], { accountId, organisationId });
       if (!organisationAccount) {
         throw new CustomError(ENTITY_NOT_FOUND.code, ENTITY_NOT_FOUND.status, 'Account does not exist in current organsiation');
@@ -116,10 +115,13 @@ module.exports = define(
       const userAccountOrgIdMap = userAccountOrgs
         .filter(({ accountId: orgAccountId }) => accountId === orgAccountId)
         .map((userAccountOrg) => userAccountOrg.id);
+      const userAccountsList = userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrgId);
+
       // unlink all user accounts from organisation
-      return Promise.all(
-        userAccountOrgIdMap.map((userAccountOrgId) => userAccountOrganisationRepository.updateById({ isActive: false }, userAccountOrgId))
-      );
+      await transaction(async () => {
+        await organisationAccountRepository.update({ isActive: false }, organisationAccount.id);
+        await userAccountOrganisationRepository.updateById({ isActive: false }, userAccountsList);
+      })();
     };
 
     return {

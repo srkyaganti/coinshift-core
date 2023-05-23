@@ -37,4 +37,9 @@ module.exports = {
   PORTFOLIO_HISTORY_SERVICE: {
     JOBS: 'jobs',
   },
+  LIVE_PORTFOLIO_SERVICE: {
+    NFT: 'NFT',
+    portfolio: 'portfolio',
+    collection: 'collection',
+  },
 };

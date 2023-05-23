@@ -37,6 +37,9 @@ module.exports = {
   balanceSchema: Joi.object().keys({
     accountAddresses: Joi.array().items(Joi.string().optional()).optional(),
   }),
+  nxyzNftSchema: Joi.object().keys({
+    accountAddresses: Joi.array().items(Joi.string().optional()).optional(),
+  }),
   invitationConfirmationSchema: Joi.object().keys({
     action: Joi.string().valid('ACCEPT', 'REJECT').required(),
   }),
