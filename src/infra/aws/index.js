@@ -41,7 +41,7 @@ module.exports = ({ utils, config, logger }) => {
 
       const data = await sqsClient.send(receiveMessageCommand);
 
-      if (data.Messages.length === 0) {
+      if (!data || !data.Messages || !data.Messages.length) {
         logger.info(`No messages found in ${queueUrl}`);
         setTimeout(() => {
           pollMessageFromQueue({ queueUrl, callback });
