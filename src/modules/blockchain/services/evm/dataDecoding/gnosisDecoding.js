@@ -5,6 +5,9 @@ const semver = require('semver');
 module.exports = define('evmGnosisDecodingService', ({ gnosisAssets, evmCoreDecodingService, constants: { TRANSACTION }, logger, web3, config }) => {
   const isSupported = async ({ to, networkId }) => {
     try {
+      logger.info('test');
+      logger.info('test');
+      logger.info('test');
       const web3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const contract = new web3Instance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, to);
       const safeVersion = await contract.methods.VERSION().call();
@@ -70,7 +73,6 @@ module.exports = define('evmGnosisDecodingService', ({ gnosisAssets, evmCoreDeco
         };
     }
   };
-
 
   const decode = async ({ to, value, encodedData, networkId, from }, evmDecoderFunc) => {
     const isSupportedRes = await isSupported({ to, value, encodedData, networkId, from });
