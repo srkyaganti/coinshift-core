@@ -35,7 +35,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     return response;
   };
 
-  const findAllBy = async (attributesArr, search) => transactionModel.findAll({ attributes: attributesArr, where: search });
+  const findAllBy = async (attributesArr, search, options = {}) => transactionModel.findAll({ attributes: attributesArr, where: search, ...options });
 
   const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
@@ -91,16 +91,12 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const update = async (data, id) => {
     const response = await transactionModel.update(data, { where: { id }, hooks: true });
-    console.log('test');
-    console.log('test');
     const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_UPDATE}`;
     await eventService.publishAppEvent(eventName, {
       model: `transaction`,
       id,
       hook: events.DATABASE_EVENTS.HOOKS.AFTER_UPDATE,
     });
-    console.log('test');
-    console.log('test');
     return response;
   };
 
@@ -118,6 +114,28 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
           attributes: ['type', 'details'],
         },
         { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
+      ],
+    });
+
+  const findSuccessfulTransactionErc20OperationsForFilters = (filters) =>
+    transactionModel.findAll({
+      attributes: ['id', 'transactionHash'],
+      where: {
+        ...filters,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+      },
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          where: {
+            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
+          },
+        },
+        {
+          model: accountModel,
+          attributes: ['networkId', 'accountAddress'],
+        },
       ],
     });
 
@@ -385,5 +403,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
     destroy,
+    findSuccessfulTransactionErc20OperationsForFilters,
   };
 });

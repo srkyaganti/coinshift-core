@@ -5,7 +5,7 @@ module.exports = define('erc20TransactionRepository', ({ sequelize }) => {
 
   const create = async (erc20Transaction) => erc20TransactionModel.create(erc20Transaction);
 
-  const bulkCreate = async (erc20Transactions) => erc20TransactionModel.bulkCreate(erc20Transactions);
+  const bulkCreate = async (erc20Transactions) => erc20TransactionModel.bulkCreate(erc20Transactions, { ignoreDuplicates: true });
 
   const update = async (erc20Transaction) => erc20TransactionModel.update(erc20Transaction);
 

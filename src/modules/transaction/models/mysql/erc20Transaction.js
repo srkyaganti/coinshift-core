@@ -72,5 +72,14 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
+  Erc20Transaction.associate = function (models) {
+    Erc20Transaction.belongsTo(models.transaction, {
+      foreignKey: 'transactionId',
+    });
+    Erc20Transaction.belongsTo(models.transaction_operation, {
+      foreignKey: 'transactionOperationId',
+    });
+  };
+
   return Erc20Transaction;
 };
