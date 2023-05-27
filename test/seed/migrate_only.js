@@ -1,3 +1,4 @@
+require('dotenv').config();
 const allNotifications = require('./fixtures/notifications');
 const allTokens = require('./fixtures/tokens');
 const { services, repositories, sequelize, logger, constants, ioredis, web3 } = require('../factory');
