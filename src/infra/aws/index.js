@@ -1,88 +1,90 @@
 const AWS = require('aws-sdk');
-const { omit } = require('ramda');
-const { SQSClient, SendMessageCommand, DeleteMessageCommand, ReceiveMessageCommand } = require('@aws-sdk/client-sqs');
+const { SQSClient, DeleteMessageCommand, SendMessageBatchCommand, ReceiveMessageCommand } = require('@aws-sdk/client-sqs');
 
-const httpContext = require('express-http-context');
-
-const S3 = new AWS.S3();
-
-module.exports = ({ cls, config, logger }) => {
+module.exports = ({ utils, config, logger }) => {
   AWS.config.update({ region: config.awsRegion });
+  const S3 = new AWS.S3();
   const sqsClient = new SQSClient({ region: config.awsRegion });
 
-  const sendToQueue = async (queueUrl, message) => {
-    message.context = cls.getAllContext();
-    delete message.context?.request?.resource?.schema;
-    const params = { MessageBody: JSON.stringify(message), QueueUrl: queueUrl };
-    return sqsClient.send(new SendMessageCommand(params));
+  const sendMessagesToQueue = async ({ queueUrl, messages }) => {
+    const entries = messages.map((message) => ({
+      Id: utils.getUUID(),
+      MessageBody: JSON.stringify(message),
+    }));
+    const params = { Entries: entries, QueueUrl: queueUrl };
+    return sqsClient.send(new SendMessageBatchCommand(params));
   };
 
-  const registerSQSPooling = async (eventPublisher, queueUrl) => {
-    const params = {
-      AttributeNames: ['SentTimestamp'],
-      MaxNumberOfMessages: 10,
-      MessageAttributeNames: ['All'],
-      QueueUrl: queueUrl,
-      VisibilityTimeout: 60,
-      WaitTimeSeconds: 10,
-    };
+  const deleteMsgFromSQS = async (deleteParams) => {
+    try {
+      await sqsClient.send(new DeleteMessageCommand(deleteParams));
+      logger.info(`Deleted ${JSON.stringify(deleteParams)} successful`);
+    } catch (error) {
+      logger.error(`Failed To delete ${JSON.stringify(deleteParams)}`, error);
+    }
+  };
 
-    const deleteMsgFromSQS = async (deleteParams, eventName) => {
-      sqsClient
-        .send(new DeleteMessageCommand(deleteParams))
-        .then(() => {
-          logger.info(`Deleting ${eventName} From ${queueUrl} Successful, Delete Params :: ${JSON.stringify(deleteParams)}`);
-        })
-        .catch((err) => {
-          logger.error(`Failed To delete ${eventName} from ${queueUrl} :: Error :: `, err);
-        });
-    };
+  const POLL_TIMEOUT = 1000;
 
-    // eslint-disable-next-line no-constant-condition
-    const pullMsgFromQueue = async () => {
-      try {
-        const data = await sqsClient.send(new ReceiveMessageCommand(params));
-        if (!data.Messages) {
-          setTimeout(pullMsgFromQueue, 5000);
-          return;
-        }
+  const pollMessageFromQueue = async ({ queueUrl, callback }) => {
+    try {
+      logger.info(`Polling message from ${queueUrl}`);
 
-        for (const message of data.Messages) {
-          let messageBody = JSON.parse(message.Body);
-          httpContext.middleware(null, null, async () => {
-            cls.setAllContext(messageBody.context);
-            messageBody = omit(['context'], messageBody);
-            if (!messageBody) {
-              return;
-            }
+      const receiveMessageCommand = new ReceiveMessageCommand({
+        AttributeNames: ['SentTimestamp'],
+        MaxNumberOfMessages: 10,
+        MessageAttributeNames: ['All'],
+        QueueUrl: queueUrl,
+        WaitTimeSeconds: 5,
+        VisibilityTimeout: 60,
+      });
 
-            const deleteParams = { QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle };
+      const data = await sqsClient.send(receiveMessageCommand);
 
-            const { eventName } = messageBody;
-
-            logger.info(`Received Event :: ${eventName}, Message Data:: ${JSON.stringify(messageBody)}`);
-
-            eventPublisher(messageBody)
-              .then(async () => {
-                await deleteMsgFromSQS(deleteParams, eventName);
-              })
-              .catch(async (error) => {
-                logger.error(`Error Running Listeners Sync :: Event :: ${eventName}, data: ${JSON.stringify(messageBody.data)}, Error ::`, error);
-                if (!error?.stack?.includes('Redlock._execute')) {
-                  await deleteMsgFromSQS(deleteParams, eventName);
-                }
-              });
-          });
-        }
-
-        setTimeout(pullMsgFromQueue, 5000);
-      } catch (error) {
-        logger.error(`Failed To Pull Message, ${queueUrl} Error ::`, error);
-        setTimeout(pullMsgFromQueue, 5000);
+      if (!data || !data.Messages || !data.Messages.length) {
+        logger.info(`No messages found in ${queueUrl}`);
+        setTimeout(() => {
+          pollMessageFromQueue({ queueUrl, callback });
+        }, POLL_TIMEOUT);
+        return;
       }
-    };
 
-    setImmediate(pullMsgFromQueue);
+      for (const { ReceiptHandle, Body } of data.Messages) {
+        try {
+          // Parse message body
+          const messageBody = JSON.parse(Body);
+
+          // Process message
+          await callback(messageBody);
+
+          // Delete message from queue
+          const deleteParams = { QueueUrl: queueUrl, ReceiptHandle };
+          await deleteMsgFromSQS(deleteParams);
+        } catch (error) {
+          logger.error(`Failed to process message ${JSON.stringify(Body)}`, error);
+        }
+      }
+      setTimeout(() => {
+        pollMessageFromQueue({ queueUrl, callback });
+      }, POLL_TIMEOUT);
+    } catch (error) {
+      logger.error(`Failed to poll message from ${queueUrl}`, error);
+      setTimeout(() => {
+        pollMessageFromQueue({ queueUrl, callback });
+      }, POLL_TIMEOUT);
+    }
+  };
+
+  const registerSQSPolling = async ({ queueUrl, callback }) => {
+    try {
+      setImmediate(() => {
+        pollMessageFromQueue({ queueUrl, callback });
+      });
+      logger.info(`Registered polling for ${queueUrl}`);
+    } catch (error) {
+      logger.error(`Failed to register polling for ${queueUrl}`, error);
+      throw error;
+    }
   };
 
   const uploadLargeFileToS3 = async (largeObj, id, opts) => {
@@ -110,8 +112,8 @@ module.exports = ({ cls, config, logger }) => {
   const getPresignedURL = (key, opts) => S3.getSignedUrl('getObject', { Key: key, Bucket: opts.bucketName, Expires: opts.expires });
 
   return {
-    sendToQueue,
-    registerSQSPooling,
+    sendMessagesToQueue,
+    registerSQSPolling,
     uploadLargeFileToS3,
     getFileFromS3,
     getPresignedURL,

@@ -1,72 +1,56 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define(
-  'eventService',
-  ({ logger, eventQueueService: { bindEmitterWithSQS, sendEventToSQS }, CustomEvent, config: { aws, isEventServiceEnabled } }) => {
-    const appEventInstanceWrapper = (() => {
-      let _appEventInstance = null;
-      return {
-        getEventInstance: () => {
-          if (_appEventInstance) {
-            return _appEventInstance;
-          }
-          _appEventInstance = new CustomEvent();
-          return _appEventInstance;
-        },
-        getQueueUrl: () => aws.sqs.appEventSqsUrl,
-      };
-    })();
+module.exports = define('eventService', ({ awsService, config: { aws }, logger }) => {
+  const eventCallbackFns = new Map();
 
-    // eslint-disable-next-line no-unused-vars
-    const subscribeEvent = async function (eventNameOrEventArray, fn) {
-      const eventInstance = this.getEventInstance();
-      const eventNameArray = Array.isArray(eventNameOrEventArray) ? eventNameOrEventArray : [eventNameOrEventArray];
-      if (eventNameArray && eventNameArray.length) {
-        Array(...eventNameArray).forEach(async (eventName) => {
-          // fn.fnName = opts?.fnName || Symbol(eventName)
-          const handlerOpt = {
-            apply: async (...args) => {
-              // logger.info(`eventName :: ${eventName}, ${console.time(eventName)}`)
-              const result = await Reflect.apply(...args).catch((e) => {
-                logger.info(`eventName :: ${eventName}, args :: ${args} Error:: `, e);
-                throw e;
-              });
-              await eventInstance.emit(`${eventName}-done`);
-              return result;
-            },
-          };
-          const pFn = new Proxy(fn, handlerOpt);
-          await eventInstance.subscribeEvent(eventName, pFn).catch((e) => {
-            logger.info(`Failed to subscribe eventName :: ${eventName}, Error ::`, e);
-          });
-        });
+  const subscribeToAppEvent = async (eventNames, callbackFns) => {
+    logger.info(`Subscribing to app event: ${eventNames}`);
+    (Array.isArray(eventNames) ? eventNames : [eventNames]).forEach((eventName) => {
+      if (!eventCallbackFns.has(eventName)) {
+        eventCallbackFns.set(eventName, []);
       }
-      return fn;
-    };
-    const subscribeToAppEvent = subscribeEvent.bind(appEventInstanceWrapper);
 
-    const publishEvent = async function (eventName, data) {
-      logger.info(`Publishing Event :: ${eventName}, Data: ${JSON.stringify(data)}`);
-      const messageReceipt = await sendEventToSQS(this.getQueueUrl(), eventName, data);
-      return { messageId: messageReceipt?.MessageId };
-    };
+      (Array.isArray(callbackFns) ? callbackFns : [callbackFns]).forEach((callbackFn) => {
+        if (typeof callbackFn !== 'function') {
+          throw new Error('callbackFn must be a function');
+        }
+        eventCallbackFns.get(eventName).push(callbackFn);
+      });
+    });
+  };
 
-    const publishAppEvent = publishEvent.bind(appEventInstanceWrapper);
+  const publishAppEvent = async (eventNames, data) => {
+    const messages = (Array.isArray(eventNames) ? eventNames : [eventNames]).map((eventName) => ({
+      eventName,
+      data,
+    }));
 
-    const publishFromAppQueue = async ({ eventName, data }) => {
-      await appEventInstanceWrapper.getEventInstance().publishEvent(eventName, { data });
-    };
+    return awsService.sendMessagesToQueue({ queueUrl: aws.sqs.appEventSqsUrl, messages });
+  };
 
-    const initAppEvents = async () => {
-      if (isEventServiceEnabled && isEventServiceEnabled === 'true') {
-        bindEmitterWithSQS(publishFromAppQueue, aws.sqs.appEventSqsUrl);
-      }
-    };
+  const process = async ({ eventName, data }) => {
+    if (!eventCallbackFns.has(eventName)) {
+      return;
+    }
 
-    return {
-      subscribeToAppEvent,
-      publishAppEvent,
-      initAppEvents,
-    };
-  }
-);
+    const callbackFns = eventCallbackFns.get(eventName);
+    logger.info(`processing ${callbackFns.length} functions for event: ${eventName}`);
+    for (const callbackFn of callbackFns) {
+      await callbackFn({ eventName, data });
+    }
+  };
+
+  const init = async () => {
+    await awsService.registerSQSPolling({
+      queueUrl: aws.sqs.appEventSqsUrl,
+      callback: process,
+    });
+  };
+
+  return {
+    subscribeToAppEvent,
+    publishAppEvent,
+    process,
+    init,
+  };
+});

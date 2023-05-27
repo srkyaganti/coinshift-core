@@ -13,7 +13,7 @@ module.exports = ({ server, sequelize, logger, ioredis, cronService, eventServic
       .then(sequelize.authenticate())
       .then(ioredis.authenticate())
       .then(cronService.init())
-      .then(eventService.initAppEvents())
+      .then(eventService.init())
       .then(notificationInitService.init())
       .then(server.start),
   logger,
