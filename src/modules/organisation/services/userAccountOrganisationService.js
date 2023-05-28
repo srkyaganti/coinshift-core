@@ -371,11 +371,13 @@ module.exports = define(
 
             if (!internalCall) {
               await transactionHistoryService.pullTransactionHistoryBySafeAddress({
+                accountId,
                 accountAddress,
                 networkId,
                 type: TRANSACTION.ORIGIN.SUPERFLUID,
               });
               await transactionHistoryService.pullTransactionHistoryBySafeAddress({
+                accountId,
                 accountAddress,
                 networkId,
                 type: TRANSACTION.ORIGIN.ZAPPER,
