@@ -43,13 +43,19 @@ module.exports = define(
     };
 
     const checkMetaTransactionStatusForOrganizationId = async (organisationId) => {
-      const response = await organisationRepository.findBy(['metaTransactionsEnabled'], { id: organisationId, isActive: true });
+      const response = await organisationRepository.findBy(['metaTransactionsEnabled'], {
+        id: organisationId,
+        isActive: true,
+      });
       logger.info(response);
       return response;
     };
 
     const findOrganizationByOrganizationId = async (organisationId) =>
-      organisationRepository.findBy(['id', 'name', 'logo', 'type', 'slug', 'gasPreference'], { id: organisationId, isActive: true });
+      organisationRepository.findBy(['id', 'name', 'logo', 'type', 'slug', 'gasPreference'], {
+        id: organisationId,
+        isActive: true,
+      });
 
     const bulkCreateOrganization = async (organisations) => organisationRepository.bulkCreate(organisations);
 
@@ -106,7 +112,11 @@ module.exports = define(
       const userOrgAccounts = await userAccountOrgUtilService.getUserAccountOrgByOrgId(organisationId);
       const accountArr = userOrgAccounts.map((userOrgAccount) => userOrgAccount.account);
       for (const accountObj of accountArr) {
-        transactionHistoryService.pullTransactionHistoryBySafeAddress({ accountAddress: accountObj.accountAddress, networkId: accountObj.networkId });
+        transactionHistoryService.pullTransactionHistoryBySafeAddress({
+          accountId: accountObj.accountId,
+          accountAddress: accountObj.accountAddress,
+          networkId: accountObj.networkId,
+        });
       }
     };
 
