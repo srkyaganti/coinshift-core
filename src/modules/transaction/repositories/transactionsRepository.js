@@ -12,6 +12,8 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const transactionOperationMetadataModel = sequelize.transaction_operation_metadata;
   const entityTagModel = sequelize.entity_tag;
   const tagModel = sequelize.tag;
+  const transactionNotesModel = sequelize.transaction_note;
+  const organisationModel = sequelize.organisation;
 
   const create = async (data) => {
     const response = await transactionModel.create(data);
@@ -136,6 +138,42 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
           model: accountModel,
           attributes: ['networkId', 'accountAddress'],
         },
+      ],
+    });
+
+  const getEnrichedERC20TransactionsByAccountId = (accountId) =>
+    transactionModel.findAll({
+      attributes: ['id', 'transactionHash', 'executedAt'],
+      where: {
+        accountId,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+      },
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          where: {
+            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
+          },
+        },
+        {
+          model: accountModel,
+          attributes: ['networkId', 'accountAddress'],
+        },
+        {
+          model: entityTagModel,
+          attributes: ['tagId'],
+          include: [
+            {
+              model: tagModel,
+              attributes: ['name'],
+            },
+          ],
+        },
+        // {
+        //   model: transactionNotesModel,
+        //   attributes: ['notes'],
+        // },
       ],
     });
 
@@ -404,5 +442,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionByTransactionHashNetworkId,
     destroy,
     findSuccessfulTransactionErc20OperationsForFilters,
+    getEnrichedERC20TransactionsByAccountId,
   };
 });

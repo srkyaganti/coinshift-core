@@ -75,8 +75,16 @@ const _transferSchema = Joi.object()
       then: Joi.number().required(),
       otherwise: Joi.number().forbidden(),
     }),
-    oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().optional() }),
-    newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().optional() }),
+    oldOwner: Joi.when('type', {
+      is: TRANSACTION.OPERATIONS.REPLACE_OWNER,
+      then: Joi.string().required(),
+      otherwise: Joi.string().optional(),
+    }),
+    newOwner: Joi.when('type', {
+      is: TRANSACTION.OPERATIONS.REPLACE_OWNER,
+      then: Joi.string().required(),
+      otherwise: Joi.string().optional(),
+    }),
     metaInfo: Joi.when('type', {
       switch: [
         {
@@ -296,4 +304,7 @@ module.exports = {
         tokenAddress: Joi.string().required(),
       }),
     }),
+  getCashflow: Joi.object().keys({
+    accounts: Joi.array().items(Joi.string().optional()).optional(),
+  }),
 };

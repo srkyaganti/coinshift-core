@@ -9,8 +9,15 @@ module.exports = () => {
     authenticateMiddleware,
     userContextMiddleware,
   } = container.cradle;
-  const { transactionService, transactionHashService, logger, transactionProposalService, transactionExportService, streamPayoutService } =
-    container.cradle;
+  const {
+    transactionService,
+    transactionHashService,
+    logger,
+    transactionProposalService,
+    transactionExportService,
+    streamPayoutService,
+    erc20TransactionService,
+  } = container.cradle;
 
   router.get('/export/filter', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -115,6 +122,37 @@ module.exports = () => {
       logger.info(`decode transaction data`);
       const result = await transactionService.decodeTransactionData({ ...body, organisationId });
       res.status(Status.CREATED).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/cashflow', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+    try {
+      const {
+        query: { accounts, startDate, endDate },
+        user: {
+          organisation: { id: organisationId },
+        },
+      } = req;
+      logger.info(`get cashflow details`);
+      console.log({ accountParams: accounts });
+      const result = await erc20TransactionService.getAllTransactionsByOrganisationIdAndAccounts(organisationId, accounts);
+      res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/test', async (req, res, next) => {
+    try {
+      const {
+        query: { accounts, startDate, endDate },
+      } = req;
+      logger.info(`get cashflow details`);
+      console.log({ accountParams: accounts });
+      const result = await erc20TransactionService.getAllTransactionsByOrganisationIdAndAccounts('452cf04c-d169-4e91-9068-5f87f1da6815', accounts);
+      res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);
     }
