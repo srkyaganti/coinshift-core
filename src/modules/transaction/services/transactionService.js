@@ -736,15 +736,14 @@ module.exports = define(
       }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         // capture transaction hash in log table
-        await transaction(async () => {
-          await transactionRepository.update(
-            {
-              ...transactionObject,
-              executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
-            },
-            transactionId
-          );
-        })();
+        await transactionRepository.update(
+          {
+            ...transactionObject,
+            executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          },
+          transactionId
+        );
+
         // capture transaction hash and mark status as complete
         await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, {
           transactionId,

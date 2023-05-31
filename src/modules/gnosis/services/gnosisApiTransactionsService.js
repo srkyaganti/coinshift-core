@@ -244,30 +244,6 @@ module.exports = define(
       }
     };
 
-    const getTransactionOperations = async ({ networkId, gnosisMultiSigTransaction }) => {
-      try {
-        const { to, value, data, safe: accountAddress, safeTxHash } = gnosisMultiSigTransaction;
-        const { success, operations } = evmDataDecodingService.decode({
-          to,
-          value,
-          encodedData: data,
-          contractAddress: to,
-          networkId,
-          accountAddress,
-        });
-        if (!success) {
-          logger.info(
-            `failed to decode transaction operations for networkId :: ${networkId}, safeAddress :: ${accountAddress}, contractTransactionHash :: ${safeTxHash}`
-          );
-          return [];
-        }
-        return operations;
-      } catch (error) {
-        logger.error(error);
-        return [];
-      }
-    };
-
     const NO_DIRECTION_OPERATIONS = [
       TRANSACTION.OPERATIONS.ADD_OWNER,
       TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD,
@@ -465,7 +441,6 @@ module.exports = define(
         metadata: rejectMetadata,
       });
 
-      // const transactionOperationsInput = await getTransactionOperations({ networkId, gnosisMultiSigTransaction });
       // const transactionOperations = await transactionUtilService.decorateOperations({ networkId, operations: transactionOperationsInput });
       // const transactionDirection = _getTransactionDirection({ operations: transactionOperations });
       // const transactionType = _getTransactionType({ operations: transactionOperations });

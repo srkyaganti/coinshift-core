@@ -245,4 +245,17 @@ module.exports = {
   },
   clientKeys: [process.env.API_CLIENT_KEY],
   clientSecrets: [process.env.API_CLIENT_SECRET],
+
+  http: {
+    proxy: {
+      FIRE_AND_FORGET: {
+        url: process.env.FIRE_AND_FORGET_PROXY_HOST,
+        authToken: process.env.FIRE_AND_FORGET_PROXY_AUTH_TOKEN,
+      },
+      REQUEST_RESPONSE: {
+        url: process.env.REQUEST_RESPONSE_PROXY_HOST,
+        authToken: process.env.REQUEST_RESPONSE_PROXY_AUTH_TOKEN,
+      },
+    },
+  },
 };
