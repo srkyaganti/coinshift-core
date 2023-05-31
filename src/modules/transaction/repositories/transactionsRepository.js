@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
-const { Op } = require('sequelize');
+const { Op, IndexHints } = require('sequelize');
 
-module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION } }) => {
+module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION, events }, eventService, date: moment }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -13,13 +13,40 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const entityTagModel = sequelize.entity_tag;
   const tagModel = sequelize.tag;
 
-  const create = async (data) => transactionModel.create(data);
+  const create = async (data) => {
+    const response = await transactionModel.create(data);
+    const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_CREATE}`;
+    await eventService.publishAppEvent(eventName, {
+      model: `transaction`,
+      id: data.id,
+      hook: events.DATABASE_EVENTS.HOOKS.AFTER_CREATE,
+    });
+    return response;
+  };
 
-  const destroy = async ({ where }) => transactionModel.destroy({ where });
+  const destroy = async ({ where }) => {
+    const response = await transactionModel.destroy({ where });
+    const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_BULK_DESTROY}`;
+    await eventService.publishAppEvent(eventName, {
+      model: `transaction`,
+      where,
+      hook: events.DATABASE_EVENTS.HOOKS.AFTER_BULK_DESTROY,
+    });
+    return response;
+  };
 
-  const findAllBy = async (attributesArr, search) => transactionModel.findAll({ attributes: attributesArr, where: search });
+  const findAllBy = async (attributesArr, search, options = {}) =>
+    transactionModel.findAll({
+      attributes: attributesArr,
+      where: search,
+      ...options,
+    });
 
-  const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
+  const findBy = async (attributesArr, search) =>
+    transactionModel.findOne({
+      attributes: attributesArr,
+      where: search,
+    });
 
   const count = async (search) =>
     transactionModel.count({
@@ -71,7 +98,16 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       offset,
     });
 
-  const update = async (data, id) => transactionModel.update(data, { where: { id } });
+  const update = async (data, id) => {
+    const response = await transactionModel.update(data, { where: { id }, hooks: true });
+    const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_UPDATE}`;
+    await eventService.publishAppEvent(eventName, {
+      model: `transaction`,
+      id,
+      hook: events.DATABASE_EVENTS.HOOKS.AFTER_UPDATE,
+    });
+    return response;
+  };
 
   const findCreatedStreamTransactionByOrgId = (organisationId) =>
     transactionModel.findAll({
@@ -89,6 +125,87 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
       ],
     });
+
+  const findSuccessfulTransactionErc20OperationsForFilters = (filters) =>
+    transactionModel.findAll({
+      attributes: ['id', 'transactionHash'],
+      where: {
+        ...filters,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+      },
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          where: {
+            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
+          },
+        },
+        {
+          model: accountModel,
+          attributes: ['networkId', 'accountAddress'],
+        },
+      ],
+    });
+
+  const getMonthsAndYearInQuartersRange = (start, end) => {
+    // return months: [1, 2, 3], year: [2019]
+    const months = [];
+    const years = [];
+    const startMoment = moment.momentify(start);
+    const endMoment = moment.momentify(end);
+
+    while (startMoment.isSameOrBefore(endMoment)) {
+      months.push(startMoment.month() + 1);
+      years.push(startMoment.year());
+      startMoment.add(1, 'month');
+    }
+
+    return { months: [...new Set(months)], years: [...new Set(years)] };
+  };
+
+  const getEnrichedERC20TransactionsByAccountIdDateRange = (accountId, startDate, endDate) => {
+    const range = getMonthsAndYearInQuartersRange(startDate, endDate);
+
+    return transactionModel.findAll({
+      attributes: ['id', 'transactionHash', 'executedAt'],
+      indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
+      where: {
+        accountId,
+        executedYear: range.years[0],
+        executedMonth: range.months,
+        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+      },
+      subQuery: false,
+      include: [
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          where: {
+            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
+          },
+        },
+        {
+          model: accountModel,
+          attributes: ['networkId', 'accountAddress'],
+        },
+        {
+          model: entityTagModel,
+          attributes: ['tagId'],
+          include: [
+            {
+              model: tagModel,
+              attributes: ['name'],
+            },
+          ],
+        },
+        // {
+        //   model: transactionNotesModel,
+        //   attributes: ['notes'],
+        // },
+      ],
+    });
+  };
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
@@ -354,5 +471,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
     destroy,
+    findSuccessfulTransactionErc20OperationsForFilters,
+    getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });
