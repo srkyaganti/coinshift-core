@@ -90,6 +90,10 @@ module.exports = define(
         transactionItem.accountId = accountId;
         const transactionObj = omit(['transactionOperations'], transactionItem);
         const txnExists = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash, accountId });
+        console.log('test');
+        console.log('test');
+        console.log('test');
+        console.log('test');
         const whereClause = [];
         const gelatoTasks = [];
         if (type === TRANSACTION.ORIGIN.SUPERFLUID) {
