@@ -6,7 +6,7 @@
     "start": "NODE_PATH=. node start.js",
     "start_local": "NODE_PATH=. NODE_ENV=local nodemon start.js",
     "test": " NODE_PATH=. NODE_ENV=test npx mocha test/setup.js",
-    "seed_data": " NODE_PATH=. NODE_ENV=test npx mocha test/seed/index.js",
+    "seed_data": " NODE_PATH=. NODE_ENV=local npx mocha test/seed/index.js",
     "migrate_only": " NODE_PATH=. NODE_ENV=local npx mocha test/seed/migrate_only.js",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",

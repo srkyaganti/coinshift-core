@@ -136,22 +136,12 @@ module.exports = () => {
         },
       } = req;
       logger.info(`get cashflow details`);
-      console.log({ accountParams: accounts });
-      const result = await erc20TransactionService.getAllTransactionsByOrganisationIdAndAccounts(organisationId, accounts);
-      res.status(Status.OK).json(Success(result));
-    } catch (e) {
-      next(e);
-    }
-  });
-
-  router.get('/test', async (req, res, next) => {
-    try {
-      const {
-        query: { accounts, startDate, endDate },
-      } = req;
-      logger.info(`get cashflow details`);
-      console.log({ accountParams: accounts });
-      const result = await erc20TransactionService.getAllTransactionsByOrganisationIdAndAccounts('452cf04c-d169-4e91-9068-5f87f1da6815', accounts);
+      const result = await erc20TransactionService.getAllTransactionsByOrganisationIdAndAccounts({
+        organisationId,
+        accounts,
+        startDate,
+        endDate,
+      });
       res.status(Status.OK).json(Success(result));
     } catch (e) {
       next(e);

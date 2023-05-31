@@ -62,12 +62,6 @@ module.exports = {
     },
   },
   get: {
-    '/V1/transactions/test': {
-      module: MODULE,
-      actionName: 'TEST_TRANSACTION',
-      description: 'testing cashflow',
-      schema: getCashflow,
-    },
     '/V1/transactions/cashflow': {
       module: MODULE,
       actionName: 'READ_CASHFLOW',

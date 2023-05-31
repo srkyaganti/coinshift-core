@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
-const { Op } = require('sequelize');
+const { Op, IndexHints } = require('sequelize');
 
-module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION, events }, eventService }) => {
+module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION, events }, eventService, date: moment }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -12,8 +12,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const transactionOperationMetadataModel = sequelize.transaction_operation_metadata;
   const entityTagModel = sequelize.entity_tag;
   const tagModel = sequelize.tag;
-  const transactionNotesModel = sequelize.transaction_note;
-  const organisationModel = sequelize.organisation;
 
   const create = async (data) => {
     const response = await transactionModel.create(data);
@@ -37,9 +35,18 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     return response;
   };
 
-  const findAllBy = async (attributesArr, search, options = {}) => transactionModel.findAll({ attributes: attributesArr, where: search, ...options });
+  const findAllBy = async (attributesArr, search, options = {}) =>
+    transactionModel.findAll({
+      attributes: attributesArr,
+      where: search,
+      ...options,
+    });
 
-  const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
+  const findBy = async (attributesArr, search) =>
+    transactionModel.findOne({
+      attributes: attributesArr,
+      where: search,
+    });
 
   const count = async (search) =>
     transactionModel.count({
@@ -141,13 +148,35 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
-  const getEnrichedERC20TransactionsByAccountId = (accountId) =>
-    transactionModel.findAll({
+  const getMonthsAndYearInQuartersRange = (start, end) => {
+    // return months: [1, 2, 3], year: [2019]
+    const months = [];
+    const years = [];
+    const startMoment = moment.momentify(start);
+    const endMoment = moment.momentify(end);
+
+    while (startMoment.isSameOrBefore(endMoment)) {
+      months.push(startMoment.month() + 1);
+      years.push(startMoment.year());
+      startMoment.add(1, 'month');
+    }
+
+    return { months: [...new Set(months)], years: [...new Set(years)] };
+  };
+
+  const getEnrichedERC20TransactionsByAccountIdDateRange = (accountId, startDate, endDate) => {
+    const range = getMonthsAndYearInQuartersRange(startDate, endDate);
+
+    return transactionModel.findAll({
       attributes: ['id', 'transactionHash', 'executedAt'],
+      indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
       where: {
         accountId,
+        executedYear: range.years[0],
+        executedMonth: range.months,
         executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
       },
+      subQuery: false,
       include: [
         {
           model: transactionOperationModel,
@@ -176,6 +205,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         // },
       ],
     });
+  };
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
@@ -442,6 +472,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionByTransactionHashNetworkId,
     destroy,
     findSuccessfulTransactionErc20OperationsForFilters,
-    getEnrichedERC20TransactionsByAccountId,
+    getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });

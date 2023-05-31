@@ -267,13 +267,13 @@ module.exports = {
   getTransactionsReportFilter: Joi.object()
     .optional()
     .keys({
-      acccountIds: Joi.array().items(Joi.string().required()).required(),
+      accountIds: Joi.array().items(Joi.string().required()).required(),
     }),
 
   getFilterReport: Joi.object()
     .required()
     .keys({
-      acccountIds: Joi.array().items(Joi.string().required()).required(),
+      accountIds: Joi.array().items(Joi.string().required()).required(),
       from: Joi.array().items(Joi.string().required()).required(),
       to: Joi.array().items(Joi.string().required()).required(),
       tags: Joi.array().items(Joi.string().required()).required(),
@@ -306,5 +306,7 @@ module.exports = {
     }),
   getCashflow: Joi.object().keys({
     accounts: Joi.array().items(Joi.string().optional()).optional(),
+    startDate: Joi.date().required(),
+    endDate: Joi.date().required(),
   }),
 };

@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const chunk = require('lodash/chunk');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'erc20TransactionService',
@@ -122,7 +123,7 @@ module.exports = define(
         return modifiedTransactionOperations;
       });
 
-    const getAllTransactionsByOrganisationIdAndAccounts = async (organisationId, accounts) => {
+    const getAllTransactionsByOrganisationIdAndAccounts = async ({ organisationId, accounts, startDate, endDate }) => {
       const organisationDetails = await organisationRepository.findBy(['id', 'name', 'slug'], { id: organisationId });
       const accountAddressByOrganisationId = (
         await organisationAccountRepository.findAllByWithAccountDetails(['accountId'], {
@@ -138,13 +139,11 @@ module.exports = define(
           accounts.map((accAddress) => accAddress.toLowerCase()).includes(`${e.account.networkId}_${e.account.accountAddress.toLowerCase()}`)
         );
       }
-
-      console.log({ accounts });
       const accountIds = finalAccounts.map((e) => e.accountId);
 
       const result = [];
       for (const accountId of accountIds) {
-        const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountId(accountId);
+        const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountIdDateRange(accountId, startDate, endDate);
         result.push(mapToResponse({ enrichedTransactions, organisationDetails }));
       }
 
