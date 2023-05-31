@@ -17,7 +17,7 @@ module.exports = define('accountService', ({ accountRepository, logger, gnosisSe
       requests: [{ safeAddress: account.accountAddress, networkId: account.networkId }],
     });
     account.dataValues.threshold = safeThresholdsResponse[account.accountAddress][account.networkId];
-    return account;
+    return account.get({ plain: true });
   };
 
   // TODO: change function name
