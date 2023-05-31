@@ -84,8 +84,6 @@ module.exports = define(
       return result.flat(2);
     };
 
-    return {
-      getAllTransactionsByOrganisationIdAndAccounts,
-    };
+    return { getAllTransactionsByOrganisationIdAndAccounts };
   }
 );
