@@ -82,4 +82,32 @@ module.exports = {
     FAILED: 'PORTFOLIO_HISTORY_REPORT_FAILED',
     SUCCESSFUL: 'PORTFOLIO_HISTORY_REPORT_SUCCESSFUL',
   },
+  DATABASE_EVENTS: {
+    HOOKS: {
+      BEFORE_BULK_CREATE: 'beforeBulkCreate',
+      BEFORE_BULK_DESTROY: 'beforeBulkDestroy',
+      BEFORE_BULK_UPDATE: 'beforeBulkUpdate',
+
+      BEFORE_VALIDATE: 'beforeValidate',
+
+      AFTER_VALIDATE: 'afterValidate',
+      VALIDATION_FAILED: 'validationFailed',
+
+      BEFORE_CREATE: 'beforeCreate',
+      BEFORE_DESTROY: 'beforeDestroy',
+      BEFORE_UPDATE: 'beforeUpdate',
+      BEFORE_SAVE: 'beforeSave',
+      BEFORE_UPSERT: 'beforeUpsert',
+
+      AFTER_CREATE: 'afterCreate',
+      AFTER_DESTROY: 'afterDestroy',
+      AFTER_UPDATE: 'afterUpdate',
+      AFTER_SAVE: 'afterSave',
+      AFTER_UPSERT: 'afterUpsert',
+
+      AFTER_BULK_CREATE: 'afterBulkCreate',
+      AFTER_BULK_DESTROY: 'afterBulkDestroy',
+      AFTER_BULK_UPDATE: 'afterBulkUpdate',
+    },
+  },
 };
