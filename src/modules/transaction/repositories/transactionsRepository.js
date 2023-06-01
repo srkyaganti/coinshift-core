@@ -17,11 +17,10 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const destroy = async ({ where }) => transactionModel.destroy({ where });
 
-  const findAllBy = async (attributesArr, search, options = {}) =>
+  const findAllBy = async (attributesArr, search) =>
     transactionModel.findAll({
       attributes: attributesArr,
       where: search,
-      ...options,
     });
 
   const findBy = async (attributesArr, search) =>
