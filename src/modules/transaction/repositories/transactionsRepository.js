@@ -80,7 +80,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       offset,
     });
 
-  const update = async (data, id) => transactionModel.update(data, { where: { id }, hooks: true });
+  const update = async (data, id) => transactionModel.update(data, { where: { id } });
 
   const findCreatedStreamTransactionByOrgId = (organisationId) =>
     transactionModel.findAll({
