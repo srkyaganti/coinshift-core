@@ -14,6 +14,7 @@ module.exports = define(
       GNOSIS_API_FAILURE,
       TRANSACTION,
       ZERO_ADDRESS,
+      http: { PROXY_MODE },
     },
     CustomError,
     httpClient,
@@ -26,7 +27,6 @@ module.exports = define(
     userService,
     transactionUserService,
     sequelize: { sequelize },
-    evmDataDecodingService,
   }) => {
     const SIMPLE_SIGN = 'simpleSign';
     const EIP_721_SIGN = 'eip712Sign';
@@ -223,22 +223,19 @@ module.exports = define(
       };
 
       try {
-        const response = await axios.post(url, gnosisTransaction, {
+        await httpClient.post({
+          url,
+          data: gnosisTransaction,
           headers: {
             accept: 'application/json',
           },
-          timeout: 10000,
+          options: {
+            proxyConfig: {
+              mode: PROXY_MODE.FIRE_AND_FORGET,
+            },
+          },
         });
-
-        if (response.status !== 201) {
-          const errorMessage = `Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with status ${response.status}`;
-          logger.error(errorMessage);
-          logger.error(response.data);
-          throw new CustomError(GNOSIS_API_FAILURE.code, GNOSIS_API_FAILURE.status, errorMessage);
-        }
-        logger.info(
-          `Transaction submitted successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId} with status ${response.status}`
-        );
+        logger.info(`Transaction synced successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId}`);
       } catch (error) {
         logger.error(`Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with error ${error}`);
       }
