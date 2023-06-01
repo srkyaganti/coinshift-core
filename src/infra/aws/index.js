@@ -1,5 +1,6 @@
 const AWS = require('aws-sdk');
 const { SQSClient, DeleteMessageCommand, SendMessageBatchCommand, ReceiveMessageCommand } = require('@aws-sdk/client-sqs');
+const chunk = require('lodash/chunk');
 
 module.exports = ({ utils, config, logger }) => {
   AWS.config.update({ region: config.awsRegion });
@@ -11,8 +12,12 @@ module.exports = ({ utils, config, logger }) => {
       Id: utils.getUUID(),
       MessageBody: JSON.stringify(message),
     }));
-    const params = { Entries: entries, QueueUrl: queueUrl };
-    return sqsClient.send(new SendMessageBatchCommand(params));
+
+    const chunkedEntries = chunk(entries, 10);
+    for (const entriesChunk of chunkedEntries) {
+      const params = { Entries: entriesChunk, QueueUrl: queueUrl };
+      await sqsClient.send(new SendMessageBatchCommand(params));
+    }
   };
 
   const deleteMsgFromSQS = async (deleteParams) => {

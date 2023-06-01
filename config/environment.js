@@ -22,7 +22,6 @@ module.exports = {
 
   secretKey: process.env.SECRET_KEY,
   verificationSecretKey: process.env.VERIFICATION_SECRET_KEY,
-  isEventServiceEnabled: process.env.IS_EVENT_SERVICE_ENABLED,
 
   buckets: {
     abis: process.env.ABIS_BUCKET,

@@ -1,6 +1,6 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('transactionJob', ({ lock, accountService, transactionHistoryService, constants: { TRANSACTION } }) => {
+module.exports = define('transactionJob', ({ accountService, transactionHistoryService, constants: { TRANSACTION } }) => {
   const _getAccounts = async ({ type }) => {
     switch (type) {
       case TRANSACTION.ORIGIN.SUPERFLUID: {

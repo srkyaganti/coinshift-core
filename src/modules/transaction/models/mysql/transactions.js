@@ -98,11 +98,11 @@ module.exports = (sequelize, DataTypes) => {
       },
       executedMonth: {
         type: DataTypes.INTEGER,
-        allowNull: false,
+        allowNull: true,
       },
       executedYear: {
         type: DataTypes.INTEGER,
-        allowNull: false,
+        allowNull: true,
       },
       executedBy: {
         type: DataTypes.UUID,

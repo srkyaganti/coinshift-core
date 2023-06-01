@@ -50,7 +50,6 @@ module.exports = define(
     transactionSyncService,
     transactionUserService,
     transactionUtilService,
-    userAccountOrgUtilService,
     userService,
     utils,
     web3,
@@ -249,7 +248,7 @@ module.exports = define(
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
-      let [signingData, nonce] = ['', undefined];
+      let signingData = '';
       let metadata = {};
       const transactionPayload = {
         accountId,
@@ -275,7 +274,6 @@ module.exports = define(
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
-        nonce = metadata?.input?.APPROVE?.nonce;
         transactionPayload.signingData = encodeTransactionActionsSignatureDataResponse?.signingData;
         signingData = transactionPayload.signingData;
       } else {
@@ -396,11 +394,6 @@ module.exports = define(
         if (notes) {
           await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
         }
-        executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
-          (await accountService.captureNonce({
-            accountId,
-            nonce,
-          }));
       })();
 
       // notification
@@ -854,7 +847,7 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      await transactionSyncService.syncTransaction({ transactionId, user });
+      await transactionSyncService.syncTransaction({ transactionId });
 
       const {
         walletAddress,

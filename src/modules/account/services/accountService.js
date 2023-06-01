@@ -16,15 +16,12 @@ module.exports = define('accountService', ({ accountRepository, logger }) => {
   };
 
   // TODO: change function name
-  const findAccountByAccountAddressAndNetworkId = async (accountAddress, networkId) => {
-    const account = await accountRepository.findBy(['id', 'accountAddress', 'networkId'], {
+  const findAccountByAccountAddressAndNetworkId = async (accountAddress, networkId) =>
+    accountRepository.findBy(['id', 'accountAddress', 'networkId'], {
       accountAddress,
       networkId,
       isActive: true,
     });
-
-    return account;
-  };
 
   const findAccountByAccountId = async (accountId) =>
     accountRepository.findBy(['id', 'accountAddress', 'networkId', 'createdBy'], {
@@ -83,8 +80,6 @@ module.exports = define('accountService', ({ accountRepository, logger }) => {
   const getAccountsToSyncActiveSuperfluidTransactions = async () =>
     accountRepository.findAllBy(['id', 'networkId', 'accountAddress'], { accountAddress: { [Op.ne]: null }, networkId: { [Op.in]: [137] } });
 
-  const captureNonce = async ({ accountId, nonce }) => accountRepository.update({ nonce }, accountId);
-
   const findByAccountAddressNetworkId = async (accountNetworkArr) => accountRepository.findAllBy(['id'], accountNetworkArr);
 
   const markAccountAddressesAsDeactive = (accountAddresses) =>
@@ -104,7 +99,6 @@ module.exports = define('accountService', ({ accountRepository, logger }) => {
     captureTransactionHash,
     findOrCreateAccount,
     getAccountsToSyncPastTransactions,
-    captureNonce,
     markAccountAddressesAsDeactive,
     findAccountByAccountIds,
     getAccountsToSyncActiveSuperfluidTransactions,

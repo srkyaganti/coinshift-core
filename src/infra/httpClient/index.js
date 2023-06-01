@@ -1,10 +1,9 @@
 const axios = require('axios');
-const http = require('http');
-const https = require('https');
+const axiosRetry = require('axios-retry');
+const omit = require('lodash/omit');
 
-axios.defaults.timeout = 100000;
-axios.defaults.httpAgent = new http.Agent({ timeout: 500 });
-axios.defaults.httpsAgent = new https.Agent({ timeout: 500 });
+const client = axios.create();
+axiosRetry(client, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
 
 module.exports = ({ logger, config }) => {
   const defaultHeaders = {
@@ -20,7 +19,7 @@ module.exports = ({ logger, config }) => {
     if (Object.keys(axiosConfig.data).length === 0) {
       delete axiosConfig.data;
     }
-    return axios(axiosConfig)
+    return client(axiosConfig)
       .then((res) => res)
       .catch((err) => {
         logger.error(`Error while calling ${url}`, err);
@@ -45,9 +44,10 @@ module.exports = ({ logger, config }) => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${proxyAuthToken}`,
       },
+      ...omit(options, ['proxyConfig']),
     };
 
-    return axios(axiosConfig)
+    return client(axiosConfig)
       .then((res) => res)
       .catch((err) => {
         logger.error(`Error while calling ${url}`, err);
