@@ -33,7 +33,6 @@ module.exports = define(
       notifications,
       V1_MIGRATION,
       URLS,
-      LIVE_PORTFOLIO_ERROR,
       FAILED_TO_GET_LIVE_PORTFOLIO_ERROR,
     },
     logger,
@@ -56,11 +55,6 @@ module.exports = define(
     v1MigrationUtilService,
     v1ApiService,
   }) => {
-    const headers = {
-      'Content-Type': 'application/json',
-      'x-client-id': config.livePortfolio.clientId,
-      'x-client-secret': config.livePortfolio.clientSecret,
-    };
     const updateAccountBalanceCacheEventHandler = async ({ data }) => {
       const { accountAddress, networkId, tokenPrice, organisationId } = data;
       const networkType = 'evm';
@@ -1140,6 +1134,11 @@ module.exports = define(
         }
       });
       const finalResponse = [];
+      const headers = {
+        'Content-Type': 'application/json',
+        'x-client-id': config.livePortfolio.clientId,
+        'x-client-secret': config.livePortfolio.clientSecret,
+      };
       for (const accountAddress of filteredAccountAddressList) {
         let liveTrackingResponse;
         try {
@@ -1150,7 +1149,7 @@ module.exports = define(
           logger.info(`Fetched live portfolio request data for accounts`);
           liveTrackingResponse = response.data.flat(2);
         } catch (error) {
-          logger.error(`Failed to fetch live portfolio data`);
+          logger.error(`Failed to fetch live portfolio data`, error);
           throw new CustomError(FAILED_TO_GET_LIVE_PORTFOLIO_ERROR.code, FAILED_TO_GET_LIVE_PORTFOLIO_ERROR.status);
         }
         const accountMapping = liveTrackingResponse.map((liveTrackingObject) => {

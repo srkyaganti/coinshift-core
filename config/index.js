@@ -4,6 +4,8 @@ const path = require('path');
 
 const ENV = process.env.NODE_ENV || 'development';
 
+process.env.TZ = 'UTC';
+
 function checkUndefined(message, envs) {
   if (ENV === 'development' || ENV === 'staging' || ENV === 'test') {
     return;
