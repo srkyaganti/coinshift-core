@@ -4,7 +4,6 @@ const server = require('./interfaces/http/server');
 const routes = require('./interfaces/http/router');
 const logger = require('./infra/logger');
 const config = require('../config');
-const databaseHooksConfig = require('./infra/database/hooksConfig');
 const modelLoader = require('./infra/database/modelLoader');
 const sequelize = require('./infra/database/sequelize');
 const ioredis = require('./infra/database/ioredis');
@@ -27,8 +26,6 @@ const authorizationMiddleware = require('./interfaces/http/middlewares/authoriza
 const adminMiddleware = require('./interfaces/http/middlewares/adminMiddleware');
 const validationMiddleware = require('./interfaces/http/middlewares/validationMiddleware');
 const logResponseHandlerMiddleware = require('./interfaces/http/middlewares/logResponseHandlerMiddleware');
-
-const databaseHooksRegistryService = require('./infra/database/hooksRegistry');
 
 const response = require('./infra/support/response');
 const bigNumber = require('./infra/support/bigNumber');
@@ -66,7 +63,6 @@ container.register({
   cache: asFunction(cache)
     .singleton()
     .disposer((client) => client.quit()),
-  databaseHooksConfig: asFunction(databaseHooksConfig),
   modelLoader: asFunction(modelLoader),
   constants: asValue(constants),
   abis: asValue(abis),
@@ -107,7 +103,6 @@ container.register({
   cls: asFunction(cls).singleton(),
   date: asFunction(date).singleton(),
   web3Listener: asFunction(web3Listener).singleton(),
-  databaseHooksRegistryService: asFunction(databaseHooksRegistryService).singleton(),
 });
 
 // EVENT CHANNEL INFRA

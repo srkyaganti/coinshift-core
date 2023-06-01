@@ -11,10 +11,6 @@ module.exports = () => {
 
   const isAfter = (afterDate, beforeDate) => moment(afterDate).isAfter(beforeDate);
 
-  const isBefore = (beforeDate, afterDate) => moment(beforeDate).isBefore(afterDate);
-
-  const isSame = (date1, date2) => moment(date1).isSame(date2);
-
   const addDaysToCurrentDate = (days) => moment().add(days, 'days');
 
   const formatDate = (momentDate, format) => momentDate.format(format);
@@ -46,7 +42,5 @@ module.exports = () => {
     difference,
     momentify,
     mysqlDatetimeStringToDate,
-    isBefore,
-    isSame,
   };
 };

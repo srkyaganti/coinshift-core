@@ -10,7 +10,6 @@ const {
   getFilterReport,
   validateStream,
   validateStreams,
-  getCashflow,
   captureTransactionHashAndInviteUsers,
 } = require('../validators/schemas/transactions');
 
@@ -62,12 +61,6 @@ module.exports = {
     },
   },
   get: {
-    '/V1/transactions/cashflow': {
-      module: MODULE,
-      actionName: 'READ_CASHFLOW',
-      description: 'get cashflow list',
-      schema: getCashflow,
-    },
     '/V1/transactions/:transactionId': {
       module: MODULE,
       actionName: 'READ_TRANSACTION',

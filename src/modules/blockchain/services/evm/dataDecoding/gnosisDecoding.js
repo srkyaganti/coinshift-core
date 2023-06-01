@@ -71,6 +71,7 @@ module.exports = define('evmGnosisDecodingService', ({ gnosisAssets, evmCoreDeco
     }
   };
 
+
   const decode = async ({ to, value, encodedData, networkId, from }, evmDecoderFunc) => {
     const isSupportedRes = await isSupported({ to, value, encodedData, networkId, from });
     if (!isSupportedRes.result) {
