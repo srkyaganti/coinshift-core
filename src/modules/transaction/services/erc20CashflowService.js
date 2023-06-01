@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define(
-  'erc20TransactionService',
+  'erc20CashflowService',
   ({ organisationAccountRepository, transactionRepository, organisationRepository, constants: { TRANSACTION } }) => {
     const mapToResponse = ({ enrichedTransactions, organisationDetails }) =>
       enrichedTransactions.map((transaction) => {

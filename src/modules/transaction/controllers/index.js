@@ -16,7 +16,7 @@ module.exports = () => {
     transactionProposalService,
     transactionExportService,
     streamPayoutService,
-    erc20TransactionService,
+    erc20CashflowService,
   } = container.cradle;
 
   router.get('/export/filter', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
@@ -136,7 +136,7 @@ module.exports = () => {
         },
       } = req;
       logger.info(`get cashflow details`);
-      const result = await erc20TransactionService.getAllTransactionsByOrganisationIdAndAccounts({
+      const result = await erc20CashflowService.getAllTransactionsByOrganisationIdAndAccounts({
         organisationId,
         accounts: accountAddresses,
         startDate,

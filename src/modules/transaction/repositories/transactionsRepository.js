@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { Op, IndexHints } = require('sequelize');
 
-module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION, events }, eventService, date: moment }) => {
+module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION }, date: moment }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -13,27 +13,9 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
   const entityTagModel = sequelize.entity_tag;
   const tagModel = sequelize.tag;
 
-  const create = async (data) => {
-    const response = await transactionModel.create(data);
-    const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_CREATE}`;
-    await eventService.publishAppEvent(eventName, {
-      model: `transaction`,
-      id: data.id,
-      hook: events.DATABASE_EVENTS.HOOKS.AFTER_CREATE,
-    });
-    return response;
-  };
+  const create = async (data) => transactionModel.create(data);
 
-  const destroy = async ({ where }) => {
-    const response = await transactionModel.destroy({ where });
-    const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_BULK_DESTROY}`;
-    await eventService.publishAppEvent(eventName, {
-      model: `transaction`,
-      where,
-      hook: events.DATABASE_EVENTS.HOOKS.AFTER_BULK_DESTROY,
-    });
-    return response;
-  };
+  const destroy = async ({ where }) => transactionModel.destroy({ where });
 
   const findAllBy = async (attributesArr, search, options = {}) =>
     transactionModel.findAll({
@@ -98,16 +80,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       offset,
     });
 
-  const update = async (data, id) => {
-    const response = await transactionModel.update(data, { where: { id }, hooks: true });
-    const eventName = `transaction-${events.DATABASE_EVENTS.HOOKS.AFTER_UPDATE}`;
-    await eventService.publishAppEvent(eventName, {
-      model: `transaction`,
-      id,
-      hook: events.DATABASE_EVENTS.HOOKS.AFTER_UPDATE,
-    });
-    return response;
-  };
+  const update = async (data, id) => transactionModel.update(data, { where: { id }, hooks: true });
 
   const findCreatedStreamTransactionByOrgId = (organisationId) =>
     transactionModel.findAll({
@@ -123,28 +96,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
           attributes: ['type', 'details'],
         },
         { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
-      ],
-    });
-
-  const findSuccessfulTransactionErc20OperationsForFilters = (filters) =>
-    transactionModel.findAll({
-      attributes: ['id', 'transactionHash'],
-      where: {
-        ...filters,
-        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-      },
-      include: [
-        {
-          model: transactionOperationModel,
-          attributes: ['id', 'type', 'details'],
-          where: {
-            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
-          },
-        },
-        {
-          model: accountModel,
-          attributes: ['networkId', 'accountAddress'],
-        },
       ],
     });
 
@@ -471,7 +422,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
     destroy,
-    findSuccessfulTransactionErc20OperationsForFilters,
     getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });
