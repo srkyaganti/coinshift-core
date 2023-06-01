@@ -268,12 +268,9 @@ module.exports = define(
 
       const { transactionId, transactionHash, networkId, loggedInUser, action, owners, threshold } = data;
 
-      let transactionDetails = await transactionRepository.findBy(
-        ['id', 'accountId', 'executionStatus', 'metadata', 'transactionType', 'organisationId'],
-        {
-          id: transactionId,
-        }
-      );
+      let transactionDetails = await transactionRepository.findBy(['id', 'accountId', 'executionStatus', 'metadata', 'transactionType'], {
+        id: transactionId,
+      });
 
       if (!transactionDetails) {
         logger.error(`Transaction not exist for given ${transactionId}`);

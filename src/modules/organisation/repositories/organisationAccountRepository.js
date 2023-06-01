@@ -2,7 +2,6 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('organisationAccountRepository', ({ sequelize }) => {
   const organisationAccountModel = sequelize.organisation_account;
-  const accountModel = sequelize.account;
 
   const create = (data) => organisationAccountModel.create(data);
 
@@ -24,16 +23,6 @@ module.exports = define('organisationAccountRepository', ({ sequelize }) => {
 
   const update = (data, organisationAccountId) => organisationAccountModel.update(data, { where: { id: organisationAccountId } });
 
-  const findAllByWithAccountDetails = async (attributesArr, search) =>
-    organisationAccountModel.findAll({
-      attributes: attributesArr,
-      where: search,
-      include: {
-        model: accountModel,
-        attributes: ['networkId', 'accountAddress'],
-      },
-    });
-
   return {
     create,
     bulkCreate,
@@ -41,6 +30,5 @@ module.exports = define('organisationAccountRepository', ({ sequelize }) => {
     update,
     findBy,
     bulkUpdate,
-    findAllByWithAccountDetails,
   };
 });

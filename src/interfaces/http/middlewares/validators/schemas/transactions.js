@@ -75,16 +75,8 @@ const _transferSchema = Joi.object()
       then: Joi.number().required(),
       otherwise: Joi.number().forbidden(),
     }),
-    oldOwner: Joi.when('type', {
-      is: TRANSACTION.OPERATIONS.REPLACE_OWNER,
-      then: Joi.string().required(),
-      otherwise: Joi.string().optional(),
-    }),
-    newOwner: Joi.when('type', {
-      is: TRANSACTION.OPERATIONS.REPLACE_OWNER,
-      then: Joi.string().required(),
-      otherwise: Joi.string().optional(),
-    }),
+    oldOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().optional() }),
+    newOwner: Joi.when('type', { is: TRANSACTION.OPERATIONS.REPLACE_OWNER, then: Joi.string().required(), otherwise: Joi.string().optional() }),
     metaInfo: Joi.when('type', {
       switch: [
         {
@@ -267,13 +259,13 @@ module.exports = {
   getTransactionsReportFilter: Joi.object()
     .optional()
     .keys({
-      accountIds: Joi.array().items(Joi.string().required()).required(),
+      acccountIds: Joi.array().items(Joi.string().required()).required(),
     }),
 
   getFilterReport: Joi.object()
     .required()
     .keys({
-      accountIds: Joi.array().items(Joi.string().required()).required(),
+      acccountIds: Joi.array().items(Joi.string().required()).required(),
       from: Joi.array().items(Joi.string().required()).required(),
       to: Joi.array().items(Joi.string().required()).required(),
       tags: Joi.array().items(Joi.string().required()).required(),
@@ -304,9 +296,4 @@ module.exports = {
         tokenAddress: Joi.string().required(),
       }),
     }),
-  getCashflow: Joi.object().keys({
-    accounts: Joi.array().items(Joi.string().optional()).optional(),
-    startDate: Joi.date().required(),
-    endDate: Joi.date().required(),
-  }),
 };

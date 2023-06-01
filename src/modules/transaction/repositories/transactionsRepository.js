@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
-const { Op, IndexHints } = require('sequelize');
+const { Op } = require('sequelize');
 
-module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION }, date: moment }) => {
+module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION } }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -17,17 +17,9 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const destroy = async ({ where }) => transactionModel.destroy({ where });
 
-  const findAllBy = async (attributesArr, search) =>
-    transactionModel.findAll({
-      attributes: attributesArr,
-      where: search,
-    });
+  const findAllBy = async (attributesArr, search) => transactionModel.findAll({ attributes: attributesArr, where: search });
 
-  const findBy = async (attributesArr, search) =>
-    transactionModel.findOne({
-      attributes: attributesArr,
-      where: search,
-    });
+  const findBy = async (attributesArr, search) => transactionModel.findOne({ attributes: attributesArr, where: search });
 
   const count = async (search) =>
     transactionModel.count({
@@ -97,65 +89,6 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
         { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
       ],
     });
-
-  const getMonthsAndYearInQuartersRange = (start, end) => {
-    // return months: [1, 2, 3], year: [2019]
-    const months = [];
-    const years = [];
-    const startMoment = moment.momentify(start);
-    const endMoment = moment.momentify(end);
-
-    while (startMoment.isSameOrBefore(endMoment)) {
-      months.push(startMoment.month() + 1);
-      years.push(startMoment.year());
-      startMoment.add(1, 'month');
-    }
-
-    return { months: [...new Set(months)], years: [...new Set(years)] };
-  };
-
-  const getEnrichedERC20TransactionsByAccountIdDateRange = (accountId, startDate, endDate) => {
-    const range = getMonthsAndYearInQuartersRange(startDate, endDate);
-
-    return transactionModel.findAll({
-      attributes: ['id', 'transactionHash', 'executedAt'],
-      indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
-      where: {
-        accountId,
-        executedYear: range.years[0],
-        executedMonth: range.months,
-        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-      },
-      subQuery: false,
-      include: [
-        {
-          model: transactionOperationModel,
-          attributes: ['id', 'type', 'details'],
-          where: {
-            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
-          },
-        },
-        {
-          model: accountModel,
-          attributes: ['networkId', 'accountAddress'],
-        },
-        {
-          model: entityTagModel,
-          attributes: ['tagId'],
-          include: [
-            {
-              model: tagModel,
-              attributes: ['name'],
-            },
-          ],
-        },
-        // {
-        //   model: transactionNotesModel,
-        //   attributes: ['notes'],
-        // },
-      ],
-    });
-  };
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
@@ -421,6 +354,5 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
     destroy,
-    getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });

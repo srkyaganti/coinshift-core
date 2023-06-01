@@ -3,7 +3,7 @@ const { define } = require('src/containerHelper');
 module.exports = define('eventService', ({ awsService, config: { aws }, logger }) => {
   const eventCallbackFns = new Map();
 
-  const subscribeToAppEvent = (eventNames, callbackFns) => {
+  const subscribeToAppEvent = async (eventNames, callbackFns) => {
     logger.info(`Subscribing to app event: ${eventNames}`);
     (Array.isArray(eventNames) ? eventNames : [eventNames]).forEach((eventName) => {
       if (!eventCallbackFns.has(eventName)) {
@@ -25,7 +25,6 @@ module.exports = define('eventService', ({ awsService, config: { aws }, logger }
       data,
     }));
 
-    logger.info(`Publishing app event: ${JSON.stringify(messages)}`);
     return awsService.sendMessagesToQueue({ queueUrl: aws.sqs.appEventSqsUrl, messages });
   };
 
