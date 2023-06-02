@@ -14,7 +14,7 @@ module.exports = ({ logger, config }) => {
     timeout: 10000,
   };
 
-  const call = async ({ url, method, params = {}, data = {}, headers = defaultHeaders, options = defaultOptions }) => {
+  const call = async ({ url, method, params, data, headers, options }) => {
     const axiosConfig = { url, method, params, data, headers, ...options };
     if (Object.keys(axiosConfig.data).length === 0) {
       delete axiosConfig.data;
@@ -27,7 +27,7 @@ module.exports = ({ logger, config }) => {
       });
   };
 
-  const callWithProxy = async ({ url, method, params = {}, data = {}, headers = defaultHeaders, options = defaultOptions }) => {
+  const callWithProxy = async ({ url, method, params, data, headers, options }) => {
     const { proxyConfig } = options;
     const { url: proxyUrl, authToken: proxyAuthToken } = config.http.proxy[proxyConfig.mode];
     const axiosConfig = {
