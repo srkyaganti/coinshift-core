@@ -1,6 +1,4 @@
 const { define } = require('src/containerHelper');
-const axios = require('axios');
-const { union } = require('ramda');
 
 module.exports = define(
   'gnosisApiTransactionsService',
@@ -14,6 +12,7 @@ module.exports = define(
       GNOSIS_API_FAILURE,
       TRANSACTION,
       ZERO_ADDRESS,
+      http: { PROXY_MODE },
     },
     CustomError,
     httpClient,
@@ -26,7 +25,6 @@ module.exports = define(
     userService,
     transactionUserService,
     sequelize: { sequelize },
-    evmDataDecodingService,
   }) => {
     const SIMPLE_SIGN = 'simpleSign';
     const EIP_721_SIGN = 'eip712Sign';
@@ -61,7 +59,15 @@ module.exports = define(
         const response = await httpClient
           .get({
             url,
-            headers: { accept: 'application/json' },
+            headers: {
+              accept: 'application/json',
+              'Content-Type': 'application/json',
+            },
+            options: {
+              proxyConfig: {
+                mode: PROXY_MODE.REQUEST_RESPONSE,
+              },
+            },
           })
           .catch();
 
@@ -131,8 +137,14 @@ module.exports = define(
         data: options,
         headers: {
           accept: 'application/json',
+          'Content-Type': 'application/json',
         },
-        options: { timeout: 10000 },
+        options: {
+          timeout: 10000,
+          proxyConfig: {
+            mode: PROXY_MODE.REQUEST_RESPONSE,
+          },
+        },
       });
 
       if (response.status !== 200) {
@@ -162,8 +174,14 @@ module.exports = define(
         data: filters,
         headers: {
           accept: 'application/json',
+          'Content-Type': 'application/json',
         },
-        options: { timeout: 10000 },
+        options: {
+          timeout: 10000,
+          proxyConfig: {
+            mode: PROXY_MODE.REQUEST_RESPONSE,
+          },
+        },
       });
 
       if (response.status !== 200) {
@@ -223,157 +241,23 @@ module.exports = define(
       };
 
       try {
-        const response = await axios.post(url, gnosisTransaction, {
+        await httpClient.post({
+          url,
+          data: gnosisTransaction,
           headers: {
             accept: 'application/json',
+            'Content-Type': 'application/json',
           },
-          timeout: 10000,
+          options: {
+            proxyConfig: {
+              mode: PROXY_MODE.FIRE_AND_FORGET,
+            },
+          },
         });
-
-        if (response.status !== 201) {
-          const errorMessage = `Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with status ${response.status}`;
-          logger.error(errorMessage);
-          logger.error(response.data);
-          throw new CustomError(GNOSIS_API_FAILURE.code, GNOSIS_API_FAILURE.status, errorMessage);
-        }
-        logger.info(
-          `Transaction submitted successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId} with status ${response.status}`
-        );
+        logger.info(`Transaction synced successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId}`);
       } catch (error) {
         logger.error(`Failed to submit transaction for networkId: ${networkId}, safeAddress: ${safeAddress} with error ${error}`);
       }
-    };
-
-    const getTransactionOperations = async ({ networkId, gnosisMultiSigTransaction }) => {
-      try {
-        const { to, value, data, safe: accountAddress, safeTxHash } = gnosisMultiSigTransaction;
-        const { success, operations } = evmDataDecodingService.decode({
-          to,
-          value,
-          encodedData: data,
-          contractAddress: to,
-          networkId,
-          accountAddress,
-        });
-        if (!success) {
-          logger.info(
-            `failed to decode transaction operations for networkId :: ${networkId}, safeAddress :: ${accountAddress}, contractTransactionHash :: ${safeTxHash}`
-          );
-          return [];
-        }
-        return operations;
-      } catch (error) {
-        logger.error(error);
-        return [];
-      }
-    };
-
-    const NO_DIRECTION_OPERATIONS = [
-      TRANSACTION.OPERATIONS.ADD_OWNER,
-      TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD,
-      TRANSACTION.OPERATIONS.REMOVE_OWNER,
-      TRANSACTION.OPERATIONS.REPLACE_OWNER,
-      TRANSACTION.OPERATIONS.CHANGE_THRESHOLD,
-      TRANSACTION.OPERATIONS.ERC20_APPROVE,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_APPROVE,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_INCREASE_ALLOWANCE,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_DECREASE_ALLOWANCE,
-    ];
-
-    const MIXED_DIRECTION_OPERATION = [
-      TRANSACTION.OPERATIONS.UNKNOWN,
-      TRANSACTION.OPERATIONS.MULTI_SEND,
-      TRANSACTION.OPERATIONS.ERC20_OUTGOING_DELEGATE,
-    ];
-
-    const OUTGOING_OPERATIONS = [
-      TRANSACTION.OPERATIONS.ERC20_OUTGOING,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_TRANSFER,
-      TRANSACTION.OPERATIONS.SUPER_TOKEN_TRANSFER_FROM,
-    ];
-
-    const INCOMING_OPERATIONS = [TRANSACTION.OPERATIONS.ERC20_INCOMING];
-
-    const SWAP_OPERATIONS = [TRANSACTION.OPERATIONS.SWAP];
-
-    const _getTransactionDirection = ({ operations }) => {
-      const operationTypes = Array.from(new Set([...(operations ?? []).map(({ type }) => type)]));
-
-      if (union(operationTypes, OUTGOING_OPERATIONS).length === operationTypes.length) {
-        return TRANSACTION.DIRECTION.OUTGOING;
-      }
-
-      if (union(operationTypes, INCOMING_OPERATIONS).length === operationTypes.length) {
-        return TRANSACTION.DIRECTION.INCOMING;
-      }
-
-      if (union(operationTypes, SWAP_OPERATIONS).length === operationTypes.length) {
-        return TRANSACTION.DIRECTION.SWAP;
-      }
-
-      if (union(operationTypes, NO_DIRECTION_OPERATIONS).length === operationTypes.length) {
-        return TRANSACTION.DIRECTION.NONE;
-      }
-
-      if (union(operationTypes, MIXED_DIRECTION_OPERATION).length === operationTypes.length) {
-        return TRANSACTION.DIRECTION.MIXED;
-      }
-
-      return TRANSACTION.DIRECTION.UNKNOWN;
-    };
-
-    const _getTransactionType = ({ operations }) => {
-      const operationTypes = Array.from(new Set([...(operations ?? []).map(({ type }) => type)]));
-
-      if (union(operationTypes, OUTGOING_OPERATIONS).length === operationTypes.length) {
-        if (operationTypes.length === 1) {
-          switch (operationTypes[0]) {
-            case TRANSACTION.OPERATIONS.ERC20_OUTGOING:
-              return TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT;
-            default:
-              return TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT;
-          }
-        }
-
-        return TRANSACTION.TRANSACTION_TYPES.UNKNOWN;
-      }
-
-      if (union(operationTypes, INCOMING_OPERATIONS).length === operationTypes.length) {
-        return TRANSACTION.TRANSACTION_TYPES.INCOMING;
-      }
-
-      if (union(operationTypes, SWAP_OPERATIONS).length === operationTypes.length) {
-        return TRANSACTION.TRANSACTION_TYPES.SWAP;
-      }
-
-      if (union(operationTypes, NO_DIRECTION_OPERATIONS).length === operationTypes.length) {
-        if (operationTypes.length === 1) {
-          switch (operationTypes[0]) {
-            case TRANSACTION.OPERATIONS.ADD_OWNER:
-              return TRANSACTION.TRANSACTION_TYPES.ADD_OWNER;
-            case TRANSACTION.OPERATIONS.ADD_OWNER_WITH_THRESHOLD:
-              return TRANSACTION.TRANSACTION_TYPES.ADD_OWNER;
-            case TRANSACTION.OPERATIONS.REMOVE_OWNER:
-              return TRANSACTION.TRANSACTION_TYPES.REMOVE_OWNER;
-            case TRANSACTION.OPERATIONS.REPLACE_OWNER:
-              return TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER;
-            case TRANSACTION.OPERATIONS.CHANGE_THRESHOLD:
-              return TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD;
-            default:
-              return TRANSACTION.TRANSACTION_TYPES.UNKNOWN;
-          }
-        }
-        return TRANSACTION.TRANSACTION_TYPES.UNKNOWN;
-      }
-
-      if (union(operationTypes, MIXED_DIRECTION_OPERATION).length === operationTypes.length) {
-        return TRANSACTION.TRANSACTION_TYPES.UNKNOWN;
-      }
-
-      return TRANSACTION.TRANSACTION_TYPES.UNKNOWN;
     };
 
     const addMultiSigTransactionToDb = async ({
@@ -465,7 +349,6 @@ module.exports = define(
         metadata: rejectMetadata,
       });
 
-      // const transactionOperationsInput = await getTransactionOperations({ networkId, gnosisMultiSigTransaction });
       // const transactionOperations = await transactionUtilService.decorateOperations({ networkId, operations: transactionOperationsInput });
       // const transactionDirection = _getTransactionDirection({ operations: transactionOperations });
       // const transactionType = _getTransactionType({ operations: transactionOperations });

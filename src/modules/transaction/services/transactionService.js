@@ -50,7 +50,6 @@ module.exports = define(
     transactionSyncService,
     transactionUserService,
     transactionUtilService,
-    userAccountOrgUtilService,
     userService,
     utils,
     web3,
@@ -249,7 +248,7 @@ module.exports = define(
       const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
-      let [signingData, nonce] = ['', undefined];
+      let signingData = '';
       let metadata = {};
       const transactionPayload = {
         accountId,
@@ -275,7 +274,6 @@ module.exports = define(
         });
         transactionPayload.metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
         metadata = encodeTransactionActionsSignatureDataResponse?.metadata;
-        nonce = metadata?.input?.APPROVE?.nonce;
         transactionPayload.signingData = encodeTransactionActionsSignatureDataResponse?.signingData;
         signingData = transactionPayload.signingData;
       } else {
@@ -396,11 +394,6 @@ module.exports = define(
         if (notes) {
           await transactionNotesService.createOrUpdate({ notes: xss(notes), transactionId, organisationId });
         }
-        executionStatus === TRANSACTION.EXECUTION_STATUS.CREATED &&
-          (await accountService.captureNonce({
-            accountId,
-            nonce,
-          }));
       })();
 
       // notification
@@ -462,8 +455,7 @@ module.exports = define(
       return { accountId, transactionId, signingData };
     };
 
-    const submitTransactionToGnosisApi = async ({ data: eventData }) => {
-      const { networkId, transactionDetails, safeAddress, transactionHash, sender, transactionId, action } = eventData;
+    const submitTransactionToGnosisApi = async ({ networkId, transactionDetails, safeAddress, transactionHash, sender, transactionId, action }) => {
       try {
         const userActions = await transactionUserService.getUserActionsForTransactionId(transactionId);
 
@@ -597,7 +589,7 @@ module.exports = define(
         organisation: { id: organisationId },
       } = loggedInUser;
       // validations
-      let transactionDetails = await transactionRepository.findBy(
+      const transactionDetails = await transactionRepository.findBy(
         [
           'id',
           'organisationId',
@@ -615,22 +607,22 @@ module.exports = define(
         ],
         {
           id: transactionId,
+        },
+        {
+          raw: true,
         }
       );
+
       if (!transactionDetails) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
-      // if (transactionDetails.organisationId !== organisationId && transactionDetails.origin !== TRANSACTION.ORIGIN.GNOSIS_API) {
-      //   throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to do any confirmation`);
-      // }
-      if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
+
+      if ([TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE, TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE].includes(action)) {
         const executedUserAction = await transactionUserService.getExecutedActionByTransactionIdAction(transactionDetails.id, action);
         if (executedUserAction.length > 0) {
           throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction Execution has already been started`);
         }
       }
-
-      transactionDetails = transactionDetails.get({ plain: true });
 
       if (transactionDetails.executionStatus === TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE) {
         throw new CustomError(
@@ -639,25 +631,7 @@ module.exports = define(
           `Transaction has been marked as ${TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE}`
         );
       }
-      // user should be signer
-      let userAccountOrg = await userAccountOrgUtilService.getUserAccountOrgByUserIdAccountIdOrgId(
-        loggedInUserId,
-        transactionDetails.accountId,
-        organisationId
-      );
-      if (!userAccountOrg) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You have no rights to do any confirmation');
-      }
-      userAccountOrg = userAccountOrg.get({ plain: true });
 
-      const isSigner = await gnosisService.isSigner(
-        userAccountOrg.account.accountAddress,
-        userAccountOrg.account.networkId,
-        userAccountOrg.user_organisation.user.walletAddress
-      );
-      if (!isSigner) {
-        throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You have no rights to do any confirmation');
-      }
       // account existence
       const accountDetails = await accountService.findAccountByAccountId(transactionDetails.accountId);
       if (!accountDetails) {
@@ -736,15 +710,14 @@ module.exports = define(
       }
       if (action === TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE || action === TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE) {
         // capture transaction hash in log table
-        await transaction(async () => {
-          await transactionRepository.update(
-            {
-              ...transactionObject,
-              executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
-            },
-            transactionId
-          );
-        })();
+        await transactionRepository.update(
+          {
+            ...transactionObject,
+            executionStatus: TRANSACTION.EXECUTION_STATUS.SUBMITTED,
+          },
+          transactionId
+        );
+
         // capture transaction hash and mark status as complete
         await eventService.publishAppEvent(events.CAPTURE_TRANSACTION_HASH, {
           transactionId,
@@ -812,14 +785,14 @@ module.exports = define(
 
       // submitting transaction to gnosis API
       delete transactionDetails.feMetaData;
-      await eventService.publishAppEvent([events.GNOSIS_MIGRATION.SUBMIT_GNOSIS], {
+      await submitTransactionToGnosisApi({
+        networkId,
         transactionDetails,
         safeAddress: accountAddress,
         transactionHash,
         sender: walletAddress,
         transactionId,
         action,
-        networkId,
       });
     };
 
@@ -874,7 +847,7 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      await transactionSyncService.syncTransaction({ transactionId, user });
+      await transactionSyncService.syncTransaction({ transactionId });
 
       const {
         walletAddress,
@@ -1704,10 +1677,6 @@ module.exports = define(
       findTransactionById,
       decodeTransactionData,
       getContractABI,
-      submitTransactionToGnosisApiEventHandler: eventService.subscribeToAppEvent(
-        [events.GNOSIS_MIGRATION.SUBMIT_GNOSIS],
-        submitTransactionToGnosisApi
-      ),
       findTransactionByTransactionHashNetworkIdOrigin,
       findTransactionByTransactionHashNetworkId,
       rawTransactionCreation,
