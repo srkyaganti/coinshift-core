@@ -14,7 +14,6 @@ module.exports = define(
     constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST, notifications },
     logger,
     eventService,
-    accountService,
     evmDataDecodingService,
     transactionUtilService,
     accountRepository,
@@ -77,7 +76,6 @@ module.exports = define(
       });
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
-      const nonce = transactionObj.metadata?.input?.APPROVE?.nonce;
       transactionObj.signingData = encodeTransactionActionsSignatureDataResponse.signingData;
       // inject decoding!
       transactionObj.metadata.decodedInput = await _decodeSigningData(
@@ -94,7 +92,6 @@ module.exports = define(
       await transaction(async () => {
         await transactionUserService.captureOrReplaceAction([data]);
         await transactionService.updateTransactionMetadata(transactionObj, data.transactionId);
-        await accountService.captureNonce({ accountId: transactionDetails.accountId, nonce });
       })();
       for (const [singinStrategy, execTransactionSigningDataItem] of Object.entries(encodeTransactionActionsSignatureDataResponse.signingData)) {
         if (singinStrategy === 'eip712SigningStrategy') {

@@ -23,10 +23,11 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       where: search,
     });
 
-  const findBy = async (attributesArr, search) =>
+  const findBy = async (attributesArr, search, options = {}) =>
     transactionModel.findOne({
       attributes: attributesArr,
       where: search,
+      ...options,
     });
 
   const count = async (search) =>

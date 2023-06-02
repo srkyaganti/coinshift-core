@@ -26,7 +26,12 @@ module.exports = define('eventService', ({ awsService, config: { aws }, logger }
     }));
 
     logger.info(`Publishing app event: ${JSON.stringify(messages)}`);
-    return awsService.sendMessagesToQueue({ queueUrl: aws.sqs.appEventSqsUrl, messages });
+    await awsService.sendMessagesToQueue({ queueUrl: aws.sqs.appEventSqsUrl, messages });
+  };
+
+  const batchPublishAppEvents = async (batch) => {
+    const messages = Array.isArray(batch) ? batch : [batch];
+    await awsService.sendMessagesToQueue({ queueUrl: aws.sqs.appEventSqsUrl, messages });
   };
 
   const process = async ({ eventName, data }) => {
@@ -51,6 +56,7 @@ module.exports = define('eventService', ({ awsService, config: { aws }, logger }
   return {
     subscribeToAppEvent,
     publishAppEvent,
+    batchPublishAppEvents,
     process,
     init,
   };

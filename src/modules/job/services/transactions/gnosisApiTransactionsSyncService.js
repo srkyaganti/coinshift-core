@@ -5,7 +5,6 @@ module.exports = define(
   'gnosisApiTransactionsSyncService',
   ({
     logger,
-    lock,
     gnosisApiTransactionsService,
     sequelize: { sequelize },
     constants: { TRANSACTION, events },
@@ -144,14 +143,15 @@ module.exports = define(
 
     const syncTransactions = async () => {
       const accounts = await _getAccounts();
-      for (const { id, accountAddress, networkId } of accounts) {
-        try {
-          const redisLock = await lock.constructRedisLock();
-          await lock.lockResource(redisLock, `${accountAddress}_${networkId}_GNOSIS_TRANSACTION_SYNC`, 1000 * 60 * 2);
-          await eventService.publishAppEvent([events.GNOSIS_MIGRATION.QUEUED_TRANSACTION], { id, accountAddress, networkId });
-          // eslint-disable-next-line no-empty
-        } catch (e) {}
-      }
+      const messages = accounts.map(({ id, accountAddress, networkId }) => ({
+        eventName: events.GNOSIS_MIGRATION.QUEUED_TRANSACTION,
+        data: {
+          id,
+          accountAddress,
+          networkId,
+        },
+      }));
+      await eventService.batchPublishAppEvents(messages);
     };
 
     return {

@@ -10,6 +10,7 @@ const gnosis = require('./gnosis');
 const notifications = require('./notifications');
 const streaming = require('./streaming');
 const hooks = require('./hooks');
+const http = require('./http');
 
 const BUCKET_LIST = {
   snapshot: 'coinshift-snapshot',
@@ -291,4 +292,5 @@ module.exports = {
   V1_MIGRATION,
   hooks,
   ERC20_OPERATION_TYPE,
+  http,
 };
