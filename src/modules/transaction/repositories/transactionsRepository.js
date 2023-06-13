@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { Op, IndexHints } = require('sequelize');
 
-module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION }, date: moment }) => {
+module.exports = define('transactionRepository', ({ sequelize, CustomError, constants: { TRANSACTION, RUNTIME_ERROR }, date: moment }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -117,45 +117,49 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const getEnrichedERC20TransactionsByAccountIdDateRange = (accountId, startDate, endDate) => {
     const range = getMonthsAndYearInQuartersRange(startDate, endDate);
-
-    return transactionModel.findAll({
-      attributes: ['id', 'transactionHash', 'executedAt'],
-      indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
-      where: {
-        accountId,
-        executedYear: range.years[0],
-        executedMonth: range.months,
-        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-      },
-      subQuery: false,
-      include: [
-        {
-          model: transactionOperationModel,
-          attributes: ['id', 'type', 'details'],
-          where: {
-            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
-          },
+    try {
+      return transactionModel.findAll({
+        attributes: ['id', 'transactionHash', 'executedAt'],
+        indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
+        where: {
+          accountId,
+          executedYear: range.years[0],
+          executedMonth: range.months,
+          executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
         },
-        {
-          model: accountModel,
-          attributes: ['networkId', 'accountAddress'],
-        },
-        {
-          model: entityTagModel,
-          attributes: ['tagId'],
-          include: [
-            {
-              model: tagModel,
-              attributes: ['name'],
+        order: [['executedAt', 'ASC']],
+        subQuery: false,
+        include: [
+          {
+            model: transactionOperationModel,
+            attributes: ['id', 'type', 'details'],
+            where: {
+              type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
             },
-          ],
-        },
-        // {
-        //   model: transactionNotesModel,
-        //   attributes: ['notes'],
-        // },
-      ],
-    });
+          },
+          {
+            model: accountModel,
+            attributes: ['networkId', 'accountAddress'],
+          },
+          {
+            model: entityTagModel,
+            attributes: ['tagId'],
+            include: [
+              {
+                model: tagModel,
+                attributes: ['name'],
+              },
+            ],
+          },
+          // {
+          //   model: transactionNotesModel,
+          //   attributes: ['notes'],
+          // },
+        ],
+      });
+    } catch (err) {
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Something went wrong');
+    }
   };
 
   const findTransactionInfoByTransactionId = (transactionId) =>
