@@ -79,7 +79,12 @@ module.exports = define(
 
       const result = [];
       for (const accountId of accountIds) {
-        const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountIdDateRange(accountId, startDate, endDate);
+        const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountIdDateRange(
+          organisationId,
+          accountId,
+          startDate,
+          endDate
+        );
         result.push(mapToResponse({ enrichedTransactions, organisationDetails }));
       }
 

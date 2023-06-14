@@ -115,7 +115,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
     return { months: [...new Set(months)], years: [...new Set(years)] };
   };
 
-  const getEnrichedERC20TransactionsByAccountIdDateRange = (accountId, startDate, endDate) => {
+  const getEnrichedERC20TransactionsByAccountIdDateRange = (organisationId, accountId, startDate, endDate) => {
     const range = getMonthsAndYearInQuartersRange(startDate, endDate);
     try {
       return transactionModel.findAll({
@@ -148,6 +148,9 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
               {
                 model: tagModel,
                 attributes: ['name'],
+                where: {
+                  organisationId,
+                },
               },
             ],
           },
