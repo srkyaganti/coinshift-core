@@ -17,10 +17,11 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
 
   const destroy = async ({ where }) => transactionModel.destroy({ where });
 
-  const findAllBy = async (attributesArr, search) =>
+  const findAllBy = async (attributesArr, search, options = {}) =>
     transactionModel.findAll({
       attributes: attributesArr,
       where: search,
+      ...options,
     });
 
   const findBy = async (attributesArr, search, options = {}) =>
@@ -230,7 +231,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       ],
     });
 
-  const findPastTransactionsByAccountId = (accountId, dateTime, organisationId) =>
+  const findPastTransactionsByAccountId = (accountId, dateTime) =>
     transactionModel.count({
       where: {
         accountId,
@@ -409,6 +410,57 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       ],
     });
 
+  const findTransactionByTransactionHashNetworkIdAndSubTxId = (transactionHash, networkId, accountAddress, subTransactionId) =>
+    transactionModel.findOne({
+      // todo: add all fields
+      attributes: [
+        'id',
+        'organisationId',
+        'accountId',
+        'transactionHash',
+        'subTransactionId',
+        'origin',
+        'executionPlatform',
+        'direction',
+        'executionStatus',
+        'transactionFee',
+        'transactionFeeUsd',
+        'metadata',
+        'signingData',
+        'proposedBy',
+        'proposedAt',
+        'initiatedBy',
+        'initiatedAt',
+        'createdAt',
+        'createdBy',
+        'executedAt',
+        'executedMonth',
+        'executedYear',
+        'executedBy',
+        'submittedAt',
+        'feMetaData',
+        'transactionType',
+      ],
+      where: { transactionHash, subTransactionId },
+      include: [
+        {
+          model: accountModel,
+          attributes: ['id'],
+          where: { networkId, accountAddress },
+          required: true,
+        },
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          required: true,
+          include: {
+            model: transactionOperationMetadataModel,
+            attributes: ['id'],
+            required: true,
+          },
+        },
+      ],
+    });
   return {
     create,
     findAllBy,
@@ -428,6 +480,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
     findLatestPendingNonceByOrganisationId,
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
+    findTransactionByTransactionHashNetworkIdAndSubTxId,
     destroy,
     getEnrichedERC20TransactionsByAccountIdDateRange,
   };
