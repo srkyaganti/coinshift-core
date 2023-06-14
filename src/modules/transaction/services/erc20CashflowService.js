@@ -44,9 +44,9 @@ module.exports = define(
               tokenAmount: details.amount,
               fiatAmount: details.fiatBalance, // todo: verify data
               fiatConversion: details.fiatConversion,
-              tokenAddress: details.token.address,
-              tokenSymbol: details.token.symbol,
-              tokenLogoUrl: details.token.logoUrl,
+              tokenAddress: details?.token?.address,
+              tokenSymbol: details?.token?.symbol,
+              tokenLogoUrl: details?.token?.logoUrl,
               timestamp: transaction.executedAt,
               createdAt: transaction.createdAt,
               updatedAt: transaction.updatedAt,
