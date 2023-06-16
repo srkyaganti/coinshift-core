@@ -305,7 +305,7 @@ module.exports = {
       }),
     }),
   getCashflow: Joi.object().keys({
-    accounts: Joi.array().items(Joi.string().optional()).optional(),
+    accountAddresses: Joi.array().items(Joi.string().optional()).optional(),
     startDate: Joi.date().required(),
     endDate: Joi.date().required(),
   }),

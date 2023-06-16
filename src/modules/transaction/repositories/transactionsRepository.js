@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const { Op, IndexHints } = require('sequelize');
 
-module.exports = define('transactionRepository', ({ sequelize, constants: { TRANSACTION }, date: moment }) => {
+module.exports = define('transactionRepository', ({ sequelize, CustomError, constants: { TRANSACTION, RUNTIME_ERROR }, date: moment }) => {
   const transactionModel = sequelize.transaction;
   const transactionUserActionModel = sequelize.transaction_user_action;
   const transactionOperationModel = sequelize.transaction_operation;
@@ -17,10 +17,11 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
 
   const destroy = async ({ where }) => transactionModel.destroy({ where });
 
-  const findAllBy = async (attributesArr, search) =>
+  const findAllBy = async (attributesArr, search, options = {}) =>
     transactionModel.findAll({
       attributes: attributesArr,
       where: search,
+      ...options,
     });
 
   const findBy = async (attributesArr, search, options = {}) =>
@@ -115,47 +116,54 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     return { months: [...new Set(months)], years: [...new Set(years)] };
   };
 
-  const getEnrichedERC20TransactionsByAccountIdDateRange = (accountId, startDate, endDate) => {
+  const getEnrichedERC20TransactionsByAccountIdDateRange = (organisationId, accountId, startDate, endDate) => {
     const range = getMonthsAndYearInQuartersRange(startDate, endDate);
-
-    return transactionModel.findAll({
-      attributes: ['id', 'transactionHash', 'executedAt'],
-      indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
-      where: {
-        accountId,
-        executedYear: range.years[0],
-        executedMonth: range.months,
-        executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-      },
-      subQuery: false,
-      include: [
-        {
-          model: transactionOperationModel,
-          attributes: ['id', 'type', 'details'],
-          where: {
-            type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
-          },
+    try {
+      return transactionModel.findAll({
+        attributes: ['id', 'transactionHash', 'executedAt'],
+        indexHints: [{ type: IndexHints.FORCE, values: ['transaction_account_id_executed_month_executed_year_index'] }],
+        where: {
+          accountId,
+          executedYear: range.years[0],
+          executedMonth: range.months,
+          executionStatus: TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
         },
-        {
-          model: accountModel,
-          attributes: ['networkId', 'accountAddress'],
-        },
-        {
-          model: entityTagModel,
-          attributes: ['tagId'],
-          include: [
-            {
-              model: tagModel,
-              attributes: ['name'],
+        order: [['executedAt', 'ASC']],
+        subQuery: false,
+        include: [
+          {
+            model: transactionOperationModel,
+            attributes: ['id', 'type', 'details'],
+            where: {
+              type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING],
             },
-          ],
-        },
-        // {
-        //   model: transactionNotesModel,
-        //   attributes: ['notes'],
-        // },
-      ],
-    });
+          },
+          {
+            model: accountModel,
+            attributes: ['networkId', 'accountAddress'],
+          },
+          {
+            model: entityTagModel,
+            attributes: ['tagId'],
+            include: [
+              {
+                model: tagModel,
+                attributes: ['name'],
+                where: {
+                  organisationId,
+                },
+              },
+            ],
+          },
+          // {
+          //   model: transactionNotesModel,
+          //   attributes: ['notes'],
+          // },
+        ],
+      });
+    } catch (err) {
+      throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Something went wrong');
+    }
   };
 
   const findTransactionInfoByTransactionId = (transactionId) =>
@@ -223,7 +231,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
-  const findPastTransactionsByAccountId = (accountId, dateTime, organisationId) =>
+  const findPastTransactionsByAccountId = (accountId, dateTime) =>
     transactionModel.count({
       where: {
         accountId,
@@ -402,6 +410,57 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
       ],
     });
 
+  const findTransactionByTransactionHashNetworkIdAndSubTxId = (transactionHash, networkId, accountAddress, subTransactionId) =>
+    transactionModel.findOne({
+      // todo: add all fields
+      attributes: [
+        'id',
+        'organisationId',
+        'accountId',
+        'transactionHash',
+        'subTransactionId',
+        'origin',
+        'executionPlatform',
+        'direction',
+        'executionStatus',
+        'transactionFee',
+        'transactionFeeUsd',
+        'metadata',
+        'signingData',
+        'proposedBy',
+        'proposedAt',
+        'initiatedBy',
+        'initiatedAt',
+        'createdAt',
+        'createdBy',
+        'executedAt',
+        'executedMonth',
+        'executedYear',
+        'executedBy',
+        'submittedAt',
+        'feMetaData',
+        'transactionType',
+      ],
+      where: { transactionHash, subTransactionId },
+      include: [
+        {
+          model: accountModel,
+          attributes: ['id'],
+          where: { networkId, accountAddress },
+          required: true,
+        },
+        {
+          model: transactionOperationModel,
+          attributes: ['id', 'type', 'details'],
+          required: true,
+          include: {
+            model: transactionOperationMetadataModel,
+            attributes: ['id'],
+            required: true,
+          },
+        },
+      ],
+    });
   return {
     create,
     findAllBy,
@@ -421,6 +480,7 @@ module.exports = define('transactionRepository', ({ sequelize, constants: { TRAN
     findLatestPendingNonceByOrganisationId,
     findTransactionByTransactionHashNetworkIdOrigin,
     findTransactionByTransactionHashNetworkId,
+    findTransactionByTransactionHashNetworkIdAndSubTxId,
     destroy,
     getEnrichedERC20TransactionsByAccountIdDateRange,
   };
