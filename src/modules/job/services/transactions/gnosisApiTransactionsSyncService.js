@@ -42,7 +42,7 @@ module.exports = define(
 
     const _getPendingTransactions = (accountId) =>
       sequelize.query(
-        `SELECT id, metadata FROM transaction WHERE account_id = '${accountId}' AND execution_status in ('${TRANSACTION.EXECUTION_STATUS.CREATED}', '${TRANSACTION.EXECUTION_STATUS.SUBMITTED}', '${TRANSACTION.EXECUTION_STATUS.FAILED}');`,
+        `SELECT id, metadata FROM transaction WHERE account_id = '${accountId}' AND execution_status in ('${TRANSACTION.EXECUTION_STATUS.CREATED}', '${TRANSACTION.EXECUTION_STATUS.SUBMITTED}', '${TRANSACTION.EXECUTION_STATUS.FAILED}') AND origin in ('${TRANSACTION.ORIGIN.GNOSIS_API}', '${TRANSACTION.ORIGIN.COINSHIFT_CORE}');`,
         { type: sequelize.QueryTypes.SELECT }
       );
 
