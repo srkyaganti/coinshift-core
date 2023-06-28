@@ -257,4 +257,11 @@ module.exports = {
       },
     },
   },
+
+  historicTransactionSyncConfig: {
+    ZAPPER: {
+      enableFiltering: (process.env.HISTORIC_TRANSACTION_SYNC_ZAPPER_ENABLE_FILTERING ?? '').toLowerCase() === 'true',
+      filteredAccountIds: (process.env.HISTORIC_TRANSACTION_SYNC_ZAPPER_FILTERED_ACCOUNT_IDS ?? '').split(',').map((id) => id.trim()),
+    },
+  },
 };
