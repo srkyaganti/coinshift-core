@@ -19,33 +19,6 @@ module.exports = define(
     accountRepository,
     userRepository,
   }) => {
-    const _decodeSigningData = async (signingData, accountAddress, networkId) => {
-      let decodeRequest = null;
-      if (signingData?.defaultSigningStrategy?.APPROVE_EXECUTE) {
-        const approveExecute = signingData.defaultSigningStrategy.APPROVE_EXECUTE;
-        const encodedData = approveExecute.calldata;
-        decodeRequest = {
-          to: accountAddress,
-          value: approveExecute.value,
-          data: encodedData,
-          networkId,
-          from: null,
-        };
-      } else if (signingData?.eip712SigningStrategy?.APPROVE) {
-        const eip712ApproveOpr = signingData.eip712SigningStrategy.APPROVE;
-        const eip71ApproveData = JSON.parse(eip712ApproveOpr.data);
-        const eip71AMsg = eip71ApproveData.message;
-        decodeRequest = {
-          to: eip71AMsg.to,
-          value: eip71AMsg.value,
-          data: eip71AMsg.data,
-          networkId,
-          from: null,
-        };
-      }
-      return decodeRequest ? evmDataDecodingService.decode(decodeRequest) : null;
-    };
-
     const _proposalApprove = async ({ transactionUserAction: data, transactionDetails }) => {
       // generate SigninData
       const { transactionId } = data;
@@ -77,12 +50,38 @@ module.exports = define(
 
       transactionObj.metadata = encodeTransactionActionsSignatureDataResponse.metadata;
       transactionObj.signingData = encodeTransactionActionsSignatureDataResponse.signingData;
+
       // inject decoding!
-      transactionObj.metadata.decodedInput = await _decodeSigningData(
-        transactionObj.signingData,
-        transactionDetails.account.accountAddress,
-        transactionDetails.account.networkId
-      );
+      const { signingData } = transactionObj;
+      const { accountAddress } = transactionDetails.account;
+      const { networkId } = transactionDetails.account;
+      let txData = null;
+
+      if (signingData?.defaultSigningStrategy?.APPROVE_EXECUTE) {
+        const approveExecute = signingData.defaultSigningStrategy.APPROVE_EXECUTE;
+        const encodedData = approveExecute.calldata;
+        txData = {
+          to: accountAddress,
+          value: approveExecute.value,
+          data: encodedData,
+          networkId,
+          from: transactionDetails.account.accountAddress,
+        };
+      } else if (signingData?.eip712SigningStrategy?.APPROVE) {
+        const eip712ApproveOpr = signingData.eip712SigningStrategy.APPROVE;
+        const eip71ApproveData = JSON.parse(eip712ApproveOpr.data);
+        const eip71AMsg = eip71ApproveData.message;
+        txData = {
+          to: eip71AMsg.to,
+          value: eip71AMsg.value,
+          data: eip71AMsg.data,
+          networkId,
+          from: transactionDetails.account.accountAddress,
+        };
+      }
+
+      transactionObj.metadata.decodedInput = txData ? await evmDataDecodingService.decode(txData) : null;
+      transactionObj.metadata.txData = txData;
 
       // for WalletConnect txns
       if (operations.length === 1) {

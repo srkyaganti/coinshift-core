@@ -306,24 +306,17 @@ module.exports = define(
       }
       let totalFiatBalance = 0;
 
-      const decodeTxData = async () => {
-        const {
-          to,
-          value,
-          data: approveData,
-        } = await evmOperationEncodingService.encode({ operations, networkId, safeAddress: accountAddress, transactionType });
+      const {
+        to,
+        value,
+        data: approveData,
+        from,
+      } = await evmOperationEncodingService.encode({ operations, networkId, safeAddress: accountAddress, transactionType });
 
-        const decodeRequest = {
-          to,
-          value,
-          data: approveData,
-          networkId,
-          from: null,
-        };
-        return evmDataDecodingService.decode(decodeRequest);
-      };
+      const txData = { networkId, from, to, value, data: approveData };
+      transactionPayload.metadata.decodedInput = await evmDataDecodingService.decode(txData);
+      transactionPayload.metadata.txData = txData;
 
-      metadata.decodedInput = await decodeTxData();
       for (const operation of operations) {
         if (
           [
