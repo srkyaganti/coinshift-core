@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'erc20CashflowService',
-  ({ organisationAccountRepository, transactionRepository, organisationRepository, constants: { TRANSACTION } }) => {
+  ({ transactionRepository, organisationRepository, userAccountOrganisationService, constants: { TRANSACTION } }) => {
     const mapToResponse = ({ enrichedTransactions, organisationDetails }) =>
       enrichedTransactions
         .map((transaction) => {
@@ -59,24 +59,13 @@ module.exports = define(
         })
         .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
-    const getAllTransactionsByOrganisationIdAndAccounts = async ({ organisationId, accounts, startDate, endDate }) => {
+    const getAllTransactionsByOrganisationIdAndAccounts = async ({ user, organisationId, accounts, startDate, endDate }) => {
       const organisationDetails = await organisationRepository.findBy(['id', 'name', 'slug'], { id: organisationId });
-      const accountAddressByOrganisationId = (
-        await organisationAccountRepository.findAllByWithAccountDetails(['accountId'], {
-          organisationId,
-          isActive: true,
-        })
-      ).map((e) => e.get({ plain: true }));
-
-      let finalAccounts = accountAddressByOrganisationId;
-
-      if (accounts) {
-        finalAccounts = accountAddressByOrganisationId.filter((e) =>
-          accounts.map((accAddress) => accAddress.toLowerCase()).includes(`${e.account.networkId}_${e.account.accountAddress.toLowerCase()}`)
-        );
-      }
-      const accountIds = finalAccounts.map((e) => e.accountId);
-
+      const accountDetails = await userAccountOrganisationService.getAccountDetails({
+        user,
+        accountAddresses: accounts,
+      });
+      const accountIds = accountDetails.map((e) => e.accountId);
       const result = [];
       for (const accountId of accountIds) {
         const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountIdDateRange(
@@ -87,7 +76,6 @@ module.exports = define(
         );
         result.push(mapToResponse({ enrichedTransactions, organisationDetails }));
       }
-
       return result.flat(2);
     };
 
