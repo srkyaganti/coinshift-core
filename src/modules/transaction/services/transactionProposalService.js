@@ -83,8 +83,7 @@ module.exports = define(
       transactionObj.metadata.decodedInput = txData ? await evmDataDecodingService.decode(txData) : null;
       transactionObj.metadata.txData = txData;
 
-      // for WalletConnect txns
-      if (operations.length === 1) {
+      if ([TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT, TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS].includes(transactionDetails.transactionType)) {
         transactionObj.metadata.appMeta = operations[0].metaInfo?.appMeta;
       }
 

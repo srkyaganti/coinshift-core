@@ -372,8 +372,7 @@ module.exports = define(
         }
       }
 
-      // Note : Nex section works only in case of 1 operation (Specifically WalletConnect flow).
-      if (operations.length === 1) {
+      if ([TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT, TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS].includes(transactionType)) {
         transactionPayload.metadata.appMeta = operations[0].metaInfo?.appMeta;
       }
       let transactionId = '';
