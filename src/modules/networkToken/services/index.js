@@ -179,25 +179,37 @@ module.exports = define(
       return symbolMap;
     };
 
-    const findAllActiveTokensByNetworkId = async ({ networkId }) => {
-      const orgTokens = await organizationNetworkTokenService.findAllByFilters({
-        isActive: true,
-      });
-      const orgTokensActive = orgTokens.map((orgToken) => orgToken.networkTokenId);
-      const filters = {
-        [Op.or]: [
-          {
-            isActive: true,
-            networkId,
+    const findAllActiveTokensByNetworkId = async ({ networkId, tokens }) => {
+      let filters;
+
+      if (tokens && tokens.length > 0) {
+        filters = {
+          networkId,
+          address: {
+            [Op.in]: tokens,
           },
-          {
-            id: {
-              [Op.in]: orgTokensActive,
+        };
+      } else {
+        const orgTokens = await organizationNetworkTokenService.findAllByFilters({
+          isActive: true,
+        });
+        const orgTokensActive = orgTokens.map((orgToken) => orgToken.networkTokenId);
+        filters = {
+          [Op.or]: [
+            {
+              isActive: true,
+              networkId,
             },
-            networkId,
-          },
-        ],
-      };
+            {
+              id: {
+                [Op.in]: orgTokensActive,
+              },
+              networkId,
+            },
+          ],
+        };
+      }
+
       const erc20Result = await networkTokenRepository.findAll(
         [
           'id',
