@@ -14,8 +14,8 @@ module.exports = {
     '/V1/enrichment/decode-enrich': {
       module: MODULE,
       schema: decodeEnrichRequest,
-      actionName: 'DECODE_ENRICH_TRANSACTION',
-      description: 'Decode and Enrich Transaction',
+      actionName: 'DECODE_ENRICH_TRANSACTIONS',
+      description: 'Decode and Enrich Transactions',
     },
   },
 

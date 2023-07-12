@@ -31,7 +31,7 @@ module.exports = () => {
   router.post('/decode-enrich', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const { body, user } = req;
-      logger.info(`Decoding and Enriching Transaction via Enrichment Service ${JSON.stringify(body)}`);
+      logger.info(`Decoding and Enriching Transactions via Enrichment Service ${JSON.stringify(body)}`);
 
       const accounts = await userAccountOrganisationService.getAccountDetails({ user });
       const response = await enrichmentService.decodeEnrich({ data: { ...body, accounts: accounts || [] } });
