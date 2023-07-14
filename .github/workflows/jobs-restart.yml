@@ -1,0 +1,22 @@
+name: jobs restart cron
+
+on:
+  schedule:
+    - cron: "0 */1 * * *"
+
+jobs:
+  restart:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 'Get branch name'
+        id: branch-name
+        uses: tj-actions/branch-names@v6
+
+      - name: 'Deploy stage environment'
+        if: steps.branch-name.outputs.current_branch == 'stage'
+        run: aws ecs update-service --cluster staging-cluster --service coinshift-core-jobs --force-new-deployment
+
+      - name: 'Deploy prod environment'
+        if: steps.branch-name.outputs.current_branch == 'production'
+        run: aws ecs update-service --cluster prod-cluster --service coinshift-core-jobs --force-new-deployment
