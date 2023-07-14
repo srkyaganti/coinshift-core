@@ -58,6 +58,7 @@ module.exports = ({
   apiRouter.use(`/api/V1/stats`, controller('stats', 'index'));
   apiRouter.use(`/api/V1/migration`, controller('migration', 'index'));
   apiRouter.use(`/api/V1/reporting/portfolio-history`, controller('portfolioHistory', 'index'));
+  apiRouter.use(`/api/V1/enrichment`, controller('enrichment', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
   return router;

@@ -49,7 +49,8 @@ module.exports = define(
           !ERC20_OPERATIONS.has(e) &&
           !SUPERFLUID_OPERATIONS.has(e) &&
           !SWAP_OPERATIONS.has(e) &&
-          !Object.hasOwn(TRANSACTION.WALLET_CONNECT_OPERATION_TYPES, e)
+          !Object.hasOwn(TRANSACTION.WALLET_CONNECT_OPERATION_TYPES, e) &&
+          !Object.hasOwn(TRANSACTION.COINSHIFT_APPS_OPERATION_TYPES, e)
       )
     );
 
@@ -197,8 +198,10 @@ module.exports = define(
         operations: operations.filter(({ type }) => [TRANSACTION.WALLET_CONNECT_OPERATION_TYPES.PERSONAL_SIGN].includes(type)),
       });
 
-      const otherWalletConnectOperations = operations.filter(({ type }) =>
-        [TRANSACTION.WALLET_CONNECT_OPERATION_TYPES.ETH_SEND_TRANSACTION].includes(type)
+      const otherETHSendOperations = operations.filter(({ type }) =>
+        [TRANSACTION.WALLET_CONNECT_OPERATION_TYPES.ETH_SEND_TRANSACTION, TRANSACTION.COINSHIFT_APPS_OPERATION_TYPES.ETH_SEND_TRANSACTION].includes(
+          type
+        )
       );
 
       const ownerManagementOperations = await decorateOwnerManagementOperations({
@@ -218,7 +221,7 @@ module.exports = define(
         ...ownerManagementOperations,
         ...streamTransferOperations,
         ...wallectConnectPersonalSignOperation,
-        ...otherWalletConnectOperations,
+        ...otherETHSendOperations,
         ...swapOperations,
         ...remainingOperations,
       ];
@@ -612,6 +615,7 @@ module.exports = define(
                 [
                   TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
                   TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
+                  TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS,
                   TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
                 ].includes(filterItem)
               ) {
@@ -654,6 +658,7 @@ module.exports = define(
                       TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT,
                       TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
                       TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
+                      TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS,
                       'OUTGOING',
                     ]);
                   }
@@ -770,6 +775,7 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
           TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
           TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
+          TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS,
         ].includes(transactionType)
       ) {
         eventName = transactionType;
@@ -907,6 +913,16 @@ module.exports = define(
             }
           }
           return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to interact ${walletConnectSuffix}`;
+        }
+        case TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS: {
+          let coinshiftAppsSuffix = 'with Coinshift Apps';
+          if (transactionDetails && transactionDetails.metadata?.appMeta) {
+            const { name } = transactionDetails.metadata.appMeta;
+            if (name) {
+              coinshiftAppsSuffix = `with ${name} via Coinshift Apps`;
+            }
+          }
+          return `${userName} has ${proposalStatusWord} a ${proposalOrTransaction} to interact ${coinshiftAppsSuffix}`;
         }
         case TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT:
         default:

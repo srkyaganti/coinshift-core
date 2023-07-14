@@ -60,6 +60,7 @@ module.exports = define(
           value: 0,
           operation: 1,
           data: multiSendService.encodeMultiSendCallData({ operations: encodedOperations, networkId }),
+          from: operations[0].from,
         };
       }
       return encodedOperations[0];

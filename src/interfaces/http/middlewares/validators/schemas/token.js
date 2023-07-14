@@ -21,5 +21,6 @@ module.exports = {
   }),
   getActiveTokensSchema: Joi.object().keys({
     networkId: Joi.number().required(),
+    tokens: Joi.array().items(Joi.string()).optional(),
   }),
 };

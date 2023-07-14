@@ -85,9 +85,9 @@ module.exports = () => {
 
   router.get('/active', clientMiddleware, async (req, res, next) => {
     try {
-      const { networkId } = req.query;
+      const { networkId, tokens } = req.query;
 
-      const result = await networkTokenService.findAllActiveTokensByNetworkId({ networkId });
+      const result = await networkTokenService.findAllActiveTokensByNetworkId({ networkId, tokens });
 
       res.status(Status.OK).json(Success(result));
     } catch (e) {
