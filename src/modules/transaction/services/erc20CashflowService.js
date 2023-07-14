@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'erc20CashflowService',
-  ({ transactionRepository, organisationRepository, userAccountOrganisationService, constants: { TRANSACTION } }) => {
+  ({ transactionRepository, organisationRepository, accountService, userAccountOrganisationRepository, constants: { TRANSACTION } }) => {
     const mapToResponse = ({ enrichedTransactions, organisationDetails }) =>
       enrichedTransactions
         .map((transaction) => {
@@ -59,15 +59,19 @@ module.exports = define(
         })
         .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
-    const getAllTransactionsByOrganisationIdAndAccounts = async ({ user, organisationId, accounts, startDate, endDate }) => {
+    const getAllTransactionsByOrganisationIdAndAccounts = async ({ organisationId, accounts, startDate, endDate }) => {
       const organisationDetails = await organisationRepository.findBy(['id', 'name', 'slug'], { id: organisationId });
-      const accountDetails = await userAccountOrganisationService.getAccountDetails({
-        user,
-        accountAddresses: accounts,
-      });
-      const accountIds = accountDetails.map((e) => e.accountId);
+      const accountsList = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
+      const accountIds = accountsList.map((e) => e.accountId);
+      const accountDetails = await accountService.findAccountByAccountIds(accountIds);
+
+      let filteredAccounts = accountDetails.map((e) => e.get({ plain: true }));
+      if (accounts) {
+        const lowercaseAccounts = accounts.map((e) => e.toLowerCase());
+        filteredAccounts = filteredAccounts.filter((e) => lowercaseAccounts.includes(`${e.networkId}_${e.accountAddress}`.toLowerCase()));
+      }
       const result = [];
-      for (const accountId of accountIds) {
+      for (const { id: accountId } of filteredAccounts) {
         const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountIdDateRange(
           organisationId,
           accountId,
