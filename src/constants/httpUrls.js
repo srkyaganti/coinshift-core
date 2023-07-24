@@ -42,4 +42,12 @@ module.exports = {
     portfolio: 'portfolio',
     collection: 'collection',
   },
+  POSTCARD_SERVICE: {
+    REQUEST_BOT_AUTHORIZATION_URL: 'v1/bot/url',
+    APRROVE_COINSHIFT_BOT: 'v1/bot/generate/token',
+    GET_ORG_CHANNELS: 'v1/recipient/status',
+    GET_ACCOUNT_CHANNELS: 'v1/recipient/status',
+    DELETE_ORG_CHANNEL: 'zz',
+    DELETE_ACCOUNT_CHANNEL: 'yy',
+  },
 };

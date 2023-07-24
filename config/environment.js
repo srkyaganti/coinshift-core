@@ -62,6 +62,12 @@ module.exports = {
     clientSecret: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_CLIENT_SECRET,
   },
 
+  postcard: {
+    endpoint: process.env.COINSHIFT_POSTCARD_SERVICE_ENDPOINT,
+    clientId: process.env.COINSHIFT_POSTCARD_CLIENT_ID,
+    clientSecret: process.env.COINSHIFT_POSTCARD_SERVICE_CLIENT_SECRET,
+  },
+
   enrichment: {
     endpoint: process.env.COINSHIFT_ENRICHMENT_SERVICE_ENDPOINT,
     clientId: process.env.COINSHIFT_ENRICHMENT_SERVICE_CLIENT_ID,

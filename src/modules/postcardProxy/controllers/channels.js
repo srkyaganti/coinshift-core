@@ -13,7 +13,7 @@ module.exports = () => {
     authenticateMiddleware,
   } = container.cradle;
 
-  router.get('/organisation/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/organisation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     const {
       user: {
         organisation: { id: organisationId },
@@ -28,7 +28,7 @@ module.exports = () => {
     }
   });
 
-  router.get('/accounts/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.get('/accounts', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     const {
       user: {
         organisation: { id: organisationId },
@@ -43,7 +43,7 @@ module.exports = () => {
     }
   });
 
-  router.delete('/organisation/:provider/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
+  router.delete('/organisation/:provider', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     const {
       params: { provider },
       user: {
@@ -67,7 +67,7 @@ module.exports = () => {
       },
     } = req;
     try {
-      logger.info(`Retrieving org account level channels from postcard service`);
+      logger.info(`Deleting org account level channels from postcard service`);
       await postCardApiGateway.deleteOrgAccountChannel(organisationId, accountId, provider);
       res.status(Status.OK).json(Success('Channel deleted successfully'));
     } catch (e) {
