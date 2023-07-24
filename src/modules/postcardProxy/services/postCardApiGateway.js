@@ -48,7 +48,7 @@ module.exports = define(
       return utils.convertKeysToCamelCase(newObj);
     }
 
-    const requestBotAuthorizationURL = async ({ organisationId, accountId, userId, channelProvider }) => {
+    const requestBotAuthorizationURL = async ({ organisationId, accountId, userId, channelProvider, slug }) => {
       const integrationLevel = accountId
         ? POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.account
         : POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.organisation;
@@ -56,12 +56,12 @@ module.exports = define(
       const body = {
         provider: channelProvider,
         organisation_id: organisationId,
-        account_id: accountId || 'zzz',
+        account_id: accountId || '_',
         integration_level: integrationLevel,
         user_id: userId,
-        name: 'slack bot setup',
+        name: `${channelProvider} bot setup`,
         total_assets: 10,
-        tags: ['perp', 'coinshift', 'defi'],
+        tags: [slug, 'coinshift', 'defi'],
       };
 
       logger.info(`requestBotAuthorizationURL: ${JSON.stringify(body)}`);
