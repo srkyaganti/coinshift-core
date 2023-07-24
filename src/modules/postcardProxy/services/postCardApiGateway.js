@@ -151,14 +151,10 @@ module.exports = define(
 
     const deleteOrgChannel = async (organisationId, provider) => {
       try {
+        const url = `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.DELETE_CHANNEL}?integration_level=${POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.organisation}&provider=${provider}&organisation_id=${organisationId}&filter=`;
         const response = await httpClient.post({
-          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.DELETE_ORG_CHANNEL}`,
+          url,
           headers,
-          data: {
-            org_id: organisationId,
-            integration_level: POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.ORGANIZATION,
-            provider,
-          },
         });
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
@@ -175,15 +171,10 @@ module.exports = define(
 
     const deleteOrgAccountChannel = async (organisationId, accountId, provider) => {
       try {
+        const url = `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.DELETE_CHANNEL}?integration_level=${POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.account}&provider=${provider}&organisation_id=${organisationId}&filter=${accountId}`;
         const response = await httpClient.post({
-          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.DELETE_ACCOUNT_CHANNEL}`,
+          url,
           headers,
-          data: {
-            org_id: organisationId,
-            account_id: accountId,
-            integration_level: POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.ACCOUNT,
-            provider,
-          },
         });
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {

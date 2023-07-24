@@ -47,7 +47,6 @@ module.exports = {
     APRROVE_COINSHIFT_BOT: 'v1/bot/generate/token',
     GET_ORG_CHANNELS: 'v1/recipient/status',
     GET_ACCOUNT_CHANNELS: 'v1/recipient/status',
-    DELETE_ORG_CHANNEL: 'zz',
-    DELETE_ACCOUNT_CHANNEL: 'yy',
+    DELETE_CHANNEL: 'v1/recipient/delete',
   },
 };
