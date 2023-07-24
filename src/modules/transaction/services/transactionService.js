@@ -1297,6 +1297,12 @@ module.exports = define(
       );
       const uniqueAccountIds = Array.from(new Set(accountIds));
       const accountMap = await organisationAccountService.getAccountMapByAccountIds(uniqueAccountIds, organisationId);
+      const accountOwnersMap = await gnosisService.getSafeOwners({
+        requests: Array.from(accountMap).map((account) => ({
+          safeAddress: account[1].accountAddress,
+          networkId: account[1].networkId,
+        })),
+      });
       const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({
         ids: Array.from(transactionObj.keys()),
         organisationId,
@@ -1309,7 +1315,14 @@ module.exports = define(
           (transactionDetail.streamType = transactionOperationsMap.get(transactionDetail.id)?.[0]?.type);
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
-        transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
+        // Set account details
+        const currentAccount = accountMap.get(transactionDetail.accountId) ?? {};
+        transactionDetail.account = currentAccount;
+        if (accountOwnersMap[currentAccount.accountAddress] && accountOwnersMap[currentAccount.accountAddress][currentAccount.networkId]) {
+          const { threshold } = accountOwnersMap[currentAccount.accountAddress][currentAccount.networkId];
+          transactionDetail.account.threshold = threshold;
+        }
+
         transactionDetail.createdBy = userMap.get(transactionDetail.createdBy) ?? {};
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
