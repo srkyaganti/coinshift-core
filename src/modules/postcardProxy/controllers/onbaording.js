@@ -21,8 +21,8 @@ module.exports = () => {
           organisation: { id: organisationId, slug },
         },
       } = req;
-      const { accountId, channelProvider } = body;
-      const result = await postCardApiGateway.requestBotAuthorizationURL({ organisationId, accountId, userId, channelProvider, slug });
+      const { accountId, provider } = body;
+      const result = await postCardApiGateway.requestBotAuthorizationURL({ organisationId, accountId, userId, provider, slug });
       res.status(Status.CREATED).json(Success({ url: result }));
     } catch (e) {
       next(e);

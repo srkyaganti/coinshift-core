@@ -31,35 +31,18 @@ module.exports = define(
       'X-CLIENT-SECRET': config.postcard.clientSecret,
     };
 
-    function convertKeys(obj) {
-      const newObj = {};
-      for (const key in obj) {
-        let newKey;
-
-        // Apply specific transformations
-        if (key === 'provider') {
-          newKey = 'channelProvider';
-          newObj[newKey] = obj[key];
-        } else {
-          newObj[key] = obj[key];
-        }
-      }
-
-      return utils.convertKeysToCamelCase(newObj);
-    }
-
-    const requestBotAuthorizationURL = async ({ organisationId, accountId, userId, channelProvider, slug }) => {
+    const requestBotAuthorizationURL = async ({ organisationId, accountId, userId, provider, slug }) => {
       const integrationLevel = accountId
         ? POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.account
         : POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.organisation;
 
       const body = {
-        provider: channelProvider,
+        provider,
         organisation_id: organisationId,
         account_id: accountId || '_',
         integration_level: integrationLevel,
         user_id: userId,
-        name: `${channelProvider} bot setup`,
+        name: `${provider} bot setup`,
         total_assets: 10,
         tags: [slug, 'coinshift', 'defi'],
       };
@@ -120,7 +103,7 @@ module.exports = define(
         });
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
           logger.info(`Fetched successfully postcard org channels: ${organisationId} - response ${JSON.stringify(response.data)}`);
-          return response.data.data.map((d) => convertKeys(d));
+          return response.data.data.map((d) => utils.convertKeysToCamelCase(d));
         }
         logger.error(`Failed to fetch postcard org channels ${organisationId}- response : ${JSON.stringify(response.data)}`);
         throw new CustomError(POSTCARD_FAILED_TO_GET_ORG_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_GET_ORG_CHANNELS_ERROR.status);
@@ -139,7 +122,7 @@ module.exports = define(
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
           logger.info(`Fetched postcard account channels: ${organisationId}`);
-          return response.data.data.map((d) => convertKeys(d));
+          return response.data.data.map((d) => utils.convertKeysToCamelCase(d));
         }
         logger.info(`Failed to fetch postcard account channels ${organisationId}- response : ${JSON.stringify(response.data)}`);
         throw new CustomError(POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS_ERROR.status);
