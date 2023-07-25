@@ -32,8 +32,8 @@ module.exports = () => {
   router.post('/approve-coinshift-bot', async (req, res, next) => {
     try {
       const { body } = req;
-      const { state, code, channelProvider } = body;
-      const result = await postCardApiGateway.approveCoinshiftBot({ state, code, provider: channelProvider });
+      const { state, code, provider } = body;
+      const result = await postCardApiGateway.approveCoinshiftBot({ state, code, provider });
       res.status(Status.CREATED).json(Success(result));
     } catch (e) {
       next(e);
