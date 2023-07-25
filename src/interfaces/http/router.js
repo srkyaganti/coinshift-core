@@ -58,8 +58,8 @@ module.exports = ({
   apiRouter.use(`/api/V1/stats`, controller('stats', 'index'));
   apiRouter.use(`/api/V1/migration`, controller('migration', 'index'));
   apiRouter.use(`/api/V1/reporting/portfolio-history`, controller('portfolioHistory', 'index'));
-  apiRouter.use(`/api/v1/postcard/onboarding/bot-authorization`, controller('postcardProxy', 'onboarding'));
-  apiRouter.use(`/api/v1/postcard/channel`, controller('postcardProxy', 'channels'));
+  apiRouter.use(`/api/V1/postcard/onboarding/bot-authorization`, controller('postcardProxy', 'onbaording'));
+  apiRouter.use(`/api/V1/postcard/channel`, controller('postcardProxy', 'channels'));
   apiRouter.use(`/api/V1/enrichment`, controller('enrichment', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);
