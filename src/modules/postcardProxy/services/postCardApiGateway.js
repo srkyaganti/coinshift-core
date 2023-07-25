@@ -24,6 +24,7 @@ module.exports = define(
     httpClient,
     logger,
     utils,
+    organisationService,
   }) => {
     const headers = {
       'Content-Type': 'application/json',
@@ -77,14 +78,21 @@ module.exports = define(
       logger.info(`approveCoinshiftBot: ${JSON.stringify(body)}`);
       try {
         const response = await httpClient.post({
-          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.APRROVE_COINSHIFT_BOT}`,
+          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.APPROVE_COINSHIFT_BOT}`,
           headers,
           data: body,
         });
+
         logger.info(`Requested postcard Bot auth url: ${JSON.stringify(body)} - response : ${JSON.stringify(response.data)}`);
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          return response.data.data;
+          // decorate with Coinshift Core Organisation details
+          const { data } = response.data;
+          if (data.subtenantId) {
+            const orgDetails = await organisationService.findOrgById(data?.subtenantId);
+            return { ...response.data.data, org: orgDetails };
+          }
+          throw new CustomError(POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.code, POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.status);
         }
         logger.info(`Failed to approve cs-bot ${JSON.stringify(body)} - response : ${JSON.stringify(response.data)}`);
         throw new CustomError(POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.code, POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.status);

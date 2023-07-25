@@ -22,7 +22,7 @@ module.exports = ({
       cors({
         origin: '*',
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'organisation-slug'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'organisation-slug', 'x-api-key'],
       })
     )
     .use(urlencoded({ extended: false }))
