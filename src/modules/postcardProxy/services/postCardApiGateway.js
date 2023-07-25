@@ -6,18 +6,18 @@ module.exports = define(
     config,
     constants: {
       URLS,
-      POSTCARD_FAILED_TO_REQUEST_URL_ERROR,
-      POSTCARD_FAILED_TO_CALL_ORG_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_GET_ORG_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_CALL_ACCOUNT_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_CALL_DEL_ORG_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_DEL_ORG_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_CALL_DEL_ACCOUNT_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_DEL_ACCOUNT_CHANNELS_ERROR,
-      POSTCARD_FAILED_TO_CALL_REQUEST_URL_ERROR,
-      POSTCARD_FAILED_TO_APPROVE_BOT_ERROR,
-      POSTCARD_FAILED_TO_CALL_APPROVE_BOT_ERROR,
+      POSTCARD_FAILED_TO_REQUEST_URL,
+      POSTCARD_FAILED_TO_CALL_GET_ORG_CHANNELS,
+      POSTCARD_FAILED_TO_GET_ORG_CHANNELS,
+      POSTCARD_FAILED_TO_CALL_GET_ACCOUNT_CHANNELS,
+      POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS,
+      POSTCARD_FAILED_TO_CALL_DEL_ORG_CHANNELS,
+      POSTCARD_FAILED_TO_DEL_ORG_CHANNELS,
+      POSTCARD_FAILED_TO_CALL_DEL_ACCOUNT_CHANNELS,
+      POSTCARD_FAILED_TO_DEL_ACCOUNT_CHANNELS,
+      POSTCARD_FAILED_TO_CALL_REQUEST_URL,
+      POSTCARD_FAILED_TO_APPROVE_BOT,
+      POSTCARD_FAILED_TO_CALL_APPROVE_BOT,
       POSTCARD_SERVICE,
     },
     CustomError,
@@ -32,7 +32,25 @@ module.exports = define(
       'X-CLIENT-SECRET': config.postcard.clientSecret,
     };
 
+    const logError = ({ message, body, responseData, err }) => {
+      let logMessage = `pc_proxy::${message}`;
+      if (body) {
+        logMessage = `${logMessage}. body: ${JSON.stringify(body)}`;
+      }
+
+      if (responseData) {
+        logMessage = `${logMessage}::response: ${JSON.stringify(responseData)}`;
+      }
+
+      if (err) {
+        logger.error(logMessage, err);
+      } else {
+        logger.error(logMessage);
+      }
+    };
+
     const requestBotAuthorizationURL = async ({ organisationId, accountId, userId, provider, slug }) => {
+      const API_PATH = URLS.POSTCARD_SERVICE.REQUEST_BOT_AUTHORIZATION_URL;
       const integrationLevel = accountId
         ? POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.account
         : POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.organisation;
@@ -40,34 +58,36 @@ module.exports = define(
       const body = {
         provider,
         organisation_id: organisationId,
-        account_id: accountId || '_',
+        account_id: accountId,
         integration_level: integrationLevel,
         user_id: userId,
-        name: `${provider} bot setup`,
+        name: `${slug}_${provider}_bot_setup`,
         total_assets: 10,
-        tags: [slug, 'coinshift', 'defi'],
+        tags: [slug],
       };
-
-      logger.info(`requestBotAuthorizationURL: ${JSON.stringify(body)}`);
       try {
         const response = await httpClient.post({
-          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.REQUEST_BOT_AUTHORIZATION_URL}`,
+          url: `${config.postcard.endpoint}/${API_PATH}`,
           headers,
           data: body,
         });
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          logger.info(`Requested postcard Bot auth url: ${JSON.stringify(body)} - response : ${JSON.stringify(response.data)}`);
           return response.data.data;
         }
-        logger.error(`Postcard-proxy: Failed to Bot auth url: ${JSON.stringify(body)} - response : ${JSON.stringify(response.data)}`);
-        throw new CustomError(POSTCARD_FAILED_TO_REQUEST_URL_ERROR.code, POSTCARD_FAILED_TO_REQUEST_URL_ERROR.status);
+        logError({ message: `failed operation: request_bot_authorization_url`, body, responseData: response.data });
+        throw new CustomError(POSTCARD_FAILED_TO_REQUEST_URL.code, POSTCARD_FAILED_TO_REQUEST_URL.status, response.data.message);
       } catch (err) {
-        logger.error(`Failed to call delete postcard org channels ${JSON.stringify(body)}`, err);
-        throw new CustomError(POSTCARD_FAILED_TO_CALL_REQUEST_URL_ERROR.code, POSTCARD_FAILED_TO_CALL_REQUEST_URL_ERROR.status);
+        if (err instanceof CustomError) {
+          throw err;
+        } else {
+          logError({ message: `failed to call api: request_bot_authorization_url`, body, err });
+          throw new CustomError(POSTCARD_FAILED_TO_CALL_REQUEST_URL.code, POSTCARD_FAILED_TO_CALL_REQUEST_URL.status);
+        }
       }
     };
 
     const approveCoinshiftBot = async ({ state, code, provider }) => {
+      const API_PATH = URLS.POSTCARD_SERVICE.APPROVE_COINSHIFT_BOT;
       const body = {
         provider,
         recipient_auth_parameters: {
@@ -75,108 +95,122 @@ module.exports = define(
           code,
         },
       };
-      logger.info(`approveCoinshiftBot: ${JSON.stringify(body)}`);
       try {
         const response = await httpClient.post({
-          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.APPROVE_COINSHIFT_BOT}`,
+          url: `${config.postcard.endpoint}/${API_PATH}`,
           headers,
           data: body,
         });
 
-        logger.info(`Requested postcard Bot auth url: ${JSON.stringify(body)} - response : ${JSON.stringify(response.data)}`);
-
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          // decorate with Coinshift Core Organisation details
           const { data } = response.data;
-          if (data.subtenantId) {
-            const orgDetails = await organisationService.findOrgById(data?.subtenantId);
-            return { ...response.data.data, org: orgDetails };
-          }
-          throw new CustomError(POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.code, POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.status);
+          const orgDetails = await organisationService.findOrgById(data?.subtenantId);
+          return { ...response.data.data, org: orgDetails };
         }
-        logger.info(`Failed to approve cs-bot ${JSON.stringify(body)} - response : ${JSON.stringify(response.data)}`);
-        throw new CustomError(POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.code, POSTCARD_FAILED_TO_APPROVE_BOT_ERROR.status);
+        logError({ message: `failed operation: approve_coinshift_bot`, body, responseData: response.data });
+        throw new CustomError(POSTCARD_FAILED_TO_APPROVE_BOT.code, POSTCARD_FAILED_TO_APPROVE_BOT.status, response.data.message);
       } catch (err) {
-        logger.error(`Failed to call approve cs-Bot api ${JSON.stringify(body)}`, err);
-        throw new CustomError(POSTCARD_FAILED_TO_CALL_APPROVE_BOT_ERROR.code, POSTCARD_FAILED_TO_CALL_APPROVE_BOT_ERROR.status);
+        if (err instanceof CustomError) {
+          throw err;
+        } else {
+          logError({ message: `failed to call api: approve_coinshift_bot`, body, err });
+          throw new CustomError(POSTCARD_FAILED_TO_CALL_APPROVE_BOT.code, POSTCARD_FAILED_TO_CALL_APPROVE_BOT.status);
+        }
       }
     };
 
     const retrieveOrgChannels = async (organisationId) => {
+      const API_PATH = URLS.POSTCARD_SERVICE.GET_ORG_CHANNELS;
+      const url = `${config.postcard.endpoint}/${API_PATH}?filters=&integration_level=organisation&organisation_id=${organisationId}`;
       try {
-        const url = `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.GET_ORG_CHANNELS}?filters=&integration_level=organisation&organisation_id=${organisationId}`;
         const response = await httpClient.get({
           url,
           headers,
         });
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          logger.info(`Fetched successfully postcard org channels: ${organisationId} - response ${JSON.stringify(response.data)}`);
           return response.data.data.map((d) => utils.convertKeysToCamelCase(d));
         }
-        logger.error(`Failed to fetch postcard org channels ${organisationId}- response : ${JSON.stringify(response.data)}`);
-        throw new CustomError(POSTCARD_FAILED_TO_GET_ORG_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_GET_ORG_CHANNELS_ERROR.status);
+        logError({ message: `failed to fetch: get_org_channels. url: ${url}`, responseData: response.data });
+        throw new CustomError(POSTCARD_FAILED_TO_GET_ORG_CHANNELS.code, POSTCARD_FAILED_TO_GET_ORG_CHANNELS.status, response.data.message);
       } catch (err) {
-        logger.error(`Failed to call postcard org channels ${organisationId}`, err);
-        throw new CustomError(POSTCARD_FAILED_TO_CALL_ORG_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_CALL_ORG_CHANNELS_ERROR.status);
+        if (err instanceof CustomError) {
+          throw err;
+        } else {
+          logError({ message: `failed to call api: get_org_channels. url: ${url}`, err });
+          throw new CustomError(POSTCARD_FAILED_TO_CALL_GET_ORG_CHANNELS.code, POSTCARD_FAILED_TO_CALL_GET_ORG_CHANNELS.status);
+        }
       }
     };
 
     const retrieveOrgAccountsChannels = async (organisationId) => {
+      const API_PATH = URLS.POSTCARD_SERVICE.GET_ACCOUNT_CHANNELS;
+      const url = `${config.postcard.endpoint}/${API_PATH}?filters=&integration_level=account&organisation_id=${organisationId}`;
       try {
         const response = await httpClient.get({
-          url: `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.GET_ACCOUNT_CHANNELS}?filters=&integration_level=account&organisation_id=${organisationId}`,
+          url,
           headers,
         });
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          logger.info(`Fetched postcard account channels: ${organisationId}`);
           return response.data.data.map((d) => utils.convertKeysToCamelCase(d));
         }
-        logger.info(`Failed to fetch postcard account channels ${organisationId}- response : ${JSON.stringify(response.data)}`);
-        throw new CustomError(POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS_ERROR.status);
+        logError({ message: `failed to fetch: get_account_channels. url: ${url}`, responseData: response.data });
+        throw new CustomError(POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS.code, POSTCARD_FAILED_TO_GET_ACCOUNT_CHANNELS.status, response.data.message);
       } catch (err) {
-        logger.error(`Failed to call postcard account channels ${organisationId}`, err);
-        throw new CustomError(POSTCARD_FAILED_TO_CALL_ACCOUNT_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_CALL_ACCOUNT_CHANNELS_ERROR.status);
+        if (err instanceof CustomError) {
+          throw err;
+        } else {
+          logError({ message: `failed to call api: get_account_channels. url: ${url}`, err });
+          throw new CustomError(POSTCARD_FAILED_TO_CALL_GET_ACCOUNT_CHANNELS.code, POSTCARD_FAILED_TO_CALL_GET_ACCOUNT_CHANNELS.status);
+        }
       }
     };
 
     const deleteOrgChannel = async (organisationId, provider) => {
+      const API_PATH = URLS.POSTCARD_SERVICE.DELETE_CHANNEL;
+      const url = `${config.postcard.endpoint}/${API_PATH}?integration_level=${POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.organisation}&provider=${provider}&organisation_id=${organisationId}&filter=`;
       try {
-        const url = `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.DELETE_CHANNEL}?integration_level=${POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.organisation}&provider=${provider}&organisation_id=${organisationId}&filter=`;
         const response = await httpClient.post({
           url,
           headers,
         });
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          logger.info(`Deleted postcard org channels: ${organisationId}`);
           return true;
         }
-        logger.info(`Failed to delete postcard org channels ${organisationId}- response : ${JSON.stringify(response.data)}`);
-        throw new CustomError(POSTCARD_FAILED_TO_DEL_ORG_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_DEL_ORG_CHANNELS_ERROR.status);
+        logError({ message: `failed operation: delete_org_channel. url: ${url}`, responseData: response.data });
+        throw new CustomError(POSTCARD_FAILED_TO_DEL_ORG_CHANNELS.code, POSTCARD_FAILED_TO_DEL_ORG_CHANNELS.status, response.data.message);
       } catch (err) {
-        logger.error(`Failed to call delete postcard org channels ${organisationId}`, err);
-        throw new CustomError(POSTCARD_FAILED_TO_CALL_DEL_ORG_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_CALL_DEL_ORG_CHANNELS_ERROR.status);
+        if (err instanceof CustomError) {
+          throw err;
+        } else {
+          logError({ message: `failed to call api: delete_org_channel. url: ${url}`, err });
+          throw new CustomError(POSTCARD_FAILED_TO_CALL_DEL_ORG_CHANNELS.code, POSTCARD_FAILED_TO_CALL_DEL_ORG_CHANNELS.status);
+        }
       }
     };
 
     const deleteOrgAccountChannel = async (organisationId, accountId, provider) => {
+      const API_PATH = URLS.POSTCARD_SERVICE.DELETE_CHANNEL;
+      const url = `${config.postcard.endpoint}/${API_PATH}?integration_level=${POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.account}&provider=${provider}&organisation_id=${organisationId}&filter=${accountId}`;
       try {
-        const url = `${config.postcard.endpoint}/${URLS.POSTCARD_SERVICE.DELETE_CHANNEL}?integration_level=${POSTCARD_SERVICE.POSTCARD_INTEGRATION_LEVELS.account}&provider=${provider}&organisation_id=${organisationId}&filter=${accountId}`;
         const response = await httpClient.post({
           url,
           headers,
         });
 
         if (response.data.status === POSTCARD_SERVICE.POSTCARD_RESPONSE_STATUSES.SUCCESS) {
-          logger.info(`Deleted postcard account channels: ${organisationId}`);
           return true;
         }
-        logger.info(`Failed to delete postcard account channels ${organisationId}- response : ${JSON.stringify(response.data)}`);
-        throw new CustomError(POSTCARD_FAILED_TO_DEL_ACCOUNT_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_DEL_ACCOUNT_CHANNELS_ERROR.status);
+        logError({ message: `failed operation: delete_org_account_channel. url: ${url}`, responseData: response.data });
+        throw new CustomError(POSTCARD_FAILED_TO_DEL_ACCOUNT_CHANNELS.code, POSTCARD_FAILED_TO_DEL_ACCOUNT_CHANNELS.status, response.data.message);
       } catch (err) {
-        logger.error(`Failed to call delete postcard account channels ${organisationId}`, err);
-        throw new CustomError(POSTCARD_FAILED_TO_CALL_DEL_ACCOUNT_CHANNELS_ERROR.code, POSTCARD_FAILED_TO_CALL_DEL_ACCOUNT_CHANNELS_ERROR.status);
+        if (err instanceof CustomError) {
+          throw err;
+        } else {
+          logError({ message: `failed to call api: delete_org_account_channel. url: ${url}`, err });
+          throw new CustomError(POSTCARD_FAILED_TO_CALL_DEL_ACCOUNT_CHANNELS.code, POSTCARD_FAILED_TO_CALL_DEL_ACCOUNT_CHANNELS.status);
+        }
       }
     };
 
