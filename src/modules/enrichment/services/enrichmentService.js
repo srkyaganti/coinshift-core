@@ -3,8 +3,8 @@ const { define } = require('src/containerHelper');
 module.exports = define('enrichmentService', ({ config, constants: { ENRICHMENT_ERROR }, CustomError, httpClient, logger }) => {
   const headers = {
     'Content-Type': 'application/json',
-    'x-client-id': config.portfolioHistory.clientId,
-    'x-client-secret': config.portfolioHistory.clientSecret,
+    'x-client-id': config.enrichment.clientId,
+    'x-client-secret': config.enrichment.clientSecret,
   };
 
   const decode = ({ data }) =>
