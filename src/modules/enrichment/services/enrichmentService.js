@@ -7,7 +7,7 @@ module.exports = define('enrichmentService', ({ config, constants: { ENRICHMENT_
     'x-client-secret': config.portfolioHistory.clientSecret,
   };
 
-  const decode = async ({ data }) =>
+  const decode = ({ data }) =>
     httpClient
       .post({
         url: `${config.enrichment.endpoint}/decode`,
@@ -23,7 +23,7 @@ module.exports = define('enrichmentService', ({ config, constants: { ENRICHMENT_
         throw new CustomError(ENRICHMENT_ERROR.code, ENRICHMENT_ERROR.status);
       });
 
-  const decodeEnrich = async ({ data }) =>
+  const decodeEnrich = ({ data }) =>
     httpClient
       .post({
         url: `${config.enrichment.endpoint}/decode-enrich`,
