@@ -22,6 +22,7 @@ const { post: transactionPostContext, get: transactionGetContext, put: transacti
 const { post: notificationPostContext, get: notificationGetContext, put: notificationPutContext } = require('./notificationContext');
 const { post: whitelistPostContext, get: whitelistGetContext, patch: whitelistPatchContext } = require('./whitelistContext');
 const { post: postPortfolioHistoryContext, get: getPortfolioHistoryContext } = require('./portfolioHistoryContext');
+const { post: postEnrichmentContext, get: getEnrichmentContext } = require('./enrichmentContext');
 const { get: migrationGetContext, post: migrationPostContext } = require('./migrationContext');
 
 module.exports = {
@@ -41,6 +42,7 @@ module.exports = {
     ...migrationPostContext,
     ...referralPostContext,
     ...postPortfolioHistoryContext,
+    ...postEnrichmentContext,
   },
   get: {
     ...userGetContext,
@@ -60,6 +62,7 @@ module.exports = {
     ...migrationGetContext,
     ...referralGetContext,
     ...getPortfolioHistoryContext,
+    ...getEnrichmentContext,
   },
   put: {
     ...tokenPutContext,

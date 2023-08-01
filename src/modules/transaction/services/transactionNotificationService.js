@@ -36,6 +36,7 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
           TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER,
           TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
+          TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS,
         ].includes(eventName)
       ) {
         notificationName = eventName;
@@ -108,7 +109,7 @@ module.exports = define(
         notificationName = `${transaction.transactionType}_${NOTIFICATION_LIST[eventName]}`;
       }
       const currentTransaction = await transactionService.findTransactionById(['id', 'metadata'], transaction.id);
-      if (transaction.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT) {
+      if ([TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT, TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS].includes(transaction.transactionType)) {
         message = transactionUtilService.getNotificationMessage({
           executionStatus: TRANSACTION.EXECUTION_STATUS.CREATED,
           userId: user.id,
@@ -261,6 +262,7 @@ module.exports = define(
           events.NOTIFICATION.TRANSACTION.REPLACE_OWNER,
           events.NOTIFICATION.TRANSACTION.STREAM_PAYOUT,
           events.NOTIFICATION.TRANSACTION.WALLET_CONNECT,
+          events.NOTIFICATION.TRANSACTION.COINSHIFT_APPS,
         ],
         createTransactionNotificationEventHandler
       ),

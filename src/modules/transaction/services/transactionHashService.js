@@ -362,10 +362,12 @@ module.exports = define(
             TRANSACTION.TRANSACTION_TYPES.CHANGE_THRESHOLD,
             TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT,
             TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
+            TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS,
           ].includes(transactionDetails.transactionType) &&
             txnStatus !== TRANSACTION.EXECUTION_STATUS.SUCCESSFUL) ||
           transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.MASS_PAYOUT ||
-          transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT
+          transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT ||
+          transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS
         ) {
           await eventService.publishAppEvent(eventName, {
             account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },

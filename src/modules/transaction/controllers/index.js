@@ -134,9 +134,11 @@ module.exports = () => {
         user: {
           organisation: { id: organisationId },
         },
+        user,
       } = req;
       logger.info(`get cashflow details`);
       const result = await erc20CashflowService.getAllTransactionsByOrganisationIdAndAccounts({
+        user,
         organisationId,
         accounts: accountAddresses,
         startDate,
@@ -151,7 +153,6 @@ module.exports = () => {
   router.get('/abi', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
       const {
-        body,
         user: {
           organisation: { id: organisationId },
         },

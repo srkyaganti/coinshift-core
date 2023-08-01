@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'erc20CashflowService',
-  ({ organisationAccountRepository, transactionRepository, organisationRepository, constants: { TRANSACTION } }) => {
+  ({ transactionRepository, organisationRepository, accountService, userAccountOrganisationRepository, constants: { TRANSACTION } }) => {
     const mapToResponse = ({ enrichedTransactions, organisationDetails }) =>
       enrichedTransactions
         .map((transaction) => {
@@ -61,24 +61,17 @@ module.exports = define(
 
     const getAllTransactionsByOrganisationIdAndAccounts = async ({ organisationId, accounts, startDate, endDate }) => {
       const organisationDetails = await organisationRepository.findBy(['id', 'name', 'slug'], { id: organisationId });
-      const accountAddressByOrganisationId = (
-        await organisationAccountRepository.findAllByWithAccountDetails(['accountId'], {
-          organisationId,
-          isActive: true,
-        })
-      ).map((e) => e.get({ plain: true }));
+      const accountsList = await userAccountOrganisationRepository.findAccountsByOrganisationId(organisationId);
+      const accountIds = accountsList.map((e) => e.accountId);
+      const accountDetails = await accountService.findAccountByAccountIds(accountIds);
 
-      let finalAccounts = accountAddressByOrganisationId;
-
+      let filteredAccounts = accountDetails.map((e) => e.get({ plain: true }));
       if (accounts) {
-        finalAccounts = accountAddressByOrganisationId.filter((e) =>
-          accounts.map((accAddress) => accAddress.toLowerCase()).includes(`${e.account.networkId}_${e.account.accountAddress.toLowerCase()}`)
-        );
+        const lowercaseAccounts = accounts.map((e) => e.toLowerCase());
+        filteredAccounts = filteredAccounts.filter((e) => lowercaseAccounts.includes(`${e.networkId}_${e.accountAddress}`.toLowerCase()));
       }
-      const accountIds = finalAccounts.map((e) => e.accountId);
-
       const result = [];
-      for (const accountId of accountIds) {
+      for (const { id: accountId } of filteredAccounts) {
         const enrichedTransactions = await transactionRepository.getEnrichedERC20TransactionsByAccountIdDateRange(
           organisationId,
           accountId,
@@ -87,7 +80,6 @@ module.exports = define(
         );
         result.push(mapToResponse({ enrichedTransactions, organisationDetails }));
       }
-
       return result.flat(2);
     };
 

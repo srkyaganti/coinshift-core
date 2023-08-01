@@ -306,24 +306,17 @@ module.exports = define(
       }
       let totalFiatBalance = 0;
 
-      const decodeTxData = async () => {
-        const {
-          to,
-          value,
-          data: approveData,
-        } = await evmOperationEncodingService.encode({ operations, networkId, safeAddress: accountAddress, transactionType });
+      const {
+        to,
+        value,
+        data: approveData,
+        from,
+      } = await evmOperationEncodingService.encode({ operations, networkId, safeAddress: accountAddress, transactionType });
 
-        const decodeRequest = {
-          to,
-          value,
-          data: approveData,
-          networkId,
-          from: null,
-        };
-        return evmDataDecodingService.decode(decodeRequest);
-      };
+      const txData = { networkId, from, to, value, data: approveData };
+      transactionPayload.metadata.decodedInput = await evmDataDecodingService.decode(txData);
+      transactionPayload.metadata.txData = txData;
 
-      metadata.decodedInput = await decodeTxData();
       for (const operation of operations) {
         if (
           [
@@ -379,8 +372,7 @@ module.exports = define(
         }
       }
 
-      // Note : Nex section works only in case of 1 operation (Specifically WalletConnect flow).
-      if (operations.length === 1) {
+      if ([TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT, TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS].includes(transactionType)) {
         transactionPayload.metadata.appMeta = operations[0].metaInfo?.appMeta;
       }
       let transactionId = '';
@@ -1305,6 +1297,12 @@ module.exports = define(
       );
       const uniqueAccountIds = Array.from(new Set(accountIds));
       const accountMap = await organisationAccountService.getAccountMapByAccountIds(uniqueAccountIds, organisationId);
+      const accountOwnersMap = await gnosisService.getSafeOwners({
+        requests: Array.from(accountMap).map((account) => ({
+          safeAddress: account[1].accountAddress,
+          networkId: account[1].networkId,
+        })),
+      });
       const tagMap = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({
         ids: Array.from(transactionObj.keys()),
         organisationId,
@@ -1317,7 +1315,14 @@ module.exports = define(
           (transactionDetail.streamType = transactionOperationsMap.get(transactionDetail.id)?.[0]?.type);
         transactionDetail.totalFiatBalance = transactionFiatBalanceMap.get(transactionDetail.id);
         transactionDetail.tags = tagMap.get(transactionDetail.id) ?? [];
-        transactionDetail.account = accountMap.get(transactionDetail.accountId) ?? {};
+        // Set account details
+        const currentAccount = accountMap.get(transactionDetail.accountId) ?? {};
+        transactionDetail.account = currentAccount;
+        if (accountOwnersMap[currentAccount.accountAddress] && accountOwnersMap[currentAccount.accountAddress][currentAccount.networkId]) {
+          const { threshold } = accountOwnersMap[currentAccount.accountAddress][currentAccount.networkId];
+          transactionDetail.account.threshold = threshold;
+        }
+
         transactionDetail.createdBy = userMap.get(transactionDetail.createdBy) ?? {};
         transactionDetail.initiatedBy = userMap.get(transactionDetail.initiatedBy) ?? {};
         transactionDetail.proposedBy = userMap.get(transactionDetail.proposedBy) ?? {};
