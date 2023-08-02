@@ -55,7 +55,11 @@ module.exports = {
     username: process.env.COINSHIFT_V1_USERNAME,
     password: process.env.COINSHIFT_V1_PASSWORD,
   },
-
+  coinshiftV2: {
+    baseUrl: process.env.COINSHIFT_BASE_URL,
+    blogUrl: process.env.COINSHIFT_BLOG_BASE_URL,
+    docsUrl: process.env.COINSHIFT_DOCS_BASE_URL,
+  },
   portfolioHistory: {
     endpoint: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_ENDPOINT,
     clientId: process.env.COINSHIFT_PORTFOLIO_HISTORY_SERVICE_CLIENT_ID,
@@ -66,6 +70,7 @@ module.exports = {
     endpoint: process.env.COINSHIFT_POSTCARD_SERVICE_ENDPOINT,
     clientId: process.env.COINSHIFT_POSTCARD_CLIENT_ID,
     clientSecret: process.env.COINSHIFT_POSTCARD_SERVICE_CLIENT_SECRET,
+    notificationSQSURL: process.env.COINSHIFT_POSTCARD_NOTIFICATION_SQS_URL,
   },
 
   enrichment: {

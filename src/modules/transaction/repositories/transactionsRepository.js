@@ -188,6 +188,8 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
         'submittedAt',
         'notes',
         'transactionType',
+        'executedAt',
+        'proposedAt',
       ],
       where: { id: transactionId },
       include: [

@@ -49,4 +49,8 @@ module.exports = {
     GET_ACCOUNT_CHANNELS: 'v1/recipient/status',
     DELETE_CHANNEL: 'v1/recipient/delete',
   },
+  COINSHIFT_V2: {
+    BLOG_FEATURE_PROPOSALS: '/feature-spotlight-proposals',
+    DOCS_FAQ_FAILED_TX: '/faqs#why-do-transactions-fail-in-blockchain',
+  },
 };
