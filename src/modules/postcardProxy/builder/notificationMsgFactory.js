@@ -1,17 +1,27 @@
 const { define } = require('src/containerHelper');
-const { FE_TX_APPLICABLE_ACTIONS } = require('./constants');
+const { NOTIFIED_USER_ACTIONS } = require('./constants');
 
 module.exports = define(
   'notificationMsgFactory',
-  ({ constants: { POSTCARD_SERVICE, TRANSACTION }, transactionNotificationBuilder, gnosisService, transactionUserService }) => {
+  ({
+    constants: { POSTCARD_SERVICE, TRANSACTION, POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE },
+    CustomError,
+    transactionNotificationBuilder,
+    gnosisService,
+    transactionUserService,
+  }) => {
+    const NAN_USER_ACTION = 'NAN_USER_ACTION';
     const { NOTIFICATION_TYPES } = POSTCARD_SERVICE;
-    const TransactionNotificationBuilder = transactionNotificationBuilder.TransactionNotificationBuilder;
+    const { TransactionNotificationBuilder } = transactionNotificationBuilder;
 
     const detectNotificationType = (executionStatus, userActionStatus) => {
+      if (userActionStatus == null) {
+        userActionStatus = NAN_USER_ACTION;
+      }
       const { EXECUTION_STATUS, USER_ACTION_STATUS } = TRANSACTION;
       const notificationTypeMapping = {
         [EXECUTION_STATUS.PROPOSAL]: {
-          [null]: NOTIFICATION_TYPES.PROPOSAL_CREATED,
+          [NAN_USER_ACTION]: NOTIFICATION_TYPES.PROPOSAL_CREATED,
         },
         [EXECUTION_STATUS.DISCARD]: {
           [USER_ACTION_STATUS.PROPOSAL_DISCARD]: NOTIFICATION_TYPES.PROPOSAL_DISCARDED,
@@ -38,24 +48,28 @@ module.exports = define(
       const notificationType = actionStatusMapping ? actionStatusMapping[userActionStatus] || actionStatusMapping.default : undefined;
 
       if (!notificationType) {
-        throw new Error(`Unable to determine notification type for executionStatus "${executionStatus}" and userActionStatus "${userActionStatus}"`);
+        throw new CustomError(
+          POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE.code,
+          POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE.status,
+          `for executionStatus "${executionStatus}" and userActionStatus "${userActionStatus}"`
+        );
       }
 
       return notificationType;
     };
 
     const notificationTypes = {
-      [NOTIFICATION_TYPES.PROPOSAL_CREATED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
-        let builder = new TransactionNotificationBuilder();
+      [NOTIFICATION_TYPES.PROPOSAL_CREATED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+        const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
           .setRequiredSigners()
           .setLearnMoreURL()
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.APPROVE_PROPOSAL, FE_TX_APPLICABLE_ACTIONS.DISCARD_PROPOSAL])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.APPROVE_PROPOSAL, NOTIFIED_USER_ACTIONS.DISCARD_PROPOSAL])
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.PROPOSAL_DISCARDED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.PROPOSAL_DISCARDED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
@@ -64,58 +78,58 @@ module.exports = define(
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SIGNED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SIGNED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
           .setRequiredSigners()
           .setApprovals()
           .setRejections()
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.APPROVE, FE_TX_APPLICABLE_ACTIONS.REJECT])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.APPROVE, NOTIFIED_USER_ACTIONS.REJECT])
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_REJECTION_SIGNED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.TRANSACTION_REJECTION_SIGNED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
           .setRequiredSigners()
           .setApprovals()
           .setRejections()
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.APPROVE, FE_TX_APPLICABLE_ACTIONS.REJECT])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.APPROVE, NOTIFIED_USER_ACTIONS.REJECT])
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_SUBMITTED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.TRANSACTION_SUBMITTED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.VIEW_TRANSACTION])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION])
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.VIEW_TRANSACTION])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION])
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_REJECTION_SUCCEEDED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.TRANSACTION_REJECTION_SUCCEEDED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.VIEW_TRANSACTION])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION])
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_FAILED]: function ({ transactionInfo, user, notificationType, accountSignersThreshold }) {
+      [NOTIFICATION_TYPES.TRANSACTION_FAILED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
           .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
           .setFailureLearnMoreURL()
-          .setApplicableActions([FE_TX_APPLICABLE_ACTIONS.VIEW_TRANSACTION])
+          .setApplicableActions([NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION])
           .build();
         return notification;
       },
@@ -123,20 +137,19 @@ module.exports = define(
 
     const getAccountThreshold = async ({ accountAddress, networkId }) => {
       const safeOwnersResult = await gnosisService.getSafeOwners({
-        requests: [{ safeAddress: accountAddress, networkId: networkId }],
+        requests: [{ safeAddress: accountAddress, networkId }],
       });
       const { threshold } = safeOwnersResult[accountAddress][networkId];
       return threshold;
     };
 
-    const sortByUpdatedAt = (transactionUserActions) => {
-      return transactionUserActions.sort((a, b) => {
+    const sortByUpdatedAt = (transactionUserActions) =>
+      transactionUserActions.sort((a, b) => {
         const dateA = new Date(a.updatedAt);
         const dateB = new Date(b.updatedAt);
 
         return dateA - dateB;
       });
-    };
 
     async function generateTransactionNotificationMsg({ transactionInfo, user }) {
       transactionInfo.transaction_user_actions = await transactionUserService.getUserActionsForTransactionId(transactionInfo.id);

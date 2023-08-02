@@ -160,6 +160,9 @@ module.exports = ({ logger }) => {
     }
     return newObj;
   }
+
+  const generateShortAddressForDisplay = (walletAddress) => (walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : '');
+
   return {
     chunk,
     getUUID,
@@ -187,5 +190,6 @@ module.exports = ({ logger }) => {
     sleep,
     rpcCall,
     convertKeysToCamelCase,
+    generateShortAddressForDisplay,
   };
 };
