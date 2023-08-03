@@ -6,7 +6,9 @@ module.exports = define('transactionUserService', ({ transactionUserActionReposi
   const updateTransactionUser = async (data, userId, transactionId) => transactionUserActionRepository.update(data, userId, transactionId);
 
   const getUserActionsForTransactionId = async (transactionId) =>
-    transactionUserActionRepository.findAllBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'], { transactionId });
+    transactionUserActionRepository.findAllBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action', 'updatedAt'], {
+      transactionId,
+    });
 
   const getExecutedActionByTransactionIdAction = async (transactionId, action) =>
     transactionUserActionRepository.findAllBy(['id', 'transactionId', 'userId', 'signingAddress', 'signature', 'action'], { transactionId, action });

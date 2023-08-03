@@ -260,6 +260,28 @@ const ERC20_OPERATION_TYPE = {
   INCOMING: TRANSACTION.OPERATIONS.ERC20_INCOMING,
   ERC20_OUTGOING_DELEGATE: TRANSACTION.OPERATIONS.ERC20_OUTGOING_DELEGATE,
 };
+
+const POSTCARD_SERVICE = {
+  POSTCARD_RESPONSE_STATUSES: {
+    SUCCESS: 'SUCCESS',
+    FAILURE: 'FAILURE',
+  },
+  POSTCARD_INTEGRATION_LEVELS: {
+    organisation: 'organisation',
+    account: 'account',
+  },
+  NOTIFICATION_TYPES: {
+    PROPOSAL_CREATED: 'transaction-proposal-created',
+    PROPOSAL_DISCARDED: 'transaction-proposal-discarded',
+    TRANSACTION_APPROVAL_SIGNED: 'transaction-proposal-signed',
+    TRANSACTION_REJECTION_SIGNED: 'transaction-proposal-rejected',
+    TRANSACTION_SUBMITTED: 'transaction-proposal-submitted',
+    TRANSACTION_APPROVAL_SUCCEEDED: 'transaction-proposal-onchain-executed',
+    TRANSACTION_REJECTION_SUCCEEDED: 'transaction-proposal-onchain-rejected',
+    TRANSACTION_FAILED: 'transaction-proposal-onchain-failed',
+  },
+};
+
 module.exports = {
   WHITELISTING_FLAGS,
   ORGANISATION_STATUS,
@@ -297,4 +319,5 @@ module.exports = {
   hooks,
   ERC20_OPERATION_TYPE,
   http,
+  POSTCARD_SERVICE,
 };
