@@ -6,7 +6,7 @@ const container = require('src/container');
 module.exports = () => {
   const router = Router();
   const {
-    response: { Success, Fail },
+    response: { Success },
     logger,
     postCardApiGateway,
     userContextMiddleware,

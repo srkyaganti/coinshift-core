@@ -20,7 +20,7 @@ module.exports = define(
         this.input.notificationType = notificationType;
         this.input.accountSignersThreshold = accountSignersThreshold;
 
-        this.notification.transactionType = this.input.transaction.transactionType;
+        this.notification.transaction_type = this.input.transaction.transactionType;
         this.notification.labels = this.input.transaction.tags.map((t) => t.label).join(', ');
         this.notification.notes = this.input.transaction.notes ? this.input.transaction.notes : '';
         this.notification.view_tx_deep_link = `${COINSHIFT_BASE_URL}/organisations/${this.input.org.slug}/transactions/${this.input.transaction.id}`;
@@ -37,7 +37,7 @@ module.exports = define(
 
         const shortAddress = utils.generateShortAddressForDisplay(walletAddress);
 
-        this.notification.performedByUser = {
+        this.notification.performed_by_user = {
           address: walletAddress,
           name,
           displayName: `${name} (${shortAddress})`,
@@ -54,14 +54,14 @@ module.exports = define(
           address: accountAddress,
           network: networkId,
           name: accountName,
-          orgName,
+          org_name: orgName,
         };
 
         return this;
       };
 
       this.setRequiredSigners = function () {
-        this.notification.requiredSigners = this.input.accountSignersThreshold;
+        this.notification.required_signers = this.input.accountSignersThreshold;
         return this;
       };
 
@@ -69,39 +69,39 @@ module.exports = define(
         const txId = this.input.transaction.id;
         const orgSlug = this.input.org.slug;
 
-        this.notification.applicableActions = [];
+        this.notification.applicable_actions = [];
         applicableActionNames.forEach((actionName) => {
           switch (actionName) {
             case NOTIFIED_USER_ACTIONS.APPROVE_PROPOSAL:
-              this.notification.applicableActions.push({
+              this.notification.applicable_actions.push({
                 key: actionName,
                 title: 'Approve Proposal',
                 url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?source=postcard`,
               });
               break;
             case NOTIFIED_USER_ACTIONS.DISCARD_PROPOSAL:
-              this.notification.applicableActions.push({
+              this.notification.applicable_actions.push({
                 key: actionName,
                 title: 'Discard Proposal',
                 url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?source=postcard`,
               });
               break;
             case NOTIFIED_USER_ACTIONS.APPROVE:
-              this.notification.applicableActions.push({
+              this.notification.applicable_actions.push({
                 key: actionName,
                 title: 'Approve',
-                url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?tab=approve?source=postcard`,
+                url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?tab=approve&source=postcard`,
               });
               break;
             case NOTIFIED_USER_ACTIONS.REJECT:
-              this.notification.applicableActions.push({
+              this.notification.applicable_actions.push({
                 key: actionName,
                 title: 'Reject',
-                url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?tab=reject?source=postcard`,
+                url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?tab=reject&source=postcard`,
               });
               break;
             case NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION:
-              this.notification.applicableActions.push({
+              this.notification.applicable_actions.push({
                 key: actionName,
                 title: 'View Transaction',
                 url: `${COINSHIFT_BASE_URL}/organisations/${orgSlug}/transactions/${txId}?source=postcard`,
@@ -128,12 +128,12 @@ module.exports = define(
       };
 
       this.setLearnMoreURL = function () {
-        this.notification.learnMoreURL = `${COINSHIFT_BLOG_URL}/${URLS.BLOG_FEATURE_PROPOSALS}?source=postcard`;
+        this.notification.learn_more_url = `${COINSHIFT_BLOG_URL}/${URLS.BLOG_FEATURE_PROPOSALS}?source=postcard`;
         return this;
       };
 
       this.setFailureLearnMoreURL = function () {
-        this.notification.learnMoreURL = `${COINSHIFT_DOCS_URL}/${URLS.DOCS_FAQ_FAILED_TX}?source=postcard`;
+        this.notification.learn_more_url = `${COINSHIFT_DOCS_URL}/${URLS.DOCS_FAQ_FAILED_TX}?source=postcard`;
         return this;
       };
 
@@ -166,9 +166,9 @@ module.exports = define(
 
       this.build = function () {
         return {
-          orgId: this.input.org.id,
-          accountId: this.input.transaction.accountId,
-          notificationType: this.input.notificationType,
+          organisation_id: this.input.org.id,
+          account_id: this.input.transaction.accountId,
+          notification_type: this.input.notificationType,
           data: this.notification,
         };
       };
