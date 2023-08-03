@@ -121,7 +121,7 @@ module.exports = define(
 
     const retrieveOrgChannels = async (organisationId) => {
       const API_PATH = URLS.POSTCARD_SERVICE.GET_ORG_CHANNELS;
-      const url = `${config.postcard.endpoint}/${API_PATH}?filters=&integration_level=organisation&organisation_id=${organisationId}`;
+      const url = `${config.postcard.endpoint}/${API_PATH}?integration_level=organisation&organisation_id=${organisationId}`;
       try {
         const response = await httpClient.get({
           url,
@@ -144,7 +144,7 @@ module.exports = define(
 
     const retrieveOrgAccountsChannels = async (organisationId) => {
       const API_PATH = URLS.POSTCARD_SERVICE.GET_ACCOUNT_CHANNELS;
-      const url = `${config.postcard.endpoint}/${API_PATH}?filters=&integration_level=account&organisation_id=${organisationId}`;
+      const url = `${config.postcard.endpoint}/${API_PATH}?integration_level=account&organisation_id=${organisationId}`;
       try {
         const response = await httpClient.get({
           url,
