@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define('postcardNotificationSender', ({ awsService, config, constants: { POSTCARD_SERVICE }, logger }) => {
   const validateNotificationType = (notificationType) => {
-    return POSTCARD_SERVICE.NOTIFICATION_TYPES.hasOwnProperty(notificationType);
+    return Object.values(POSTCARD_SERVICE.NOTIFICATION_TYPES).includes(notificationType);
   };
 
   const publish = async (notificationType, message) => {
