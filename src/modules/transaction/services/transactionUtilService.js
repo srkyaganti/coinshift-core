@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const { Op, fn, literal } = require('sequelize');
+const _ = require('lodash');
 
 module.exports = define(
   'transactionUtilService',
@@ -69,7 +70,8 @@ module.exports = define(
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-      return operations.map(({ type, to, amount, tokenAddress, metaInfo }) => ({
+      return operations.map(({ type, to, amount, tokenAddress, metaInfo, ...rest }) => ({
+        ...rest,
         type,
         to,
         amount,
@@ -88,7 +90,8 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'Only one message can be signed at a time');
       }
 
-      return operations.map(({ type, rawData }) => ({
+      return operations.map(({ type, rawData, ...rest }) => ({
+        ...rest,
         type,
         data: rawData,
         value: 0,
@@ -125,7 +128,8 @@ module.exports = define(
         const unsupportedTokens = tokenAddresses.filter((tokenAddress) => Object.prototype.hasOwnProperty.call(supportedTokens, tokenAddress));
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `${unsupportedTokens.join(', ')} tokens are not supported`);
       }
-      return operations.map(({ type, to, amount, tokenAddress, flowRate, metaInfo, flowType, interval }) => ({
+      return operations.map(({ type, to, amount, tokenAddress, flowRate, metaInfo, flowType, interval, ...rest }) => ({
+        ...rest,
         type,
         to,
         amount,
@@ -162,7 +166,8 @@ module.exports = define(
       }
 
       return operations.map(
-        ({ platform, rawTransaction, type, path, amountIn, amountInMaximum, amountOut, amountOutMinimum, deadline, recipient }) => ({
+        ({ platform, rawTransaction, type, path, amountIn, amountInMaximum, amountOut, amountOutMinimum, deadline, recipient, ...rest }) => ({
+          ...rest,
           platform,
           rawTransaction,
           type,
@@ -183,6 +188,9 @@ module.exports = define(
 
     const decorateOperations = async ({ networkId, operations }) => {
       operations = Array.isArray(operations) ? operations : [operations];
+
+      // adding index to operations object to maintain ordering
+      operations = operations.map((operation, index) => ({ ...operation, index }));
 
       const transferOperations = await decorateTransferOperations({
         networkId,
@@ -228,7 +236,7 @@ module.exports = define(
       if (result.length < operations.length) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
       }
-      return result;
+      return _.sortBy(result, ['index']).map((e) => _.omit(e, ['index']));
     };
 
     const getTransactionNonce = async ({ account, networkId, organisationId }) => {
