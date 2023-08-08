@@ -861,6 +861,7 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
+      transactionInfo.transaction_operations = _.sortBy(transactionInfo.transaction_operations, ['transactionOperationId']);
       const {
         metadata,
         accountId,

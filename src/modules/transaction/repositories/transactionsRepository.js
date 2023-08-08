@@ -200,7 +200,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
         },
         {
           model: transactionOperationModel,
-          attributes: ['type', 'details', 'metaInfo'],
+          attributes: ['type', 'details', 'metaInfo', 'transactionOperationId'],
           include: [
             {
               required: false,
