@@ -369,6 +369,8 @@ module.exports = define(
           transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT ||
           transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS
         ) {
+          await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId });
+
           await eventService.publishAppEvent(eventName, {
             account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },
             user: loggedInUser,
