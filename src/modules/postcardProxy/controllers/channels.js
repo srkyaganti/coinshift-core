@@ -11,14 +11,8 @@ module.exports = () => {
     postCardApiGateway,
     userContextMiddleware,
     authenticateMiddleware,
-    postcardInAppSQSClient,
   } = container.cradle;
 
-  const activateClient = () => {
-    if (postcardInAppSQSClient) {
-      // todo : I had to mention postcardInAppSQSClient here just to let it subscribe to app event correctly. To be removed.
-    }
-  };
   router.get('/organisation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     const {
       user: {
