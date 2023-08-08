@@ -28,7 +28,7 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
     operationsModel.findAll({
       attributes: attributesArr,
       where: search,
-      order: [['sub_transaction_id', 'ASC']],
+      order: [['transactionOperationId', 'ASC']],
     });
 
   const findAllByWithoutPagination = async (attributesArr, search) =>
@@ -41,14 +41,14 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
           attributes: ['id'],
         },
       ],
-      order: [['sub_transaction_id', 'ASC']],
+      order: [['transactionOperationId', 'ASC']],
     });
 
   const findBy = async (attributesArr, search) =>
     operationsModel.findOne({
       attributes: attributesArr,
       where: search,
-      order: [['sub_transaction_id', 'ASC']],
+      order: [['transactionOperationId', 'ASC']],
     });
 
   const bulkUpdate = async (data) => {

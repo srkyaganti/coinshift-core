@@ -200,7 +200,7 @@ module.exports = define(
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
 
       operationsInput.forEach((operation, index) => {
-        operation.subTransactionId = `${TRANSACTION.OPERATION_SOURCES.DATA}#${index.toString().padStart(5, '0')}`;
+        operation.transactionOperationId = `${TRANSACTION.OPERATION_SOURCES.DATA}#${index.toString().padStart(5, '0')}`;
       });
 
       if (isProposal) {
@@ -250,7 +250,9 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
       // validations end, create new function to handle all validation
-      const operations = _.sortBy(await transactionUtilService.decorateOperations({ networkId, operations: operationsInput }), ['subTransactionId']);
+      const operations = _.sortBy(await transactionUtilService.decorateOperations({ networkId, operations: operationsInput }), [
+        'transactionOperationId',
+      ]);
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let signingData = '';
