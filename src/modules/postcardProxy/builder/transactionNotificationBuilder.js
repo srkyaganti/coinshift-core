@@ -55,13 +55,13 @@ module.exports = define(
       };
 
       this.setAccount = function (account, org) {
-        const { accountAddress, networkId, accountName = ACCOUNT.name } = account;
+        const { accountAddress, networkId, name: accountName } = account;
         const { name: orgName } = org;
 
         this.notification.account = {
           address: accountAddress,
           network: networkId,
-          name: accountName,
+          name: accountName ?? ACCOUNT.NAME,
           org_name: orgName,
         };
 

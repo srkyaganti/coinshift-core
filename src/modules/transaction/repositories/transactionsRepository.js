@@ -214,7 +214,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
             },
           ],
         },
-        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
+        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce', 'name'] },
       ],
     });
 
