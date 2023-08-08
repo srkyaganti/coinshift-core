@@ -5,12 +5,14 @@ const container = require('src/container');
 
 module.exports = () => {
   const router = Router();
+  // noinspection JSUnusedLocalSymbols
   const {
     response: { Success },
     logger,
     postCardApiGateway,
     userContextMiddleware,
     authenticateMiddleware,
+    postcardInAppSQSClient,
   } = container.cradle;
 
   router.get('/organisation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
