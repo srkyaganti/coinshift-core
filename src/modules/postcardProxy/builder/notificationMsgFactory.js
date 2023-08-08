@@ -143,17 +143,7 @@ module.exports = define(
       return threshold;
     };
 
-    const sortByUpdatedAt = (transactionUserActions) =>
-      transactionUserActions.sort((a, b) => {
-        const dateA = new Date(a.updatedAt);
-        const dateB = new Date(b.updatedAt);
-
-        return dateA - dateB;
-      });
-
     async function generateTransactionNotificationMsg({ transactionInfo, user }) {
-      transactionInfo.transaction_user_actions = await transactionUserService.getUserActionsForTransactionId(transactionInfo.id);
-      transactionInfo.transaction_user_actions = sortByUpdatedAt(transactionInfo.transaction_user_actions);
       const txUserActions = transactionInfo.transaction_user_actions;
       const recentTxUserAction = txUserActions.length > 0 ? txUserActions[txUserActions.length - 1] : null;
       const notificationType = detectNotificationType(transactionInfo.executionStatus, recentTxUserAction ? recentTxUserAction.action : null);

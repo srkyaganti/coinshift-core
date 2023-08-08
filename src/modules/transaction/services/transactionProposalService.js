@@ -11,7 +11,7 @@ module.exports = define(
     transactionDecorator: { transaction },
     gnosisService,
     transactionOperationRepository,
-    constants: { RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST, notifications },
+    constants: { events, RUNTIME_ERROR, TRANSACTION, INVALID_REQUEST, notifications },
     logger,
     eventService,
     evmDataDecodingService,
@@ -112,6 +112,7 @@ module.exports = define(
         userId: data.userId,
         transactionDetails,
       });
+      await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId: data.transactionId });
       // create transaction or proposal
       await eventService.publishAppEvent(eventName, {
         account: { id: transactionDetails.accountId, ...transactionDetails.account },
