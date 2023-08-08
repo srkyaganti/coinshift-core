@@ -189,9 +189,6 @@ module.exports = define(
     const decorateOperations = async ({ networkId, operations }) => {
       operations = Array.isArray(operations) ? operations : [operations];
 
-      // adding index to operations object to maintain ordering
-      operations = operations.map((operation, index) => ({ ...operation, index }));
-
       const transferOperations = await decorateTransferOperations({
         networkId,
         operations: operations.filter(({ type }) => ERC20_OPERATIONS.has(type)),
@@ -236,7 +233,7 @@ module.exports = define(
       if (result.length < operations.length) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `unsupported operations are added to the transaction`);
       }
-      return _.sortBy(result, ['index']).map((e) => _.omit(e, ['index']));
+      return result;
     };
 
     const getTransactionNonce = async ({ account, networkId, organisationId }) => {

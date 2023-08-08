@@ -12,6 +12,7 @@ module.exports = define(
         details: omit(['type'], operation),
         transactionId,
         metaInfo: operation?.metaInfo,
+        subTransactionId: operation?.subTransactionId,
       }));
       return transactionOperationRepository.bulkCreate(data);
     };
