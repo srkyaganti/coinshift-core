@@ -213,7 +213,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
               attributes: ['metadata', 'organisationId'],
             },
           ],
-          order: [['sub_transaction_id', 'ASC']],
+          order: [['subTransactionId', 'ASC']],
         },
         { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce', 'name'] },
       ],
