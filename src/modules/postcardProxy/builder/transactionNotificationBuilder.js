@@ -1,9 +1,9 @@
 const { define } = require('src/containerHelper');
-const { NOTIFIED_USER_ACTIONS } = require('./constants');
+const { NOTIFIED_USER_ACTIONS, TRANSACTION_TYPES_DISPLAYED_VALUES } = require('./constants');
 
 module.exports = define(
   'transactionNotificationBuilder',
-  ({ constants: { URLS, POSTCARD_SERVICE, TRANSACTION, MISSING_IMPLEMENTATION }, CustomError, config, utils }) => {
+  ({ constants: { URLS, POSTCARD_SERVICE, TRANSACTION, MISSING_IMPLEMENTATION, ACCOUNT }, CustomError, config, utils }) => {
     const COINSHIFT_BASE_URL = config.coinshiftV2.baseUrl;
     const COINSHIFT_BLOG_URL = config.coinshiftV2.blogUrl;
     const COINSHIFT_DOCS_URL = config.coinshiftV2.docsUrl;
@@ -20,7 +20,7 @@ module.exports = define(
         this.input.notificationType = notificationType;
         this.input.accountSignersThreshold = accountSignersThreshold;
 
-        this.notification.transaction_type = this.input.transaction.transactionType;
+        this.notification.transaction_type = this.getTransactionTypeDisplayedValue(this.input.transaction.transactionType);
         this.notification.labels = this.input.transaction.tags.map((t) => t.label).join(', ');
         this.notification.notes = this.input.transaction.notes ? this.input.transaction.notes : '';
         this.notification.view_tx_deep_link = `${COINSHIFT_BASE_URL}/organisations/${this.input.org.slug}/transactions/${this.input.transaction.id}`;
@@ -30,6 +30,14 @@ module.exports = define(
         this.setTimestamp(notificationType);
 
         return this;
+      };
+
+      this.getTransactionTypeDisplayedValue = (transactionType) => {
+        const displayedValue = TRANSACTION_TYPES_DISPLAYED_VALUES[transactionType];
+        if (!displayedValue) {
+          throw new Error(`displayed_values does not match transaction_types`);
+        }
+        return displayedValue;
       };
 
       this.setUser = function (user) {
@@ -47,7 +55,7 @@ module.exports = define(
       };
 
       this.setAccount = function (account, org) {
-        const { accountAddress, networkId, accountName = 'NA' } = account;
+        const { accountAddress, networkId, accountName = ACCOUNT.name } = account;
         const { name: orgName } = org;
 
         this.notification.account = {
@@ -117,13 +125,13 @@ module.exports = define(
 
       this.setApprovals = function () {
         const txUserActions = this.input.transaction.transaction_user_actions;
-        this.notification.approvals = txUserActions.filter((action) => action === TRANSACTION.USER_ACTION_STATUS.APPROVE).length;
+        this.notification.approvals = txUserActions.filter((userAction) => userAction.action === TRANSACTION.USER_ACTION_STATUS.APPROVE).length;
         return this;
       };
 
       this.setRejections = function () {
         const txUserActions = this.input.transaction.transaction_user_actions;
-        this.notification.rejections = txUserActions.filter((action) => action === TRANSACTION.USER_ACTION_STATUS.REJECT).length;
+        this.notification.rejections = txUserActions.filter((userAction) => userAction.action === TRANSACTION.USER_ACTION_STATUS.REJECT).length;
         return this;
       };
 
