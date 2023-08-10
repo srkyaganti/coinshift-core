@@ -5,6 +5,7 @@ const { Web3Adapter } = require('contract-proxy-kit');
 const { omit, uniq } = require('ramda');
 const { Op } = require('sequelize');
 const abiDecoder = require('abi-decoder');
+const _ = require('lodash');
 
 module.exports = define(
   'transactionService',
@@ -202,6 +203,10 @@ module.exports = define(
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
 
+      operationsInput.forEach((operation, index) => {
+        operation.transactionOperationId = `${TRANSACTION.OPERATION_SOURCES.DATA}#${index.toString().padStart(5, '0')}`;
+      });
+
       const accountDetails = await accountService.findAccountByAccountId(accountId);
 
       if (!accountDetails) {
@@ -245,7 +250,9 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `You have no rights to create transaction`);
       }
       // validations end, create new function to handle all validation
-      const operations = await transactionUtilService.decorateOperations({ networkId, operations: operationsInput });
+      const operations = _.sortBy(await transactionUtilService.decorateOperations({ networkId, operations: operationsInput }), [
+        'transactionOperationId',
+      ]);
 
       logger.info(`Getting signature metadata for account: ${accountId} in networkId ${networkId}`);
       let signingData = '';
@@ -851,6 +858,7 @@ module.exports = define(
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, `Transaction not exist for given ${transactionId}`);
       }
       transactionInfo = transactionInfo.get({ plain: true });
+      transactionInfo.transaction_operations = _.sortBy(transactionInfo.transaction_operations, ['transactionOperationId']);
       const {
         metadata,
         accountId,
