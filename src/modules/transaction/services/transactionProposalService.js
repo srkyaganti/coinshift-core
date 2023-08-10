@@ -1,5 +1,6 @@
 const { isNil, propEq, find } = require('ramda');
 const { define } = require('src/containerHelper');
+const _ = require('lodash');
 
 module.exports = define(
   'transactionProposalService',
@@ -23,7 +24,9 @@ module.exports = define(
       // generate SigninData
       const { transactionId } = data;
       const transactionObj = { executionStatus: TRANSACTION.EXECUTION_STATUS.PROPOSAL, createdBy: data.userId, createdAt: Date.now() };
-      const transactionOperations = await transactionOperationRepository.findAllBy(['type', 'details'], { transactionId });
+      let transactionOperations = await transactionOperationRepository.findAllBy(['type', 'details', 'transactionOperationId'], { transactionId });
+      transactionOperations = transactionOperations.map((operation) => operation.get({ plain: true }));
+      transactionOperations = _.sortBy(transactionOperations, ['transactionOperationId']);
 
       const operations = await transactionUtilService.decorateOperations({
         networkId: transactionDetails.account.networkId,
