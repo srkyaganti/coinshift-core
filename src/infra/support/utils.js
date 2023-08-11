@@ -11,6 +11,7 @@ const slugify = require('slugify');
 const referralCodeGenerator = require('referral-code-generator');
 const util = require('util');
 const retry = require('async-retry');
+const lodash = require('lodash');
 
 module.exports = ({ logger }) => {
   const getUUID = () => uuidv4();
@@ -151,6 +152,17 @@ module.exports = ({ logger }) => {
 
   const sleep = (ms) => util.promisify(setTimeout)(ms);
 
+  function convertKeysToCamelCase(obj) {
+    const newObj = {};
+    for (const key in obj) {
+      const newKey = lodash.camelCase(key);
+      newObj[newKey] = obj[key];
+    }
+    return newObj;
+  }
+
+  const generateShortAddressForDisplay = (walletAddress) => (walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : '');
+
   return {
     chunk,
     getUUID,
@@ -177,5 +189,7 @@ module.exports = ({ logger }) => {
     addPaddingToSignature,
     sleep,
     rpcCall,
+    convertKeysToCamelCase,
+    generateShortAddressForDisplay,
   };
 };

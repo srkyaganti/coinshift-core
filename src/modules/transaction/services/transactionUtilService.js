@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const { Op, fn, literal } = require('sequelize');
+const _ = require('lodash');
 
 module.exports = define(
   'transactionUtilService',

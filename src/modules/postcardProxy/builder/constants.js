@@ -1,0 +1,26 @@
+const NOTIFIED_USER_ACTIONS = {
+  APPROVE_PROPOSAL: 'APPROVE_PROPOSAL',
+  DISCARD_PROPOSAL: 'DISCARD_PROPOSAL',
+  APPROVE: 'APPROVE',
+  REJECT: 'REJECT',
+  VIEW_TRANSACTION: 'VIEW_TRANSACTION',
+};
+
+const TRANSACTION_TYPES_DISPLAYED_VALUES = {
+  MASS_PAYOUT: 'Mass Payout',
+  ADD_OWNER: 'Add Owner',
+  REMOVE_OWNER: 'Remove Owner',
+  REPLACE_OWNER: 'Replace Owner',
+  CHANGE_THRESHOLD: 'Change Threshold',
+  STREAM_PAYOUT: 'Stream Payout',
+  WALLET_CONNECT: 'Wallet Connect',
+  COINSHIFT_APPS: 'Coinshift APPs',
+  MIXED: 'Mixed',
+  INCOMING: 'Incoming',
+  SWAP: 'Swap',
+  UNKNOWN: 'Unknown',
+};
+module.exports = {
+  NOTIFIED_USER_ACTIONS,
+  TRANSACTION_TYPES_DISPLAYED_VALUES,
+};

@@ -199,6 +199,10 @@ module.exports = define(
       } = data;
       let executionStatus = TRANSACTION.EXECUTION_STATUS.CREATED;
 
+      operationsInput.forEach((operation, index) => {
+        operation.transactionOperationId = `${TRANSACTION.OPERATION_SOURCES.DATA}#${index.toString().padStart(5, '0')}`;
+      });
+
       if (isProposal) {
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
@@ -396,6 +400,7 @@ module.exports = define(
       })();
 
       // notification
+      await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId });
       const eventName = transactionUtilService.getCreateNotificationEventName({ transactionType, isProposal });
       const message = await transactionUtilService.getNotificationMessage({
         executionStatus,
@@ -743,6 +748,8 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
         ].includes(transactionDetails.transactionType)
       ) {
+        await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId }); // todo : skip final status
+
         const eventName = action;
         const { accountId, executionStatus, transactionType } = transactionDetails;
         const message = await transactionUtilService.getNotificationMessage({

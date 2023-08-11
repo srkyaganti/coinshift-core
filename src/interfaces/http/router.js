@@ -22,7 +22,7 @@ module.exports = ({
       cors({
         origin: '*',
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'organisation-slug'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'organisation-slug', 'x-api-key'],
       })
     )
     .use(urlencoded({ extended: false }))
@@ -58,6 +58,8 @@ module.exports = ({
   apiRouter.use(`/api/V1/stats`, controller('stats', 'index'));
   apiRouter.use(`/api/V1/migration`, controller('migration', 'index'));
   apiRouter.use(`/api/V1/reporting/portfolio-history`, controller('portfolioHistory', 'index'));
+  apiRouter.use(`/api/V1/postcard/onboarding/bot-authorization`, controller('postcardProxy', 'onboarding'));
+  apiRouter.use(`/api/V1/postcard/channel`, controller('postcardProxy', 'channels'));
   apiRouter.use(`/api/V1/enrichment`, controller('enrichment', 'index'));
   router.use(`/`, apiRouter);
   router.use(errorHandlerMiddleware);

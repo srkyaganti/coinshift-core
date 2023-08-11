@@ -188,6 +188,8 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
         'submittedAt',
         'notes',
         'transactionType',
+        'executedAt',
+        'proposedAt',
       ],
       where: { id: transactionId },
       include: [
@@ -198,7 +200,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
         },
         {
           model: transactionOperationModel,
-          attributes: ['type', 'details', 'metaInfo'],
+          attributes: ['type', 'details', 'metaInfo', 'transactionOperationId'],
           include: [
             {
               required: false,
@@ -213,7 +215,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
           ],
           order: [['transaction_operation_id', 'ASC']],
         },
-        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce'] },
+        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce', 'name'] },
       ],
     });
 
