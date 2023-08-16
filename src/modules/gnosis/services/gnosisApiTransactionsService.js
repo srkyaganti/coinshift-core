@@ -50,23 +50,19 @@ module.exports = define(
 
     const getTransactionBySafeTxHash = async ({ safeTxHash, networkId }) => {
       try {
-        if (supportedNetworkIds[EVM][networkId]) {
-          throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, `networkId: ${networkId} is not supported`);
+        if (!supportedNetworkIds[EVM].includes(networkId)) {
+          return {
+            success: false,
+            error: new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, `networkId: ${networkId} is not supported`),
+          };
         }
-
-        const url = `${gnosisApis[networkId]}/multisig-transactions/${safeTxHash}/`;
 
         const response = await httpClient
           .get({
-            url,
+            url: `${gnosisApis[networkId]}/multisig-transactions/${safeTxHash}/`,
             headers: {
               accept: 'application/json',
               'Content-Type': 'application/json',
-            },
-            options: {
-              proxyConfig: {
-                mode: PROXY_MODE.REQUEST_RESPONSE,
-              },
             },
           })
           .catch();
@@ -348,10 +344,6 @@ module.exports = define(
         gnosisSafeVersionAbi: gnosisAssets.latest.gnosisSafe.abi,
         metadata: rejectMetadata,
       });
-
-      // const transactionOperations = await transactionUtilService.decorateOperations({ networkId, operations: transactionOperationsInput });
-      // const transactionDirection = _getTransactionDirection({ operations: transactionOperations });
-      // const transactionType = _getTransactionType({ operations: transactionOperations });
 
       const transactionObj = {
         accountId,

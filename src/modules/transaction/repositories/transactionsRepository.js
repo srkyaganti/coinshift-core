@@ -413,6 +413,14 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       ],
     });
 
+  const getTranasactionsForAccountIdNonce = ({ accountId, nonce }) =>
+    transactionModel.findAll({
+      where: {
+        accountId,
+        'metadata.input.APPROVE.nonce': nonce,
+      },
+    });
+
   const findTransactionByTransactionHashNetworkIdAndSubTxId = (transactionHash, networkId, accountAddress, subTransactionId) =>
     transactionModel.findOne({
       // todo: add all fields
@@ -485,6 +493,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
     findTransactionByTransactionHashNetworkId,
     findTransactionByTransactionHashNetworkIdAndSubTxId,
     destroy,
+    getTranasactionsForAccountIdNonce,
     getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });

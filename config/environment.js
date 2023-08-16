@@ -11,13 +11,9 @@ module.exports = {
     networkTokenJob: process.env.CRON_CONFIG_NETWORK_TOKEN_JOB,
     networkTokenTopCoinsJob: process.env.CRON_CONFIG_NETWORK_TOKEN_TOP_COINS_JOB,
     syncTokenPricesJob: process.env.CRON_CONFIG_SYNC_TOKEN_PRICES_JOB,
-    syncPastTransactions: process.env.CRON_CONFIG_SYNC_PAST_TRANSACTIONS,
-    syncSuperfluidPastTransactions: process.env.CRON_CONFIG_SYNC_SUPERFLUID_PAST_TRANSACTIONS,
     superTokenJob: process.env.CRON_CONFIG_SUPER_TOKEN_JOB,
     gelatoBotJob: process.env.CRON_CONFIG_GELATO_BOT_JOB,
     v1MigrationJob: process.env.CRON_CONFIG_V1_MIGRATION_JOB,
-    gnosisApiSyncJob: process.env.CRON_CONFIG_GNOSIS_API_SYNC_JOB,
-    gnosisOnchainSyncPastTransactions: process.env.CRON_CONFIG_GNOSIS_ONCHAIN_SYNC_PAST_TRANSACTIONS,
   },
 
   secretKey: process.env.SECRET_KEY,
@@ -279,6 +275,12 @@ module.exports = {
     ZAPPER: {
       enableFiltering: (process.env.HISTORIC_TRANSACTION_SYNC_ZAPPER_ENABLE_FILTERING ?? '').toLowerCase() === 'true',
       filteredAccountIds: (process.env.HISTORIC_TRANSACTION_SYNC_ZAPPER_FILTERED_ACCOUNT_IDS ?? '').split(',').map((id) => id.trim()),
+    },
+  },
+
+  gnosis: {
+    webhook: {
+      queueUrl: process.env.GNOSIS_WEBHOOK_QUEUE_URL,
     },
   },
 };
