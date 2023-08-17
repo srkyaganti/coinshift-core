@@ -155,10 +155,6 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
               },
             ],
           },
-          // {
-          //   model: transactionNotesModel,
-          //   attributes: ['notes'],
-          // },
         ],
       });
     } catch (err) {
@@ -168,54 +164,29 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
 
   const findTransactionInfoByTransactionId = (transactionId) =>
     transactionModel.findOne({
-      attributes: [
-        'id',
-        'organisationId',
-        'origin',
-        'direction',
-        'executionStatus',
-        'signingData',
-        'accountId',
-        'metadata',
-        'feMetaData',
-        'createdBy',
-        'executedBy',
-        'proposedBy',
-        'initiatedBy',
-        'createdAt',
-        'transactionFee',
-        'transactionHash',
-        'submittedAt',
-        'notes',
-        'transactionType',
-        'executedAt',
-        'proposedAt',
-      ],
       where: { id: transactionId },
       include: [
         {
           model: transactionUserActionModel,
-          attributes: ['signature', 'action', 'createdAt', 'updatedAt'],
           include: { model: userModel, attributes: ['walletAddress', 'name', 'email', 'id'] },
         },
         {
           model: transactionOperationModel,
-          attributes: ['type', 'details', 'metaInfo', 'transactionOperationId'],
           include: [
             {
               required: false,
               model: streamPayOutModel,
-              attributes: ['startStreamTimeStamp', 'streamedAmount', 'currentStreamedAmount', 'isActive'],
             },
             {
               required: false,
               model: transactionOperationMetadataModel,
-              attributes: ['metadata', 'organisationId'],
             },
           ],
           order: [['transaction_operation_id', 'ASC']],
         },
-        { model: accountModel, attributes: ['networkId', 'accountAddress', 'nonce', 'name'] },
+        {
+          model: accountModel,
+        },
       ],
     });
 
@@ -413,45 +384,17 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       ],
     });
 
-  const getTranasactionsForAccountIdNonce = ({ accountId, nonce }) =>
+  const getTranasactionsByAccountIdNonce = ({ accountId, nonce }) =>
     transactionModel.findAll({
       where: {
         accountId,
         'metadata.input.APPROVE.nonce': nonce,
       },
+      raw: true,
     });
 
   const findTransactionByTransactionHashNetworkIdAndSubTxId = (transactionHash, networkId, accountAddress, subTransactionId) =>
     transactionModel.findOne({
-      // todo: add all fields
-      attributes: [
-        'id',
-        'organisationId',
-        'accountId',
-        'transactionHash',
-        'subTransactionId',
-        'origin',
-        'executionPlatform',
-        'direction',
-        'executionStatus',
-        'transactionFee',
-        'transactionFeeUsd',
-        'metadata',
-        'signingData',
-        'proposedBy',
-        'proposedAt',
-        'initiatedBy',
-        'initiatedAt',
-        'createdAt',
-        'createdBy',
-        'executedAt',
-        'executedMonth',
-        'executedYear',
-        'executedBy',
-        'submittedAt',
-        'feMetaData',
-        'transactionType',
-      ],
       where: { transactionHash, subTransactionId },
       include: [
         {
@@ -493,7 +436,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
     findTransactionByTransactionHashNetworkId,
     findTransactionByTransactionHashNetworkIdAndSubTxId,
     destroy,
-    getTranasactionsForAccountIdNonce,
+    getTranasactionsByAccountIdNonce,
     getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });
