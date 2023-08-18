@@ -12,6 +12,7 @@ module.exports = () => {
     userContextMiddleware,
     authenticateMiddleware,
     userAccountOrganisationService,
+    contactService,
   } = container.cradle;
 
   router.post('/decode', authenticateMiddleware, async (req, res, next) => {
@@ -34,7 +35,11 @@ module.exports = () => {
       logger.info(`Decoding and Enriching Transactions via Enrichment Service ${JSON.stringify(body)}`);
 
       const accounts = await userAccountOrganisationService.getAccountDetails({ user });
-      const response = await enrichmentService.decodeEnrich({ data: { ...body, accounts: accounts || [] } });
+
+      const contacts = await contactService.getAllContactsByOrgId({ organisationId: user.organisation.id, searchParams: {} });
+      const filteredContacts = contacts.rows.filter((contact) => contact.isActive && contact.address && contact.name);
+
+      const response = await enrichmentService.decodeEnrich({ data: { ...body, accounts: accounts || [], contacts: filteredContacts } });
 
       if (response.success) res.status(Status.OK).json(Success(response.data));
       else res.status(500).json(Fail(response.error));
