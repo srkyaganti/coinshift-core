@@ -8,12 +8,18 @@ module.exports = define('superTokenRepository', ({ sequelize }) => {
 
   const bulkCreate = (data) => superTokenModel.bulkCreate(data, { ignoreDuplicates: true });
 
-  const findAllBy = (attributesArr, search, options = {}) =>
-    superTokenModel.findAll({
-      attributes: attributesArr,
-      where: search,
-      ...options,
-    });
+  const findAllBy = (attributesArr, search, options = {}) => {
+    const query = {};
+    if (attributesArr && attributesArr.length > 0) {
+      query.attributes = attributesArr;
+    }
+
+    if (search && Object.keys(search).length > 0) {
+      query.where = search;
+    }
+
+    return superTokenModel.findAll({ ...query, ...options });
+  };
 
   const findAll = (attributesArr, filters) =>
     superTokenModel.findAll({

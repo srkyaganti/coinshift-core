@@ -22,6 +22,7 @@ module.exports = define(
     },
     transactionUserActionRepository,
     transactionOperationRepository,
+    transactionUtilService,
     userService,
     userRepository,
     date,
@@ -237,7 +238,7 @@ module.exports = define(
         transactionHash,
         subTransactionId,
         executionStatus,
-        transactionFee,// TODO: get this
+        transactionFee,
         metadata,// TODO: get this
         signingData,// TODO: get this
         createdAt,
@@ -367,10 +368,6 @@ module.exports = define(
         return;
       }
 
-      const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
-      const { timestamp: blockTimestamp } = block;
-      const executedAt = date.timestampToDate(blockTimestamp);
-
       const { transactionHash, blockNumber } = transactionReceipt;
 
       let processableTransactions;
@@ -401,12 +398,6 @@ module.exports = define(
           ];
         }
 
-        processableTransactions.forEach((transaction) => {
-          transaction.createdAt = executedAt;
-          transaction.submittedAt = executedAt;
-          transaction.executedAt = executedAt;
-        });
-
         await _enrichWithSafeNonceToTransactions({
           web3RpcInstance,
           safeContract,
@@ -417,6 +408,23 @@ module.exports = define(
           transactions: processableTransactions,
         });
       } else {
+        const safeTxns = gnosisApiTransactionsService.getMultiSigTransactions({
+          networkId,
+          safeAddress: address,
+          filters: {
+            failed: true,
+            executed: true,
+            transaction_hash: transactionHash,
+          }
+        });
+        // if there are any failed transactions with a given txn hash
+        // it means that the txns failed and this isSafeTxn was unable to be verified
+        // how do we deal with this?
+        // I should not create a new txn for this
+        // if a txn already exists for given safeTxnHashes inside these txns
+        // I will update them
+
+
         processableTransactions = [
           {
             transactionHash,
@@ -433,6 +441,18 @@ module.exports = define(
           },
         ];
       }
+
+      // enrichment - createdAt, submittedAt, executedAt, transactionFee
+      const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
+      const { timestamp: blockTimestamp } = block;
+      const executedAt = date.timestampToDate(blockTimestamp);
+      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxnReceipt(networkId, transactionReceipt);
+      processableTransactions.forEach((transaction) => {
+        transaction.createdAt = executedAt;
+        transaction.submittedAt = executedAt;
+        transaction.executedAt = executedAt;
+        transaction.transactionFee = transactionFee;
+      });
 
       await Promise.all(processableTransactions.map((t) => _processTxn({ isSafeTxn, accountId, networkId, address, transaction: t, safeContract })));
     };

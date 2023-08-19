@@ -4,7 +4,7 @@ const sortBy = require('lodash/sortBy');
 const findLastIndex = require('lodash/findLastIndex');
 
 module.exports = define(
-  'gnosisWebhookConsumer',
+  'safeWebhookConsumer',
   ({
     awsService,
     config,
@@ -330,6 +330,25 @@ module.exports = define(
       );
     };
 
+    const processSafePendingTxn = async ({ accountId, networkId, address, safeTxHash }) => {
+      const safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ networkId, safeTxHash });
+
+
+      // if safeTxn is reject txn, then we have to add reject user action to all txns with that nonce
+      // create without any operations, just txn and user actions
+    }
+
+    const processExternalTransaction = async ({ accountId, networkId, address, txHash }) => {
+      // if already exists - skip
+      const dbTxns = await transactionRepository.findAllBy(['id'], { transactionHash: txHash, accountId }, { raw: true });
+      if (dbTxns.length > 0) {
+        return;
+      }
+
+      // create transaction with operations
+      // no user actions
+    }
+
     const process = async (data) => {
       const { address, chainId, type, safeTxHash, txHash } = data;
 
@@ -348,14 +367,44 @@ module.exports = define(
 
       const accountId = account.id;
 
-      if (txHash) {
-        await _processOnChainTransactions({ accountId, networkId, address, txHash });
-      } else {
-        // off chain txn. It is assumed that safeTxHash is present
-        // if exists
-        // - update user actions
-        // else
-        // - create transaction with user actions
+      switch (type) {
+        case 'EXECUTED_MULTISIG_TRANSACTION': {
+          // in this case we create txns with operations from onchain logs using
+          break;
+        }
+        case 'NEW_CONFIRMATION':
+        case 'PENDING_MULTISIG_TRANSACTION': {
+          await processSafePendingTxn({ accountId, networkId, address, safeTxHash });
+          // in thi case we either create txn with raw data or update the txn with signatures where safeTxnHash matches
+          break;
+        }
+        case 'INCOMING_ETHER':
+        case 'INCOMING_TOKEN':
+        case 'OUTGOING_TOKEN': {
+          const safeMultiSigTxns = await gnosisApiTransactionsService.getMultiSigTransactions({
+            networkId,
+            safeAddress: address,
+            filters: {
+              transaction_hash: txHash,
+            },
+            limit: 1,
+          });
+
+          if (safeMultiSigTxns.length > 0) {
+            break;
+          }
+
+          await _processOnChainTransactions({ accountId, networkId, address, txHash });
+          // safeTxnHash is not present, and txnHash is present so we use onchain reconciliation to sync it
+          // but it also gets triggered if there is a batch transaction and payout happened
+          // so the simplest way is we check the multisig-txn with that hash and if its present we wont process it
+          // this makes sure only incoming txns are processed here
+          // this brings clean separation
+          break;
+        }
+        default: {
+          break;
+        }
       }
     };
 

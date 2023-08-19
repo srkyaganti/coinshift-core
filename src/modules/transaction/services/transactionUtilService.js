@@ -307,42 +307,27 @@ module.exports = define(
       return finalSignature;
     };
 
-    const calculateTransactionFee = async (networkId, transactionHash) => {
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const calculateTransactionFeeFromTxnReceipt = (networkId, transactionReceipt) => {
       switch (networkId) {
-        case 56: {
-          const { gasPrice } = await web3RpcInstance.eth.getTransaction(transactionHash);
-          const { gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          const transactionFee = (gasPrice * gasUsed) / 10 ** 18;
-          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFee}`);
-          return transactionFee;
-        }
-        case 42161: {
-          const { effectiveGasPrice, gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          const transactionFee = (effectiveGasPrice * gasUsed) / 10 ** 18;
-          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFee}`);
-          return transactionFee;
-        }
         case 10: {
-          const transactionResponse = await web3RpcInstance.eth.getTransaction(transactionHash);
-          const transactionReceiptResponse = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-          const { gasPrice } = transactionResponse;
-          const { l1FeeScalar, l1GasPrice, l1GasUsed, gasUsed } = transactionReceiptResponse;
-          const transactionFee = ((gasPrice / 10 ** 18) ** gasUsed + parseInt(l1GasPrice, 16) * parseInt(l1GasUsed, 16) * l1FeeScalar) / 10 ** 18;
-          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFee}`);
-          return transactionFee;
+          const { effectiveGasPrice, l1FeeScalar, l1GasPrice, l1GasUsed, gasUsed } = transactionReceipt;
+          return ((effectiveGasPrice / 10 ** 18) ** gasUsed + parseInt(l1GasPrice, 16) * parseInt(l1GasUsed, 16) * l1FeeScalar) / 10 ** 18;
         }
         default: {
-          const { effectiveGasPrice, gasUsed } = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
+          const { effectiveGasPrice, gasUsed } = transactionReceipt;
           const gasPrice = parseInt(effectiveGasPrice, 16);
           const gasUsedBn = web3.web3.utils.toBN(gasUsed);
           const gasPriceBn = web3.web3.utils.toBN(gasPrice);
           const transactionFees = web3.web3.utils.fromWei(gasUsedBn.mul(gasPriceBn), 'ether');
-          const transactionFeesNumber = parseFloat(transactionFees);
-          logger.info(`Transaction Fee for transactionHash :: ${transactionHash} is ${transactionFeesNumber}`);
-          return transactionFeesNumber;
+          return parseFloat(transactionFees);
         }
       }
+    };
+
+    const calculateTransactionFee = async (networkId, transactionHash) => {
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
+      return calculateTransactionFeeFromTxnReceipt(networkId, transactionReceipt);
     };
 
     const _getTransactionRealTimeData = async ({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId }) => {
@@ -941,6 +926,7 @@ module.exports = define(
       getAllTransactionHash,
       getIncomingAndOutgoingTransactions,
       transactionSignatureVerification,
+      calculateTransactionFeeFromTxnReceipt,
       calculateTransactionFee,
       createTransactionSnapshot: eventService.subscribeToAppEvent([events.SNAPSHOT.TRANSACTION], createTransactionSnapshot),
       getTransactionSnaphotOrRealTimeData,
