@@ -384,7 +384,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       ],
     });
 
-  const getTranasactionsByAccountIdNonce = ({ accountId, nonce }) =>
+  const getTransactionsByAccountIdNonce = ({ accountId, nonce }) =>
     transactionModel.findAll({
       where: {
         accountId,
@@ -436,7 +436,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
     findTransactionByTransactionHashNetworkId,
     findTransactionByTransactionHashNetworkIdAndSubTxId,
     destroy,
-    getTranasactionsByAccountIdNonce,
+    getTransactionsByAccountIdNonce,
     getEnrichedERC20TransactionsByAccountIdDateRange,
   };
 });
