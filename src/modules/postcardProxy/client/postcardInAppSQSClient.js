@@ -7,6 +7,7 @@ module.exports = define(
     postcardNotificationSender,
     organisationService,
     userService,
+    organisationAccountService,
     eventService,
     transactionRepository,
     transactionNotesService,
@@ -24,6 +25,15 @@ module.exports = define(
     const shouldSkipForTransactionStatus = ({ executionStatus }) => {
       const { EXECUTION_STATUS } = TRANSACTION;
       return executionStatus == null || executionStatus === EXECUTION_STATUS.SUBMITTED || executionStatus === EXECUTION_STATUS.NOT_EXECUTABLE;
+    };
+
+    const injectOrgAccountIntoTxObj = async ({ accountId, organisationId, transactionObj }) => {
+      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+        accountId,
+        organisationId,
+        isActive: true,
+      });
+      transactionObj.organisationAccount = organisationAccount;
     };
 
     const notifyTransactionStateProgressed = async ({ data }) => {
@@ -48,6 +58,8 @@ module.exports = define(
       } else {
         user = await userService.findUserByUserId(myTx.proposedBy);
       }
+
+      await injectOrgAccountIntoTxObj({ accountId: myTx.accountId, organisationId: myTx.organisationId, transactionObj: myTx });
 
       const organisation = await organisationService.findOrganizationByOrganizationId(myTx.organisationId);
       user.organisation = organisation.get({ plain: true });
