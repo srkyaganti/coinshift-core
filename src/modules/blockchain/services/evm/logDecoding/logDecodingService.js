@@ -65,78 +65,74 @@ module.exports = define(
       }
     };
 
-    const decodeSuperTokenOperation = async ({ networkId, address, log, superToken, erc20Token }) => {
+    const getFlowType = (previousFlowRate, currentFlowRate) => {
+      const zeroFlowRate = bigNumber.wrap(0);
+      if (previousFlowRate === zeroFlowRate && currentFlowRate > zeroFlowRate) {
+        return 'create';
+      }
+      if (previousFlowRate > zeroFlowRate && currentFlowRate === zeroFlowRate) {
+        return 'delete';
+      }
+      return 'update';
+    };
+
+    const getSuperfluidOperationType = (flowType) => {
+      switch (flowType) {
+        case 'create':
+          return constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM;
+        case 'delete':
+          return constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM;
+        case 'update':
+          return constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM;
+        default:
+          return null;
+      }
+    };
+
+    const decodeSuperTokenOperation = async ({ networkId, address, log, superToken, token }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const { cfaAddress } = constants.STREAMING[networkId];
       const cfaContract = new web3RpcInstance.eth.Contract(evm.constantFlowAgreement, cfaAddress);
+      const receiver = `0x${log.topics[2].slice(-40)}`;
 
-      const prevFlowRate = bigNumber.wrap(
-        await cfaContract.methods.getFlow(superToken.address, address, `0x${log.topics[2].slice(-40)}`).call({}, log.blockNumber - 1)
-      );
+      const prevFlowRate = bigNumber.wrap(await cfaContract.methods.getFlow(superToken.address, address, receiver).call({}, log.blockNumber - 1));
       const decodedLog = abiDecoder.decodeLogs([log]);
       const currentFlowRate = bigNumber.wrap(decodedLog[0].events[3].value);
-      const zeroFlowRate = bigNumber.wrap(0);
 
-      // if prevFlowRate = 0 and currentFlowRate > 0 - stream started
-      // if prevFlowRate > 0 and currentFlowRate > 0 - stream updated
-      // if prevFlowRate > 0 and currentFlowRate = 0 - stream stopped
+      const superTokenInfo = {
+        address: superToken.address,
+        symbol: superToken.symbol,
+        decimal: superToken.decimal,
+        logoUrl: token.logoUrl,
+      };
 
-      // TODO: take this from indexer codebase CFAV1OperationBuilder
-      if (prevFlowRate.isZero() && currentFlowRate.isGreaterThan(zeroFlowRate)) {
-        const value = bigNumber.toFixed(currentFlowRate.div(bigNumber.pow(10, superToken.decimal)), superToken.decimal);
-        return {
-          type: constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
-          details: {
-            to: `0x${log.topics[2].slice(-40)}`,
-            token: {
-              name: superToken.name,
-              symbol: superToken.symbol,
-              address: superToken.address,
-              logoUrl: superToken.logoUrl,
-              decimals: superToken.decimal,
-              networkId,
-            },
-            amount: value.toFixed(superToken.decimal),
-            fiatBalance: 0, // TODO: to be implemented
-            fiatConversion: '0', // TODO: to be implemented
-          },
-        };
-      }
+      const tokenInfo = {
+        symbol: token.symbol,
+        address: token.address,
+        decimal: token.decimal,
+        logoUrl: token.logoUrl,
+      };
 
-      if (prevFlowRate.isGreaterThan(zeroFlowRate) && currentFlowRate.isGreaterThan(zeroFlowRate)) {
+      const flowType = getFlowType(prevFlowRate, currentFlowRate);
+      const type = getSuperfluidOperationType(flowType);
 
-      }
-
-
-
+      return {
+        transactionOperationId: `${constants.TRANSACTION.OPERATION_SOURCES.LOGS}#${log.logIndex}`,
+        type,
+        details: {
+          to: receiver,
+          flowRate: currentFlowRate.toString(),
+          flowType,
+          token: tokenInfo,
+          superToken: superTokenInfo,
+        },
+      };
     };
 
     const decodeGnosisSafeOperation = async ({ networkId, log }) => {
       switch (log.topics[0]) {
-        case ADDED_OWNER: {
-          // const owner = `0x${log.data.slice(-40)}`;
-          // const metaInfo = {
-          //   version: "V1",
-          //   newOwner: owner,
-          //   newThreshold: 1, // TODO: to be implemented
-          //   oldThreshold: 1, // TODO: to be implemented
-          //   newOwnersCount: 1, // TODO: to be implemented
-          //   oldOwnersCount: 1, // TODO: to be implemented
-          // };
-          // return {
-          //   type: constants.TRANSACTION.OPERATIONS.ADD_OWNER,
-          //   details: {
-          //     owner,
-          //     metaInfo
-          //   },
-          //   metaInfo,
-          // };
-          return null;
-        }
-        case CHANGED_THRESHOLD: {
-          // TODO: to be implemented
-          return null;
-        }
+        case ADDED_OWNER:
+        case CHANGED_THRESHOLD:
         case REMOVED_OWNER: {
           // TODO: to be implemented
           return null;
