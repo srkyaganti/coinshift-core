@@ -57,11 +57,13 @@ module.exports = define(
       this.setAccount = function (account, org) {
         const { accountAddress, networkId, name: accountName } = account;
         const { name: orgName } = org;
+        const shortAddress = utils.generateShortAddressForDisplay(accountAddress);
+        const displayName = `${accountName ?? ACCOUNT.NAME} (${shortAddress})`;
 
         this.notification.account = {
           address: accountAddress,
           network: networkId,
-          name: accountName ?? ACCOUNT.NAME,
+          name: displayName,
           org_name: orgName,
         };
 
@@ -151,7 +153,6 @@ module.exports = define(
           POSTCARD_SERVICE.NOTIFICATION_TYPES.PROPOSAL_DISCARDED,
           POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SIGNED,
           POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_REJECTION_SIGNED,
-          POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_SUBMITTED,
         ];
         const transactionExecutedTypes = [
           POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED,

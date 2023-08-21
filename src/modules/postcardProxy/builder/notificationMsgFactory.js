@@ -30,9 +30,6 @@ module.exports = define(
           [USER_ACTION_STATUS.APPROVE]: NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SIGNED,
           [USER_ACTION_STATUS.REJECT]: NOTIFICATION_TYPES.TRANSACTION_REJECTION_SIGNED,
         },
-        [EXECUTION_STATUS.SUBMITTED]: {
-          default: NOTIFICATION_TYPES.TRANSACTION_SUBMITTED,
-        },
         [EXECUTION_STATUS.SUCCESSFUL]: {
           [USER_ACTION_STATUS.APPROVE_EXECUTE]: NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED,
         },
@@ -97,14 +94,6 @@ module.exports = define(
           .setApprovals()
           .setRejections()
           .setApplicableActions([NOTIFIED_USER_ACTIONS.APPROVE, NOTIFIED_USER_ACTIONS.REJECT])
-          .build();
-        return notification;
-      },
-      [NOTIFICATION_TYPES.TRANSACTION_SUBMITTED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
-        const builder = new TransactionNotificationBuilder();
-        const notification = builder
-          .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
-          .setApplicableActions([NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION])
           .build();
         return notification;
       },

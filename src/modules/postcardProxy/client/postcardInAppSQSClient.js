@@ -11,7 +11,7 @@ module.exports = define(
     transactionRepository,
     transactionNotesService,
     entityTaggingService,
-    constants: { events },
+    constants: { events, TRANSACTION },
   }) => {
     const sortByUpdatedAt = (transactionUserActions) =>
       transactionUserActions.sort((a, b) => {
@@ -21,12 +21,21 @@ module.exports = define(
         return dateA - dateB;
       });
 
+    const shouldSkipForTransactionStatus = ({ executionStatus }) => {
+      const { EXECUTION_STATUS } = TRANSACTION;
+      return executionStatus == null || executionStatus === EXECUTION_STATUS.SUBMITTED || executionStatus === EXECUTION_STATUS.NOT_EXECUTABLE;
+    };
+
     const notifyTransactionStateProgressed = async ({ data }) => {
       const { transactionId } = data;
       let myTx = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
       myTx = myTx.get({ plain: true });
 
       if (!myTx.organisationId) {
+        return;
+      }
+
+      if (shouldSkipForTransactionStatus({ executionStatus: myTx.executionStatus })) {
         return;
       }
 

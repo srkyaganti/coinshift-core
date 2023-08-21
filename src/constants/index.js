@@ -279,7 +279,6 @@ const POSTCARD_SERVICE = {
     PROPOSAL_DISCARDED: 'transaction-proposal-discarded',
     TRANSACTION_APPROVAL_SIGNED: 'transaction-proposal-signed',
     TRANSACTION_REJECTION_SIGNED: 'transaction-proposal-rejected',
-    TRANSACTION_SUBMITTED: 'transaction-proposal-submitted',
     TRANSACTION_APPROVAL_SUCCEEDED: 'transaction-proposal-onchain-executed',
     TRANSACTION_REJECTION_SUCCEEDED: 'transaction-proposal-onchain-rejected',
     TRANSACTION_FAILED: 'transaction-proposal-onchain-failed',
