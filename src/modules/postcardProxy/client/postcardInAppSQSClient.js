@@ -37,9 +37,12 @@ module.exports = define(
     };
 
     const notifyTransactionStateProgressed = async ({ data }) => {
-      const { transactionId } = data;
-      let myTx = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
-      myTx = myTx.get({ plain: true });
+      if (!data.transactionObj) {
+        return;
+      }
+
+      const { transactionObj: myTx } = data;
+      const { id: transactionId } = myTx;
 
       if (!myTx.organisationId) {
         return;
@@ -59,6 +62,7 @@ module.exports = define(
         user = await userService.findUserByUserId(myTx.proposedBy);
       }
 
+      // TODO: if recent user action is APPROVE_EXECUTE && user-action as APPROVE does not exist -> emit extra event for approval action / same for rejection.
       await injectOrgAccountIntoTxObj({ accountId: myTx.accountId, organisationId: myTx.organisationId, transactionObj: myTx });
 
       const organisation = await organisationService.findOrganizationByOrganizationId(myTx.organisationId);
@@ -78,7 +82,11 @@ module.exports = define(
         myTx.notes = transactionNote?.[0]?.notes;
       }
 
-      const message = await notificationMsgFactory.generateTransactionNotificationMsg({ transactionInfo: myTx, user });
+      const message = await notificationMsgFactory.generateTransactionNotificationMsg({ transactionInfo: myTx, user, recentTxUserAction });
+      if (!message) {
+        return;
+      }
+
       await postcardNotificationSender.publish(message.notification_type, message);
       return message;
     };
