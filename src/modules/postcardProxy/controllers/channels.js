@@ -12,7 +12,6 @@ module.exports = () => {
     postCardApiGateway,
     userContextMiddleware,
     authenticateMiddleware,
-    postcardInAppSQSClient,
   } = container.cradle;
 
   router.get('/organisation', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
