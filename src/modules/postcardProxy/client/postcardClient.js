@@ -1,18 +1,16 @@
 const { define } = require('src/containerHelper');
 
 module.exports = define(
-  'postcardInAppSQSClient',
+  'postcardClient',
   ({
     notificationMsgFactory,
     postcardNotificationSender,
     organisationService,
     userService,
     organisationAccountService,
-    eventService,
-    transactionRepository,
     transactionNotesService,
     entityTaggingService,
-    constants: { events, TRANSACTION },
+    constants: { TRANSACTION },
   }) => {
     const sortByUpdatedAt = (transactionUserActions) =>
       transactionUserActions.sort((a, b) => {
@@ -36,54 +34,57 @@ module.exports = define(
       transactionObj.organisationAccount = organisationAccount;
     };
 
-    const notifyTransactionStateProgressed = async ({ data }) => {
-      if (!data.transactionObj) {
-        return;
+    const notifyTransactionStateProgressed = async ({ transactionObj }) => {
+      if (!transactionObj) {
+        return null;
       }
 
-      const { transactionObj: myTx } = data;
-      const { id: transactionId } = myTx;
+      const { id: transactionId } = transactionObj;
 
-      if (!myTx.organisationId) {
-        return;
+      if (!transactionObj.organisationId) {
+        return null;
       }
 
-      if (shouldSkipForTransactionStatus({ executionStatus: myTx.executionStatus })) {
-        return;
+      if (shouldSkipForTransactionStatus({ executionStatus: transactionObj.executionStatus })) {
+        return null;
       }
 
-      const sortedTxUserActions = sortByUpdatedAt(myTx.transaction_user_actions);
-      myTx.transaction_user_actions = sortedTxUserActions;
+      const sortedTxUserActions = sortByUpdatedAt(transactionObj.transaction_user_actions);
+      transactionObj.transaction_user_actions = sortedTxUserActions;
       const recentTxUserAction = sortedTxUserActions.length > 0 ? sortedTxUserActions[sortedTxUserActions.length - 1] : null;
       let user = null;
       if (recentTxUserAction) {
         user = recentTxUserAction.user;
       } else {
-        user = await userService.findUserByUserId(myTx.proposedBy);
+        user = await userService.findUserByUserId(transactionObj.proposedBy);
       }
 
-      await injectOrgAccountIntoTxObj({ accountId: myTx.accountId, organisationId: myTx.organisationId, transactionObj: myTx });
+      await injectOrgAccountIntoTxObj({
+        accountId: transactionObj.accountId,
+        organisationId: transactionObj.organisationId,
+        transactionObj: transactionObj,
+      });
 
-      const organisation = await organisationService.findOrganizationByOrganizationId(myTx.organisationId);
+      const organisation = await organisationService.findOrganizationByOrganizationId(transactionObj.organisationId);
       user.organisation = organisation.get({ plain: true });
 
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({
         ids: [transactionId],
-        organisationId: myTx.organisationId,
+        organisationId: transactionObj.organisationId,
       });
-      myTx.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
+      transactionObj.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
 
       const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({
         transactionId,
-        organisationId: myTx.organisationId,
+        organisationId: transactionObj.organisationId,
       });
       if (transactionNote) {
-        myTx.notes = transactionNote?.[0]?.notes;
+        transactionObj.notes = transactionNote?.[0]?.notes;
       }
 
-      const message = await notificationMsgFactory.generateTransactionNotificationMsg({ transactionInfo: myTx, user, recentTxUserAction });
+      const message = await notificationMsgFactory.generateTransactionNotificationMsg({ transactionInfo: transactionObj, user, recentTxUserAction });
       if (!message) {
-        return;
+        return null;
       }
 
       await postcardNotificationSender.publish(message.notification_type, message);
@@ -91,10 +92,7 @@ module.exports = define(
     };
 
     return {
-      notifyTransactionStateProgressed: eventService.subscribeToAppEvent(
-        [events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED],
-        notifyTransactionStateProgressed
-      ),
+      notifyTransactionStateProgressed,
     };
   }
 );
