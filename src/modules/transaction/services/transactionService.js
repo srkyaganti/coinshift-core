@@ -398,7 +398,7 @@ module.exports = define(
 
       // notification
       const transactionObjForPostcard = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
-      await postcardClient.notifyTransactionStateProgressed( { transactionObj: transactionObjForPostcard.get({ plain: true })  });
+      await postcardClient.notifyTransactionStateProgressed({ transactionObj: transactionObjForPostcard.get({ plain: true }) });
 
       const eventName = transactionUtilService.getCreateNotificationEventName({ transactionType, isProposal });
       const message = await transactionUtilService.getNotificationMessage({
@@ -748,7 +748,7 @@ module.exports = define(
         ].includes(transactionDetails.transactionType)
       ) {
         const transactionObjForPostcard = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
-        await postcardClient.notifyTransactionStateProgressed( { transactionObj: transactionObjForPostcard.get({ plain: true })  });
+        await postcardClient.notifyTransactionStateProgressed({ transactionObj: transactionObjForPostcard.get({ plain: true }) });
         const eventName = action;
         const { accountId, executionStatus, transactionType } = transactionDetails;
         const message = await transactionUtilService.getNotificationMessage({
