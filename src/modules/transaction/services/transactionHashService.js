@@ -19,6 +19,7 @@ module.exports = define(
     cls,
     streamPayoutService,
     gnosisService,
+    postcardClient,
   }) => {
     const captureTransactionAccountAddress = async ({ data }) => {
       const { transactionHash, entityId, walletAddress, organisationId, userId } = data;
@@ -369,7 +370,8 @@ module.exports = define(
           transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT ||
           transactionDetails.transactionType === TRANSACTION.TRANSACTION_TYPES.COINSHIFT_APPS
         ) {
-          await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId });
+          const transactionObjForPostcard = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+          await postcardClient.notifyTransactionStateProgressed({ transactionObj: transactionObjForPostcard.get({ plain: true }) });
 
           await eventService.publishAppEvent(eventName, {
             account: { id: transactionDetails.accountId, networkId, name: accountInfo.name, accountAddress: accountInfo.accountAddress },

@@ -3,13 +3,7 @@ const { NOTIFIED_USER_ACTIONS } = require('./constants');
 
 module.exports = define(
   'notificationMsgFactory',
-  ({
-    constants: { POSTCARD_SERVICE, TRANSACTION, POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE },
-    CustomError,
-    transactionNotificationBuilder,
-    gnosisService,
-    transactionUserService,
-  }) => {
+  ({ constants: { POSTCARD_SERVICE, TRANSACTION }, transactionNotificationBuilder, gnosisService }) => {
     const NAN_USER_ACTION = 'NAN_USER_ACTION';
     const { NOTIFICATION_TYPES } = POSTCARD_SERVICE;
     const { TransactionNotificationBuilder } = transactionNotificationBuilder;
@@ -30,9 +24,6 @@ module.exports = define(
           [USER_ACTION_STATUS.APPROVE]: NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SIGNED,
           [USER_ACTION_STATUS.REJECT]: NOTIFICATION_TYPES.TRANSACTION_REJECTION_SIGNED,
         },
-        [EXECUTION_STATUS.SUBMITTED]: {
-          default: NOTIFICATION_TYPES.TRANSACTION_SUBMITTED,
-        },
         [EXECUTION_STATUS.SUCCESSFUL]: {
           [USER_ACTION_STATUS.APPROVE_EXECUTE]: NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED,
         },
@@ -46,14 +37,6 @@ module.exports = define(
 
       const actionStatusMapping = notificationTypeMapping[executionStatus];
       const notificationType = actionStatusMapping ? actionStatusMapping[userActionStatus] || actionStatusMapping.default : undefined;
-
-      if (!notificationType) {
-        throw new CustomError(
-          POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE.code,
-          POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE.status,
-          `for executionStatus "${executionStatus}" and userActionStatus "${userActionStatus}"`
-        );
-      }
 
       return notificationType;
     };
@@ -100,14 +83,6 @@ module.exports = define(
           .build();
         return notification;
       },
-      [NOTIFICATION_TYPES.TRANSACTION_SUBMITTED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
-        const builder = new TransactionNotificationBuilder();
-        const notification = builder
-          .setBaseProps({ transactionInfo, user, notificationType, accountSignersThreshold })
-          .setApplicableActions([NOTIFIED_USER_ACTIONS.VIEW_TRANSACTION])
-          .build();
-        return notification;
-      },
       [NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED]({ transactionInfo, user, notificationType, accountSignersThreshold }) {
         const builder = new TransactionNotificationBuilder();
         const notification = builder
@@ -143,10 +118,11 @@ module.exports = define(
       return threshold;
     };
 
-    async function generateTransactionNotificationMsg({ transactionInfo, user }) {
-      const txUserActions = transactionInfo.transaction_user_actions;
-      const recentTxUserAction = txUserActions.length > 0 ? txUserActions[txUserActions.length - 1] : null;
+    async function generateTransactionNotificationMsg({ transactionInfo, user, recentTxUserAction }) {
       const notificationType = detectNotificationType(transactionInfo.executionStatus, recentTxUserAction ? recentTxUserAction.action : null);
+      if (!notificationType) {
+        return null;
+      }
 
       const { accountAddress, networkId } = transactionInfo.account;
       const accountSignersThreshold = await getAccountThreshold({ accountAddress, networkId });

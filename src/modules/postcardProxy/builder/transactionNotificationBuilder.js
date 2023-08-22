@@ -26,7 +26,7 @@ module.exports = define(
         this.notification.view_tx_deep_link = `${COINSHIFT_BASE_URL}/organisations/${this.input.org.slug}/transactions/${this.input.transaction.id}`;
 
         this.setUser(this.input.user);
-        this.setAccount(this.input.account, this.input.org);
+        this.setAccount(this.input.account, this.input.org, this.input.transaction.organisationAccount);
         this.setTimestamp(notificationType);
 
         return this;
@@ -48,20 +48,23 @@ module.exports = define(
         this.notification.performed_by_user = {
           address: walletAddress,
           name,
-          displayName: `${name} (${shortAddress})`,
+          display_name: `${name} (${shortAddress})`,
         };
 
         return this;
       };
 
-      this.setAccount = function (account, org) {
-        const { accountAddress, networkId, name: accountName } = account;
+      this.setAccount = function (account, org, orgAccount) {
+        const { accountAddress, networkId } = account;
+        const { accountName } = orgAccount;
         const { name: orgName } = org;
+        const shortAddress = utils.generateShortAddressForDisplay(accountAddress);
+        const displayName = `${accountName ?? ACCOUNT.NAME} (${shortAddress})`;
 
         this.notification.account = {
           address: accountAddress,
           network: networkId,
-          name: accountName ?? ACCOUNT.NAME,
+          name: displayName,
           org_name: orgName,
         };
 
@@ -151,7 +154,6 @@ module.exports = define(
           POSTCARD_SERVICE.NOTIFICATION_TYPES.PROPOSAL_DISCARDED,
           POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SIGNED,
           POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_REJECTION_SIGNED,
-          POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_SUBMITTED,
         ];
         const transactionExecutedTypes = [
           POSTCARD_SERVICE.NOTIFICATION_TYPES.TRANSACTION_APPROVAL_SUCCEEDED,
