@@ -48,7 +48,7 @@ module.exports = define(
         this.notification.performed_by_user = {
           address: walletAddress,
           name,
-          displayName: `${name} (${shortAddress})`,
+          display_name: `${name} (${shortAddress})`,
         };
 
         return this;

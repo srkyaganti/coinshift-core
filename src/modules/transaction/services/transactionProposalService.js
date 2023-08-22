@@ -115,7 +115,11 @@ module.exports = define(
         userId: data.userId,
         transactionDetails,
       });
-      await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId: data.transactionId });
+
+      const transactionObjForPostcard = await transactionRepository.findTransactionInfoByTransactionId(data.transactionId);
+      await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, {
+        transactionObj: transactionObjForPostcard.get({ plain: true }),
+      });
       // create transaction or proposal
       await eventService.publishAppEvent(eventName, {
         account: { id: transactionDetails.accountId, ...transactionDetails.account },

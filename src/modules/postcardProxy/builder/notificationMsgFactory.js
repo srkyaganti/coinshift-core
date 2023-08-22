@@ -44,14 +44,6 @@ module.exports = define(
       const actionStatusMapping = notificationTypeMapping[executionStatus];
       const notificationType = actionStatusMapping ? actionStatusMapping[userActionStatus] || actionStatusMapping.default : undefined;
 
-      if (!notificationType) {
-        throw new CustomError(
-          POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE.code,
-          POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE.status,
-          `for executionStatus "${executionStatus}" and userActionStatus "${userActionStatus}"`
-        );
-      }
-
       return notificationType;
     };
 
@@ -132,10 +124,11 @@ module.exports = define(
       return threshold;
     };
 
-    async function generateTransactionNotificationMsg({ transactionInfo, user }) {
-      const txUserActions = transactionInfo.transaction_user_actions;
-      const recentTxUserAction = txUserActions.length > 0 ? txUserActions[txUserActions.length - 1] : null;
+    async function generateTransactionNotificationMsg({ transactionInfo, user, recentTxUserAction }) {
       const notificationType = detectNotificationType(transactionInfo.executionStatus, recentTxUserAction ? recentTxUserAction.action : null);
+      if (!notificationType) {
+        return null;
+      }
 
       const { accountAddress, networkId } = transactionInfo.account;
       const accountSignersThreshold = await getAccountThreshold({ accountAddress, networkId });
