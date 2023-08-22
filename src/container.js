@@ -17,7 +17,7 @@ const abis = require('../resources/abis');
 const gnosisAssets = require('./modules/blockchain/services/evm/gnosis/assets');
 const notificationMsgFactory = require('./modules/postcardProxy/builder/notificationMsgFactory');
 const transactionNotificationBuilder = require('./modules/postcardProxy/builder/transactionNotificationBuilder');
-const postcardInAppSQSClient = require('./modules/postcardProxy/client/postcardInAppSQSClient');
+const postcardClient = require('./modules/postcardProxy/client/postcardClient');
 
 const errorHandlerMiddleware = require('./interfaces/http/middlewares/errorHandler');
 const authenticateMiddleware = require('./interfaces/http/middlewares/authenticateMiddleware');
@@ -117,7 +117,7 @@ container.register({
 container.register({
   notificationMsgFactory: asFunction(notificationMsgFactory).singleton(),
   transactionNotificationBuilder: asFunction(transactionNotificationBuilder).singleton(),
-  postcardInAppSQSClient: asFunction(postcardInAppSQSClient).singleton(),
+  postcardClient: asFunction(postcardClient).singleton(),
 });
 
 // EVENT CHANNEL INFRA

@@ -3,13 +3,7 @@ const { NOTIFIED_USER_ACTIONS } = require('./constants');
 
 module.exports = define(
   'notificationMsgFactory',
-  ({
-    constants: { POSTCARD_SERVICE, TRANSACTION, POSTCARD_NON_DETECTABLE_NOTIFICATION_TYPE },
-    CustomError,
-    transactionNotificationBuilder,
-    gnosisService,
-    transactionUserService,
-  }) => {
+  ({ constants: { POSTCARD_SERVICE, TRANSACTION }, transactionNotificationBuilder, gnosisService }) => {
     const NAN_USER_ACTION = 'NAN_USER_ACTION';
     const { NOTIFICATION_TYPES } = POSTCARD_SERVICE;
     const { TransactionNotificationBuilder } = transactionNotificationBuilder;
