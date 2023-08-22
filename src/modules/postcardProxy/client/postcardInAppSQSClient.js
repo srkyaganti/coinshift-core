@@ -62,7 +62,6 @@ module.exports = define(
         user = await userService.findUserByUserId(myTx.proposedBy);
       }
 
-      // TODO: if recent user action is APPROVE_EXECUTE && user-action as APPROVE does not exist -> emit extra event for approval action / same for rejection.
       await injectOrgAccountIntoTxObj({ accountId: myTx.accountId, organisationId: myTx.organisationId, transactionObj: myTx });
 
       const organisation = await organisationService.findOrganizationByOrganizationId(myTx.organisationId);
