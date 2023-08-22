@@ -26,20 +26,17 @@ module.exports = define(
     };
 
     const injectOrgAccountIntoTxObj = async ({ accountId, organisationId, transactionObj }) => {
-      const organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
+      transactionObj.organisationAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
         accountId,
         organisationId,
         isActive: true,
       });
-      transactionObj.organisationAccount = organisationAccount;
     };
 
     const notifyTransactionStateProgressed = async ({ transactionObj }) => {
       if (!transactionObj) {
         return null;
       }
-
-      const { id: transactionId } = transactionObj;
 
       if (!transactionObj.organisationId) {
         return null;
@@ -52,7 +49,7 @@ module.exports = define(
       const sortedTxUserActions = sortByUpdatedAt(transactionObj.transaction_user_actions);
       transactionObj.transaction_user_actions = sortedTxUserActions;
       const recentTxUserAction = sortedTxUserActions.length > 0 ? sortedTxUserActions[sortedTxUserActions.length - 1] : null;
-      let user = null;
+      let user;
       if (recentTxUserAction) {
         user = recentTxUserAction.user;
       } else {
@@ -62,20 +59,20 @@ module.exports = define(
       await injectOrgAccountIntoTxObj({
         accountId: transactionObj.accountId,
         organisationId: transactionObj.organisationId,
-        transactionObj: transactionObj,
+        transactionObj,
       });
 
       const organisation = await organisationService.findOrganizationByOrganizationId(transactionObj.organisationId);
       user.organisation = organisation.get({ plain: true });
 
       const tags = await entityTaggingService.getResourceTagByEntityIdsOrganisationId({
-        ids: [transactionId],
+        ids: [transactionObj.id],
         organisationId: transactionObj.organisationId,
       });
       transactionObj.tags = tags.size > 0 ? Array.from(...tags.values()) : [];
 
       const transactionNote = await transactionNotesService.getTransactionByTransactionIdOrgId({
-        transactionId,
+        transactionId: transactionObj.id,
         organisationId: transactionObj.organisationId,
       });
       if (transactionNote) {
