@@ -58,6 +58,7 @@ module.exports = define(
     evmDataDecodingService,
     evmOperationEncodingService,
     userOrganisationRepository,
+    postcardClient,
     date: moment,
   }) => {
     const OWNER_OPERATIONS = new Set([
@@ -400,7 +401,9 @@ module.exports = define(
       })();
 
       // notification
-      await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId });
+      const transactionObjForPostcard = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+      await postcardClient.notifyTransactionStateProgressed({ transactionObj: transactionObjForPostcard.get({ plain: true }) });
+
       const eventName = transactionUtilService.getCreateNotificationEventName({ transactionType, isProposal });
       const message = await transactionUtilService.getNotificationMessage({
         executionStatus,
@@ -748,8 +751,8 @@ module.exports = define(
           TRANSACTION.TRANSACTION_TYPES.WALLET_CONNECT,
         ].includes(transactionDetails.transactionType)
       ) {
-        await eventService.publishAppEvent(events.POSTCARD_CLIENT.TRANSACTION_STATUS_CHANGED, { transactionId }); // todo : skip final status
-
+        const transactionObjForPostcard = await transactionRepository.findTransactionInfoByTransactionId(transactionId);
+        await postcardClient.notifyTransactionStateProgressed({ transactionObj: transactionObjForPostcard.get({ plain: true }) });
         const eventName = action;
         const { accountId, executionStatus, transactionType } = transactionDetails;
         const message = await transactionUtilService.getNotificationMessage({
