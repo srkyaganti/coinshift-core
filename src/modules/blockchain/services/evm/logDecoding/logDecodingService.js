@@ -22,6 +22,7 @@ module.exports = define(
     superTokenRepository,
     nativeTokenUtilService,
     web3,
+    date,
   }) => {
     abiDecoder.addABI(evm.erc20);
     abiDecoder.addABI(evm.constantFlowAgreement);
@@ -67,6 +68,7 @@ module.exports = define(
 
     const getFlowType = (previousFlowRate, currentFlowRate) => {
       const zeroFlowRate = bigNumber.wrap(0);
+      // TODO: convert this to bignumber checks
       if (previousFlowRate === zeroFlowRate && currentFlowRate > zeroFlowRate) {
         return 'create';
       }
@@ -126,6 +128,14 @@ module.exports = define(
           token: tokenInfo,
           superToken: superTokenInfo,
         },
+        stream_payout: {
+          sender: address,
+          receiver,
+          tokenAddress: superToken.address,
+          isActive: flowType !== 'delete',
+          startStreamTimeStamp: flowType !== 'delete' ? date.timestampToDate(log.timestamp) : null,
+          // TODO: other fields to be implemented/evaluated
+        },
       };
     };
 
@@ -164,7 +174,7 @@ module.exports = define(
       }
     };
 
-    const decodeTransactionLogs = async ({ networkId, address, logs }) => {
+    const getTransactionOperations = async ({ networkId, address, logs }) => {
       // const decodedLogs = abiDecoder.decodeLogs(logs);
       //
       // if (decodedLogs.length === 0) {
@@ -199,8 +209,8 @@ module.exports = define(
             networkId === 137 &&
             log.address === constants.STREAMING[networkId].cfaAddress &&
             log.topics[0] === CFA_FLOW_UPDATED &&
-            superTokenAddresses.has(log.topics[1]) &&
-            `0x${log.topics[1].slice(-40)}` === address
+            superTokenAddresses.has(`0x${log.topics[1].slice(-40)}`) &&
+            `0x${log.topics[2].slice(-40)}` === address
           ) {
             return decodeSuperTokenOperation({
               log,
@@ -220,6 +230,6 @@ module.exports = define(
       return transformedOperations.filter((item) => item !== null);
     };
 
-    return { decodeTransactionLogs };
+    return { getTransactionOperations };
   }
 );

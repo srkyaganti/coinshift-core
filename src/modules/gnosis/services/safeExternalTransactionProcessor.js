@@ -12,10 +12,18 @@ module.exports = define(
     gnosisApiTransactionsService,
     web3,
     transactionRepository,
+    transactionOperationRepository,
     transactionUtilService,
     date,
+    logDecodingService,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
+    const SUPERFLUID_OPERATIONS = [
+      constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+      constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
+      constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
+    ];
+
     const createTransaction = async ({ accountId, networkId, transactionReceipt }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
@@ -44,6 +52,16 @@ module.exports = define(
         const transactionId = transaction.id;
 
         // TODO: create transaction operations using decoding
+        const transactionOperations = logDecodingService.getTransactionOperations({ networkId, address, logs: transactionReceipt.logs });
+        transactionOperations.forEach((o) => {
+          o.transactionId = transactionId;
+        });
+
+        const superfluidOperations = transactionOperations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type));
+        const nonSuperfluidOperations = transactionOperations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type));
+
+        await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
+        await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
       })();
     };
 
