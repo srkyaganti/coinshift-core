@@ -1,4 +1,5 @@
 const { define } = require('src/containerHelper');
+const _ = require('lodash');
 
 /**
  * This is a subset of module:: webhookConsumer
@@ -14,56 +15,31 @@ module.exports = define(
     transactionRepository,
     transactionUtilService,
     date,
+    gnosisUtils,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
-    const createTransaction = async ({ accountId, networkId, transactionReceipt }) => {
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+    const process = async ({ accountId, networkId, address, safeTxHash, txHash }) => {
+      const safeMultiSigTxns = (
+        await gnosisApiTransactionsService.getMultiSigTransactions({
+          networkId,
+          safeAddress: address,
+          filters: {
+            transaction_hash: txHash,
+          },
+          limit: 1,
+        })
+      )
+        .filter(({ safe }) => safe === address)
+        // we only want to process pending transactions using this processor
+        .filter(({ isExecuted }) => !isExecuted);
 
-      const { transactionHash } = transactionReceipt;
-
-      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxnReceipt(networkId, transactionReceipt);
-
-      const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
-      const executedAt = date.timestampToDate(block.timestamp);
-
-      await dbTransactionHook(async () => {
-        const transaction = transactionRepository.create({
-          accountId,
-          transactionHash,
-          subTransactionId: 0,
-          origin: constants.TRANSACTION.ORIGIN.GNOSIS_WEBHOOK,
-          executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
-          direction: constants.TRANSACTION.DIRECTION.UNKNOWN, // TODO: update this after building operations
-          executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-          transactionFee,
-          createdAt: executedAt,
-          executedAt,
-          submittedAt: executedAt,
-        });
-
-        const transactionId = transaction.id;
-
-        // TODO: create transaction operations using decoding
-      })();
-    };
-
-    const process = async ({ accountId, networkId, address, txHash }) => {
-      const safeMultiSigTxns = await gnosisApiTransactionsService.getMultiSigTransactions({
-        networkId,
-        safeAddress: address,
-        filters: {
-          transaction_hash: txHash,
-        },
-        limit: 1,
-      });
-
-      if (safeMultiSigTxns.some(({ safe }) => safe.toLowerCase() === address.toLowerCase())) {
-        // If this is a safe transaction, it will be processed by the gnosisSafeExecutedTransactionProcessor module
-        // So we skip it here
+      if (safeMultiSigTxns.length === 0) {
+        // there are no transactions to be processed
         return;
       }
 
-      // From henceforth, we are only dealing with external transactions
+      // From henceforth, we are only dealing with pending safe transactions
+      // the required operations are to either create a transaction or update the transaction with user actions
 
       // If the transaction already exists in our db, we skip it
       const dbTxns = await transactionRepository.findAllBy(['id'], { accountId, transactionHash: txHash }, { raw: true });

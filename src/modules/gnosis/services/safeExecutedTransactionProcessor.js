@@ -17,8 +17,7 @@ module.exports = define(
     transactionUtilService,
     date,
     logDecodingService,
-    userRepository,
-    userService,
+    gnosisUtils,
     userActionRepository,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
@@ -35,48 +34,6 @@ module.exports = define(
 
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
 
-    const buildUserActions = async ({ safeTx, isRejectTxn }) => {
-      const result = [];
-
-      for (const confirmation of safeTx.confirmations) {
-        const { owner, submissionDate, transactionHash, signature } = confirmation;
-
-        // eslint-disable-next-line no-nested-ternary
-        const action = isRejectTxn
-          ? transactionHash
-            ? constants.TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE
-            : constants.TRANSACTION.USER_ACTION_STATUS.REJECT
-          : transactionHash
-          ? constants.TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE
-          : constants.TRANSACTION.USER_ACTION_STATUS.APPROVE;
-
-        const user = userRepository.findBy(['id'], { walletAddress: owner });
-        let userId;
-        if (user) {
-          userId = user.id;
-        } else {
-          const newUser = {
-            walletAddress: owner,
-            name: '',
-            user_additional_info: { isVerified: 0 },
-          };
-          const newUserSequelizeRes = await userService.bulkCreateUsers([newUser]);
-          userId = newUserSequelizeRes[0].id;
-          userRepository.create({});
-        }
-
-        result.push({
-          userId,
-          signingAddress: owner,
-          signature,
-          createdAt: submissionDate,
-          action,
-        });
-      }
-
-      return result;
-    };
-
     const updateTransaction = async ({ networkId, address, dbTx, safeTx, executionStatus, transactionReceipt, safeTxsInBlock, isRejectTxn }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
@@ -86,6 +43,23 @@ module.exports = define(
 
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
+
+      const superfluidOperations = [];
+      const nonSuperfluidOperations = [];
+
+      if (dbTx.origin === constants.TRANSACTION.ORIGIN.GNOSIS_API) {
+        const operations = await logDecodingService.getTransactionOperations({
+          networkId,
+          address,
+          logs: transactionReceipt.logs,
+        });
+        operations.forEach((o) => {
+          o.transactionId = dbTx.id;
+        });
+
+        superfluidOperations.push(...operations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type)));
+        nonSuperfluidOperations.push(...operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type)));
+      }
 
       await dbTransactionHook(async () => {
         transactionRepository.update(
@@ -100,23 +74,11 @@ module.exports = define(
         );
 
         if (dbTx.origin === constants.TRANSACTION.ORIGIN.GNOSIS_API) {
-          const operations = await logDecodingService.getTransactionOperations({
-            networkId,
-            address,
-            logs: transactionReceipt.logs,
-          });
-          operations.forEach((o) => {
-            o.transactionId = dbTx.id;
-          });
-
-          const superfluidOperations = operations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type));
-          const nonSuperfluidOperations = operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type));
-
           await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
           await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
         }
 
-        const userActions = await buildUserActions({ safeTx, isRejectTxn });
+        const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
         userActions.forEach((userAction) => {
           userAction.transactionId = dbTx.id;
         });
@@ -133,6 +95,12 @@ module.exports = define(
 
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
+
+      const transactionOperations = await logDecodingService.getTransactionOperations({
+        networkId,
+        address,
+        logs: transactionReceipt.logs,
+      });
 
       await dbTransactionHook(async () => {
         const transaction = transactionRepository.create({
@@ -163,11 +131,6 @@ module.exports = define(
 
         const transactionId = transaction.id;
 
-        const transactionOperations = await logDecodingService.getTransactionOperations({
-          networkId,
-          address,
-          logs: transactionReceipt.logs,
-        });
         transactionOperations.forEach((o) => {
           o.transactionId = transactionId;
         });
@@ -178,7 +141,7 @@ module.exports = define(
         await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
         await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
 
-        const userActions = await buildUserActions({ safeTx, isRejectTxn });
+        const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
         userActions.forEach((userAction) => {
           userAction.transactionId = transactionId;
         });

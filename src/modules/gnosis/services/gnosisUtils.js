@@ -1,10 +1,12 @@
 const { define } = require('src/containerHelper');
 const chunk = require('lodash/chunk');
 
-module.exports = define('gnosisUtils', ({ logger }) => {
+module.exports = define('gnosisUtils', ({ logger, constants, userService }) => {
   const nonceAbi = [
     { inputs: [], name: 'nonce', outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
   ];
+
+  const EMPTY_STATES = ['0', 0, '', '0x', null, undefined];
 
   const getSafesNonceAtBlock = async ({ requests, networkWeb3 }) => {
     return new Promise(async (resolve) => {
@@ -73,7 +75,51 @@ module.exports = define('gnosisUtils', ({ logger }) => {
     });
   };
 
+  const buildUserActionsFromSafeTx = async (safeTx) => {
+    const result = [];
+
+    const isRejectTxn = EMPTY_STATES.includes(safeTx.data) && EMPTY_STATES.includes(safeTx.value);
+
+    for (const confirmation of (safeTx?.confirmations ?? [])) {
+      const { owner, submissionDate, transactionHash, signature } = confirmation;
+
+      // eslint-disable-next-line no-nested-ternary
+      const action = isRejectTxn
+        ? transactionHash
+          ? constants.TRANSACTION.USER_ACTION_STATUS.REJECT_EXECUTE
+          : constants.TRANSACTION.USER_ACTION_STATUS.REJECT
+        : transactionHash
+          ? constants.TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE
+          : constants.TRANSACTION.USER_ACTION_STATUS.APPROVE;
+
+      const user = userService.findUserByWalletAddress(owner);
+      let userId;
+      if (user) {
+        userId = user.id;
+      } else {
+        const newUser = {
+          walletAddress: owner,
+          name: '',
+          user_additional_info: { isVerified: 0 },
+        };
+        const newUserSequelizeRes = await userService.bulkCreateUsers([newUser]);
+        userId = newUserSequelizeRes[0].id;
+      }
+
+      result.push({
+        userId,
+        signingAddress: owner,
+        signature,
+        createdAt: submissionDate,
+        action,
+      });
+    }
+
+    return result;
+  };
+
   return {
     getSafesNonceAtBlock,
+    buildUserActionsFromSafeTx,
   };
 });
