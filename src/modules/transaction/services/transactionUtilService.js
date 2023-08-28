@@ -1,6 +1,5 @@
 const { define } = require('src/containerHelper');
 const { Op, fn, literal } = require('sequelize');
-const _ = require('lodash');
 
 module.exports = define(
   'transactionUtilService',
@@ -307,7 +306,7 @@ module.exports = define(
       return finalSignature;
     };
 
-    const calculateTransactionFeeFromTxnReceipt = (networkId, transactionReceipt) => {
+    const calculateTransactionFeeFromTxReceipt = (networkId, transactionReceipt) => {
       switch (networkId) {
         case 10: {
           const { effectiveGasPrice, l1FeeScalar, l1GasPrice, l1GasUsed, gasUsed } = transactionReceipt;
@@ -327,7 +326,7 @@ module.exports = define(
     const calculateTransactionFee = async (networkId, transactionHash) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(transactionHash);
-      return calculateTransactionFeeFromTxnReceipt(networkId, transactionReceipt);
+      return calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
     };
 
     const _getTransactionRealTimeData = async ({ transactionInfo, owners, threshold, loggedInUserId, walletAddress, organisationId }) => {
@@ -745,7 +744,7 @@ module.exports = define(
       return filtersArr;
     };
 
-    const calculateStreamedAmount = ({ startStreamTimeStamp, streamedAmount, token, flowRate }) => {
+    const calculateStreamedAmount = ({ startStreamTimeStamp, streamedAmount, flowRate }) => {
       const duration = date.difference(startStreamTimeStamp, Date.now());
       streamedAmount = bigNumber.add(streamedAmount, bigNumber.wrap(duration * (flowRate / 10 ** 18)).toFixed(18)).toFixed(8);
       return streamedAmount;
@@ -926,7 +925,7 @@ module.exports = define(
       getAllTransactionHash,
       getIncomingAndOutgoingTransactions,
       transactionSignatureVerification,
-      calculateTransactionFeeFromTxnReceipt,
+      calculateTransactionFeeFromTxReceipt,
       calculateTransactionFee,
       createTransactionSnapshot: eventService.subscribeToAppEvent([events.SNAPSHOT.TRANSACTION], createTransactionSnapshot),
       getTransactionSnaphotOrRealTimeData,

@@ -175,12 +175,6 @@ module.exports = define(
     };
 
     const getTransactionOperations = async ({ networkId, address, logs }) => {
-      // const decodedLogs = abiDecoder.decodeLogs(logs);
-      //
-      // if (decodedLogs.length === 0) {
-      //   return [];
-      // }
-
       const erc20Tokens = await networkTokenRepository.findAllBy(
         ['id', 'networkId', 'address', 'name', 'symbol', 'decimal', 'logoUrl', 'priceSourceId'],
         { networkId },

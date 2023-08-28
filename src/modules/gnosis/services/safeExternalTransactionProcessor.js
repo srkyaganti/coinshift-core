@@ -24,12 +24,12 @@ module.exports = define(
       constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_UPDATE_STREAM,
     ];
 
-    const createTransaction = async ({ accountId, networkId, transactionReceipt }) => {
+    const createTransaction = async ({ accountId, address, networkId, transactionReceipt }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
       const { transactionHash } = transactionReceipt;
 
-      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxnReceipt(networkId, transactionReceipt);
+      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
 
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
@@ -98,7 +98,7 @@ module.exports = define(
       }
 
       // If the transaction is not present in our db, we create it
-      await createTransaction({ accountId, networkId, transactionReceipt });
+      await createTransaction({ accountId, address, networkId, transactionReceipt });
     };
 
     return {

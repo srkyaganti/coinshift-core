@@ -18,7 +18,7 @@ module.exports = define(
     httpClient,
     transactionRepository,
     web3,
-    config,
+    gnosisUtils,
     gnosisAssets,
     transactionUserActionRepository,
     signingService,
@@ -28,25 +28,6 @@ module.exports = define(
   }) => {
     const SIMPLE_SIGN = 'simpleSign';
     const EIP_721_SIGN = 'eip712Sign';
-
-    const getContractTransactionHash = async ({
-      networkId,
-      safeAddress,
-      to,
-      value,
-      data,
-      operation,
-      gasToken,
-      safeTxGas,
-      baseGas,
-      gasPrice,
-      refundReceiver,
-      nonce,
-    }) => {
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-      const contract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
-      return contract.methods.getTransactionHash(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, nonce).call();
-    };
 
     const getTransactionBySafeTxHash = async ({ safeTxHash, networkId }) => {
       try {
@@ -103,7 +84,7 @@ module.exports = define(
     }) => {
       const safeTxHash =
         contractTransactionHash ??
-        (await getContractTransactionHash({
+        (await gnosisUtils.getContractTransactionHash({
           to,
           value,
           data,
@@ -301,7 +282,7 @@ module.exports = define(
           contractTransactionHash: rejectedTransaction.safeTxHash,
         };
       } else {
-        const rejectContractTransactionHash = await getContractTransactionHash({
+        const rejectContractTransactionHash = await gnosisUtils.getContractTransactionHash({
           networkId,
           safeAddress: accountAddress,
           to: accountAddress,
