@@ -1382,7 +1382,19 @@ module.exports = define(
       return { count, rows: transactionDetails };
     };
 
+    const lookupContactName = ({ lookupAddress, networkId, contacts }) => {
+      const contact = contacts.find(({ address }) => lookupAddress.toUpperCase() === address.toUpperCase());
+      if (!contact) {
+        return '';
+      }
+      if (contact.networks) {
+        return contact.networks.includes(networkId) ? contact.name : '';
+      }
+      return contact?.name ?? '';
+    };
+
     const getTransactionsReport = async (filters, user) => {
+      const TX_FEE_OPERATION_TYPE = 'TX_FEE';
       const organisationId = user.organisation.id;
 
       if (!filters.accountAddresses) {
@@ -1398,10 +1410,10 @@ module.exports = define(
         ...filters,
         organisationId,
         offset: 0,
-        limit: Number.MAX_SAFE_INTEGER,
+        limit: 1000,
       });
       const contacts = (await contactService.getAllContactsByOrgId({ organisationId: user.organisation.id, searchParams: {} })).rows;
-
+      const txsOperations = [];
       await Promise.all(
         rows.map(async (e) => {
           const networkId = e?.account?.networkId;
@@ -1409,29 +1421,9 @@ module.exports = define(
           let date;
           if (e.executedAt) {
             date = moment.momentify(e.executedAt);
-          } else {
-            let retry = 5;
-            const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-            let receipt = await web3RpcInstance.eth.getTransactionReceipt(e.transactionHash);
-            while (!receipt) {
-              receipt = await web3RpcInstance.eth.getTransactionReceipt(e.transactionHash);
-              await utils.sleep(2000);
-              retry--;
-              if (retry === 0) {
-                break;
-              }
-            }
-            if (receipt) {
-              const { blockNumber } = receipt;
-              const block = await web3RpcInstance.eth.getBlock(blockNumber);
-              date = moment.timestampToMomentDate(block.timestamp * 1000);
-              await transactionRepository.update({ executedAt: moment.formatDate(date, 'YYYY-MM-DD HH:mm:ss') }, e.id);
-            } else {
-              logger.error(`Could not get receipt for transaction hash ${e.transactionHash} on network:${networkId}`);
-            }
           }
           if (date) {
-            e.date = moment.formatDate(date.utc(), 'MMM-DD-YYYY');
+            e.date = moment.formatDate(date.utc(), 'YYYY-MMM-DD');
             e.time = moment.formatDate(date.utc(), 'HH:mm:ss');
           } else {
             e.date = '';
@@ -1441,73 +1433,11 @@ module.exports = define(
           e.accountName = e?.account?.accountName;
           e.accountAddress = `${config.networks[networkId].shortName}:${e?.account?.accountAddress}`;
           e.walletAddress = e?.createdBy?.walletAddress;
-
-          let fromAddresses = (e?.operations ?? [])
-            .filter(({ type }) => type === 'ERC20_INCOMING')
-            .map(({ details: { to } }) => to)
-            .filter((i) => i);
-          // make it unique
-          fromAddresses = uniq(fromAddresses);
-
-          e.from = fromAddresses.join('\n');
-          e.fromNames = fromAddresses
-            .map(
-              (fromAddress) =>
-                contacts.find(({ address, networks }) => fromAddress === address && (!networks ? true : networks.includes(networkId)))?.name ?? ''
-            )
-            .join('\n');
-
-          const erc20OutgoingAddresses = (e?.operations ?? [])
-            .filter(({ type }) => type === 'ERC20_OUTGOING')
-            .map(({ details: { to } }) => to)
-            .filter((i) => i);
-          const superFluidOutgoingStreamAddresses = (e?.operations ?? [])
-            .filter(({ type }) => type === 'SUPER_TOKEN_OUTGOING_STREAM')
-            .map(({ details: { to } }) => to)
-            .filter((i) => i);
-
-          const toAddresses = [...erc20OutgoingAddresses, ...superFluidOutgoingStreamAddresses];
-
-          e.toNames = toAddresses
-            .map((toAddress) => {
-              const contact = contacts.find(({ address }) => toAddress.toUpperCase() === address.toUpperCase());
-              if (!contact) {
-                return '';
-              }
-              if (contact.networks) {
-                return contact.networks.includes(networkId) ? contact.name : '';
-              }
-              return contact?.name ?? '';
-            })
-            .join('\n');
-
-          e.to = toAddresses.join('\n');
-
-          const tokens = Array.from(new Set((e?.operations ?? []).map((operation) => operation?.details?.token?.symbol).filter((token) => token)));
-
-          e.symbol = tokens.join('\n');
-
-          e.amount = tokens
-            .map((token) =>
-              (e?.operations ?? [])
-                .filter((operation) => operation?.details?.token?.symbol === token)
-                .map(({ details: { amount }, type }) => (type === 'ERC20_INCOMING' ? amount : -amount))
-                .reduce((a, b) => bigNumber.add(a, b), bigNumber.wrap(0))
-                .toFixed(8)
-            )
-            .join('\n');
-
           e.link = `${config.networks[networkId]?.exploreUrl}${e.transactionHash}`;
-
           e.origin = transactionUtilService.getTransactionOrigin(e.origin);
-
           e.fiatCurrency = 'USD';
-
           e.transactionFeeInToken = nativeTokenUtilService.getNativeTokenInfo(networkId)?.symbol;
-
           e.tags = (e?.tags ?? []).map(({ label }) => label).join(', ');
-
-          e.totalFiatBalance = e.direction.includes('OUTGOING') ? -e.totalFiatBalance : e.totalFiatBalance;
 
           if (e.walletAddress) {
             try {
@@ -1527,51 +1457,66 @@ module.exports = define(
               logger.error(error);
             }
           }
-
-          if (e.direction === 'INCOMING') {
-            e.transactionFee = 0;
-          }
-
-          if (e.direction === 'OUTGOING' && fromAddresses.length === 0) {
-            e.from = e?.account?.accountAddress ?? '';
-          }
-
-          if (e.direction === 'INCOMING' && toAddresses.length === 0) {
-            e.to = e?.account?.accountAddress ?? '';
-            e.toNames = e?.account?.accountName ?? '';
-          }
-
-          if (['FAILED', 'REJECTED'].includes(e.executionStatus)) {
-            e.amount = 0;
-            e.totalFiatBalance = 0;
-          }
+          const REPORTABLE_OPERATION_TYPES = [
+            TRANSACTION.OPERATIONS.ERC20_OUTGOING,
+            TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
+            TRANSACTION.OPERATIONS.ERC20_INCOMING,
+          ];
+          const oprLvl =
+            e.operations == null
+              ? []
+              : e.operations
+                  .filter((operation) => REPORTABLE_OPERATION_TYPES.includes(operation.type))
+                  .map((operation) => {
+                    const operationDirectionDisplay = operation.type === TRANSACTION.OPERATIONS.ERC20_INCOMING ? 'INCOMING' : 'OUTGOING';
+                    return {
+                      ...e,
+                      operationType: operation.type,
+                      direction: operationDirectionDisplay,
+                      token: operation.details?.token?.symbol,
+                      amount: operation.details?.amount,
+                      fiatBalance: operation.details?.fiatBalance,
+                      fiatConversion: operation.details?.fiatConversion,
+                      toAddress: operation.details?.to,
+                      toContactName: lookupContactName({ lookupAddress: operation.details?.to, networkId, contacts }),
+                    };
+                  });
+          txsOperations.push(...oprLvl);
+          const txFeeOperation = {
+            ...e,
+            operationType: TX_FEE_OPERATION_TYPE,
+            direction: 'OUTGOING',
+            token: nativeTokenUtilService.getNativeTokenInfo(networkId)?.symbol,
+            amount: e.transactionFee,
+            fiatBalance: 0,
+            fiatConversion: 0,
+            toAddress: '',
+            toContactName: '',
+          };
+          txsOperations.push(txFeeOperation);
         })
       );
 
-      return parse(rows, {
+      return parse(txsOperations, {
         fields: [
           { value: 'date', label: 'Executed Date' },
           { value: 'time', label: 'Executed Time' },
-          { value: 'accountName', label: 'Safe name' },
-          { value: 'accountAddress', label: 'Safe Address' },
-          { value: 'origin', label: 'Origin' },
           { value: 'transactionType', label: 'Transaction Type' },
-          // { value: 'direction', label: 'Transaction Type' },
-          // { value: 'transactionType', label: 'Transaction Mode' },
+          { value: 'operationType', label: 'Transfer Type' },
+          { value: 'direction', label: 'Direction' },
+          { value: 'token', label: 'Token' },
+          { value: 'amount', label: 'Token Value' },
+          { value: 'fiatConversion', label: 'Rate' },
+          { value: 'fiatBalance', label: 'Fiat Value (USD)' },
           { value: 'executionStatus', label: 'Status' },
-          { value: 'symbol', label: 'Token' },
-          { value: 'amount', label: 'Total amount spent(in Token)' },
-          { value: 'totalFiatBalance', label: 'Total amount spent(in fiat)' },
-          { value: 'fiatCurrency', label: 'Fiat Currency' }, // pending
-          { value: 'transactionFee', label: 'Transaction Fees' }, // should be negative
-          { value: 'transactionFeeInToken', label: 'Transaction Fees Token' },
-          { value: 'from', label: 'From Address' },
-          { value: 'toNames', label: 'To' },
-          { value: 'to', label: 'To Address' },
-          { value: 'createdByName', label: 'Created By Name' },
-          { value: 'walletAddress', label: 'Created By Address' },
           { value: 'tags', label: 'Label' },
           { value: 'notes', label: 'Note' },
+          { value: 'accountName', label: 'Account Name' },
+          { value: 'accountAddress', label: 'Account Address' },
+          { value: 'toContactName', label: 'To' },
+          { value: 'toAddress', label: 'To Address' },
+          { value: 'createdByName', label: 'Created By Name' },
+          { value: 'walletAddress', label: 'Created By Address' },
           { value: 'transactionHash', label: 'Transaction Hash' },
           { value: 'link', label: 'Explorer URL' },
         ],

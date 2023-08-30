@@ -17,6 +17,7 @@ module.exports = () => {
     transactionExportService,
     streamPayoutService,
     erc20CashflowService,
+    date,
   } = container.cradle;
 
   router.get('/export/filter', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
@@ -33,8 +34,15 @@ module.exports = () => {
 
   router.get('/export', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
+      const {
+        user: {
+          organisation: { slug },
+        },
+      } = req;
+
       const result = await transactionService.getTransactionsReport(req.query, req.user);
-      res.attachment('coinshift-transactions-report.csv').send(result);
+      const fileName = `Tx_history_${slug}_${date.currentDayWithFormat('YYYY-MMM-DD')}`;
+      res.attachment(`${fileName}.csv`).send(result);
     } catch (e) {
       next(e);
     }
