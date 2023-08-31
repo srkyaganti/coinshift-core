@@ -48,7 +48,6 @@ module.exports = define(
     transactionNotesService,
     transactionOperationService,
     transactionRepository,
-    transactionSyncService,
     transactionUserService,
     transactionUtilService,
     userService,
@@ -856,8 +855,6 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      await transactionSyncService.syncTransaction({ transactionId });
-
       const {
         walletAddress,
         id: loggedInUserId,
