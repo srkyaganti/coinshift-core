@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const Status = require('http-status');
+const { Op } = require('sequelize');
 const container = require('../../../container');
 
 module.exports = () => {
@@ -27,7 +28,13 @@ module.exports = () => {
 
   router.get('/admin/', adminMiddleware, async (req, res, next) => {
     try {
-      const accounts = await accountRepository.findAllBy(['accountAddress', 'networkId'], { isActive: true });
+      const accounts = await accountRepository.findAllBy(['accountAddress', 'networkId'], {
+        isActive: true,
+        accountAddress: {
+          [Op.ne]: null,
+        },
+        networkId: [1, 10, 56, 100, 137, 42161, 43114],
+      });
       res.status(Status.OK).json(Success(accounts));
     } catch (e) {
       next(e);
