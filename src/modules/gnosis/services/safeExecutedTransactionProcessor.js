@@ -61,6 +61,8 @@ module.exports = define(
         nonSuperfluidOperations.push(...operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type)));
       }
 
+      const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
+
       await dbTransactionHook(async () => {
         transactionRepository.update(
           {
@@ -78,7 +80,6 @@ module.exports = define(
           await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
         }
 
-        const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
         userActions.forEach((userAction) => {
           userAction.transactionId = dbTx.id;
         });
@@ -101,6 +102,8 @@ module.exports = define(
         address,
         logs: transactionReceipt.logs,
       });
+
+      const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
 
       await dbTransactionHook(async () => {
         const transaction = transactionRepository.create({
@@ -141,7 +144,6 @@ module.exports = define(
         await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
         await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
 
-        const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
         userActions.forEach((userAction) => {
           userAction.transactionId = transactionId;
         });
@@ -149,11 +151,41 @@ module.exports = define(
       })();
     };
 
+    const updateTransactions = async ({ networkId, dbTxs, safeTx, executionStatus, transactionReceipt, safeTxsInBlock }) => {
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const { transactionHash } = transactionReceipt;
+
+      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
+      const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
+      const executedAt = date.timestampToDate(block.timestamp);
+
+      const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
+
+      await dbTransactionHook(async () => {
+        await transactionRepository.update(
+          {
+            transactionHash,
+            subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionHash),
+            executionStatus,
+            transactionFee,
+            executedAt,
+          },
+          dbTxs.map((tx) => tx.id)
+        );
+        for (const dbTx in dbTxs) {
+          userActions.forEach((userAction) => {
+            userAction.transactionId = dbTx.id;
+          });
+          await userActionRepository.bulkCreate(userActions);
+        }
+      })();
+    };
+
     const process = async ({ accountId, networkId, address, safeTxHash }) => {
       const safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ safeTxHash, networkId });
 
       // if the transaction is not a safe transaction, we skip it
-      if (!safeTx) {
+      if (!safeTx || safeTx.safe !== address) {
         return;
       }
 
@@ -197,12 +229,14 @@ module.exports = define(
 
       if (isFailedTx) {
         if (dbTxs.length > 0) {
-          await transactionRepository.update(
-            {
-              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
-            },
-            dbTxs.map((tx) => tx.id)
-          );
+          await updateTransactions({
+            networkId,
+            dbTxs,
+            safeTx,
+            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
+            transactionReceipt,
+            safeTxsInBlock,
+          });
         } else {
           await createTransaction({
             accountId,
@@ -217,12 +251,14 @@ module.exports = define(
         }
       } else if (isRejectTx) {
         if (dbTxs.length > 0) {
-          await transactionRepository.update(
-            {
-              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
-            },
-            dbTxs.map((tx) => tx.id)
-          );
+          await updateTransactions({
+            networkId,
+            dbTxs,
+            safeTx,
+            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
+            transactionReceipt,
+            safeTxsInBlock,
+          });
         } else {
           await createTransaction({
             accountId,

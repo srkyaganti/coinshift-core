@@ -8,6 +8,8 @@ module.exports = () => {
     response: { Success },
     authenticateMiddleware,
     userContextMiddleware,
+    adminMiddleware,
+    accountRepository,
   } = container.cradle;
 
   const { tokenBalanceService, logger } = container.cradle;
@@ -18,6 +20,15 @@ module.exports = () => {
       logger.info(`Get account balances for payload :: ${JSON.stringify(query)}`);
       const result = await tokenBalanceService.getAccountBalances(query);
       res.status(Status.OK).json(Success(result));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get('/admin/', adminMiddleware, async (req, res, next) => {
+    try {
+      const accounts = await accountRepository.findAllBy(['accountAddress', 'networkId'], { isActive: true });
+      return res.status(Status.OK).json(Success(accounts));
     } catch (e) {
       next(e);
     }

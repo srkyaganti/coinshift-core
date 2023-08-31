@@ -5,8 +5,6 @@ const _ = require('lodash');
 module.exports = define(
   'logDecodingService',
   ({
-    logger,
-    networkContractAbiService,
     abis: { evm },
     config,
     gnosisAssets: {

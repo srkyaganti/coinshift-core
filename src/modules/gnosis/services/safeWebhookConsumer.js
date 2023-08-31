@@ -36,7 +36,9 @@ module.exports = define(
           break;
         }
         case 'NEW_CONFIRMATION':
-        case 'PENDING_MULTISIG_TRANSACTION': {
+        case 'PENDING_MULTISIG_TRANSACTION':
+        case 'MESSAGE_CREATED':
+        case 'MESSAGE_CONFIRMATION': {
           await safePendingTransactionProcessor.process({ accountId, networkId, address, safeTxHash });
           break;
         }
