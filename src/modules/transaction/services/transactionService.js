@@ -1250,6 +1250,10 @@ module.exports = define(
         };
       }
       const { offset, limit } = cls.getPagination();
+      return findAllTransactionsCore({ organisationId, sequelizeWhere, orderBy, order, limit, offset });
+    };
+
+    const findAllTransactionsCore = async ({ sequelizeWhere, limit, offset, organisationId, orderBy, order }) => {
       const transactionDetails = await transactionRepository.findAndCountAll(
         [
           'id',
@@ -1382,6 +1386,24 @@ module.exports = define(
       return { count, rows: transactionDetails };
     };
 
+    const findAllTransactionsHistory = async (filters) => {
+      const { organisationId } = filters;
+      const order = 'DESC';
+      const orderBy = 'createdAt';
+      const HISTORY_STATUSES = [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED];
+
+      const sequelizeWhere = {
+        execution_status: {
+          [Op.in]: HISTORY_STATUSES,
+        },
+        account_id: {
+          [Op.in]: filters.accountIds,
+        },
+      };
+
+      return findAllTransactionsCore({ organisationId, sequelizeWhere, orderBy, order, limit: filters.limit, offset: filters.offset });
+    };
+
     const lookupContactName = ({ lookupAddress, networkId, contacts }) => {
       const contact = contacts.find(({ address }) => lookupAddress.toUpperCase() === address.toUpperCase());
       if (!contact) {
@@ -1398,15 +1420,14 @@ module.exports = define(
       const organisationId = user.organisation.id;
 
       if (!filters.accountAddresses) {
-        // get accounts from database
         const accounts = await sequelize.query(
-          `SELECT account.account_address as accountAddress, account.network_id as networkId FROM organisation_account join account on organisation_account.account_id = account.id WHERE organisation_account.organisation_id = '${organisationId}' and organisation_account.is_active = true;`,
+          `SELECT account.id as id FROM organisation_account join account on organisation_account.account_id = account.id WHERE organisation_account.organisation_id = '${organisationId}' and organisation_account.is_active = true;`,
           { type: sequelize.QueryTypes.SELECT }
         );
-        filters.accountAddresses = accounts.map(({ accountAddress, networkId }) => `${networkId}_${accountAddress}`);
+        filters.accountIds = accounts.map((account) => account.id);
       }
 
-      const { rows } = await findAllTransactionsBy({
+      const { rows } = await findAllTransactionsHistory({
         ...filters,
         organisationId,
         offset: 0,
@@ -1423,7 +1444,7 @@ module.exports = define(
             date = moment.momentify(e.executedAt);
           }
           if (date) {
-            e.date = moment.formatDate(date.utc(), 'YYYY-MMM-DD');
+            e.date = date.utc().format('YYYY-MM-DDTHH:mm:ss.SSS[Z]');
             e.time = moment.formatDate(date.utc(), 'HH:mm:ss');
           } else {
             e.date = '';
@@ -1474,9 +1495,9 @@ module.exports = define(
                       operationType: operation.type,
                       direction: operationDirectionDisplay,
                       token: operation.details?.token?.symbol,
-                      amount: operation.details?.amount,
-                      fiatBalance: operation.details?.fiatBalance,
-                      fiatConversion: operation.details?.fiatConversion,
+                      amount: bigNumber.toFixedWithDecimals(operation.details?.amount, 4),
+                      fiatBalance: !!operation.details?.fiatBalance ? bigNumber.toFixedWithDecimals(operation.details?.fiatBalance, 4) : 0,
+                      fiatConversion: bigNumber.toFixedWithDecimals(operation.details?.fiatConversion, 2),
                       toAddress: operation.details?.to,
                       toContactName: lookupContactName({ lookupAddress: operation.details?.to, networkId, contacts }),
                     };
@@ -1487,7 +1508,7 @@ module.exports = define(
             operationType: TX_FEE_OPERATION_TYPE,
             direction: 'OUTGOING',
             token: nativeTokenUtilService.getNativeTokenInfo(networkId)?.symbol,
-            amount: e.transactionFee,
+            amount: !!e.transactionFee ? bigNumber.toFixedWithDecimals(e.transactionFee, 4) : null,
             fiatBalance: 0,
             fiatConversion: 0,
             toAddress: '',
