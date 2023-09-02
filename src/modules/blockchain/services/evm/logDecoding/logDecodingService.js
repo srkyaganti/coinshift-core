@@ -21,6 +21,7 @@ module.exports = define(
     nativeTokenUtilService,
     web3,
     date,
+    coinGeckoApiIntegrationService,
   }) => {
     abiDecoder.addABI(evm.erc20);
     abiDecoder.addABI(evm.constantFlowAgreement);
@@ -34,6 +35,18 @@ module.exports = define(
     const CHANGED_THRESHOLD = '0x610f7ff2b304ae8903c3de74c60c6ab1f7d6226b3f52c5161905bb5ad4039c93'; // ChangeThreshold(uint256)
     const REMOVED_OWNER = '0xf8d49fc529812e9a7c5c50e69c20f0dccc0db8fa95c98bc58cc9a4f1c1299eaf'; // RemoveOwner(address)
     const SAFE_RECEIVED = '0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d'; // SafeReceived(address,uint256)
+
+    const TYPES_REQUIRING_PRICE = [constants.TRANSACTION.OPERATIONS.ERC20_INCOMING, constants.TRANSACTION.OPERATIONS.ERC20_OUTGOING];
+
+    const getTokenPriceMap = async ({ tokenIds, blockTimestamp }) =>
+      Promise.all(
+        tokenIds.map((tokenId) =>
+          coinGeckoApiIntegrationService.getHistoricPrice({
+            sourceId: tokenId,
+            timestampInMs: blockTimestamp,
+          })
+        )
+      );
 
     const decodeErc20Operation = async ({ networkId, address, log, token }) => {
       switch (log.topics[0]) {
@@ -172,7 +185,7 @@ module.exports = define(
       }
     };
 
-    const getTransactionOperations = async ({ networkId, address, logs }) => {
+    const getTransactionOperations = async ({ networkId, address, logs, blockTimestamp }) => {
       const erc20Tokens = await networkTokenRepository.findAllBy(
         ['id', 'networkId', 'address', 'name', 'symbol', 'decimal', 'logoUrl', 'priceSourceId'],
         { networkId },
@@ -187,7 +200,7 @@ module.exports = define(
       const superTokenAddressMap = _.keyBy(superTokens, 'address');
       const superTokenAddresses = new Set(Object.keys(superTokenAddressMap));
 
-      const transformedOperations = await Promise.all(
+      let transformedOperations = await Promise.all(
         logs.map(async (log) => {
           if (
             erc20Addresses.has(log.address) &&
@@ -219,7 +232,32 @@ module.exports = define(
         })
       );
 
-      return transformedOperations.filter((item) => item !== null);
+      transformedOperations = transformedOperations.filter((item) => item !== null);
+
+      const operationsRequiringTokenPrice = transformedOperations.filter(({ type }) => TYPES_REQUIRING_PRICE.includes(type));
+
+      const tokenAddresses = operationsRequiringTokenPrice.map(({ details }) => details.token.address);
+      let tokenIds = tokenAddresses.map((e) => erc20AddressMap[e].priceSourceId);
+      // add native token price
+      const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
+      tokenIds.push(nativeTokenInfo.priceSourceId);
+      tokenIds = _.uniq(tokenIds);
+
+      const tokenPriceMap = await getTokenPriceMap({ tokenIds, blockTimestamp });
+      // apply token prices to operations
+
+      operationsRequiringTokenPrice.forEach((op) => {
+        const fiatPrice = bigNumber.wrap(
+          op.details.token.address === nativeTokenInfo.address
+            ? tokenPriceMap[nativeTokenInfo.priceSourceId] ?? 0
+            : tokenPriceMap[erc20AddressMap[op.details.token.address].priceSourceId] ?? 0
+        );
+        const amount = bigNumber.wrap(op.details.amount);
+        op.details.fiatConversion = fiatPrice.toString();
+        op.details.fiatBalance = amount.times(fiatPrice).toString();
+      });
+
+      return transformedOperations;
     };
 
     return { getTransactionOperations };

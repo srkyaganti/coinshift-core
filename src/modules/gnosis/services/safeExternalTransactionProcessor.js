@@ -52,7 +52,12 @@ module.exports = define(
         const transactionId = transaction.id;
 
         // TODO: create transaction operations using decoding
-        const transactionOperations = logDecodingService.getTransactionOperations({ networkId, address, logs: transactionReceipt.logs });
+        const transactionOperations = logDecodingService.getTransactionOperations({
+          networkId,
+          address,
+          logs: transactionReceipt.logs,
+          blockTimestamp: block.timestamp,
+        });
         transactionOperations.forEach((o) => {
           o.transactionId = transactionId;
         });

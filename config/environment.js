@@ -103,7 +103,6 @@ module.exports = {
 
   apiKeys: {
     coinGecko: process.env.COINGECKO_API_KEY,
-    zapper: process.env.ZAPPER_API_KEY,
   },
 
   estimatedGas: {
@@ -268,13 +267,6 @@ module.exports = {
         url: process.env.REQUEST_RESPONSE_PROXY_HOST,
         authToken: process.env.REQUEST_RESPONSE_PROXY_AUTH_TOKEN,
       },
-    },
-  },
-
-  historicTransactionSyncConfig: {
-    ZAPPER: {
-      enableFiltering: (process.env.HISTORIC_TRANSACTION_SYNC_ZAPPER_ENABLE_FILTERING ?? '').toLowerCase() === 'true',
-      filteredAccountIds: (process.env.HISTORIC_TRANSACTION_SYNC_ZAPPER_FILTERED_ACCOUNT_IDS ?? '').split(',').map((id) => id.trim()),
     },
   },
 

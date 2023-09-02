@@ -52,6 +52,7 @@ module.exports = define(
           networkId,
           address,
           logs: transactionReceipt.logs,
+          blockTimestamp: block.timestamp,
         });
         operations.forEach((o) => {
           o.transactionId = dbTx.id;
@@ -101,6 +102,7 @@ module.exports = define(
         networkId,
         address,
         logs: transactionReceipt.logs,
+        blockTimestamp: block.timestamp,
       });
 
       const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
