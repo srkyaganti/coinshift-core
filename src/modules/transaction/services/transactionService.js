@@ -1392,6 +1392,8 @@ module.exports = define(
       const orderBy = 'createdAt';
       const HISTORY_STATUSES = [TRANSACTION.EXECUTION_STATUS.SUCCESSFUL, TRANSACTION.EXECUTION_STATUS.FAILED, TRANSACTION.EXECUTION_STATUS.REJECTED];
 
+      const myFilters = transactionUtilService.generateFilterWhereClause(filters);
+
       const sequelizeWhere = {
         execution_status: {
           [Op.in]: HISTORY_STATUSES,
@@ -1399,6 +1401,7 @@ module.exports = define(
         account_id: {
           [Op.in]: filters.accountIds,
         },
+        [Op.and]: myFilters,
       };
 
       return findAllTransactionsCore({ organisationId, sequelizeWhere, orderBy, order, limit: filters.limit, offset: filters.offset });
@@ -1419,11 +1422,16 @@ module.exports = define(
       const TX_FEE_OPERATION_TYPE = 'TX_FEE';
       const organisationId = user.organisation.id;
 
-      if (!filters.accountAddresses) {
-        const accounts = await sequelize.query(
-          `SELECT account.id as id FROM organisation_account join account on organisation_account.account_id = account.id WHERE organisation_account.organisation_id = '${organisationId}' and organisation_account.is_active = true;`,
-          { type: sequelize.QueryTypes.SELECT }
-        );
+      const accounts = await sequelize.query(
+        `SELECT account.id as id, account.account_address as accountAddress, account.network_id as networkId FROM organisation_account join account on organisation_account.account_id = account.id WHERE organisation_account.organisation_id = '${organisationId}' and organisation_account.is_active = true;`,
+        { type: sequelize.QueryTypes.SELECT }
+      );
+
+      if (filters.accountAddresses) {
+        filters.accountIds = accounts
+          .filter((account) => filters.accountAddresses.includes(`${account.networkId}_${account.accountAddress}`))
+          .map((account) => account.id);
+      } else {
         filters.accountIds = accounts.map((account) => account.id);
       }
 
