@@ -19,7 +19,11 @@ module.exports = define(
     const getOwnerSafes = async ({ owners, networkIds }) => {
       try {
         logger.info(`getsafeOwners ${JSON.stringify({ owners, networkIds })}`);
-        if (!owners) throw new Error('owner is required');
+        if (!owners) {
+          logger.error('owner is required');
+          return [];
+        }
+
         owners = Array.isArray(owners) ? owners : [owners];
 
         let eligibleNetworkIds;
@@ -28,7 +32,8 @@ module.exports = define(
           networkIds = (Array.isArray(networkIds) ? networkIds : [networkIds]).map(parseInt);
           eligibleNetworkIds = intersection(supportedNetworkIds[EVM], networkIds);
           if (eligibleNetworkIds.length < networkIds.length) {
-            throw new Error('networkIds are not supported');
+            logger.error('networkIds are not supported');
+            return [];
           }
         } else {
           eligibleNetworkIds = supportedNetworkIds[EVM];

@@ -48,7 +48,6 @@ module.exports = define(
     transactionNotesService,
     transactionOperationService,
     transactionRepository,
-    transactionSyncService,
     transactionUserService,
     transactionUtilService,
     userService,
@@ -856,8 +855,6 @@ module.exports = define(
     };
 
     const getTransactionDetails = async ({ transactionId, user }) => {
-      await transactionSyncService.syncTransaction({ transactionId });
-
       const {
         walletAddress,
         id: loggedInUserId,
@@ -941,6 +938,11 @@ module.exports = define(
         organisationId,
       });
       const userActions = transactionInfo.transaction_user_actions;
+
+      console.log('test');
+      console.log('test');
+      console.log('test');
+
       let totalFiatBalance = 0;
       for (const operation of operations) {
         totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance ?? 0).toFixed(5);

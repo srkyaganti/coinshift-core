@@ -9,7 +9,6 @@ module.exports = define(
     transactionRepository,
     transactionOperationRepository,
     logger,
-    zapperApiIntegrationService,
     transactionUtilService,
     networkTokenService,
     eventService,
@@ -37,8 +36,7 @@ module.exports = define(
           return Array.from(uniqueTransaction.values());
         }
         default: {
-          const zapperTransactions = await zapperApiIntegrationService.getTransactionHistory(accountAddress, networkId, networkTokens, accountId);
-          return zapperTransactions.transactionTransformerList.flat(2);
+          return [];
         }
       }
     };

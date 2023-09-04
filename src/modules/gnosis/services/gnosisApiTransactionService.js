@@ -50,26 +50,15 @@ module.exports = define(
 
     const getTransactionBySafeTxHash = async ({ safeTxHash, networkId }) => {
       try {
-        if (supportedNetworkIds[EVM][networkId]) {
-          throw new CustomError(INVALID_REQUEST.code, INVALID_REQUEST.status, `networkId: ${networkId} is not supported`);
-        }
-
         const url = `${gnosisApis[networkId]}/multisig-transactions/${safeTxHash}/`;
 
-        const response = await httpClient
-          .get({
-            url,
-            headers: {
-              accept: 'application/json',
-              'Content-Type': 'application/json',
-            },
-            options: {
-              proxyConfig: {
-                mode: PROXY_MODE.REQUEST_RESPONSE,
-              },
-            },
-          })
-          .catch();
+        const response = await httpClient.get({
+          url,
+          headers: {
+            accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+        });
 
         if (response.status !== 200) {
           return {
@@ -139,12 +128,6 @@ module.exports = define(
           accept: 'application/json',
           'Content-Type': 'application/json',
         },
-        options: {
-          timeout: 10000,
-          proxyConfig: {
-            mode: PROXY_MODE.REQUEST_RESPONSE,
-          },
-        },
       });
 
       if (response.status !== 200) {
@@ -175,12 +158,6 @@ module.exports = define(
         headers: {
           accept: 'application/json',
           'Content-Type': 'application/json',
-        },
-        options: {
-          timeout: 10000,
-          proxyConfig: {
-            mode: PROXY_MODE.REQUEST_RESPONSE,
-          },
         },
       });
 
@@ -247,11 +224,6 @@ module.exports = define(
           headers: {
             accept: 'application/json',
             'Content-Type': 'application/json',
-          },
-          options: {
-            proxyConfig: {
-              mode: PROXY_MODE.FIRE_AND_FORGET,
-            },
           },
         });
         logger.info(`Transaction synced successfully to gnosis for safeAddress: ${safeAddress} and networkId: ${networkId}`);

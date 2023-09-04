@@ -284,19 +284,13 @@ module.exports = define(
       const safeTxGas = 0;
 
       const baseGas = 0;
-      const approveTransactionHash = await utils.rpcCall(
-        proxyContract.methods
-          .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, approveRefundReceiver, nonce)
-          .call(),
-        5
-      );
+      const approveTransactionHash = await proxyContract.methods
+        .getTransactionHash(to, value, approveDataHash, operation, safeTxGas, baseGas, gasPrice, gasToken, approveRefundReceiver, nonce)
+        .call();
 
-      const rejectTransactionHash = await utils.rpcCall(
-        proxyContract.methods
-          .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, rejectRefundReceiver, nonce)
-          .call(),
-        5
-      );
+      const rejectTransactionHash = await proxyContract.methods
+        .getTransactionHash(safeAddress, value, rejectDataHash, 0, safeTxGas, baseGas, gasPrice, gasToken, rejectRefundReceiver, nonce)
+        .call();
 
       const metadata = { to, value, operation, gasPrice, baseGas, gasToken, refundReceiver: approveRefundReceiver, safeTxGas, nonce };
       const eip712ApprovedTransactionHash = await signingService.eip712Signer({

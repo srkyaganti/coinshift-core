@@ -1,22 +1,13 @@
 const { define } = require('src/containerHelper');
 
-module.exports = define('transactionJob', ({ accountService, transactionHistoryService, constants: { TRANSACTION }, config, logger }) => {
+module.exports = define('transactionJob', ({ accountService, transactionHistoryService, constants: { TRANSACTION } }) => {
   const _getAccounts = async ({ type }) => {
     switch (type) {
       case TRANSACTION.ORIGIN.SUPERFLUID: {
         return accountService.getAccountsToSyncActiveSuperfluidTransactions();
       }
       default: {
-        const accounts = await accountService.getAccountsToSyncPastTransactions();
-        if (config.historicTransactionSyncConfig[TRANSACTION.ORIGIN.ZAPPER].enableFiltering) {
-          logger.info(
-            `Only enabling zapper syncing for ${config.historicTransactionSyncConfig[TRANSACTION.ORIGIN.ZAPPER].filteredAccountIds} accounts`
-          );
-          return accounts.filter((account) =>
-            config.historicTransactionSyncConfig[TRANSACTION.ORIGIN.ZAPPER].filteredAccountIds.includes(account.id)
-          );
-        }
-        return accounts;
+        return accountService.getAccountsToSyncPastTransactions();
       }
     }
   };
