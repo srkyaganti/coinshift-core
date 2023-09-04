@@ -108,11 +108,11 @@ module.exports = define(
       const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
 
       await dbTransactionHook(async () => {
-        const transaction = transactionRepository.create({
+        const transaction = await transactionRepository.create({
           accountId,
           transactionHash,
           subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionHash),
-          origin: constants.TRANSACTION.ORIGIN.GNOSIS_WEBHOOK,
+          origin: constants.TRANSACTION.ORIGIN.GNOSIS_API,
           executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
           direction: constants.TRANSACTION.DIRECTION.UNKNOWN, // TODO: update this after building operations
           executionStatus,
@@ -192,12 +192,6 @@ module.exports = define(
       }
 
       safeTx = safeTx.transaction;
-
-      // Temporarily setting the safeTx to executed
-      safeTx.isExecuted = true;
-      safeTx.isSuccessful = true;
-      safeTx.transactionHash = '0x04463cee99f8d2b1c8bad42d244d33ddafc53ca8b7f3bd51187352fa36b2e99c';
-      safeTx.blockNumber = 47131075;
 
       const { nonce, blockNumber } = safeTx;
 

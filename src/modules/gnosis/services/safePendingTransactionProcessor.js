@@ -140,14 +140,25 @@ module.exports = define(
 
       if (isRejectTx) {
         if (dbTxns.length !== 0) {
-          // TODO: add reject to all db Txns
+          const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
+          await dbTransactionHook(async () => {
+            for (const dbTxn of dbTxns) {
+              userActions.forEach((userAction) => {
+                userAction.transactionId = dbTxn.id;
+              });
+              await transactionUserActionRepository.bulkCreate(userActions);
+            }
+          })();
         }
       } else {
         const matchedTx = dbTxns.find((tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE] === safeTxHash);
         if (matchedTx) {
-          // add user actions
+          const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
+          userActions.forEach((userAction) => {
+            userAction.transactionId = matchedTx.id;
+          });
+          await transactionUserActionRepository.bulkCreate(userActions);
         } else {
-          // create transaction
           await createTx({
             networkId,
             accountId,

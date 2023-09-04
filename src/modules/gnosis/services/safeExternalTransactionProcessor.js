@@ -18,6 +18,8 @@ module.exports = define(
     logDecodingService,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
+    const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
+
     const SUPERFLUID_OPERATIONS = [
       constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
       constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM,
@@ -34,14 +36,21 @@ module.exports = define(
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
 
+      const transactionOperations = await logDecodingService.getTransactionOperations({
+        networkId,
+        address,
+        logs: transactionReceipt.logs,
+        blockTimestamp: block.timestamp,
+      });
+
       await dbTransactionHook(async () => {
-        const transaction = transactionRepository.create({
+        const transaction = await transactionRepository.create({
           accountId,
           transactionHash,
           subTransactionId: 0,
-          origin: constants.TRANSACTION.ORIGIN.GNOSIS_WEBHOOK,
+          origin: constants.TRANSACTION.ORIGIN.GNOSIS_API,
           executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
-          direction: constants.TRANSACTION.DIRECTION.UNKNOWN, // TODO: update this after building operations
+          direction: constants.TRANSACTION.DIRECTION.INCOMING,
           executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
           transactionFee,
           createdAt: executedAt,
@@ -50,14 +59,6 @@ module.exports = define(
         });
 
         const transactionId = transaction.id;
-
-        // TODO: create transaction operations using decoding
-        const transactionOperations = logDecodingService.getTransactionOperations({
-          networkId,
-          address,
-          logs: transactionReceipt.logs,
-          blockTimestamp: block.timestamp,
-        });
         transactionOperations.forEach((o) => {
           o.transactionId = transactionId;
         });
@@ -71,18 +72,21 @@ module.exports = define(
     };
 
     const process = async ({ accountId, networkId, address, txHash }) => {
-      const safeMultiSigTxns = await gnosisApiTransactionsService.getMultiSigTransactions({
-        networkId,
-        safeAddress: address,
-        filters: {
-          transaction_hash: txHash,
-        },
-        limit: 1,
-      });
+      address = address.toLowerCase();
 
-      if (safeMultiSigTxns.some(({ safe }) => safe.toLowerCase() === address.toLowerCase())) {
-        // If this is a safe transaction, it will be processed by the gnosisSafeExecutedTransactionProcessor module
-        // So we skip it here
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
+
+      // if external transaction failed, there is no need to add it to our db
+      if (!transactionReceipt || transactionReceipt.status === false) {
+        return;
+      }
+
+      const isSafeTx = transactionReceipt.logs.some(
+        (log) => log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0])
+      );
+
+      if (isSafeTx) {
         return;
       }
 
@@ -91,14 +95,6 @@ module.exports = define(
       // If the transaction already exists in our db, we skip it
       const dbTxns = await transactionRepository.findAllBy(['id'], { accountId, transactionHash: txHash }, { raw: true });
       if (dbTxns.length > 0) {
-        return;
-      }
-
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
-
-      // if external transaction failed, there is no need to add it to our db
-      if (!transactionReceipt || transactionReceipt.status === false) {
         return;
       }
 
