@@ -38,7 +38,7 @@ module.exports = define(
 
     const TYPES_REQUIRING_PRICE = [constants.TRANSACTION.OPERATIONS.ERC20_INCOMING, constants.TRANSACTION.OPERATIONS.ERC20_OUTGOING];
 
-    const getTokenPriceMap = async ({ tokenIds, blockTimestamp }) =>
+    const getTokenPrices = async ({ tokenIds, blockTimestamp }) =>
       Promise.all(
         tokenIds.map((tokenId) =>
           coinGeckoApiIntegrationService.getHistoricPrice({
@@ -51,7 +51,10 @@ module.exports = define(
     const decodeErc20Operation = async ({ networkId, address, log, token }) => {
       switch (log.topics[0]) {
         case ERC20_TRANSFER: {
-          const [, from, to] = log.topics;
+          let [, from, to] = log.topics;
+          from = `0x${from.slice(-40)}`.toLowerCase();
+          to = `0x${to.slice(-40)}`.toLowerCase();
+
           const value = bigNumber.toFixed(bigNumber.wrap(log.data).div(bigNumber.pow(10, token.decimal)), token.decimal);
           return {
             type: from === address ? constants.TRANSACTION.OPERATIONS.ERC20_OUTGOING : constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
@@ -65,7 +68,7 @@ module.exports = define(
                 decimals: token.decimal,
                 networkId,
               },
-              amount: value.toFixed(token.decimal),
+              amount: value,
               fiatBalance: 0, // TODO: to be implemented
               fiatConversion: '0', // TODO: to be implemented
             },
@@ -106,7 +109,7 @@ module.exports = define(
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
       const { cfaAddress } = constants.STREAMING[networkId];
       const cfaContract = new web3RpcInstance.eth.Contract(evm.constantFlowAgreement, cfaAddress);
-      const receiver = `0x${log.topics[2].slice(-40)}`;
+      const receiver = `0x${log.topics[2].slice(-40)}`.toLowerCase();
 
       const prevFlowRate = bigNumber.wrap(await cfaContract.methods.getFlow(superToken.address, address, receiver).call({}, log.blockNumber - 1));
       const decodedLog = abiDecoder.decodeLogs([log]);
@@ -186,11 +189,17 @@ module.exports = define(
     };
 
     const getTransactionOperations = async ({ networkId, address, logs, blockTimestamp }) => {
+      address = address.toLowerCase();
+
       const erc20Tokens = await networkTokenRepository.findAllBy(
         ['id', 'networkId', 'address', 'name', 'symbol', 'decimal', 'logoUrl', 'priceSourceId'],
         { networkId },
         { raw: true }
       );
+      erc20Tokens.forEach((token) => {
+        token.address = token.address.toLowerCase();
+      });
+
       const erc20AddressMap = _.keyBy(erc20Tokens, 'address');
       const erc20Addresses = new Set(Object.keys(erc20AddressMap));
       const erc20IdMap = _.keyBy(erc20Tokens, 'id');
@@ -202,12 +211,18 @@ module.exports = define(
 
       let transformedOperations = await Promise.all(
         logs.map(async (log) => {
+          log.address = log.address.toLowerCase();
+          log.topics.forEach((topic, index) => {
+            log.topics[index] = topic.toLowerCase();
+          });
+          log.data = log.data.toLowerCase();
+
           if (
             erc20Addresses.has(log.address) &&
             log.topics[0] === ERC20_TRANSFER &&
             [`0x${log.topics[1].slice(-40)}`, `0x${log.topics[2].slice(-40)}`].includes(address)
           ) {
-            return decodeErc20Operation({ log, token: erc20AddressMap[log.address] });
+            return decodeErc20Operation({ networkId, address, log, token: erc20AddressMap[log.address] });
           }
 
           if (
@@ -218,9 +233,11 @@ module.exports = define(
             `0x${log.topics[2].slice(-40)}` === address
           ) {
             return decodeSuperTokenOperation({
+              networkId,
+              address,
               log,
-              superToken: superTokenAddressMap[log.address],
-              erc20Token: erc20IdMap[superTokenAddressMap[log.topics[1]].networkTokenId],
+              superToken: superTokenAddressMap[`0x${log.topics[1].slice(-40)}`],
+              erc20Token: erc20IdMap[superTokenAddressMap[`0x${log.topics[1].slice(-40)}`].networkTokenId],
             });
           }
 
@@ -243,15 +260,12 @@ module.exports = define(
       tokenIds.push(nativeTokenInfo.priceSourceId);
       tokenIds = _.uniq(tokenIds);
 
-      const tokenPriceMap = await getTokenPriceMap({ tokenIds, blockTimestamp });
+      const tokenPrices = await getTokenPrices({ tokenIds, blockTimestamp });
       // apply token prices to operations
 
       operationsRequiringTokenPrice.forEach((op) => {
-        const fiatPrice = bigNumber.wrap(
-          op.details.token.address === nativeTokenInfo.address
-            ? tokenPriceMap[nativeTokenInfo.priceSourceId] ?? 0
-            : tokenPriceMap[erc20AddressMap[op.details.token.address].priceSourceId] ?? 0
-        );
+        const tokenPriceIndex = tokenIds.indexOf(erc20AddressMap[op.details.token.address].priceSourceId);
+        const fiatPrice = bigNumber.wrap(tokenPrices[tokenPriceIndex] ?? 0);
         const amount = bigNumber.wrap(op.details.amount);
         op.details.fiatConversion = fiatPrice.toString();
         op.details.fiatBalance = amount.times(fiatPrice).toString();

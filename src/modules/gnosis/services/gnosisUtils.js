@@ -96,7 +96,7 @@ module.exports = define('gnosisUtils', ({ logger, constants, userService, web3, 
         ? constants.TRANSACTION.USER_ACTION_STATUS.APPROVE_EXECUTE
         : constants.TRANSACTION.USER_ACTION_STATUS.APPROVE;
 
-      const user = userService.findUserByWalletAddress(owner);
+      const user = await userService.findUserByWalletAddress(owner);
       let userId;
       if (user) {
         userId = user.id;

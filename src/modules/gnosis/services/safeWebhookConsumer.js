@@ -17,12 +17,12 @@ module.exports = define(
 
       const networkId = parseInt(chainId, 10);
 
-      if (!constants.networkIds.includes(networkId)) {
+      if (!constants.networkIds[constants.networkTypes.EVM].includes(networkId)) {
         logger.info(`networkId ${networkId} is not supported`);
         return;
       }
 
-      const account = await accountRepository.findBy(['id'], { address, networkId });
+      const account = await accountRepository.findBy(['id'], { accountAddress: address, networkId });
       if (!account) {
         logger.info(`account ${address} is not registered`);
         return;

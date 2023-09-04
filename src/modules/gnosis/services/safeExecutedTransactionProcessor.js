@@ -6,7 +6,7 @@ const _ = require('lodash');
  * This modules is responsible for processing an safe multi-sig transaction and creating/updating transactions in our db
  */
 module.exports = define(
-  'safeExternalTransactionProcessor',
+  'safeExecutedTransactionProcessor',
   ({
     config,
     constants,
@@ -18,7 +18,7 @@ module.exports = define(
     date,
     logDecodingService,
     gnosisUtils,
-    userActionRepository,
+    transactionUserActionRepository,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
     const SUPERFLUID_OPERATIONS = [
@@ -65,7 +65,7 @@ module.exports = define(
       const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
 
       await dbTransactionHook(async () => {
-        transactionRepository.update(
+        await transactionRepository.update(
           {
             transactionHash,
             subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionReceipt.transactionHash),
@@ -84,8 +84,8 @@ module.exports = define(
         userActions.forEach((userAction) => {
           userAction.transactionId = dbTx.id;
         });
-        await userActionRepository.bulkCreate(userActions);
-      });
+        await transactionUserActionRepository.bulkCreate(userActions);
+      })();
     };
 
     const createTransaction = async ({ accountId, networkId, address, safeTx, executionStatus, transactionReceipt, safeTxsInBlock, isRejectTx }) => {
@@ -149,7 +149,7 @@ module.exports = define(
         userActions.forEach((userAction) => {
           userAction.transactionId = transactionId;
         });
-        await userActionRepository.bulkCreate(userActions);
+        await transactionUserActionRepository.bulkCreate(userActions);
       })();
     };
 
@@ -178,24 +178,32 @@ module.exports = define(
           userActions.forEach((userAction) => {
             userAction.transactionId = dbTx.id;
           });
-          await userActionRepository.bulkCreate(userActions);
+          await transactionUserActionRepository.bulkCreate(userActions);
         }
       })();
     };
 
     const process = async ({ accountId, networkId, address, safeTxHash }) => {
-      const safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ safeTxHash, networkId });
+      let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ safeTxHash, networkId });
 
       // if the transaction is not a safe transaction, we skip it
-      if (!safeTx || safeTx.safe !== address) {
+      if (!safeTx.success || safeTx.transaction.safe !== address) {
         return;
       }
+
+      safeTx = safeTx.transaction;
+
+      // Temporarily setting the safeTx to executed
+      safeTx.isExecuted = true;
+      safeTx.isSuccessful = true;
+      safeTx.transactionHash = '0x04463cee99f8d2b1c8bad42d244d33ddafc53ca8b7f3bd51187352fa36b2e99c';
+      safeTx.blockNumber = 47131075;
 
       const { nonce, blockNumber } = safeTx;
 
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
-      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(safeTx.txHash);
+      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(safeTx.transactionHash);
 
       if (!transactionReceipt) {
         return;
@@ -218,6 +226,7 @@ module.exports = define(
         address,
         topics: [GNOSIS_EXECUTION_TOPICS],
       });
+
       const safeTxsInBlock = _.uniqBy(_.reverse(_.sortBy(blockLogs, ['transactionIndex'])), 'transactionHash');
 
       // ordering txs by origin so coinshift core txs come before gnosis txs
