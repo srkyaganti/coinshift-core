@@ -84,6 +84,7 @@ module.exports = define(
           accountId,
           origin: constants.TRANSACTION.ORIGIN.GNOSIS_API,
           executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
+          transactionType: constants.TRANSACTION.TRANSACTION_TYPES.UNKNOWN,
           direction: constants.TRANSACTION.DIRECTION.UNKNOWN,
           executionStatus: constants.TRANSACTION.EXECUTION_STATUS.CREATED,
           createdAt: safeTx.submissionDate,

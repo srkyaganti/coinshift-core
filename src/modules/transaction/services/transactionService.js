@@ -938,6 +938,11 @@ module.exports = define(
         organisationId,
       });
       const userActions = transactionInfo.transaction_user_actions;
+
+      console.log('test');
+      console.log('test');
+      console.log('test');
+
       let totalFiatBalance = 0;
       for (const operation of operations) {
         totalFiatBalance = bigNumber.add(totalFiatBalance, operation.details.fiatBalance ?? 0).toFixed(5);

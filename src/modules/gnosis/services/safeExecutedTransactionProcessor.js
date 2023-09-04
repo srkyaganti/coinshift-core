@@ -114,7 +114,8 @@ module.exports = define(
           subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionHash),
           origin: constants.TRANSACTION.ORIGIN.GNOSIS_API,
           executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
-          direction: constants.TRANSACTION.DIRECTION.UNKNOWN, // TODO: update this after building operations
+          transactionType: constants.TRANSACTION.TRANSACTION_TYPES.UNKNOWN,
+          direction: constants.TRANSACTION.DIRECTION.UNKNOWN,
           executionStatus,
           transactionFee,
           createdAt: executedAt,

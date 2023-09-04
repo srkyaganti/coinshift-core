@@ -50,6 +50,7 @@ module.exports = define(
           subTransactionId: 0,
           origin: constants.TRANSACTION.ORIGIN.GNOSIS_API,
           executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
+          transactionType: constants.TRANSACTION.TRANSACTION_TYPES.INCOMING,
           direction: constants.TRANSACTION.DIRECTION.INCOMING,
           executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
           transactionFee,

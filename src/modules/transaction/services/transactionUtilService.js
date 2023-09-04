@@ -473,8 +473,12 @@ module.exports = define(
     }) => {
       const { userOrganisationService } = container.cradle;
       const { id: transactionId, origin } = transactionInfo;
+
       // user actions send only for coinshift transactions
-      if ([TRANSACTION.ORIGIN.COINSHIFT_CORE, TRANSACTION.ORIGIN.GNOSIS_API].includes(origin)) {
+      if (
+        transactionInfo.transactionType !== TRANSACTION.TRANSACTION_TYPES.INCOMING &&
+        [TRANSACTION.ORIGIN.COINSHIFT_CORE, TRANSACTION.ORIGIN.GNOSIS_API].includes(origin)
+      ) {
         if (
           [
             TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
