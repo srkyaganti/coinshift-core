@@ -163,7 +163,7 @@ module.exports = define(
         }
         case SAFE_RECEIVED: {
           const nativeToken = nativeTokenUtilService.getNativeTokenInfo(networkId);
-          const value = bigNumber.toFixed(bigNumber.wrap(log.data).div(bigNumber.pow(10, nativeToken.decimal)), nativeToken.decimal);
+          const value = bigNumber.toFixedWithDecimals(bigNumber.wrap(log.data).div(bigNumber.pow(10, nativeToken.decimal)), nativeToken.decimal);
           return {
             type: constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
             details: {
@@ -176,7 +176,7 @@ module.exports = define(
                 decimals: nativeToken.decimal,
                 networkId,
               },
-              amount: value.toFixed(nativeToken.decimal),
+              amount: value,
               fiatBalance: 0, // TODO: to be implemented
               fiatConversion: '0', // TODO: to be implemented
             },
