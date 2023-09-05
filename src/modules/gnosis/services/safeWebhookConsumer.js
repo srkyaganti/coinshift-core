@@ -14,6 +14,7 @@ module.exports = define(
   }) => {
     const process = async (data) => {
       const { address, chainId, type, safeTxHash, txHash } = data;
+      logger.info(`Polling message from gnosis-webhook-queue:: ${JSON.stringify(data)}`);
 
       const networkId = parseInt(chainId, 10);
 
