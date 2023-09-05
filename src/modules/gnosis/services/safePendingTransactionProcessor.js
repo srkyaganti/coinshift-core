@@ -152,7 +152,9 @@ module.exports = define(
           })();
         }
       } else {
-        const matchedTx = dbTxns.find((tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE] === safeTxHash);
+        const matchedTx = dbTxns.find(
+          (tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash === safeTxHash
+        );
         if (matchedTx) {
           const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
           userActions.forEach((userAction) => {
