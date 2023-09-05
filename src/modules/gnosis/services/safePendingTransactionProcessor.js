@@ -55,7 +55,7 @@ module.exports = define(
       const approveMetadata = {
         to: safeTx.to,
         value: safeTx.value,
-        data: safeTx.data,
+        data: safeTx.data ?? '0x',
         operation: safeTx.operation,
         gasToken: safeTx.gasToken,
         safeTxGas: safeTx.safeTxGas,
