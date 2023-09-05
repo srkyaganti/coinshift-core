@@ -205,7 +205,7 @@ module.exports = define(
       const erc20IdMap = _.keyBy(erc20Tokens, 'id');
 
       let superTokens = await superTokenRepository.findAllBy(['networkTokenId', 'address', 'name', 'symbol', 'decimal'], {}, { raw: true });
-      superTokens = superTokens.filter(({ networkTokenId }) => erc20IdMap[networkTokenId].networkId === networkId);
+      superTokens = superTokens.filter(({ networkTokenId }) => erc20IdMap[networkTokenId]?.networkId === networkId);
       const superTokenAddressMap = _.keyBy(superTokens, 'address');
       const superTokenAddresses = new Set(Object.keys(superTokenAddressMap));
 
