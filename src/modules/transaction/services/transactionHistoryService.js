@@ -150,7 +150,7 @@ module.exports = define(
     //   }
     // };
 
-    const pullTransactionHistoryUsingSafeApi = async ({ accountAddress: safeAddress, networkId }) => {
+    const pullTransactionHistoryUsingSafeApi = async ({ data: { accountAddress: safeAddress, networkId } }) => {
       const incomingTransactions = await gnosisApiTransactionsService.getAllIncomingTransactions({
         networkId,
         safeAddress,

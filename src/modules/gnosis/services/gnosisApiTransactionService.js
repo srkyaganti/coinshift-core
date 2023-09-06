@@ -176,7 +176,11 @@ module.exports = define(
     };
 
     const getLatestMultiSigTransaction = async ({ networkId, safeAddress }) => {
-      const transactions = await getMultiSigTransactions({ networkId, safeAddress, filters: { limit: 1, trusted: true, has_confirmations: true } });
+      const transactions = await getMultiSigTransactions({
+        networkId,
+        safeAddress,
+        filters: { limit: 1, trusted: true, has_confirmations: true },
+      });
 
       if (transactions.length === 0) {
         return null;
@@ -353,7 +357,10 @@ module.exports = define(
         signingData: {
           defaultSigningStrategy: {
             [TRANSACTION.USER_ACTION_STATUS.APPROVE]: { type: SIMPLE_SIGN, data: gnosisMultiSigTransaction.safeTxHash },
-            [TRANSACTION.USER_ACTION_STATUS.REJECT]: { type: SIMPLE_SIGN, data: rejectMetadata.contractTransactionHash },
+            [TRANSACTION.USER_ACTION_STATUS.REJECT]: {
+              type: SIMPLE_SIGN,
+              data: rejectMetadata.contractTransactionHash,
+            },
           },
           eip712SigningStrategy: {
             [TRANSACTION.USER_ACTION_STATUS.APPROVE]: { type: EIP_721_SIGN, data: eip712ApprovedTransactionHash },
@@ -510,7 +517,7 @@ module.exports = define(
         url,
         options: {
           proxyConfig: {
-            mode: config.http.proxy.REQUEST_RESPONSE,
+            mode: 'REQUEST_RESPONSE',
           },
         },
       });
