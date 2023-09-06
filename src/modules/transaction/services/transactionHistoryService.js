@@ -1,24 +1,24 @@
 // const { omit } = require('ramda');
-const { define } = require('src/containerHelper');
 // const { Op } = require('sequelize');
+const { define } = require('src/containerHelper');
 
 module.exports = define(
   'transactionHistoryService',
   ({
+    eventService,
+    constants: { events },
+    gnosisApiTransactionsService,
+    config,
+    awsService,
     // transactionDecorator: { transaction },
     // transactionRepository,
     // transactionOperationRepository,
     // logger,
     // transactionUtilService,
     // networkTokenService,
-    eventService,
     // superfluidTransactionService,
-    constants: { events },
     // superTokenService,
     // streamPayoutRepository,
-    gnosisApiTransactionsService,
-    config,
-    awsService,
   }) => {
     // const _getTransactionHistoryFactory = async ({ accountAddress, networkId, networkTokens, superTokens, type, accountId }) => {
     //   switch (type) {
@@ -199,7 +199,7 @@ module.exports = define(
           chainId: `${networkId}`,
         }));
 
-      const allTxnEvents = [...incomingTxnEvents, ...moduleTxnEvents, ...multisigExecutedTxns, ...multisigPendingTxns];
+      const allTxnEvents = [...incomingTxnEvents, ...moduleTxnEvents, ...multisigPendingTxns, ...multisigExecutedTxns];
 
       await awsService.sendMessagesToQueue({
         queueUrl: config.gnosis.webhook.queueUrl,

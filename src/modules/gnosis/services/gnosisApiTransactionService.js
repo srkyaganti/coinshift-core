@@ -60,7 +60,7 @@ module.exports = define(
           },
           options: {
             proxyConfig: {
-              mode: config.http.proxy.REQUEST_RESPONSE,
+              mode: 'REQUEST_RESPONSE',
             },
           },
         });
@@ -71,12 +71,12 @@ module.exports = define(
             error: `request failed with status ${response.status}`,
           };
         }
-
         return {
           success: true,
           transaction: response.data,
         };
       } catch (error) {
+        console.error(error);
         return {
           success: false,
           error,
