@@ -43,9 +43,9 @@ module.exports = () => {
     }
   });
 
-  router.get('/admin/transactions', adminMiddleware, async (req, res, next) => {
+  router.post('/admin/transactions', adminMiddleware, async (req, res, next) => {
     try {
-      const { accountAddress, networkId } = req.query;
+      const { accountAddress, networkId } = req.body;
       await eventService.publishAppEvent([events.PULL_PAST_TRANSACTIONS], {
         accountAddress,
         networkId,
