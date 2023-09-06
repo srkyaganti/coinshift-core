@@ -14,7 +14,7 @@ const TRANSACTION_TYPES_DISPLAYED_VALUES = {
   CHANGE_THRESHOLD: 'Change Threshold',
   STREAM_PAYOUT: 'Stream Payout',
   WALLET_CONNECT: 'Wallet Connect',
-  COINSHIFT_APPS: 'Coinshift APPs',
+  COINSHIFT_APPS: 'Coinshift Apps',
   MIXED: 'Mixed',
   INCOMING: 'Incoming',
   SWAP: 'Swap',
