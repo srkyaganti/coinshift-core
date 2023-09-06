@@ -58,6 +58,11 @@ module.exports = define(
             accept: 'application/json',
             'Content-Type': 'application/json',
           },
+          options: {
+            proxyConfig: {
+              mode: config.http.proxy.REQUEST_RESPONSE,
+            },
+          },
         });
 
         if (response.status !== 200) {
@@ -490,6 +495,49 @@ module.exports = define(
       });
     };
 
+    const getAllTransactionsByType = async ({ type, networkId, safeAddress, url }) => {
+      url = url ?? `${gnosisApis[networkId]}/safes/${safeAddress}/${type}?limit=100&offset=0`;
+
+      const parsedUrl = new URL(url);
+      const limit = parseInt(parsedUrl.searchParams.get('limit') ?? 100, 10);
+      const offset = parseInt(parsedUrl.searchParams.get('offset') ?? 0, 10);
+
+      if (limit + offset > 10_000) {
+        return [];
+      }
+
+      const response = await httpClient.get({
+        url,
+        options: {
+          proxyConfig: {
+            mode: config.http.proxy.REQUEST_RESPONSE,
+          },
+        },
+      });
+
+      if (response.status !== 200) {
+        const errorMessage = `Failed to get gnosis incoming transfers for networkId: ${networkId}, safeAddress: ${safeAddress}`;
+        logger.error(errorMessage);
+        throw new CustomError(GNOSIS_API_FAILURE.code, GNOSIS_API_FAILURE.status, errorMessage);
+      }
+
+      if (response.data.next) {
+        const nextResponse = await getAllTransactionsByType({ type, networkId, safeAddress, url: response.data.next });
+        return [...response.data.results, ...nextResponse];
+      }
+
+      return response.data.results;
+    };
+
+    const getAllIncomingTransactions = async ({ networkId, safeAddress, url }) =>
+      getAllTransactionsByType({ type: 'incoming-transfers', networkId, safeAddress, url });
+
+    const getAllModuleTransactions = async ({ networkId, safeAddress, url }) =>
+      getAllTransactionsByType({ type: 'module-transactions', networkId, safeAddress, url });
+
+    const getAllMultisigTransactions = async ({ networkId, safeAddress, url }) =>
+      getAllTransactionsByType({ type: 'multisig-transactions', networkId, safeAddress, url });
+
     return {
       addMultiSigTransactionToDb,
       updateMultiSigTransactionInDb,
@@ -500,6 +548,9 @@ module.exports = define(
       submitTransaction,
       getTransactionBySafeTxHash,
       getTransaction,
+      getAllIncomingTransactions,
+      getAllModuleTransactions,
+      getAllMultisigTransactions,
     };
   }
 );
