@@ -13,6 +13,9 @@ module.exports = define(
     gnosisUtils,
     signingService,
     transactionUserActionRepository,
+    config,
+    web3,
+    gnosisAssets,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
     const SIMPLE_SIGN = 'simpleSign';
@@ -124,13 +127,17 @@ module.exports = define(
     const process = async ({ accountId, networkId, safeTxHash }) => {
       let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ networkId, safeTxHash });
 
-      if (!safeTx.success || safeTx.transaction.isExecuted) {
-        return;
-      }
-
       safeTx = safeTx.transaction;
 
       const { nonce } = safeTx;
+
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeTx.safe);
+      const currentNonce = await safeContract.methods.nonce().call();
+
+      if (nonce < currentNonce) {
+        return;
+      }
 
       // From henceforth, we are only dealing with pending safe transactions
       // the required operations are to either create a transaction or update the transaction with user actions
@@ -153,7 +160,8 @@ module.exports = define(
         }
       } else {
         const matchedTx = dbTxns.find(
-          (tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash === safeTxHash
+          (tx) =>
+            tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash.toLowerCase() === safeTxHash.toLowerCase()
         );
         if (matchedTx) {
           const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
