@@ -44,6 +44,10 @@ module.exports = define(
       });
 
       const executedTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce < nonce);
+      const minNonce = executedTxs.reduce((min, multisigTransaction) => Math.min(min, multisigTransaction.nonce), 0);
+      const maxNonce = executedTxs.reduce((max, multisigTransaction) => Math.max(max, multisigTransaction.nonce), Number.MAX_SAFE_INTEGER);
+      // find transaction hashes for all nonces between min and max
+
       // TODO: this has to be fixed
       const executedTxEvents = executedTxs.map((multisigTransaction) => ({
         address: safeAddress,
