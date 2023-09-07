@@ -502,8 +502,8 @@ module.exports = define(
       });
     };
 
-    const getAllTransactionsByType = async ({ type, networkId, safeAddress, url }) => {
-      url = url ?? `${gnosisApis[networkId]}/safes/${safeAddress}/${type}?limit=100&offset=0`;
+    const getAllTransactions = async ({ networkId, safeAddress, url }) => {
+      url = url ?? `${gnosisApis[networkId]}/safes/${safeAddress}/all-transactions?limit=20&offset=0&executed=false&queued=true&trusted=true`;
 
       const parsedUrl = new URL(url);
       const limit = parseInt(parsedUrl.searchParams.get('limit') ?? 100, 10);
@@ -529,21 +529,12 @@ module.exports = define(
       }
 
       if (response.data.next) {
-        const nextResponse = await getAllTransactionsByType({ type, networkId, safeAddress, url: response.data.next });
+        const nextResponse = await getAllTransactions({ networkId, safeAddress, url: response.data.next });
         return [...response.data.results, ...nextResponse];
       }
 
       return response.data.results;
     };
-
-    const getAllIncomingTransactions = async ({ networkId, safeAddress, url }) =>
-      getAllTransactionsByType({ type: 'incoming-transfers', networkId, safeAddress, url });
-
-    const getAllModuleTransactions = async ({ networkId, safeAddress, url }) =>
-      getAllTransactionsByType({ type: 'module-transactions', networkId, safeAddress, url });
-
-    const getAllMultisigTransactions = async ({ networkId, safeAddress, url }) =>
-      getAllTransactionsByType({ type: 'multisig-transactions', networkId, safeAddress, url });
 
     return {
       addMultiSigTransactionToDb,
@@ -555,9 +546,7 @@ module.exports = define(
       submitTransaction,
       getTransactionBySafeTxHash,
       getTransaction,
-      getAllIncomingTransactions,
-      getAllModuleTransactions,
-      getAllMultisigTransactions,
+      getAllTransactions,
     };
   }
 );
