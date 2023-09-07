@@ -11,6 +11,8 @@ module.exports = () => {
     userContextMiddleware,
     adminMiddleware,
     accountRepository,
+    constants: { events },
+    eventService,
   } = container.cradle;
 
   const { tokenBalanceService, logger } = container.cradle;
@@ -36,6 +38,19 @@ module.exports = () => {
         networkId: [1, 10, 56, 100, 137, 42161, 43114],
       });
       res.status(Status.OK).json(Success(accounts));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/admin/transactions', adminMiddleware, async (req, res, next) => {
+    try {
+      const { accountAddress, networkId } = req.body;
+      await eventService.publishAppEvent([events.PULL_PAST_TRANSACTIONS], {
+        accountAddress,
+        networkId,
+      });
+      res.status(Status.OK).json(Success());
     } catch (e) {
       next(e);
     }

@@ -1,146 +1,122 @@
-const { omit } = require('ramda');
 const { define } = require('src/containerHelper');
-const { Op } = require('sequelize');
+const _ = require('lodash');
 
 module.exports = define(
   'transactionHistoryService',
-  ({
-    transactionDecorator: { transaction },
-    transactionRepository,
-    transactionOperationRepository,
-    logger,
-    transactionUtilService,
-    networkTokenService,
-    eventService,
-    superfluidTransactionService,
-    constants: { events, TRANSACTION },
-    superTokenService,
-    streamPayoutRepository,
-  }) => {
-    const _getTransactionHistoryFactory = async ({ accountAddress, networkId, networkTokens, superTokens, type, accountId }) => {
-      switch (type) {
-        case TRANSACTION.ORIGIN.SUPERFLUID: {
-          const uniqueTransaction = new Map();
-          const superFluidTransactions = await superfluidTransactionService.getTransactionHistory(accountAddress, networkId, superTokens);
-          for (const superfluidTransaction of superFluidTransactions.transactionTransformerList) {
-            if (!uniqueTransaction.has(superfluidTransaction.transactionHash)) {
-              uniqueTransaction.set(superfluidTransaction.transactionHash, superfluidTransaction);
-            } else {
-              const transactionObj = uniqueTransaction.get(superfluidTransaction.transactionHash);
-              if (transactionObj) {
-                transactionObj.transactionOperations.push(...superfluidTransaction.transactionOperations);
-                uniqueTransaction.set(superfluidTransaction.transactionHash, transactionObj);
-              }
-            }
-          }
-          return Array.from(uniqueTransaction.values());
+  ({ eventService, constants: { events }, constants, logger, gnosisApiTransactionsService, gnosisAssets, config, awsService, web3 }) => {
+    const NON_MULTISIG_TXN_TYPES = ['MODULE_TRANSACTION', 'ETHEREUM_TRANSACTION'];
+    const MULTISIG_TXN_TYPES = 'MULTISIG_TRANSACTION';
+    const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
+
+    const getTxHashesNonce = async ({ web3RpcInstance, safeAddress, minNonce, currentBlockNumber, currentNonce }) => {
+      const logs = [];
+
+      let blockNumber = currentBlockNumber;
+
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        logs.push(
+          ...(await web3RpcInstance.eth.getPastLogs({
+            fromBlock: blockNumber - 10_000,
+            toBlock: blockNumber,
+            address: safeAddress,
+            topics: [GNOSIS_EXECUTION_TOPICS],
+          }))
+        );
+        if (currentNonce - logs <= minNonce) {
+          break;
         }
-        default: {
-          return [];
-        }
+        blockNumber -= 10_001; // TODO: verify this
       }
+
+      const sortedLogs = _.reverse(_.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']));
+
+      return sortedLogs.map((log, index) => ({
+        txHash: log.transactionHash,
+        safeTxHash: log.topics[1] ? log.topics[1] : log.data.slice(0, 66),
+        nonce: currentNonce - index - 1,
+      }));
     };
 
-    const pullTransactionHistoryBySafeAddressEventHandler = async ({ data }) => {
-      const { accountId, accountAddress, networkId, type } = data;
+    const pullTransactionHistoryUsingSafeApi = async ({ data: { accountAddress: safeAddress, networkId } }) => {
+      const transactions = await gnosisApiTransactionsService.getAllTransactions({ networkId, safeAddress });
 
-      const [networkTokens, superTokens] = await Promise.all([
-        networkTokenService.getTokenMapByNetworkId(networkId),
-        superTokenService.getSuperTokenMapByNetworkId({ networkId }),
-      ]);
+      const nonMultisigTransctions = transactions.filter((transaction) => NON_MULTISIG_TXN_TYPES.includes(transaction.txType));
+      const incomingTxnEvents = nonMultisigTransctions.map((incomingTransaction) => ({
+        address: safeAddress,
+        type: 'INCOMING_TOKEN',
+        txHash: incomingTransaction.transactionHash,
+        chainId: `${networkId}`,
+      }));
+      await awsService.sendMessagesToQueue({
+        queueUrl: config.gnosis.webhook.queueUrl,
+        messages: incomingTxnEvents,
+      });
 
-      const transactionHistory = await _getTransactionHistoryFactory({ accountAddress, networkId, networkTokens, superTokens, type, accountId });
-      const hashList = transactionHistory.map((transactionItem) => transactionItem.transactionHash);
-      const transactionHashes = await transactionUtilService.getAllTransactionHash(hashList, accountId);
-      for (const transactionItem of transactionHistory) {
-        delete transactionItem.input;
-        let { transactionOperations } = transactionItem;
-        if (transactionHashes.includes(transactionItem.transactionHash)) {
-          // update transaction operation table, get all operations
-          const coinshiftTransaction = await transactionRepository.findTransactionOperationsInfoByTransactionHash(transactionItem.transactionHash);
-          const operationUpdatedData = [];
-          if (coinshiftTransaction) {
-            const { metadata, transaction_operations: operations } = coinshiftTransaction;
-            await transactionRepository.update({ metadata }, coinshiftTransaction.id);
-            for (let coinshiftTransactionOperation of operations) {
-              coinshiftTransactionOperation = coinshiftTransactionOperation.get({ plain: true });
-              for (const [index, transactionOperation] of transactionOperations.entries()) {
-                if (
-                  transactionOperation &&
-                  coinshiftTransactionOperation.details.token.address === transactionOperation.details.token.address &&
-                  coinshiftTransactionOperation.type === transactionOperation.type &&
-                  coinshiftTransactionOperation.details.amount === transactionOperation.details.amount
-                ) {
-                  delete transactionOperations[index];
-                  coinshiftTransactionOperation.details.to = transactionOperation.details.to;
-                  operationUpdatedData.push({ id: coinshiftTransactionOperation.id, details: coinshiftTransactionOperation.details });
-                  break;
-                }
-              }
-            }
-          }
-          operationUpdatedData.length > 0 &&
-            (await Promise.all(
-              operationUpdatedData.map((operation) => transactionOperationRepository.update({ details: operation.details }, operation.id))
-            ));
-          continue;
-        }
-        transactionItem.accountId = accountId;
-        const transactionObj = omit(['transactionOperations'], transactionItem);
-        const txnExists = await transactionRepository.findBy(['id'], { transactionHash: transactionObj.transactionHash, accountId });
-        const whereClause = [];
-        const gelatoTasks = [];
-        if (type === TRANSACTION.ORIGIN.SUPERFLUID) {
-          transactionObj.transactionFee = await transactionUtilService.calculateTransactionFee(networkId, transactionObj.transactionHash);
-          for (const transactionOperation of transactionOperations) {
-            whereClause.push({
-              sender: accountId,
-              receiver: transactionOperation.stream_payout.receiver,
-              tokenAddress: transactionOperation.stream_payout.tokenAddress,
-            });
-            transactionOperation.type === TRANSACTION.OPERATIONS.SUPER_TOKEN_STOP_STREAM &&
-              gelatoTasks.push({
-                networkId,
-                sender: accountId,
-                accountAddress,
-                superTokenAddress: transactionOperation.details.superToken.address,
-                tokenAddress: transactionOperation.details.token.address,
-              });
-          }
-          gelatoTasks.length > 0 && (await eventService.publishAppEvent(events.GELATO.DELETE, { tasks: gelatoTasks }));
-        }
-        await transaction(async () => {
-          try {
-            if (!txnExists) {
-              const transactionCreated = await transactionRepository.create(transactionObj);
-              transactionOperations = transactionOperations.map((transactionOperation) => ({
-                ...transactionOperation,
-                transactionId: transactionCreated.id,
-              }));
-              if (transactionObj.transactionType === TRANSACTION.TRANSACTION_TYPES.STREAM_PAYOUT) {
-                await streamPayoutRepository.update({ isActive: false }, { [Op.or]: whereClause });
-                for (const transactionOperation of transactionOperations) {
-                  transactionOperation.stream_payout.sender = accountId;
-                }
-                await transactionOperationRepository.bulkCreateWithStream(transactionOperations);
-              } else {
-                await transactionOperationRepository.bulkCreate(transactionOperations);
-              }
-            }
-          } catch (error) {
-            logger.error(`Error while capturing transaction hash for ${transactionObj.transactionHash}`, error);
-          }
-        })();
+      const multisigTransactions = transactions.filter((transaction) => MULTISIG_TXN_TYPES === transaction.txType);
+
+      if (multisigTransactions.length === 0) {
+        return;
       }
-    };
 
-    const pullTransactionHistoryBySafeAddress = async ({ accountId, accountAddress, networkId, type }) =>
-      eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, { accountId, accountAddress, networkId, type });
+      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const currentBlockNumber = await web3RpcInstance.eth.getBlockNumber();
+      const contract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
+      const currentNonce = await contract.methods.nonce().call({}, currentBlockNumber);
+
+      const pendingTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce >= currentNonce);
+      const pendingTxEvents = pendingTxs.map((pendingTx) => ({
+        address: safeAddress,
+        type: 'NEW_CONFIRMATION',
+        safeTxHash: pendingTx.safeTxHash,
+        chainId: `${networkId}`,
+      }));
+      await awsService.sendMessagesToQueue({
+        queueUrl: config.gnosis.webhook.queueUrl,
+        messages: pendingTxEvents,
+      });
+
+      const executedTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce < currentNonce);
+      const minNonce = executedTxs.reduce((min, multisigTransaction) => Math.min(min, multisigTransaction.nonce), 0);
+
+      const txHashesNonce = await getTxHashesNonce({
+        web3RpcInstance,
+        safeAddress,
+        minNonce,
+        currentBlockNumber,
+        currentNonce,
+      });
+
+      const executedSafeTxHashes = txHashesNonce.map((txHashNonce) => txHashNonce.safeTxHash);
+
+      const invalidExecutedTxs = executedTxs.filter((multisigTransaction) => !executedSafeTxHashes.includes(multisigTransaction.safeTxHash));
+      if (invalidExecutedTxs.length > 0) {
+        logger.info(`Invalid executed transactions found for safe ${safeAddress} :: ${JSON.stringify(invalidExecutedTxs)}`);
+      }
+
+      // TODO: this has to be fixed
+      const executedTxEvents = txHashesNonce.map(({ safeTxHash, txHash }) => ({
+        address: safeAddress,
+        type: 'EXECUTED_MULTISIG_TRANSACTION',
+        safeTxHash,
+        txHash,
+        chainId: `${networkId}`,
+      }));
+      await awsService.sendMessagesToQueue({
+        queueUrl: config.gnosis.webhook.queueUrl,
+        messages: executedTxEvents,
+      });
+    };
+    const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId }) =>
+      eventService.publishAppEvent(events.PULL_PAST_TRANSACTIONS, {
+        accountAddress,
+        networkId,
+      });
 
     return {
       pullTransactionHistoryBySafeAddressEventHandler: eventService.subscribeToAppEvent(
         [events.PULL_PAST_TRANSACTIONS],
-        pullTransactionHistoryBySafeAddressEventHandler
+        pullTransactionHistoryUsingSafeApi
       ),
       pullTransactionHistoryBySafeAddress,
     };

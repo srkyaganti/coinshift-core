@@ -58,6 +58,11 @@ module.exports = define(
             accept: 'application/json',
             'Content-Type': 'application/json',
           },
+          options: {
+            proxyConfig: {
+              mode: 'REQUEST_RESPONSE',
+            },
+          },
         });
 
         if (response.status !== 200) {
@@ -66,12 +71,12 @@ module.exports = define(
             error: `request failed with status ${response.status}`,
           };
         }
-
         return {
           success: true,
           transaction: response.data,
         };
       } catch (error) {
+        console.error(error);
         return {
           success: false,
           error,
@@ -171,7 +176,11 @@ module.exports = define(
     };
 
     const getLatestMultiSigTransaction = async ({ networkId, safeAddress }) => {
-      const transactions = await getMultiSigTransactions({ networkId, safeAddress, filters: { limit: 1, trusted: true, has_confirmations: true } });
+      const transactions = await getMultiSigTransactions({
+        networkId,
+        safeAddress,
+        filters: { limit: 1, trusted: true, has_confirmations: true },
+      });
 
       if (transactions.length === 0) {
         return null;
@@ -348,7 +357,10 @@ module.exports = define(
         signingData: {
           defaultSigningStrategy: {
             [TRANSACTION.USER_ACTION_STATUS.APPROVE]: { type: SIMPLE_SIGN, data: gnosisMultiSigTransaction.safeTxHash },
-            [TRANSACTION.USER_ACTION_STATUS.REJECT]: { type: SIMPLE_SIGN, data: rejectMetadata.contractTransactionHash },
+            [TRANSACTION.USER_ACTION_STATUS.REJECT]: {
+              type: SIMPLE_SIGN,
+              data: rejectMetadata.contractTransactionHash,
+            },
           },
           eip712SigningStrategy: {
             [TRANSACTION.USER_ACTION_STATUS.APPROVE]: { type: EIP_721_SIGN, data: eip712ApprovedTransactionHash },
@@ -490,6 +502,40 @@ module.exports = define(
       });
     };
 
+    const getAllTransactions = async ({ networkId, safeAddress, url }) => {
+      url = url ?? `${gnosisApis[networkId]}/safes/${safeAddress}/all-transactions?limit=20&offset=0&executed=false&queued=true&trusted=true`;
+
+      const parsedUrl = new URL(url);
+      const limit = parseInt(parsedUrl.searchParams.get('limit') ?? 100, 10);
+      const offset = parseInt(parsedUrl.searchParams.get('offset') ?? 0, 10);
+
+      if (limit + offset > 10_000) {
+        return [];
+      }
+
+      const response = await httpClient.get({
+        url,
+        options: {
+          proxyConfig: {
+            mode: 'REQUEST_RESPONSE',
+          },
+        },
+      });
+
+      if (response.status !== 200) {
+        const errorMessage = `Failed to get gnosis incoming transfers for networkId: ${networkId}, safeAddress: ${safeAddress}`;
+        logger.error(errorMessage);
+        throw new CustomError(GNOSIS_API_FAILURE.code, GNOSIS_API_FAILURE.status, errorMessage);
+      }
+
+      if (response.data.next) {
+        const nextResponse = await getAllTransactions({ networkId, safeAddress, url: response.data.next });
+        return [...response.data.results, ...nextResponse];
+      }
+
+      return response.data.results;
+    };
+
     return {
       addMultiSigTransactionToDb,
       updateMultiSigTransactionInDb,
@@ -500,6 +546,7 @@ module.exports = define(
       submitTransaction,
       getTransactionBySafeTxHash,
       getTransaction,
+      getAllTransactions,
     };
   }
 );
