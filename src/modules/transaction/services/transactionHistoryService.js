@@ -1,10 +1,42 @@
 const { define } = require('src/containerHelper');
+const _ = require('lodash');
 
 module.exports = define(
   'transactionHistoryService',
-  ({ eventService, constants: { events }, gnosisApiTransactionsService, gnosisAssets, config, awsService, web3 }) => {
+  ({ eventService, constants: { events }, constants, logger, gnosisApiTransactionsService, gnosisAssets, config, awsService, web3 }) => {
     const NON_MULTISIG_TXN_TYPES = ['MODULE_TRANSACTION', 'ETHEREUM_TRANSACTION'];
     const MULTISIG_TXN_TYPES = 'MULTISIG_TRANSACTION';
+    const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
+
+    const getTxHashesNonce = async ({ web3RpcInstance, safeAddress, minNonce, currentBlockNumber, currentNonce }) => {
+      const logs = [];
+
+      let blockNumber = currentBlockNumber;
+
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        logs.push(
+          ...(await web3RpcInstance.eth.getPastLogs({
+            fromBlock: blockNumber - 10_000,
+            toBlock: blockNumber,
+            address: safeAddress,
+            topics: [GNOSIS_EXECUTION_TOPICS],
+          }))
+        );
+        if (currentNonce - logs <= minNonce) {
+          break;
+        }
+        blockNumber -= 10_001; // TODO: verify this
+      }
+
+      const sortedLogs = _.reverse(_.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']));
+
+      return sortedLogs.map((log, index) => ({
+        txHash: log.transactionHash,
+        safeTxHash: log.topics[1] ? log.topics[1] : log.data.slice(0, 66),
+        nonce: currentNonce - index - 1,
+      }));
+    };
 
     const pullTransactionHistoryUsingSafeApi = async ({ data: { accountAddress: safeAddress, networkId } }) => {
       const transactions = await gnosisApiTransactionsService.getAllTransactions({ networkId, safeAddress });
@@ -28,10 +60,11 @@ module.exports = define(
       }
 
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+      const currentBlockNumber = await web3RpcInstance.eth.getBlockNumber();
       const contract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
-      const nonce = await contract.methods.nonce().call();
+      const currentNonce = await contract.methods.nonce().call({}, currentBlockNumber);
 
-      const pendingTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce >= nonce);
+      const pendingTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce >= currentNonce);
       const pendingTxEvents = pendingTxs.map((pendingTx) => ({
         address: safeAddress,
         type: 'NEW_CONFIRMATION',
@@ -43,18 +76,30 @@ module.exports = define(
         messages: pendingTxEvents,
       });
 
-      const executedTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce < nonce);
+      const executedTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce < currentNonce);
       const minNonce = executedTxs.reduce((min, multisigTransaction) => Math.min(min, multisigTransaction.nonce), 0);
-      const maxNonce = executedTxs.reduce((max, multisigTransaction) => Math.max(max, multisigTransaction.nonce), Number.MAX_SAFE_INTEGER);
-      // find transaction hashes for all nonces between min and max
+
+      const txHashesNonce = await getTxHashesNonce({
+        web3RpcInstance,
+        safeAddress,
+        minNonce,
+        currentBlockNumber,
+        currentNonce,
+      });
+
+      const executedSafeTxHashes = txHashesNonce.map((txHashNonce) => txHashNonce.safeTxHash);
+
+      const invalidExecutedTxs = executedTxs.filter((multisigTransaction) => !executedSafeTxHashes.includes(multisigTransaction.safeTxHash));
+      if (invalidExecutedTxs.length > 0) {
+        logger.info(`Invalid executed transactions found for safe ${safeAddress} :: ${JSON.stringify(invalidExecutedTxs)}`);
+      }
 
       // TODO: this has to be fixed
-      const executedTxEvents = executedTxs.map((multisigTransaction) => ({
+      const executedTxEvents = txHashesNonce.map(({ safeTxHash, txHash }) => ({
         address: safeAddress,
         type: 'EXECUTED_MULTISIG_TRANSACTION',
-        safeTxHash: multisigTransaction.safeTxHash,
-        // how to get transaction hash?
-        txHash: multisigTransaction.transactionHash,
+        safeTxHash,
+        txHash,
         chainId: `${networkId}`,
       }));
       await awsService.sendMessagesToQueue({
