@@ -184,7 +184,7 @@ module.exports = define(
       })();
     };
 
-    const process = async ({ accountId, networkId, address, safeTxHash }) => {
+    const process = async ({ accountId, networkId, address, safeTxHash, txHash }) => {
       let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ safeTxHash, networkId });
 
       // if the transaction is not a safe transaction, we skip it
@@ -194,17 +194,17 @@ module.exports = define(
 
       safeTx = safeTx.transaction;
 
-      const { nonce, blockNumber } = safeTx;
+      const { nonce } = safeTx;
 
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
-      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(safeTx.transactionHash);
+      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
 
       if (!transactionReceipt) {
         return;
       }
 
-      const { logs } = transactionReceipt;
+      const { logs, blockNumber } = transactionReceipt;
       const safeLogs = logs.filter((log) => log.address === address);
 
       const didNonceMove = safeLogs.some((e) => GNOSIS_EXECUTION_TOPICS.includes(e.topics[0]));
