@@ -23,6 +23,8 @@ module.exports = define(
             topics: [GNOSIS_EXECUTION_TOPICS],
           };
 
+          logger.info(`getPastLogsOptions :: ${JSON.stringify(getPastLogsOptions)}`);
+
           logs.push(...(await web3RpcInstance.eth.getPastLogs(getPastLogsOptions)));
 
           logs = _.uniqBy(logs, (log) => `${log.blockNumber}_${log.transactionIndex}_${log.logIndex}`);
