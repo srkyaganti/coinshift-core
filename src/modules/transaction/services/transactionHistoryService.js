@@ -16,14 +16,14 @@ module.exports = define(
 
         // eslint-disable-next-line no-constant-condition
         while (true) {
-          logs.push(
-            ...(await web3RpcInstance.eth.getPastLogs({
-              fromBlock: blockNumber - 10_000,
-              toBlock: blockNumber,
-              address: safeAddress,
-              topics: [GNOSIS_EXECUTION_TOPICS],
-            }))
-          );
+          const getPastLogsOptions = {
+            fromBlock: blockNumber - 10_000,
+            toBlock: blockNumber,
+            address: safeAddress,
+            topics: [GNOSIS_EXECUTION_TOPICS],
+          };
+
+          logs.push(...(await web3RpcInstance.eth.getPastLogs(getPastLogsOptions)));
 
           logs = _.uniqBy(logs, (log) => `${log.blockNumber}_${log.transactionIndex}_${log.logIndex}`);
           if (currentNonce - logs <= minNonce) {
