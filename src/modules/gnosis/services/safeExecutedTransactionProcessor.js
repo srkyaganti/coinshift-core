@@ -263,16 +263,16 @@ module.exports = define(
             executionStatus: constants.TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
           });
         } else {
-          await createTransaction({
-            accountId,
-            networkId,
-            address,
-            safeTx,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
-            transactionReceipt,
-            subTransactionId,
-            isRejectTx,
-          });
+          // await createTransaction({
+          //   accountId,
+          //   networkId,
+          //   address,
+          //   safeTx,
+          //   executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
+          //   transactionReceipt,
+          //   subTransactionId,
+          //   isRejectTx,
+          // });
         }
       } else {
         const matchedTx = dbTxs.find(
