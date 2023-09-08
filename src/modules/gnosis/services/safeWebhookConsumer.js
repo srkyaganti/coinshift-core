@@ -37,10 +37,13 @@ module.exports = define(
           break;
         }
         case 'NEW_CONFIRMATION':
-        case 'PENDING_MULTISIG_TRANSACTION':
+        case 'PENDING_MULTISIG_TRANSACTION': {
+          await safePendingTransactionProcessor.process({ accountId, networkId, address, safeTxHash });
+          break;
+        }
         case 'MESSAGE_CREATED':
         case 'MESSAGE_CONFIRMATION': {
-          await safePendingTransactionProcessor.process({ accountId, networkId, address, safeTxHash });
+          // TODO: implement this
           break;
         }
         case 'INCOMING_ETHER':
@@ -55,11 +58,16 @@ module.exports = define(
       }
     };
 
-    const init = () =>
+    const init = () => {
       awsService.registerSQSPolling({
-        queueUrl: config.gnosis.webhook.queueUrl,
+        queueUrl: config.gnosis.webhook.liveQueueUrl,
         callback: process,
       });
+      awsService.registerSQSPolling({
+        queueUrl: config.gnosis.webhook.historicQueueUrl,
+        callback: process,
+      });
+    };
 
     return {
       init,

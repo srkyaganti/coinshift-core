@@ -506,10 +506,10 @@ module.exports = define(
       url = url ?? `${gnosisApis[networkId]}/safes/${safeAddress}/all-transactions?limit=20&offset=0&executed=false&queued=true&trusted=true`;
 
       const parsedUrl = new URL(url);
-      const limit = parseInt(parsedUrl.searchParams.get('limit') ?? 100, 10);
-      const offset = parseInt(parsedUrl.searchParams.get('offset') ?? 0, 10);
+      const limit = parseInt(parsedUrl.searchParams.get('limit') ?? '20', 10);
+      const offset = parseInt(parsedUrl.searchParams.get('offset') ?? '0', 10);
 
-      if (limit + offset > 10_000) {
+      if (limit + offset > 1_000) {
         return [];
       }
 

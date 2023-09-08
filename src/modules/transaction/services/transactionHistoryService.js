@@ -45,11 +45,11 @@ module.exports = define(
       const incomingTxnEvents = nonMultisigTransctions.map((incomingTransaction) => ({
         address: safeAddress,
         type: 'INCOMING_TOKEN',
-        txHash: incomingTransaction.transactionHash,
+        txHash: incomingTransaction.transactionHash ?? incomingTransaction.txHash,
         chainId: `${networkId}`,
       }));
       await awsService.sendMessagesToQueue({
-        queueUrl: config.gnosis.webhook.queueUrl,
+        queueUrl: config.gnosis.webhook.historicQueueUrl,
         messages: incomingTxnEvents,
       });
 
@@ -72,7 +72,7 @@ module.exports = define(
         chainId: `${networkId}`,
       }));
       await awsService.sendMessagesToQueue({
-        queueUrl: config.gnosis.webhook.queueUrl,
+        queueUrl: config.gnosis.webhook.historicQueueUrl,
         messages: pendingTxEvents,
       });
 
@@ -103,7 +103,7 @@ module.exports = define(
         chainId: `${networkId}`,
       }));
       await awsService.sendMessagesToQueue({
-        queueUrl: config.gnosis.webhook.queueUrl,
+        queueUrl: config.gnosis.webhook.historicQueueUrl,
         messages: executedTxEvents,
       });
     };
