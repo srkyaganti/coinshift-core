@@ -9,35 +9,40 @@ module.exports = define(
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
 
     const getTxHashesNonce = async ({ web3RpcInstance, safeAddress, minNonce, currentBlockNumber, currentNonce }) => {
-      let logs = [];
+      try {
+        let logs = [];
 
-      let blockNumber = currentBlockNumber;
+        let blockNumber = currentBlockNumber;
 
-      // eslint-disable-next-line no-constant-condition
-      while (true) {
-        logs.push(
-          ...(await web3RpcInstance.eth.getPastLogs({
-            fromBlock: blockNumber - 10_000,
-            toBlock: blockNumber,
-            address: safeAddress,
-            topics: [GNOSIS_EXECUTION_TOPICS],
-          }))
-        );
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
+          logs.push(
+            ...(await web3RpcInstance.eth.getPastLogs({
+              fromBlock: blockNumber - 10_000,
+              toBlock: blockNumber,
+              address: safeAddress,
+              topics: [GNOSIS_EXECUTION_TOPICS],
+            }))
+          );
 
-        logs = _.uniqBy(logs, (log) => `${log.blockNumber}_${log.transactionIndex}_${log.logIndex}`);
-        if (currentNonce - logs <= minNonce) {
-          break;
+          logs = _.uniqBy(logs, (log) => `${log.blockNumber}_${log.transactionIndex}_${log.logIndex}`);
+          if (currentNonce - logs <= minNonce) {
+            break;
+          }
+          blockNumber -= 10_000; // TODO: verify this
         }
-        blockNumber -= 10_000; // TODO: verify this
+
+        const sortedLogs = _.reverse(_.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']));
+
+        return sortedLogs.map((log, index) => ({
+          txHash: log.transactionHash,
+          safeTxHash: log.topics[1] ? log.topics[1] : log.data.slice(0, 66),
+          nonce: currentNonce - index - 1,
+        }));
+      } catch (error) {
+        console.error(`Failed to get txHashesNonce for safe ${safeAddress}`, error);
+        throw error;
       }
-
-      const sortedLogs = _.reverse(_.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']));
-
-      return sortedLogs.map((log, index) => ({
-        txHash: log.transactionHash,
-        safeTxHash: log.topics[1] ? log.topics[1] : log.data.slice(0, 66),
-        nonce: currentNonce - index - 1,
-      }));
     };
 
     const pullTransactionHistoryUsingSafeApi = async ({ data: { accountAddress: safeAddress, networkId } }) => {
@@ -120,6 +125,7 @@ module.exports = define(
         });
       } catch (error) {
         console.trace(error);
+        // TODO: throw this error to retry
       }
     };
     const pullTransactionHistoryBySafeAddress = async ({ accountAddress, networkId }) =>
