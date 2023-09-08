@@ -9,7 +9,7 @@ module.exports = define(
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
 
     const getTxHashesNonce = async ({ web3RpcInstance, safeAddress, minNonce, currentBlockNumber, currentNonce }) => {
-      const logs = [];
+      let logs = [];
 
       let blockNumber = currentBlockNumber;
 
@@ -23,10 +23,12 @@ module.exports = define(
             topics: [GNOSIS_EXECUTION_TOPICS],
           }))
         );
+
+        logs = _.uniqBy(logs, (log) => `${log.blockNumber}_${log.transactionIndex}_${log.logIndex}`);
         if (currentNonce - logs <= minNonce) {
           break;
         }
-        blockNumber -= 10_001; // TODO: verify this
+        blockNumber -= 10_000; // TODO: verify this
       }
 
       const sortedLogs = _.reverse(_.sortBy(logs, ['blockNumber', 'transactionIndex', 'logIndex']));
