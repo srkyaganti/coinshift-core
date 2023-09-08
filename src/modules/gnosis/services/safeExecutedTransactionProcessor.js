@@ -20,7 +20,6 @@ module.exports = define(
     gnosisUtils,
     transactionUserActionRepository,
     transactionDecorator: { transaction: dbTransactionHook },
-    logger,
   }) => {
     const SUPERFLUID_OPERATIONS = [
       constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
@@ -35,7 +34,7 @@ module.exports = define(
 
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
 
-    const updateTransaction = async ({ networkId, address, dbTx, safeTx, executionStatus, transactionReceipt, safeTxsInBlock }) => {
+    const updateTransaction = async ({ networkId, address, dbTx, safeTx, executionStatus, transactionReceipt, subTransactionId }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
       const { transactionHash } = transactionReceipt;
@@ -69,7 +68,7 @@ module.exports = define(
         await transactionRepository.update(
           {
             transactionHash,
-            subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionReceipt.transactionHash),
+            subTransactionId,
             executionStatus,
             transactionFee,
             executedAt,
@@ -89,7 +88,16 @@ module.exports = define(
       })();
     };
 
-    const createTransaction = async ({ accountId, networkId, address, safeTx, executionStatus, transactionReceipt, safeTxsInBlock, isRejectTx }) => {
+    const createTransaction = async ({
+      accountId,
+      networkId,
+      address,
+      safeTx,
+      executionStatus,
+      transactionReceipt,
+      subTransactionId,
+      isRejectTx,
+    }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
       const { transactionHash } = transactionReceipt;
@@ -112,7 +120,7 @@ module.exports = define(
         const transaction = await transactionRepository.create({
           accountId,
           transactionHash,
-          subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionHash),
+          subTransactionId,
           origin: constants.TRANSACTION.ORIGIN.GNOSIS_API,
           executionPlatform: constants.TRANSACTION.EXECUTION_PLATFORM.GNOSIS,
           transactionType: constants.TRANSACTION.TRANSACTION_TYPES.UNKNOWN,
@@ -155,41 +163,18 @@ module.exports = define(
       })();
     };
 
-    const updateTransactions = async ({ networkId, dbTxs, safeTx, executionStatus, transactionReceipt, safeTxsInBlock }) => {
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
-      const { transactionHash } = transactionReceipt;
-
-      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
-      const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
-      const executedAt = date.timestampToDate(block.timestamp);
-
-      const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
-
-      await dbTransactionHook(async () => {
-        await transactionRepository.update(
-          {
-            transactionHash,
-            subTransactionId: safeTxsInBlock.findIndex((tx) => tx.transactionHash === transactionHash),
-            executionStatus,
-            transactionFee,
-            executedAt,
-          },
-          dbTxs.map((tx) => tx.id)
-        );
-        for (const dbTx in dbTxs) {
-          userActions.forEach((userAction) => {
-            userAction.transactionId = dbTx.id;
-          });
-          await transactionUserActionRepository.bulkCreate(userActions);
-        }
-      })();
+    const updateTransactions = async ({ dbTxs, executionStatus }) => {
+      await transactionRepository.update(
+        { executionStatus },
+        dbTxs.map((tx) => tx.id)
+      );
     };
 
     const process = async ({ accountId, networkId, address, safeTxHash, txHash }) => {
       let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ safeTxHash, networkId });
 
       // if the transaction is not a safe transaction, we skip it
-      if (!safeTx.success || safeTx.transaction.safe !== address) {
+      if (!safeTx.success || safeTx.transaction.safe.toLowerCase() !== address.toLowerCase()) {
         return;
       }
 
@@ -206,33 +191,23 @@ module.exports = define(
       }
 
       const { logs, blockNumber } = transactionReceipt;
-      const safeLogs = logs.filter((log) => log.address === address);
+      const safeLogs = logs.filter((log) => log.address.toLowerCase() === address.toLowerCase() && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]));
 
-      const didNonceMove = safeLogs.some((e) => GNOSIS_EXECUTION_TOPICS.includes(e.topics[0]));
-
-      if (!didNonceMove) {
+      if (safeLogs.length === 0) {
         return;
       }
 
       const safeExecutionLogs = safeLogs.filter(
-        (log) => GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]) && safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66))
+        (log) => safeTxHash.toLowerCase() === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase()
       );
 
       const isFailedTx = safeExecutionLogs.some((log) => log.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC);
       const isRejectTx = gnosisUtils.isRejectTx(safeTx);
 
-      const getPastLogsOptions = {
-        fromBlock: blockNumber,
-        toBlock: blockNumber,
-        address,
-        topics: [GNOSIS_EXECUTION_TOPICS],
-      };
-
-      logger.info(`getPastLogsOptions: ${JSON.stringify(getPastLogsOptions)}`);
-
-      const blockLogs = await web3RpcInstance.eth.getPastLogs(getPastLogsOptions);
-
-      const safeTxsInBlock = _.uniqBy(_.reverse(_.sortBy(blockLogs, ['transactionIndex'])), 'transactionHash');
+      const subTransactionId = _.findIndex(
+        safeLogs,
+        (log) => safeTxHash.toLowerCase() === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase()
+      );
 
       // ordering txs by origin so coinshift core txs come before gnosis txs
       const dbTxs = _.sortBy(
@@ -245,14 +220,30 @@ module.exports = define(
 
       if (isFailedTx) {
         if (dbTxs.length > 0) {
-          await updateTransactions({
-            networkId,
-            dbTxs,
-            safeTx,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
-            transactionReceipt,
-            safeTxsInBlock,
-          });
+          const matchedTx = dbTxs.find(
+            (tx) =>
+              tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash.toLowerCase() === safeTxHash.toLowerCase()
+          );
+
+          if (matchedTx) {
+            await updateTransaction({
+              networkId,
+              address,
+              dbTx: matchedTx,
+              safeTx,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
+              transactionReceipt,
+              subTransactionId,
+            });
+          }
+
+          const unmatchedTxs = dbTxs.filter((tx) => tx.id !== matchedTx?.id);
+          if (unmatchedTxs.length > 0) {
+            await updateTransactions({
+              dbTxs: unmatchedTxs,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
+            });
+          }
         } else {
           await createTransaction({
             accountId,
@@ -261,19 +252,15 @@ module.exports = define(
             safeTx,
             executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
             transactionReceipt,
-            safeTxsInBlock,
+            subTransactionId,
             isRejectTx,
           });
         }
       } else if (isRejectTx) {
         if (dbTxs.length > 0) {
           await updateTransactions({
-            networkId,
             dbTxs,
-            safeTx,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
-            transactionReceipt,
-            safeTxsInBlock,
+            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.NOT_EXECUTABLE,
           });
         } else {
           await createTransaction({
@@ -283,25 +270,25 @@ module.exports = define(
             safeTx,
             executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
             transactionReceipt,
-            safeTxsInBlock,
+            subTransactionId,
             isRejectTx,
           });
         }
       } else {
         const matchedTx = dbTxs.find(
-          (tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash === safeTxHash
+          (tx) =>
+            tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash.toLowerCase() === safeTxHash.toLowerCase()
         );
 
         if (matchedTx) {
           await updateTransaction({
-            accountId,
             networkId,
             address,
             dbTx: matchedTx,
             safeTx,
             executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
             transactionReceipt,
-            safeTxsInBlock,
+            subTransactionId,
           });
         } else {
           await createTransaction({
@@ -311,7 +298,8 @@ module.exports = define(
             safeTx,
             executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
             transactionReceipt,
-            safeTxsInBlock,
+            subTransactionId,
+            isRejectTx,
           });
         }
 
