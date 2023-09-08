@@ -126,33 +126,26 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
     return result;
   };
 
-  const getHistoricChangesLinearly = async ({ sourceId, historicDate }) => {
-    const formattedTime = date.timestampToMomentDate(historicDate).format('DD-MM-YYYY');
-    const key = cacheKeys.historicPrice(sourceId, formattedTime);
-    const price = await cache.get(key);
-    if (!!price) {
-      return price;
-    }
-    const response = await httpClient
-      .get({
+  const getHistoricPrice = async ({ sourceId, timestampInMs }) => {
+    try {
+      const formattedTime = date.timestampToMomentDate(timestampInMs).format('DD-MM-YYYY');
+      const response = await httpClient.get({
         url: `${URLS.COINGECKO.HISTORIC_PRICE_URL}/${sourceId}/history`,
         data: { date: formattedTime, x_cg_pro_api_key: config.apiKeys.coinGecko },
         headers: APPLICATION_JSON_HEADERS,
         options: { timeout: TIMEOUT },
-      })
-      .catch((err) => {
-        throw err;
       });
-    if (response?.data?.market_data?.current_price?.usd) {
-      const convertedPrice = response.data.market_data.current_price.usd;
-      await cache.set(key, convertedPrice);
-      return convertedPrice;
+
+      return response?.data?.market_data?.current_price?.usd ?? 0;
+    } catch (error) {
+      logger.error(error);
     }
+
     return 0;
   };
 
   return {
-    getHistoricChangesLinearly,
+    getHistoricPrice,
     getAllCoins,
     getAllLogos,
     getAllCoinPrices,

@@ -30,12 +30,18 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
 
   const bulkUpdate = bulkUpsert;
 
-  const findAllBy = (attributesArr, search, options = {}) =>
-    networkTokenModel.findAll({
-      attributes: attributesArr,
-      where: search,
-      ...options,
-    });
+  const findAllBy = (attributesArr, search = {}, options = {}) => {
+    const query = {};
+    if (attributesArr && attributesArr.length > 0) {
+      query.attributes = attributesArr;
+    }
+
+    if (search && Object.keys(search).length > 0) {
+      query.where = search;
+    }
+
+    return networkTokenModel.findAll({ ...query, ...options });
+  };
 
   const findAll = (attributesArr, filters) =>
     networkTokenModel.findAll({

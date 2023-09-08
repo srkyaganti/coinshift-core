@@ -2,18 +2,7 @@ const { define } = require('src/containerHelper');
 
 module.exports = define(
   'cronConfigDef',
-  ({
-    constants: { TRANSACTION },
-    networkTokenJobService,
-    syncTokenPricesJob,
-    transactionJob,
-    superTokenSyncJobService,
-    gelatoBotService,
-    gnosisApiTransactionsSyncService,
-    gnosisOnchainSyncService,
-    migrationJobService,
-    config: { cronConfig },
-  }) => ({
+  ({ networkTokenJobService, syncTokenPricesJob, superTokenSyncJobService, gelatoBotService, migrationJobService, config: { cronConfig } }) => ({
     config: [
       {
         jobName: 'networkTokenJob',
@@ -37,20 +26,6 @@ module.exports = define(
         isActive: true,
       },
       {
-        jobName: 'syncPastTransactions',
-        pattern: cronConfig.syncPastTransactions,
-        fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.ZAPPER),
-        isLocalActive: false,
-        isActive: true,
-      },
-      {
-        jobName: 'syncSuperfluidPastTransactions',
-        pattern: cronConfig.syncSuperfluidPastTransactions,
-        fn: async () => transactionJob.pullPastTransactions(TRANSACTION.ORIGIN.SUPERFLUID),
-        isLocalActive: false,
-        isActive: true,
-      },
-      {
         jobName: 'superTokenJob',
         pattern: cronConfig.superTokenJob,
         fn: async () => superTokenSyncJobService.sync(),
@@ -61,20 +36,6 @@ module.exports = define(
         jobName: 'gelatoBotJob',
         pattern: cronConfig.gelatoBotJob,
         fn: async () => gelatoBotService.init(),
-        isLocalActive: false,
-        isActive: true,
-      },
-      {
-        jobName: 'gnosisApiSyncJob',
-        pattern: cronConfig.gnosisApiSyncJob,
-        fn: async () => gnosisApiTransactionsSyncService.syncTransactions(),
-        isLocalActive: false,
-        isActive: true,
-      },
-      {
-        jobName: 'gnosisOnchainSyncPastTransactions',
-        pattern: cronConfig.gnosisOnchainSyncPastTransactions,
-        fn: gnosisOnchainSyncService.syncPastTransactions,
         isLocalActive: false,
         isActive: true,
       },

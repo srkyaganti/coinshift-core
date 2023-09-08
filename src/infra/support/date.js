@@ -9,6 +9,8 @@ module.exports = () => {
 
   const currentMomentDateTime = () => moment();
 
+  const currentDayWithFormat = (format) => moment().format(format);
+
   const isAfter = (afterDate, beforeDate) => moment(afterDate).isAfter(beforeDate);
 
   const isBefore = (beforeDate, afterDate) => moment(beforeDate).isBefore(afterDate);
@@ -48,5 +50,6 @@ module.exports = () => {
     mysqlDatetimeStringToDate,
     isBefore,
     isSame,
+    currentDayWithFormat,
   };
 };

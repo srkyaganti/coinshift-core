@@ -7,7 +7,17 @@
  * express server
  * logger
  */
-module.exports = ({ server, sequelize, logger, ioredis, cronService, eventService, notificationInitService, databaseHooksRegistryService }) => ({
+module.exports = ({
+  server,
+  sequelize,
+  logger,
+  ioredis,
+  cronService,
+  eventService,
+  notificationInitService,
+  databaseHooksRegistryService,
+  safeWebhookConsumer,
+}) => ({
   start: () =>
     Promise.resolve()
       .then(sequelize.authenticate())
@@ -17,6 +27,7 @@ module.exports = ({ server, sequelize, logger, ioredis, cronService, eventServic
       .then(cronService.init())
       .then(eventService.init())
       .then(notificationInitService.init())
+      .then(safeWebhookConsumer.init())
       .then(server.start),
   logger,
 });

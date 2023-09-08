@@ -52,10 +52,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      submissionDate: {
-        type: DataTypes.DATE, // date for submitting the transaction
-        allowNull: true,
-      },
       transactionFee: {
         type: DataTypes.DECIMAL(12, 8),
         allowNull: true,
