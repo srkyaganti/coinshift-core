@@ -43,6 +43,8 @@ module.exports = define(
     const pullTransactionHistoryUsingSafeApi = async ({ data: { accountAddress: safeAddress, networkId } }) => {
       const transactions = await gnosisApiTransactionsService.getAllTransactions({ networkId, safeAddress });
 
+      logger.info(`Found ${transactions.length} transactions for networkId ${networkId}, safe ${safeAddress}`);
+
       const nonMultisigTransctions = transactions.filter((transaction) => NON_MULTISIG_TXN_TYPES.includes(transaction.txType));
       const incomingTxnEvents = nonMultisigTransctions.map((incomingTransaction) => ({
         address: safeAddress,
@@ -50,12 +52,14 @@ module.exports = define(
         txHash: incomingTransaction.transactionHash ?? incomingTransaction.txHash,
         chainId: `${networkId}`,
       }));
+      logger.info(`Found ${incomingTxnEvents.length} incoming transactions for networkId ${networkId}, safe ${safeAddress}`);
       await awsService.sendMessagesToQueue({
         queueUrl: config.gnosis.webhook.historicQueueUrl,
         messages: incomingTxnEvents,
       });
 
       const multisigTransactions = transactions.filter((transaction) => MULTISIG_TXN_TYPES === transaction.txType);
+      logger.info(`Found ${multisigTransactions.length} multisig transactions for networkId ${networkId}, safe ${safeAddress}`);
 
       if (multisigTransactions.length === 0) {
         return;
@@ -65,6 +69,7 @@ module.exports = define(
       const currentBlockNumber = await web3RpcInstance.eth.getBlockNumber();
       const contract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, safeAddress);
       const currentNonce = await contract.methods.nonce().call({}, currentBlockNumber);
+      logger.info(`Current nonce for safe ${safeAddress} is ${currentNonce}`);
 
       const pendingTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce >= currentNonce);
       const pendingTxEvents = pendingTxs.map((pendingTx) => ({
@@ -73,13 +78,16 @@ module.exports = define(
         safeTxHash: pendingTx.safeTxHash,
         chainId: `${networkId}`,
       }));
+      logger.info(`Found ${pendingTxEvents.length} pending transactions for networkId ${networkId}, safe ${safeAddress}`);
       await awsService.sendMessagesToQueue({
         queueUrl: config.gnosis.webhook.historicQueueUrl,
         messages: pendingTxEvents,
       });
 
       const executedTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce < currentNonce);
+      logger.info(`Found ${executedTxs.length} executed transactions for networkId ${networkId}, safe ${safeAddress}`);
       const minNonce = executedTxs.reduce((min, multisigTransaction) => Math.min(min, multisigTransaction.nonce), 0);
+      logger.info(`Min nonce for safe ${safeAddress} is ${minNonce}`);
 
       const txHashesNonce = await getTxHashesNonce({
         web3RpcInstance,
@@ -88,6 +96,7 @@ module.exports = define(
         currentBlockNumber,
         currentNonce,
       });
+      logger.info(`Found ${txHashesNonce.length} txHashesNonce for safe ${safeAddress} :: ${JSON.stringify(txHashesNonce)}`);
 
       const executedSafeTxHashes = txHashesNonce.map((txHashNonce) => txHashNonce.safeTxHash);
 
