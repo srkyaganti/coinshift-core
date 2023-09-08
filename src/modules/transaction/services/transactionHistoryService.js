@@ -26,9 +26,10 @@ module.exports = define(
           logger.info(`getPastLogsOptions :: ${JSON.stringify(getPastLogsOptions)}`);
 
           logs.push(...(await web3RpcInstance.eth.getPastLogs(getPastLogsOptions)));
-
+          logger.info(`logs :: ${logs.length}`);
+          logger.info(`${currentNonce} - ${logs.length} - ${minNonce}`);
           logs = _.uniqBy(logs, (log) => `${log.blockNumber}_${log.transactionIndex}_${log.logIndex}`);
-          if (currentNonce - logs <= minNonce) {
+          if (currentNonce - logs.length <= minNonce) {
             break;
           }
           blockNumber -= 10_000; // TODO: verify this
@@ -94,7 +95,7 @@ module.exports = define(
 
         const executedTxs = multisigTransactions.filter((multisigTransaction) => multisigTransaction.nonce < currentNonce);
         logger.info(`Found ${executedTxs.length} executed transactions for networkId ${networkId}, safe ${safeAddress}`);
-        const minNonce = executedTxs.reduce((min, multisigTransaction) => Math.min(min, multisigTransaction.nonce), 0);
+        const minNonce = executedTxs.reduce((min, multisigTransaction) => Math.min(min, multisigTransaction.nonce), Number.MAX_SAFE_INTEGER);
         logger.info(`Min nonce for safe ${safeAddress} is ${minNonce}`);
 
         const txHashesNonce = await getTxHashesNonce({
