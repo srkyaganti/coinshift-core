@@ -48,18 +48,24 @@ module.exports = define(
       const nonSuperfluidOperations = [];
 
       if (dbTx.origin === constants.TRANSACTION.ORIGIN.GNOSIS_API) {
-        const operations = await logDecodingService.getTransactionOperations({
-          networkId,
-          address,
-          logs: transactionReceipt.logs,
-          blockTimestamp: block.timestamp,
-        });
-        operations.forEach((o) => {
-          o.transactionId = dbTx.id;
+        const existingTxOperations = await transactionOperationRepository.findAllBy(['id'], {
+          transactionId: dbTx.id,
         });
 
-        superfluidOperations.push(...operations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type)));
-        nonSuperfluidOperations.push(...operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type)));
+        if (existingTxOperations.length === 0) {
+          const operations = await logDecodingService.getTransactionOperations({
+            networkId,
+            address,
+            logs: transactionReceipt.logs,
+            blockTimestamp: block.timestamp,
+          });
+          operations.forEach((o) => {
+            o.transactionId = dbTx.id;
+          });
+
+          superfluidOperations.push(...operations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type)));
+          nonSuperfluidOperations.push(...operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type)));
+        }
       }
 
       const userActions = await gnosisUtils.buildUserActionsFromSafeTx(safeTx);
