@@ -20,6 +20,7 @@ module.exports = define(
     gnosisUtils,
     transactionUserActionRepository,
     transactionDecorator: { transaction: dbTransactionHook },
+    logger,
   }) => {
     const SUPERFLUID_OPERATIONS = [
       constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
@@ -208,19 +209,28 @@ module.exports = define(
       const safeLogs = logs.filter((log) => log.address === address);
 
       const didNonceMove = safeLogs.some((e) => GNOSIS_EXECUTION_TOPICS.includes(e.topics[0]));
-      const isFailedTx = safeLogs.some((log) => log.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC);
-      const isRejectTx = gnosisUtils.isRejectTx(safeTx);
 
       if (!didNonceMove) {
         return;
       }
 
-      const blockLogs = await web3RpcInstance.eth.getPastLogs({
+      const safeExecutionLogs = safeLogs.filter(
+        (log) => GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]) && safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66))
+      );
+
+      const isFailedTx = safeExecutionLogs.some((log) => log.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC);
+      const isRejectTx = gnosisUtils.isRejectTx(safeTx);
+
+      const getPastLogsOptions = {
         fromBlock: blockNumber,
         toBlock: blockNumber,
         address,
         topics: [GNOSIS_EXECUTION_TOPICS],
-      });
+      };
+
+      logger.info(`getPastLogsOptions: ${JSON.stringify(getPastLogsOptions)}`);
+
+      const blockLogs = await web3RpcInstance.eth.getPastLogs(getPastLogsOptions);
 
       const safeTxsInBlock = _.uniqBy(_.reverse(_.sortBy(blockLogs, ['transactionIndex'])), 'transactionHash');
 
