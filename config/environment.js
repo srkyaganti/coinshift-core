@@ -272,7 +272,7 @@ module.exports = {
 
   gnosis: {
     webhook: {
-      liveQueueUrl: process.env.GNOSIS_WEBHOOK_LIVEQUEUE_URL,
+      liveQueueUrl: process.env.GNOSIS_WEBHOOK_LIVE_QUEUE_URL,
       historicQueueUrl: process.env.GNOSIS_WEBHOOK_HISTORIC_QUEUE_URL,
     },
   },
