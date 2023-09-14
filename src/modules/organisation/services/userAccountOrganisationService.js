@@ -1119,11 +1119,13 @@ module.exports = define(
       }
       const accountData = await getAccountDetails({ user, accountAddresses: filteredAccountAddressList });
       const accountHashMap = new Map();
+      const orgAccounts = [];
       accountData.forEach((eachAccount) => {
         const hashKey = `${eachAccount.networkId}_${eachAccount.accountAddress}`;
         if (!accountHashMap.has(hashKey)) {
           accountHashMap.set(hashKey, eachAccount);
         }
+        orgAccounts.push(hashKey);
       });
       const finalResponse = [];
       const headers = {
@@ -1131,7 +1133,7 @@ module.exports = define(
         'x-client-id': config.livePortfolio.clientId,
         'x-client-secret': config.livePortfolio.clientSecret,
       };
-      for (const accountAddress of filteredAccountAddressList) {
+      for (const accountAddress of orgAccounts) {
         let liveTrackingResponse;
         try {
           const response = await httpClient.get({
