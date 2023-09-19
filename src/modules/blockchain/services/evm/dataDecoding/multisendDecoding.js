@@ -75,7 +75,7 @@ module.exports = define(
       return operations;
     };
 
-    const buildMetaInfo = ({ to, value, encodedData, networkId, from }, { name, params }, { contractName }) => {
+    const buildMetaInfo = ({ to }, { name }, { contractName }) => {
       switch (name) {
         case 'multiSend':
           return {
@@ -91,7 +91,7 @@ module.exports = define(
       }
     };
 
-    const buildInternalTx = async ({ to, value, encodedData, networkId, from }, { name, params }, evmDecoderFunc) => {
+    const buildInternalTx = async ({ networkId }, { name, params }, evmDecoderFunc) => {
       switch (name) {
         case 'multiSend':
           return decodeMultiSendOperations((params?.[0] ?? []).value.slice(2, (params?.[0] ?? []).value.length), networkId, evmDecoderFunc);
@@ -133,6 +133,6 @@ module.exports = define(
       }
     };
 
-    return { decode, isSupported };
+    return { decode, isSupported, decodeMultiSendOperations };
   }
 );

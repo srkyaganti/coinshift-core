@@ -1,5 +1,6 @@
 const { define } = require('src/containerHelper');
 const _ = require('lodash');
+const abiDecoder = require('abi-decoder');
 
 /**
  * This is a subset of module:: safeWebhookConsumer
@@ -10,7 +11,7 @@ module.exports = define(
   ({
     config,
     constants,
-    gnosisApiTransactionsService,
+    gnosisAssets,
     web3,
     transactionRepository,
     transactionOperationRepository,
@@ -33,6 +34,9 @@ module.exports = define(
     ];
 
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
+
+    abiDecoder.addABI(gnosisAssets.latest.gnosisSafe.abi);
+    abiDecoder.addABI(gnosisAssets.latest.multiSendCallOnlyV130.abi);
 
     const updateTransaction = async ({ networkId, address, dbTx, safeTx, executionStatus, transactionReceipt, subTransactionId }) => {
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
@@ -176,53 +180,129 @@ module.exports = define(
       );
     };
 
-    const process = async ({ accountId, networkId, address, safeTxHash, txHash }) => {
-      let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ safeTxHash, networkId });
+    const decodeMultiSendOperations = async (multiSendData) => {
+      let i = 0;
+      const operations = [];
 
-      // if the transaction is not a safe transaction, we skip it
-      if (!safeTx.success || safeTx.transaction.safe.toLowerCase() !== address.toLowerCase()) {
-        return;
+      while (i < multiSendData.length) {
+        const to = `0x${multiSendData.slice(i + 2, i + 42)}`;
+        const value = multiSendData.slice(i + 42, i + 106);
+        const dataLength = Number(`0x${multiSendData.slice(i + 106, i + 170)}`) * 2;
+        const data = `0x${multiSendData.slice(i + 170, i + 170 + dataLength)}`;
+        i = i + 170 + dataLength;
+        operations.push({ to, value, data });
       }
 
-      safeTx = safeTx.transaction;
+      return operations;
+    };
 
-      const { nonce } = safeTx;
+    const decodeExecTransactionData = (execTransactionData) => {
+      const decodedData = abiDecoder.decodeMethod(execTransactionData);
+      const [
+        { value: to },
+        { value },
+        { value: data },
+        { value: operation },
+        { value: safeTxGas },
+        { value: baseGas },
+        { value: gasPrice },
+        { value: gasToken },
+        { value: refundReceiver },
+        { value: signatures },
+      ] = decodedData.params;
+      return {
+        to,
+        value,
+        data,
+        operation,
+        safeTxGas,
+        baseGas,
+        gasPrice,
+        gasToken,
+        refundReceiver,
+        signatures,
+      }
+    }
+
+    const getDecodedData = ({ networkId, address, subTransactionId, transactionReceipt, transaction }) => {
+      switch (transactionReceipt.to.toLowerCase()) {
+        case address: {
+          return decodeExecTransactionData(transaction.input);
+        }
+        case gnosisAssets.latest.multiSendCallOnlyV130.networkAddresses[networkId]?.toLowerCase(): {
+          const decodedMultisendData = abiDecoder.decodeMethod(transactionReceipt.input);
+          const operations = decodeMultiSendOperations(decodedMultisendData.params[0].value);
+          const operation = operations.filter(e => e.to.toLowerCase() === address)[subTransactionId];
+          return decodeExecTransactionData(operation.data);
+        }
+        default: {
+            return null;
+        }
+      }
+    }
+
+    const process = async ({ accountId, networkId, address, safeTxHash, txHash }) => {
+      address = address.toLowerCase();
+      safeTxHash = safeTxHash.toLowerCase();
+      txHash = txHash.toLowerCase();
 
       const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
-      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
+      web3RpcInstance.eth.abi.decodeParameter()
 
-      if (!transactionReceipt) {
+      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
+      if (!transactionReceipt || transactionReceipt.status === false) {
         return;
       }
 
+      const transaction = await web3RpcInstance.eth.getTransaction(txHash);
+
       const { logs, blockNumber } = transactionReceipt;
-      const safeLogs = logs.filter((log) => log.address.toLowerCase() === address.toLowerCase() && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]));
+
+      const safeLogs = logs.filter((log) => log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]));
 
       if (safeLogs.length === 0) {
         return;
       }
 
-      const safeExecutionLogs = safeLogs.filter(
-        (log) => safeTxHash.toLowerCase() === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase()
-      );
+      const blockLogs = await web3RpcInstance.eth.getPastLogs({
+        fromBlock: blockNumber,
+        toBlock: blockNumber,
+        address: address,
+        topics: [
+            GNOSIS_EXECUTION_TOPICS
+        ]
+      });
 
-      const isFailedTx = safeExecutionLogs.some((log) => log.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC);
-      const isRejectTx = gnosisUtils.isRejectTx(safeTx);
+      const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, address);
+      const blockNonce = await safeContract.methods.nonce().call({}, blockNumber);
+
+      const nonce = blockNonce - blockLogs.length - _.findIndex(blockLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase())
+
+      const safeExecutionLog = safeLogs.find((log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
 
       const subTransactionId = _.findIndex(
-        safeLogs,
-        (log) => safeTxHash.toLowerCase() === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase()
+          safeLogs,
+          (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase()
       );
 
-      // ordering txs by origin so coinshift core txs come before gnosis txs
-      const dbTxs = _.sortBy(
-        await transactionRepository.getTransactionsByAccountIdNonce({
-          accountId,
-          nonce,
-        }),
-        ['origin']
-      );
+      const isFailedTx = safeExecutionLog.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC;
+
+      const decodedData = getDecodedData({ networkId, address, subTransactionId, transactionReceipt, transaction });
+      if (decodedData === null) {
+        return;
+      }
+
+      const isRejectTx = gnosisUtils.isRejectTx({
+        data: decodedData.data,
+        value: decodedData.value,
+      });
+
+      const dbTxs = await transactionRepository.getTransactionsByAccountIdNonce({
+        accountId,
+        nonce,
+      });
+
 
       if (isFailedTx) {
         if (dbTxs.length > 0) {

@@ -3,7 +3,25 @@ const axiosRetry = require('axios-retry');
 const omit = require('lodash/omit');
 
 const client = axios.create();
-axiosRetry(client, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
+
+axiosRetry(client, {
+  retries: 3,
+  // honors Retry-After header if present or defaults to exponential backoff
+  retryDelay: (retryCount, error ) => {
+    if (error.response?.status === 429 && error.response?.headers['retry-after']) {
+      try {
+        return parseInt(error.response?.headers['retry-after'], 10) * 1000;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return axiosRetry.exponentialDelay(retryCount)
+  },
+  retryCondition: (error) => {
+    // retries on network errors, retryable errors, and 429 rate limit errors
+    return axiosRetry.isNetworkError(error) || axiosRetry.isRetryableError(error) || error.response?.status === 429;
+  }
+});
 
 module.exports = ({ logger, config }) => {
   const defaultHeaders = {
