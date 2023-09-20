@@ -17,12 +17,15 @@ module.exports = define(
     transactionOperationRepository,
     transactionUtilService,
     date,
+    logger,
     logDecodingService,
     gnosisUtils,
     transactionUserActionRepository,
     transactionDecorator: { transaction: dbTransactionHook },
     signingService,
     userService,
+    transactionNotesRepository,
+    transactionOperationMetadataRepository,
   }) => {
     const SUPERFLUID_OPERATIONS = [
       constants.TRANSACTION.OPERATIONS.SUPER_TOKEN_OUTGOING_STREAM,
@@ -128,7 +131,7 @@ module.exports = define(
         };
       });
 
-      const userActions = Promise.all(userActionPromises);
+      const userActions = await Promise.all(userActionPromises);
 
       // if no execute action found, add one
       if (!userActions.some((ua) => EXECUTE_ACTIONS.includes(ua.action))) {
@@ -380,6 +383,19 @@ module.exports = define(
       }
     };
 
+    const deleteTransactions = async({ transactionIds }) => {
+      await dbTransactionHook(async () => {
+        await transactionUserActionRepository.destroy({ where: { transactionId: transactionIds } });
+        await transactionNotesRepository.destroy({ where: { transactionId: transactionIds } });
+
+        const operationsIds = (await transactionOperationRepository.findAllBy(['id'], { transactionId: transactionIds }, { raw: true })).map((o) => o.id);
+        await transactionOperationMetadataRepository.destroy({ where: { transactionOperationId: operationsIds } })
+        await transactionOperationRepository.deleteByTransactionId(transactionIds);
+
+        await transactionRepository.destroy({ where: { id: transactionIds } });
+      })();
+    }
+
     const processDbTxs = async ({
       networkId,
       address,
@@ -392,7 +408,12 @@ module.exports = define(
       transactionReceipt,
       subTransactionId,
       isRejectTx,
+      accountId,
     }) => {
+      const dbTxsWithHash = await transactionRepository.findAllBy(undefined, { transactionHash: txHash, accountId }, { raw: true });
+      // if zapper we have to delete the matched txn irrespective of the origin
+      // if origin is not zapper and we dont have a txn with hash and subTransactionId
+
       const matchedTxs = dbTxs.filter(
         (tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash.toLowerCase() === safeTxHash
       );
@@ -400,34 +421,35 @@ module.exports = define(
       const transactionFound = matchedTxs.length > 0;
 
       if (matchedTxs.length > 0) {
-        const matchedTx =
-          matchedTxs.find((tx) => tx.origin === constants.TRANSACTION.ORIGIN.COINSHIFT_CORE) ??
-          matchedTxs.find((tx) => tx.transactionHash.toLowerCase() === txHash) ??
-          matchedTxs[0];
+        const zapperDbTx = dbTxsWithHash.find(e => e.origin === constants.TRANSACTION.ORIGIN.ZAPPER);
+        const exactDbTx = dbTxsWithHash.find(e => e.subTransactionId === subTransactionId);
+        if (zapperDbTx || exactDbTx) {
+          await deleteTransactions({ transactionIds: matchedTxs.map((tx) => tx.id) });
+        } else {
+          const matchedTx =
+            matchedTxs.find((tx) => tx.origin === constants.TRANSACTION.ORIGIN.COINSHIFT_CORE) ??
+            matchedTxs[0];
+          await updateTransaction({
+            networkId,
+            address,
+            dbTx: matchedTx,
+            safeTxHash,
+            decodedData,
+            nonce,
+            executionStatus,
+            transactionReceipt,
+            subTransactionId,
+            isRejectTx,
+          });
 
-        const remainingMatchedTxs = matchedTxs.filter((tx) => tx.id !== matchedTx.id);
-
-        await updateTransaction({
-          networkId,
-          address,
-          dbTx: matchedTx,
-          safeTxHash,
-          decodedData,
-          nonce,
-          executionStatus,
-          transactionReceipt,
-          subTransactionId,
-          isRejectTx,
-        });
-
-        if (remainingMatchedTxs.length > 0) {
-          // delete remainingMatchedTxs
-          await transactionRepository.destroy({ where: { id: remainingMatchedTxs.map((tx) => tx.id) } });
+          const remainingMatchedTxs = matchedTxs.filter((tx) => tx.id !== matchedTx.id);
+          if (remainingMatchedTxs.length > 0) {
+            await deleteTransactions({ transactionIds: remainingMatchedTxs.map((tx) => tx.id) });
+          }
         }
       }
 
       const matchedTxIds = matchedTxs.map((tx) => tx.id);
-
       const unmatchedTxs = dbTxs.filter((tx) => !matchedTxIds.includes(tx.id));
       if (unmatchedTxs.length > 0) {
         await updateTransactions({
@@ -442,148 +464,158 @@ module.exports = define(
     };
 
     const process = async ({ accountId, networkId, address, safeTxHash, txHash }) => {
-      address = address.toLowerCase();
-      safeTxHash = safeTxHash.toLowerCase();
-      txHash = txHash.toLowerCase();
+      try {
+        address = address.toLowerCase();
+        safeTxHash = safeTxHash.toLowerCase();
+        txHash = txHash.toLowerCase();
 
-      const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
+        const web3RpcInstance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
 
-      const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
-      if (!transactionReceipt || transactionReceipt.status === false) {
-        return;
-      }
-
-      const transaction = await web3RpcInstance.eth.getTransaction(txHash);
-
-      const { logs, blockNumber } = transactionReceipt;
-
-      const safeLogs = logs.filter((log) => log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]));
-
-      if (safeLogs.length === 0) {
-        return;
-      }
-
-      const blockLogs = await web3RpcInstance.eth.getPastLogs({
-        fromBlock: blockNumber,
-        toBlock: blockNumber,
-        address,
-        topics: [GNOSIS_EXECUTION_TOPICS],
-      });
-
-      const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, address);
-      const blockNonce = await safeContract.methods.nonce().call({}, blockNumber);
-
-      const nonce =
-        blockNonce -
-        blockLogs.length -
-        _.findIndex(blockLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
-
-      const safeExecutionLog = safeLogs.find((log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
-
-      const subTransactionId = _.findIndex(safeLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
-
-      const isFailedTx = safeExecutionLog.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC;
-
-      const decodedData = getDecodedData({ networkId, address, subTransactionId, transactionReceipt, transaction });
-      if (decodedData === null) {
-        return;
-      }
-
-      const isRejectTx = gnosisUtils.isRejectTx({
-        data: decodedData.data,
-        value: decodedData.value,
-      });
-
-      const dbTxs = await transactionRepository.getTransactionsByAccountIdNonce({
-        accountId,
-        nonce,
-      });
-
-      if (isFailedTx) {
-        let transactionFound = false;
-        if (dbTxs.length > 0) {
-          const processDbTxnsResponse = await processDbTxs({
-            accountId,
-            networkId,
-            address,
-            dbTxs,
-            decodedData,
-            nonce,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
-            safeTxHash,
-            txHash,
-            transactionReceipt,
-            subTransactionId,
-            isRejectTx,
-          });
-
-          transactionFound = processDbTxnsResponse.transactionFound;
+        const transactionReceipt = await web3RpcInstance.eth.getTransactionReceipt(txHash);
+        if (!transactionReceipt || transactionReceipt.status === false) {
+          return;
         }
-        if (!transactionFound) {
-          await createTransaction({
-            accountId,
-            networkId,
-            address,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
-            transactionReceipt,
-            subTransactionId,
-            safeTxHash,
-            decodedData,
-            nonce,
-            isRejectTx,
-          });
-        }
-      } else if (isRejectTx) {
-        if (dbTxs.length > 0) {
-          await processDbTxs({
-            accountId,
-            networkId,
-            address,
-            dbTxs,
-            decodedData,
-            nonce,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
-            safeTxHash,
-            txHash,
-            transactionReceipt,
-            subTransactionId,
-            isRejectTx,
-          });
-        }
-      } else {
-        let transactionFound = false;
-        if (dbTxs.length > 0) {
-          const processDbTxnsResponse = await processDbTxs({
-            accountId,
-            networkId,
-            address,
-            dbTxs,
-            decodedData,
-            nonce,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-            safeTxHash,
-            txHash,
-            transactionReceipt,
-            subTransactionId,
-            isRejectTx,
-          });
 
-          transactionFound = processDbTxnsResponse.transactionFound;
+        const transaction = await web3RpcInstance.eth.getTransaction(txHash);
+
+        const { logs, blockNumber } = transactionReceipt;
+
+        const safeLogs = logs.filter((log) => log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]));
+
+        const isBatchTx = safeLogs.length > 1;
+
+        if (safeLogs.length === 0) {
+          return;
         }
-        if (!transactionFound) {
-          await createTransaction({
-            accountId,
-            networkId,
-            address,
-            executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
-            transactionReceipt,
-            subTransactionId,
-            safeTxHash,
-            decodedData,
-            nonce,
-            isRejectTx,
-          });
+
+        const blockLogs = await web3RpcInstance.eth.getPastLogs({
+          fromBlock: blockNumber,
+          toBlock: blockNumber,
+          address,
+          topics: [GNOSIS_EXECUTION_TOPICS],
+        });
+
+        const safeContract = new web3RpcInstance.eth.Contract(gnosisAssets.latest.gnosisSafe.abi, address);
+        const blockNonce = await safeContract.methods.nonce().call({}, blockNumber);
+
+        const nonce =
+          blockNonce -
+          blockLogs.length -
+          _.findIndex(blockLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
+
+        const safeExecutionLog = safeLogs.find((log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
+
+        const subTransactionId = _.findIndex(safeLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
+
+        const isFailedTx = safeExecutionLog.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC;
+
+        const decodedData = getDecodedData({ networkId, address, subTransactionId, transactionReceipt, transaction });
+        if (decodedData === null) {
+          return;
         }
+
+        const isRejectTx = gnosisUtils.isRejectTx({
+          data: decodedData.data,
+          value: decodedData.value,
+        });
+
+        const dbTxs = await transactionRepository.getTransactionsByAccountIdNonce({
+          accountId,
+          nonce,
+        });
+
+        if (isFailedTx) {
+          let transactionFound = false;
+          if (dbTxs.length > 0) {
+            const processDbTxnsResponse = await processDbTxs({
+              networkId,
+              address,
+              dbTxs,
+              decodedData,
+              nonce,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
+              safeTxHash,
+              txHash,
+              transactionReceipt,
+              subTransactionId,
+              isRejectTx,
+              accountId,
+              isBatchTx,
+            });
+
+            transactionFound = processDbTxnsResponse.transactionFound;
+          }
+          if (!transactionFound) {
+            await createTransaction({
+              accountId,
+              networkId,
+              address,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
+              transactionReceipt,
+              subTransactionId,
+              safeTxHash,
+              decodedData,
+              nonce,
+              isRejectTx,
+            });
+          }
+        } else if (isRejectTx) {
+          if (dbTxs.length > 0) {
+            await processDbTxs({
+              networkId,
+              address,
+              dbTxs,
+              decodedData,
+              nonce,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
+              safeTxHash,
+              txHash,
+              transactionReceipt,
+              subTransactionId,
+              isRejectTx,
+              accountId,
+              isBatchTx,
+            });
+          }
+        } else {
+          let transactionFound = false;
+          if (dbTxs.length > 0) {
+            const processDbTxnsResponse = await processDbTxs({
+              networkId,
+              address,
+              dbTxs,
+              decodedData,
+              nonce,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+              safeTxHash,
+              txHash,
+              transactionReceipt,
+              subTransactionId,
+              isRejectTx,
+              accountId,
+              isBatchTx,
+            });
+
+            transactionFound = processDbTxnsResponse.transactionFound;
+          }
+          if (!transactionFound) {
+            await createTransaction({
+              accountId,
+              networkId,
+              address,
+              executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
+              transactionReceipt,
+              subTransactionId,
+              safeTxHash,
+              decodedData,
+              nonce,
+              isRejectTx,
+            });
+          }
+        }
+      } catch (error) {
+        logger.error(error);
+        throw error;
       }
     };
 

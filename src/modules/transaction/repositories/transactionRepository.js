@@ -389,6 +389,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       where: {
         accountId,
         'metadata.input.APPROVE.nonce': nonce,
+        executionStatus: 'CREATED'
       },
       raw: true,
     });
