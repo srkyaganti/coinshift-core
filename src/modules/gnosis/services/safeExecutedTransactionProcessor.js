@@ -40,10 +40,7 @@ module.exports = define(
 
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
 
-    const { REJECT_EXECUTE } = constants.TRANSACTION.USER_ACTION_STATUS;
-    const { APPROVE_EXECUTE } = constants.TRANSACTION.USER_ACTION_STATUS;
-    const { REJECT } = constants.TRANSACTION.USER_ACTION_STATUS;
-    const { APPROVE } = constants.TRANSACTION.USER_ACTION_STATUS;
+    const { APPROVE, REJECT, APPROVE_EXECUTE, REJECT_EXECUTE } = constants.TRANSACTION.USER_ACTION_STATUS;
 
     const EXECUTE_ACTIONS = [APPROVE_EXECUTE, REJECT_EXECUTE];
 
@@ -458,7 +455,7 @@ module.exports = define(
       const exactDbTx = dbTxsWithHash.find((e) => e.subTransactionId === subTransactionId);
 
       const matchedTxs = dbTxsWithoutHash.filter(
-        (tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash.toLowerCase() === safeTxHash
+        (tx) => tx.metadata.input[isRejectTx ? REJECT : APPROVE].contractTransactionHash.toLowerCase() === safeTxHash
       );
 
       const transactionFound = !!zapperDbTx || !!exactDbTx || matchedTxs.length > 0;
