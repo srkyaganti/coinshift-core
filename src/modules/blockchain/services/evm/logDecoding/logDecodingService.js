@@ -1,6 +1,7 @@
 const { define } = require('src/containerHelper');
 const abiDecoder = require('abi-decoder');
 const _ = require('lodash');
+const { Op } = require('sequelize');
 
 module.exports = define(
   'logDecodingService',
@@ -193,7 +194,7 @@ module.exports = define(
 
       const erc20Tokens = await networkTokenRepository.findAllBy(
         ['id', 'networkId', 'address', 'name', 'symbol', 'decimal', 'logoUrl', 'priceSourceId'],
-        { networkId },
+        { networkId, priceSourceId: { [Op.ne]: null } },
         { raw: true }
       );
       erc20Tokens.forEach((token) => {

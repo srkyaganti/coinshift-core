@@ -2,7 +2,7 @@ const { define } = require('src/containerHelper');
 const xss = require('xss');
 const { parse } = require('json2csv');
 const { Web3Adapter } = require('contract-proxy-kit');
-const { omit, uniq } = require('ramda');
+const { omit } = require('ramda');
 const { Op } = require('sequelize');
 const abiDecoder = require('abi-decoder');
 const _ = require('lodash');
@@ -938,10 +938,6 @@ module.exports = define(
         organisationId,
       });
       const userActions = transactionInfo.transaction_user_actions;
-
-      console.log('test');
-      console.log('test');
-      console.log('test');
 
       let totalFiatBalance = 0;
       for (const operation of operations) {
