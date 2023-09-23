@@ -24,11 +24,12 @@ module.exports = define('transactionOperationRepository', ({ sequelize }) => {
       ignoreDuplicates: true,
     });
 
-  const findAllBy = async (attributesArr, search) =>
+  const findAllBy = async (attributesArr, search, options = {}) =>
     operationsModel.findAll({
       attributes: attributesArr,
       where: search,
       order: [['transaction_operation_id', 'ASC']],
+      ...options,
     });
 
   const findAllByWithoutPagination = async (attributesArr, search) =>

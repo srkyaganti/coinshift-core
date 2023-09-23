@@ -31,10 +31,14 @@ module.exports = define('transactionOperationMetadataRepository', ({ sequelize }
     const transactions = Array.isArray(data) ? data : [data];
     transactionOperationMetadataModel.bulkCreate(transactions, { updateOnDuplicate: ['organisationId'] });
   };
+
+  const destroy = async ({ where }) => transactionOperationMetadataModel.destroy({ where });
+
   return {
     bulkCreate,
     findAllOperationsBy,
     bulkUpdate,
     findBy,
+    destroy,
   };
 });

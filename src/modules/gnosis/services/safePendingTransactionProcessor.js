@@ -124,8 +124,15 @@ module.exports = define(
       })();
     };
 
-    const process = async ({ accountId, networkId, safeTxHash }) => {
+    const process = async ({ accountId, networkId, address, safeTxHash }) => {
+      address = address.toLowerCase();
+
       let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ networkId, safeTxHash });
+
+      // if the transaction is not a safe transaction, we skip it
+      if (!safeTx.success || safeTx.transaction.safe.toLowerCase() !== address) {
+        return;
+      }
 
       safeTx = safeTx.transaction;
 

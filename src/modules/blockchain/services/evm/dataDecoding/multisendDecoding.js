@@ -64,7 +64,7 @@ module.exports = define(
         const value = multiSendData.slice(i + 42, i + 106);
         const dataLength = Number(`0x${multiSendData.slice(i + 106, i + 170)}`) * 2;
         const data = `0x${multiSendData.slice(i + 170, i + 170 + dataLength)}`;
-        i = i + 170 + dataLength;
+        i = i + 170 + dataLength * 2;
 
         const nestedDecoder = { to, value, data, networkId };
         const decodedData = await evmDecoderFunc(nestedDecoder);
@@ -75,7 +75,7 @@ module.exports = define(
       return operations;
     };
 
-    const buildMetaInfo = ({ to, value, encodedData, networkId, from }, { name, params }, { contractName }) => {
+    const buildMetaInfo = ({ to }, { name }, { contractName }) => {
       switch (name) {
         case 'multiSend':
           return {
@@ -91,7 +91,7 @@ module.exports = define(
       }
     };
 
-    const buildInternalTx = async ({ to, value, encodedData, networkId, from }, { name, params }, evmDecoderFunc) => {
+    const buildInternalTx = async ({ networkId }, { name, params }, evmDecoderFunc) => {
       switch (name) {
         case 'multiSend':
           return decodeMultiSendOperations((params?.[0] ?? []).value.slice(2, (params?.[0] ?? []).value.length), networkId, evmDecoderFunc);
@@ -133,6 +133,6 @@ module.exports = define(
       }
     };
 
-    return { decode, isSupported };
+    return { decode, isSupported, decodeMultiSendOperations };
   }
 );
