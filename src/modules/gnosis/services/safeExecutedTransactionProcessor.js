@@ -454,9 +454,9 @@ module.exports = define(
       const zapperDbTx = dbTxsWithHash.find((e) => e.origin === constants.TRANSACTION.ORIGIN.ZAPPER);
       const exactDbTx = dbTxsWithHash.find((e) => e.subTransactionId === subTransactionId);
 
-      const matchedTxs = dbTxsWithoutHash.filter(
-        (tx) => tx.metadata.input[isRejectTx ? REJECT : APPROVE].contractTransactionHash.toLowerCase() === safeTxHash
-      );
+      const matchedTxs = isRejectTx
+        ? dbTxsWithoutHash.filter((tx) => tx.metadata?.input?.REJECT?.contractTransactionHash?.toLowerCase() === safeTxHash)
+        : dbTxsWithoutHash.filter((tx) => tx.metadata?.input?.APPROVE?.contractTransactionHash?.toLowerCase() === safeTxHash);
 
       const transactionFound = !!zapperDbTx || !!exactDbTx || matchedTxs.length > 0;
 
