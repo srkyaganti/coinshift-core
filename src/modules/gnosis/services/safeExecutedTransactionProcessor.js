@@ -112,12 +112,23 @@ module.exports = define(
           accountAddress: address,
           networkId,
           gnosisSafeVersionAbi: gnosisAssets.latest.gnosisSafe.abi,
-          metadata: { ...decodedData, nonce },
+          metadata: { ..._.omit(decodedData, ['signatures']), nonce },
         });
 
-        const eipSigningAddress = web3.eipVerify(signature, eipSigningData).toLowerCase();
+        let eipSigningAddress;
+        try {
+          eipSigningAddress = web3.eipVerify(signature, eipSigningData).toLowerCase();
+        } catch (error) {
+          logger.error(error);
+        }
         const simpleSigningAddress = web3.verify(safeTxHash, signature).toLowerCase();
-        const signingAddress = owners.includes(eipSigningAddress) ? eipSigningAddress : simpleSigningAddress;
+        // eslint-disable-next-line no-nested-ternary
+        const signingAddress = eipSigningAddress
+          ? owners.includes(eipSigningAddress)
+            ? eipSigningAddress
+            : simpleSigningAddress
+          : simpleSigningAddress;
+
         const userId = await getOrCreateUserId({ walletAddress: signingAddress });
 
         const action = isRejectTx ? REJECT : APPROVE;
@@ -221,8 +232,12 @@ module.exports = define(
         );
 
         if (dbTx.origin === constants.TRANSACTION.ORIGIN.GNOSIS_API) {
-          await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
-          await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
+          if (nonSuperfluidOperations.length > 0) {
+            await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
+          }
+          if (superfluidOperations.length > 0) {
+            await transactionOperationRepository.bulkCreateWithStream(superfluidOperations);
+          }
         }
 
         userActions.forEach((userAction) => {
@@ -322,21 +337,44 @@ module.exports = define(
       );
     };
 
-    const decodeMultiSendOperations = async (multiSendData) => {
-      let i = 0;
-      const operations = [];
+    function decodeMultiSendOperations(multiSendData) {
+      if (_.startsWith(multiSendData, '0x')) {
+        multiSendData = multiSendData.slice(2);
+      }
+      let offset = 0;
+      const result = [];
 
-      while (i < multiSendData.length) {
-        const to = `0x${multiSendData.slice(i + 2, i + 42)}`;
-        const value = multiSendData.slice(i + 42, i + 106);
-        const dataLength = Number(`0x${multiSendData.slice(i + 106, i + 170)}`) * 2;
-        const data = `0x${multiSendData.slice(i + 170, i + 170 + dataLength)}`;
-        i = i + 170 + dataLength;
-        operations.push({ to, value, data });
+      while (offset < multiSendData.length) {
+        // Skip operation byte
+        offset += 2; // 1 byte = 2 characters in hex string
+
+        // Extract 'to' address (20 bytes = 40 characters)
+        const to = `0x${multiSendData.slice(offset, offset + 40)}`;
+        offset += 40;
+
+        // Extract 'value' (32 bytes = 64 characters)
+        const value = `0x${multiSendData.slice(offset, offset + 64)}`;
+        offset += 64;
+
+        // Extract data length (32 bytes = 64 characters)
+        const dataLengthHex = `0x${multiSendData.slice(offset, offset + 64)}`;
+        const dataLength = parseInt(dataLengthHex, 16);
+        offset += 64;
+
+        // Extract data (based on the length we just read)
+        const data = `0x${multiSendData.slice(offset, offset + dataLength * 2)}`;
+        offset += dataLength * 2;
+
+        // Push the transaction to the array
+        result.push({
+          to,
+          value,
+          data,
+        });
       }
 
-      return operations;
-    };
+      return result;
+    }
 
     const decodeExecTransactionData = (execTransactionData) => {
       const decodedData = abiDecoder.decodeMethod(execTransactionData);
@@ -372,7 +410,7 @@ module.exports = define(
           return decodeExecTransactionData(transaction.input);
         }
         case gnosisAssets.latest.multiSendCallOnlyV130.networkAddresses[networkId]?.toLowerCase(): {
-          const decodedMultisendData = abiDecoder.decodeMethod(transactionReceipt.input);
+          const decodedMultisendData = abiDecoder.decodeMethod(transaction.input);
           const operations = decodeMultiSendOperations(decodedMultisendData.params[0].value);
           const operation = operations.filter((e) => e.to.toLowerCase() === address)[subTransactionId];
           return decodeExecTransactionData(operation.data);
@@ -383,18 +421,21 @@ module.exports = define(
       }
     };
 
-    const deleteTransactions = async({ transactionIds }) => {
+    const deleteTransactions = async ({ transactionIds }) => {
       await dbTransactionHook(async () => {
         await transactionUserActionRepository.destroy({ where: { transactionId: transactionIds } });
         await transactionNotesRepository.destroy({ where: { transactionId: transactionIds } });
 
-        const operationsIds = (await transactionOperationRepository.findAllBy(['id'], { transactionId: transactionIds }, { raw: true })).map((o) => o.id);
-        await transactionOperationMetadataRepository.destroy({ where: { transactionOperationId: operationsIds } })
+        const operationsIds = (await transactionOperationRepository.findAllBy(['id'], { transactionId: transactionIds }, { raw: true })).map(
+          (o) => o.id
+        );
+        if (operationsIds.length > 0) {
+          await transactionOperationMetadataRepository.destroy({ where: { transactionOperationId: operationsIds } });
+        }
         await transactionOperationRepository.deleteByTransactionId(transactionIds);
-
         await transactionRepository.destroy({ where: { id: transactionIds } });
       })();
-    }
+    };
 
     const processDbTxs = async ({
       networkId,
@@ -404,31 +445,29 @@ module.exports = define(
       nonce,
       executionStatus,
       safeTxHash,
-      txHash,
       transactionReceipt,
       subTransactionId,
       isRejectTx,
-      accountId,
     }) => {
-      const dbTxsWithHash = await transactionRepository.findAllBy(undefined, { transactionHash: txHash, accountId }, { raw: true });
+      const dbTxsWithHash = dbTxs.filter((tx) => !!tx.transactionHash);
+      const dbTxsWithoutHash = dbTxs.filter((tx) => !tx.transactionHash);
+
       // if zapper we have to delete the matched txn irrespective of the origin
       // if origin is not zapper and we dont have a txn with hash and subTransactionId
+      const zapperDbTx = dbTxsWithHash.find((e) => e.origin === constants.TRANSACTION.ORIGIN.ZAPPER);
+      const exactDbTx = dbTxsWithHash.find((e) => e.subTransactionId === subTransactionId);
 
-      const matchedTxs = dbTxs.filter(
+      const matchedTxs = dbTxsWithoutHash.filter(
         (tx) => tx.metadata.input[constants.TRANSACTION.USER_ACTION_STATUS.APPROVE].contractTransactionHash.toLowerCase() === safeTxHash
       );
 
-      const transactionFound = matchedTxs.length > 0;
+      const transactionFound = !!zapperDbTx || !!exactDbTx || matchedTxs.length > 0;
 
       if (matchedTxs.length > 0) {
-        const zapperDbTx = dbTxsWithHash.find(e => e.origin === constants.TRANSACTION.ORIGIN.ZAPPER);
-        const exactDbTx = dbTxsWithHash.find(e => e.subTransactionId === subTransactionId);
-        if (zapperDbTx || exactDbTx) {
+        if (!!zapperDbTx || !!exactDbTx) {
           await deleteTransactions({ transactionIds: matchedTxs.map((tx) => tx.id) });
         } else {
-          const matchedTx =
-            matchedTxs.find((tx) => tx.origin === constants.TRANSACTION.ORIGIN.COINSHIFT_CORE) ??
-            matchedTxs[0];
+          const matchedTx = matchedTxs.find((tx) => tx.origin === constants.TRANSACTION.ORIGIN.COINSHIFT_CORE) ?? matchedTxs[0];
           await updateTransaction({
             networkId,
             address,
@@ -450,7 +489,7 @@ module.exports = define(
       }
 
       const matchedTxIds = matchedTxs.map((tx) => tx.id);
-      const unmatchedTxs = dbTxs.filter((tx) => !matchedTxIds.includes(tx.id));
+      const unmatchedTxs = dbTxsWithoutHash.filter((tx) => !matchedTxIds.includes(tx.id));
       if (unmatchedTxs.length > 0) {
         await updateTransactions({
           dbTxs: unmatchedTxs,
@@ -482,8 +521,6 @@ module.exports = define(
 
         const safeLogs = logs.filter((log) => log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0]));
 
-        const isBatchTx = safeLogs.length > 1;
-
         if (safeLogs.length === 0) {
           return;
         }
@@ -500,7 +537,7 @@ module.exports = define(
 
         const nonce =
           blockNonce -
-          blockLogs.length -
+          blockLogs.length +
           _.findIndex(blockLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
 
         const safeExecutionLog = safeLogs.find((log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
@@ -519,10 +556,15 @@ module.exports = define(
           value: decodedData.value,
         });
 
-        const dbTxs = await transactionRepository.getTransactionsByAccountIdNonce({
-          accountId,
-          nonce,
-        });
+        const dbTxs = _.uniqBy(
+          (
+            await Promise.all([
+              transactionRepository.getTransactionsByAccountIdNonce({ accountId, nonce }),
+              transactionRepository.findAllBy(undefined, { accountId, transactionHash: txHash }, { raw: true }),
+            ])
+          ).flat(1),
+          (e) => e.id
+        );
 
         if (isFailedTx) {
           let transactionFound = false;
@@ -535,12 +577,9 @@ module.exports = define(
               nonce,
               executionStatus: constants.TRANSACTION.EXECUTION_STATUS.FAILED,
               safeTxHash,
-              txHash,
               transactionReceipt,
               subTransactionId,
               isRejectTx,
-              accountId,
-              isBatchTx,
             });
 
             transactionFound = processDbTxnsResponse.transactionFound;
@@ -569,12 +608,9 @@ module.exports = define(
               nonce,
               executionStatus: constants.TRANSACTION.EXECUTION_STATUS.REJECTED,
               safeTxHash,
-              txHash,
               transactionReceipt,
               subTransactionId,
               isRejectTx,
-              accountId,
-              isBatchTx,
             });
           }
         } else {
@@ -588,12 +624,9 @@ module.exports = define(
               nonce,
               executionStatus: constants.TRANSACTION.EXECUTION_STATUS.SUCCESSFUL,
               safeTxHash,
-              txHash,
               transactionReceipt,
               subTransactionId,
               isRejectTx,
-              accountId,
-              isBatchTx,
             });
 
             transactionFound = processDbTxnsResponse.transactionFound;
