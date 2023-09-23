@@ -260,7 +260,12 @@ module.exports = define(
 
       const { transactionHash } = transactionReceipt;
 
-      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
+      let transactionFee = 0;
+      try {
+        transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
+      } catch (transactionFeeError) {
+        logger.error(transactionFeeError);
+      }
 
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
@@ -454,9 +459,9 @@ module.exports = define(
       const zapperDbTx = dbTxsWithHash.find((e) => e.origin === constants.TRANSACTION.ORIGIN.ZAPPER);
       const exactDbTx = dbTxsWithHash.find((e) => e.subTransactionId === subTransactionId);
 
-      const matchedTxs = dbTxsWithoutHash.filter(
-        (tx) => tx.metadata.input[isRejectTx ? REJECT : APPROVE].contractTransactionHash.toLowerCase() === safeTxHash
-      );
+      const matchedTxs = isRejectTx
+        ? dbTxsWithoutHash.filter((tx) => tx.metadata?.input?.REJECT?.contractTransactionHash?.toLowerCase() === safeTxHash)
+        : dbTxsWithoutHash.filter((tx) => tx.metadata?.input?.APPROVE?.contractTransactionHash?.toLowerCase() === safeTxHash);
 
       const transactionFound = !!zapperDbTx || !!exactDbTx || matchedTxs.length > 0;
 
