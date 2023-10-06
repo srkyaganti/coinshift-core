@@ -1168,9 +1168,10 @@ module.exports = define(
         for (const transactionOperation of transactionOperations) {
           const {
             details: { fiatBalance },
+            type,
           } = transactionOperation;
-          direction === TRANSACTION.DIRECTION.OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance));
-          direction === TRANSACTION.DIRECTION.INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance));
+          type === TRANSACTION.OPERATIONS.ERC20_OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance ?? 0));
+          type === TRANSACTION.OPERATIONS.ERC20_INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance ?? 0));
         }
       }
       return { outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
