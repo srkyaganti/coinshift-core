@@ -181,10 +181,17 @@ module.exports = define(
 
     const findAllActiveTokensByNetworkId = async ({ networkId, tokens }) => {
       let filters;
+      let superTokenFilter;
 
       if (tokens && tokens.length > 0) {
         filters = {
           networkId,
+          address: {
+            [Op.in]: tokens,
+          },
+        };
+
+        superTokenFilter = {
           address: {
             [Op.in]: tokens,
           },
@@ -229,7 +236,10 @@ module.exports = define(
         filters
       );
 
-      const superTokenResult = await superTokenService.getSuperTokenMapByNetworkId({ networkId });
+      const superTokenResult = await superTokenService.getSuperTokenMapByNetworkIdAndAddressFilter({
+        networkId,
+        filters: superTokenFilter,
+      });
       let result = [];
 
       erc20Result.forEach((token) => {

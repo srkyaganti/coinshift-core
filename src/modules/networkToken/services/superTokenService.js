@@ -56,8 +56,8 @@ module.exports = define(
       return underlyingTokens;
     };
 
-    const getSuperTokenMapByNetworkId = async ({ networkId }) => {
-      const tokens = await superTokenRepository.findAllByNetworkId(networkId);
+    const getSuperTokenMapByNetworkIdAndAddressFilter = async ({ networkId, filters }) => {
+      const tokens = await superTokenRepository.findAllByNetworkId(networkId, filters);
       const tokenMap = new Map();
       for (let token of tokens) {
         token = token.get({ plain: true });
@@ -74,7 +74,7 @@ module.exports = define(
       bulkCreate,
       getSuperTokenByUnderlyingAddressesAndNetworkId,
       getSuperTokenByNetworkId,
-      getSuperTokenMapByNetworkId,
+      getSuperTokenMapByNetworkIdAndAddressFilter,
     };
   }
 );
