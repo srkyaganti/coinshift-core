@@ -258,7 +258,7 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
       include: [
         {
           model: transactionOperationModel,
-          attributes: ['details'],
+          attributes: ['details', 'type'],
           where: { type: [TRANSACTION.OPERATIONS.ERC20_OUTGOING, TRANSACTION.OPERATIONS.ERC20_INCOMING] },
         },
         {

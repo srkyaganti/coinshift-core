@@ -1170,8 +1170,8 @@ module.exports = define(
             details: { fiatBalance },
             type,
           } = transactionOperation;
-          type === TRANSACTION.OPERATIONS.ERC20_OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance ?? 0));
-          type === TRANSACTION.OPERATIONS.ERC20_INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance ?? 0));
+          type === TRANSACTION.OPERATIONS.ERC20_OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance));
+          type === TRANSACTION.OPERATIONS.ERC20_INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance));
         }
       }
       return { outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
