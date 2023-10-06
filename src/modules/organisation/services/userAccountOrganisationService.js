@@ -1164,13 +1164,14 @@ module.exports = define(
       const incomingOutgoingTransactions = await transactionUtilService.getIncomingAndOutgoingTransactions(accountIds, startDate, endDate);
       let [incomingFiatValue, outGoingFiatValue] = [bigNumber.wrap(0), bigNumber.wrap(0)];
       for (const incomingOutgoingTransaction of incomingOutgoingTransactions) {
-        const { direction, transaction_operations: transactionOperations } = incomingOutgoingTransaction;
+        const { transaction_operations: transactionOperations } = incomingOutgoingTransaction;
         for (const transactionOperation of transactionOperations) {
           const {
             details: { fiatBalance },
+            type,
           } = transactionOperation;
-          direction === TRANSACTION.DIRECTION.OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance));
-          direction === TRANSACTION.DIRECTION.INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance));
+          type === TRANSACTION.OPERATIONS.ERC20_OUTGOING && (outGoingFiatValue = bigNumber.add(outGoingFiatValue, fiatBalance ?? 0));
+          type === TRANSACTION.OPERATIONS.ERC20_INCOMING && (incomingFiatValue = bigNumber.add(incomingFiatValue, fiatBalance ?? 0));
         }
       }
       return { outGoingFiatValue: outGoingFiatValue.toNumber(), incomingFiatValue: incomingFiatValue.toNumber() };
