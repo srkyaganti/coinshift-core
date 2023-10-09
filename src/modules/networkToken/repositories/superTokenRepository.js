@@ -55,9 +55,10 @@ module.exports = define('superTokenRepository', ({ sequelize }) => {
       include: [{ model: networkTokenModel, where: { address: tokenAddress, networkId } }],
     });
 
-  const findAllByNetworkId = (networkId) =>
+  const findAllByNetworkId = (networkId, filters) =>
     superTokenModel.findAll({
       attributes: ['address', 'name', 'symbol', 'decimal'],
+      where: filters,
       include: [{ model: networkTokenModel, attributes: ['id', 'name', 'symbol', 'decimal', 'address', 'logoUrl'], where: { networkId } }],
     });
 
