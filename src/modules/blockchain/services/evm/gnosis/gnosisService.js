@@ -16,7 +16,6 @@ module.exports = define(
     evmOperationEncodingService,
     constants: {
       ZERO_ADDRESS,
-      COINSHIFT_ADDRESS,
       TRANSACTION_PROHIBIT,
       TRANSACTION: { USER_ACTION_STATUS },
     },
@@ -271,7 +270,7 @@ module.exports = define(
 
       const gasPrice = 0;
       const gasToken = ZERO_ADDRESS;
-      const approveRefundReceiver = COINSHIFT_ADDRESS;
+      const approveRefundReceiver = ZERO_ADDRESS;
       const rejectRefundReceiver = ZERO_ADDRESS;
 
       const proxyContract = await getSafeContract({ safeAddress, networkId });
