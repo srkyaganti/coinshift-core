@@ -65,6 +65,7 @@
     "eth-crypto": "^2.6.0",
     "eth-multicall": "^1.4.0",
     "ethereum-block-by-date": "^1.4.6",
+    "ethereum-multicall": "^2.21.0",
     "ethereumjs-util": "^7.1.4",
     "ethers": "^5.7.1",
     "events": "^3.3.0",

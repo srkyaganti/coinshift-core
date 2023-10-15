@@ -5,8 +5,6 @@ module.exports = define(
   'evmErc20DecodingService',
   ({
     networkTokenService,
-    networkContractAbiService,
-    web3,
     evmCoreDecodingService,
     abis: {
       evm: { erc20: erc20Abi },
@@ -76,8 +74,13 @@ module.exports = define(
       const erc20TokenObj = erc20Token.get({ plain: true });
       const { name, params } = decodedData;
       const metaInfo = buildMetaInfo({ to, value, encodedData, networkId, from }, { name, params }, erc20TokenObj);
-      const response = evmCoreDecodingService.responseBuilder({ to, value, encodedData, networkId, from }, decodedData, metaInfo, null);
-      return response;
+      return evmCoreDecodingService.responseBuilder({
+        to,
+        value,
+        encodedData,
+        networkId,
+        from
+      }, decodedData, metaInfo, null);
     };
 
     return { decode, isSupported };

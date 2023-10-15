@@ -59,6 +59,7 @@ module.exports = define(
           const value = bigNumber.toFixed(bigNumber.wrap(log.data).div(bigNumber.pow(10, token.decimal)), token.decimal);
           return {
             type: from === address ? constants.TRANSACTION.OPERATIONS.ERC20_OUTGOING : constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
+            transactionOperationId: `${constants.TRANSACTION.OPERATION_SOURCES.LOGS}#${log.logIndex}`,
             details: {
               to: from === address ? to : from,
               token: {
@@ -167,6 +168,7 @@ module.exports = define(
           const value = bigNumber.toFixedWithDecimals(bigNumber.wrap(log.data).div(bigNumber.pow(10, nativeToken.decimal)), nativeToken.decimal);
           return {
             type: constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
+            transactionOperationId: `${constants.TRANSACTION.OPERATION_SOURCES.LOGS}#${log.logIndex}`,
             details: {
               to: log.topics[1],
               token: {

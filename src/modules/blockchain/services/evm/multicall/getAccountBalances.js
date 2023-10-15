@@ -1,89 +1,65 @@
 const { define } = require('src/containerHelper');
-const { MultiCall } = require('eth-multicall');
-const { isNil } = require('ramda');
-const retry = require('async-retry');
+const { Multicall } = require('ethereum-multicall');
 
-module.exports = define('getAccountBalancesMultiCall', ({ logger, bigNumber, config, web3, abis }) => {
+module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, abis, bigNumber }) => {
   const getAccountBalances = async (accounts, tokens) => {
     try {
-      const { erc20 } = abis.evm;
-
       const networkWeb3Mapping = {};
       const networkMultiCallMapping = {};
       const networkMultiCallRequestMapping = {};
 
-      // Get super tokens balances
-
-      tokens.forEach(({ networkId, address, symbol }) => {
+      tokens.forEach(({ networkId, address }) => {
         address = web3.toCheckSum(address);
         let rpcWeb3Instance;
-        if (Object.prototype.hasOwnProperty.call(networkWeb3Mapping, networkId)) {
-          rpcWeb3Instance = networkWeb3Mapping[networkId];
-        } else {
+        if (!networkWeb3Mapping[networkId]) {
           rpcWeb3Instance = web3.getRpcWeb3Instance(config.networks[networkId].networkRpcUrl);
           networkWeb3Mapping[networkId] = rpcWeb3Instance;
-          const multiCallContractAddress = config.networks[networkId].multiCallContract;
-          networkMultiCallMapping[networkId] = new MultiCall(rpcWeb3Instance, multiCallContractAddress);
+          networkMultiCallMapping[networkId] = new Multicall({ web3Instance: rpcWeb3Instance, tryAggregate: true });
         }
 
-        let requests = [];
-        try {
-          const ecr20Contract = new rpcWeb3Instance.eth.Contract(erc20, address);
-          requests = accounts.map((account) => ({
-            balance: ecr20Contract.methods.balanceOf(account),
-            decimals: ecr20Contract.methods.decimals(),
-            uniqueIdentifier: `${account}#${networkId}#${address}`,
-            symbol,
-          }));
-        } catch (error) {
-          logger.error(error);
-        }
+        const requests = accounts.map((account) => ({
+          reference: `${account}#${networkId}#${address}`,
+          contractAddress: address,
+          abi: abis.evm.erc20,
+          calls: [
+            { reference: 'balance', methodName: 'balanceOf', methodParameters: [account] },
+            { reference: 'decimals', methodName: 'decimals', methodParameters: [] },
+          ],
+        }));
 
-        if (Object.prototype.hasOwnProperty.call(networkMultiCallRequestMapping, networkId)) {
-          networkMultiCallRequestMapping[networkId].push(...requests);
-        } else {
-          networkMultiCallRequestMapping[networkId] = [...requests];
+        if (!networkMultiCallRequestMapping[networkId]) {
+          networkMultiCallRequestMapping[networkId] = [];
         }
+        networkMultiCallRequestMapping[networkId].push(...requests);
       });
 
       const multiCallPromises = [];
       for (const [networkId, multiCall] of Object.entries(networkMultiCallMapping)) {
-        multiCallPromises.push(
-          retry(() => multiCall.all([networkMultiCallRequestMapping[networkId]]), {
-            retries: 3,
-          })
-        );
+        multiCallPromises.push(multiCall.call(networkMultiCallRequestMapping[networkId]));
       }
-      const multiCallResponse = await Promise.all(multiCallPromises);
+      const responses = await Promise.all(multiCallPromises);
       const result = {};
-      const accountBalances = multiCallResponse.flat(2);
-      for (const accountBalance of accountBalances) {
-        const { uniqueIdentifier } = accountBalance;
-        let { balance, decimals } = accountBalance;
-        const [account, networkId, token] = uniqueIdentifier.split('#');
-        if (isNil(decimals) && isNil(balance)) {
-          const rpcWeb3Instance = networkWeb3Mapping[networkId];
-          balance = await rpcWeb3Instance.eth.getBalance(account);
-          decimals = 18;
-        }
-        const transformedBalance =
-          decimals > 0
-            ? bigNumber
-                .div(balance, 10 ** decimals)
-                .decimalPlaces(18)
-                .toNumber()
-            : bigNumber.wrap(balance).decimalPlaces(18).toNumber();
-        if (result?.[account]) {
-          if (!result?.[account]?.[networkId]) {
+
+      responses.forEach(({ results }) => {
+        Object.entries(results).forEach(([uniqueIdentifier, { callsReturnContext }]) => {
+          const [account, networkId, token] = uniqueIdentifier.split('#');
+          const balance = bigNumber.wrap(callsReturnContext[0].returnValues[0].hex);
+          const decimals = callsReturnContext[1].returnValues[0];
+
+          const transformedBalance = balance
+            .div(10 ** decimals)
+            .decimalPlaces(18)
+            .toNumber();
+
+          if (!result[account]) {
+            result[account] = {};
+          }
+          if (!result[account][networkId]) {
             result[account][networkId] = {};
           }
           result[account][networkId][token] = transformedBalance;
-        } else {
-          result[account] = {
-            [networkId]: { [token]: transformedBalance },
-          };
-        }
-      }
+        });
+      });
       return result;
     } catch (error) {
       logger.error(`Error while getting balance of ${JSON.stringify(accounts)}`, error);

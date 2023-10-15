@@ -1,60 +1,45 @@
 const Web3 = require('web3');
-const { MultiCall } = require('eth-multicall');
+const { Multicall } = require('ethereum-multicall');
 const { define } = require('src/containerHelper');
-const retry = require('async-retry');
 
-module.exports = define('networkTokenDecimalAbiService', ({ config, logger, abis }) => {
+module.exports = define('networkTokenDecimalAbiService', ({ config, abis, logger }) => {
   const getTokenDecimals = async (networkId, tokenAddresses) => {
     const result = {};
     const web3 = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
-    const { multiCallContract } = config.networks[networkId];
-    const multicall = new MultiCall(web3, multiCallContract);
-
-    const tokenInfo = [];
-    tokenAddresses.forEach((address) => {
-      try {
-        const info = new web3.eth.Contract(abis.evm.erc20, address.trim());
-        tokenInfo.push({
-          decimals: info.methods.decimals(),
-          uniqueIdentifier: `${networkId}-${address}`,
-        });
-      } catch (error) {
-        logger.error(`Failed to create token decimals request for address: ${address} with error`, error);
-      }
+    const multicall = new Multicall({ web3Instance: web3, tryAggregate: true });
+    const tokenInfo = tokenAddresses.map((address) => ({
+        reference: address,
+        contractAddress: address,
+        abi: abis.evm.erc20,
+        calls: [
+          { reference: 'decimal', methodName: 'decimals', methodParameters: [] },
+        ]
+    }));
+    const { results } = await multicall.call(tokenInfo);
+    Object.entries(results).forEach(([address, { callsReturnContext }]) => {
+      result[`${networkId}-${address}`] = callsReturnContext[0].returnValues[0]
     });
-    const [tokenInfoResult] = await retry(() => multicall.all([tokenInfo]), {
-      retries: 3,
-    });
-    for (const token of tokenInfoResult) {
-      result[token.uniqueIdentifier] = token.decimals;
-    }
     return result;
   };
 
   const getNetworkTokenDecimals = async (networkId, tokenAddresses) => {
     const result = {};
     const web3 = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
-    const { multiCallContract } = config.networks[networkId];
-    const multicall = new MultiCall(web3, multiCallContract);
+    const multicall = new Multicall({ web3Instance: web3, tryAggregate: true });
 
-    const tokenInfo = [];
-    tokenAddresses.forEach((address) => {
-      try {
-        const info = new web3.eth.Contract(abis.evm.erc20, address.trim());
-        tokenInfo.push({
-          decimals: info.methods.decimals(),
-          address,
-        });
-      } catch (error) {
-        logger.error(`Failed to create token decimals request for address: ${address} with error`, error);
-      }
+    const tokenInfo = tokenAddresses.map((address) => ({
+      reference: address,
+      contractAddress: address,
+      abi: abis.evm.erc20,
+      calls: [
+        { reference: 'decimals', methodName: 'decimals', methodParameters: [] },
+      ]
+    }));
+
+    const { results } = await multicall.call(tokenInfo);
+    Object.entries(results).forEach(([address, { callsReturnContext }]) => {
+      result[address] = callsReturnContext[0].returnValues[0]
     });
-    const [tokenInfoResult] = await retry(() => multicall.all([tokenInfo]), {
-      retries: 3,
-    });
-    for (const { address, decimals } of tokenInfoResult) {
-      result[address] = decimals;
-    }
     return result;
   };
 

@@ -77,7 +77,7 @@ module.exports = define(
           symbolMap.get(bulkWriteRequest.sourceId) && (bulkWriteRequest.logoUrl = symbolMap.get(bulkWriteRequest.sourceId));
           bulkWriteRequest.decimal = decimalInfoMap[`${bulkWriteRequest.networkId}-${bulkWriteRequest.address}`] || 18;
           return bulkWriteRequest.logoUrl !== '';
-        });
+        })
       } catch (error) {
         logger.error(`error in coingecko network sync cron job`, error);
       }

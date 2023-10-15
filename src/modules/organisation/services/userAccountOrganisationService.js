@@ -1,6 +1,6 @@
 const { omit, difference, groupBy } = require('ramda');
 const { define } = require('src/containerHelper');
-const { buildAccountsHonorMetaData } = require('./utils');
+const _ = require('lodash');
 
 module.exports = define(
   'userAccountOrganisationService',
@@ -20,6 +20,7 @@ module.exports = define(
     userAccountOrgUtilService,
     organisationAccountRepository,
     CustomError,
+    indexerService,
     constants: {
       ACCOUNT,
       ORGANISATION_STATUS,
@@ -287,6 +288,14 @@ module.exports = define(
           // edge case
           return null;
         }
+
+        // push indexing requests
+        const accountsForIndexing = accounts.map(({ accountAddress, networkId }) => ({
+          address: accountAddress,
+          networkId,
+        }));
+        await indexerService.submitAccountsForIndexing(accountsForIndexing);
+
         const accountIds = [];
         for (const account of accounts) {
           const { owners, isImported, networkId, source, accountAddress, accountName } = account;
@@ -436,6 +445,10 @@ module.exports = define(
           networkId,
         })),
       });
+
+      logger.info('test');
+      logger.info('test');
+      logger.info('test');
 
       for (let i = 0; i < userAccDetails.length; i++) {
         const userAccDetail = userAccDetails[i];
@@ -1019,8 +1032,7 @@ module.exports = define(
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
 
-      const groupByNetwork = groupBy(({ networkId }) => networkId);
-      const networkGroupedAccounts = groupByNetwork(accounts);
+      const networkGroupedAccounts = _.groupBy(accounts, 'networkId');
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
       // eslint-disable-next-line no-use-before-define
@@ -1031,7 +1043,7 @@ module.exports = define(
         tokens.push(nativeToken);
       }
 
-      const networkGroupedTokens = groupByNetwork(tokens);
+      const networkGroupedTokens = _.groupBy(tokens, 'networkId');
       const [tokenPricePromises, tokenPrice] = [[], {}];
       // get token prices
       for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens).flat()) {
@@ -1134,7 +1146,7 @@ module.exports = define(
         'x-client-secret': config.livePortfolio.clientSecret,
       };
       for (const accountAddress of orgAccounts) {
-        let liveTrackingResponse;
+        let liveTrackingResponse = [];
         try {
           const response = await httpClient.get({
             url: `${config.livePortfolio.endpoint}/${URLS.LIVE_PORTFOLIO_SERVICE.NFT}/${URLS.LIVE_PORTFOLIO_SERVICE.portfolio}/${URLS.LIVE_PORTFOLIO_SERVICE.collection}?addresses=${accountAddress}`,

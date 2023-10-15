@@ -63,5 +63,17 @@ module.exports = define('streamPayoutRepository', ({ sequelize }) => {
       },
     });
 
-  return { bulkCreate, findBy, update, findAllBy, findLatestBy, create, findAllStreams, findLatestByStartStreamTimestamp };
+  const deleteByTransactionOperationId = (id) => streamPayoutModel.destroy({ where: { transactionOperationId: id } });
+
+  return {
+    bulkCreate,
+    findBy,
+    update,
+    findAllBy,
+    findLatestBy,
+    create,
+    findAllStreams,
+    findLatestByStartStreamTimestamp,
+    deleteByTransactionOperationId,
+  };
 });

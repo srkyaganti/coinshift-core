@@ -30,12 +30,18 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
     return transactionModel.findAll(query);
   };
 
-  const findBy = async (attributesArr, search, options = {}) =>
-    transactionModel.findOne({
-      attributes: attributesArr,
+  const findBy = async (attributesArr, search, options = {}) => {
+    const query = {
       where: search,
       ...options,
-    });
+    };
+
+    if (attributesArr) {
+      query.attributes = attributesArr;
+    }
+
+    return transactionModel.findOne(query);
+  };
 
   const count = async (search) =>
     transactionModel.count({
