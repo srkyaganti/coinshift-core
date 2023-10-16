@@ -203,7 +203,7 @@ module.exports = define(
         symbol: 'ETH',
         name: 'Ethereum',
         decimal: 18,
-        networkId: '42161',
+        networkId: '8453',
         sourceId: 'weth',
         address: web3.toCheckSum('0x0000000000000000000000000000000000000000'),
         logoUrl: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png?1595348880',
