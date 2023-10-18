@@ -30,12 +30,30 @@ module.exports = define(
     const ABI = gnosisAssets.latest.gnosisSafe.abi;
 
     const OWNERS_THRESHOLD_ABI = [
-      {"inputs":[],"name":"getOwners","outputs":[{"internalType":"address[]","name":"","type":"address[]"}],"stateMutability":"view","type":"function"},
-      {"inputs":[],"name":"getThreshold","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+      {
+        inputs: [],
+        name: 'getOwners',
+        outputs: [{ internalType: 'address[]', name: '', type: 'address[]' }],
+        stateMutability: 'view',
+        type: 'function',
+      },
+      {
+        inputs: [],
+        name: 'getThreshold',
+        outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
+        stateMutability: 'view',
+        type: 'function',
+      },
     ];
 
     const THRESHOLD_ABI = [
-      {"inputs":[],"name":"getThreshold","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+      {
+        inputs: [],
+        name: 'getThreshold',
+        outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
+        stateMutability: 'view',
+        type: 'function',
+      },
     ];
 
     const getBlockOfNonce = async ({ gnosisContract, nonce, minBlock, maxBlock }) => {
@@ -144,6 +162,11 @@ module.exports = define(
             const [networkId, safeAddress] = reference.split('#');
             if (!result[safeAddress]) {
               result[safeAddress] = {};
+            }
+            if (callsReturnContext?.[1]?.returnValues[0]?.hex) {
+              logger.error(
+                `Failed to process threshold for ${safeAddress} on network ${networkId} with result ${JSON.stringify(callsReturnContext)}`
+              );
             }
             result[safeAddress][networkId] = {
               owners: callsReturnContext[0].returnValues,
