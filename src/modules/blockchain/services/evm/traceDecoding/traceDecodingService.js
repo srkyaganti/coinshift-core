@@ -37,7 +37,7 @@ module.exports = define(
           },
         });
       }
-      if (trace.calls.length > 0) {
+      if ((trace?.calls ?? []).length > 0) {
         const innerTransfers = trace.calls
           .map((call, index) =>
             getOutgoingEthTransferOperations({
