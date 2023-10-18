@@ -12,11 +12,11 @@ module.exports = define(
       });
 
     const getOutgoingEthTransferOperations = ({ networkId, address, trace, depth = 0, breadth = 0 }) => {
-      const value = bigNumber.wrap(trace.value ?? '0x0');
+      const value = bigNumber.wrap(trace?.value ?? '0x0');
       const result = [];
       if (trace.from === address && bigNumber.isGreaterThan(value, BIGNUMBER_ZERO)) {
         const nativeToken = nativeTokenUtilService.getNativeTokenInfo(networkId);
-        const transactionOperationId = `${constants.TRANSACTION.OPERATION_SOURCES.TRACE}#${depth.toString(10).padStart(4, '0')}#${depth
+        const transactionOperationId = `${constants.TRANSACTION.OPERATION_SOURCES.TRACE}#${depth.toString(10).padStart(4, '0')}#${breadth
           .toString(10)
           .padStart(4, '0')}`;
 
@@ -57,7 +57,7 @@ module.exports = define(
     const getTransactionOperations = async ({ networkId, address, transactionReceipt, blockTimestamp }) => {
       address = web3.toCheckSum(address);
 
-      const trace = await httpClient.post({
+      const response = await httpClient.post({
         url: config.networks[networkId].networkRpcUrl,
         data: {
           method: 'debug_traceTransaction',
@@ -71,7 +71,15 @@ module.exports = define(
         },
       });
 
-      const operations = getOutgoingEthTransferOperations({ networkId, address, trace: trace.result });
+      if (response.status !== 200) {
+        throw new Error(`Failed to fetch transaction trace for transaction ${transactionReceipt.transactionHash} on network ${networkId}`);
+      }
+
+      const operations = getOutgoingEthTransferOperations({
+        networkId,
+        address,
+        trace: response.data.result,
+      });
 
       const nativeToken = nativeTokenUtilService.getNativeTokenInfo(networkId);
       const fiatPrice = bigNumber.wrap(getTokenPrice({ tokenId: nativeToken.priceSourceId, blockTimestamp }));
