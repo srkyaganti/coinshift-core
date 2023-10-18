@@ -163,11 +163,6 @@ module.exports = define(
             if (!result[safeAddress]) {
               result[safeAddress] = {};
             }
-            if (!callsReturnContext?.[1]?.returnValues[0]?.hex) {
-              logger.error(
-                `Failed to process threshold for ${safeAddress} on network ${networkId} with result ${JSON.stringify(callsReturnContext)}`
-              );
-            }
             result[safeAddress][networkId] = {
               owners: callsReturnContext[0].returnValues,
               threshold: parseInt(callsReturnContext[1].returnValues[0].hex, 16),
