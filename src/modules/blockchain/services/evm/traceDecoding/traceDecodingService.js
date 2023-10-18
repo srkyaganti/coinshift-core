@@ -55,7 +55,7 @@ module.exports = define(
     };
 
     const getTransactionOperations = async ({ networkId, address, transactionReceipt, blockTimestamp }) => {
-      address = web3.toChecksum(address);
+      address = web3.toCheckSum(address);
 
       const trace = await httpClient.post({
         url: config.networks[networkId].networkRpcUrl,
