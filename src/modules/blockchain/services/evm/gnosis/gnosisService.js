@@ -29,6 +29,15 @@ module.exports = define(
     const SIGN = 'sign';
     const ABI = gnosisAssets.latest.gnosisSafe.abi;
 
+    const OWNERS_THRESHOLD_ABI = [
+      {"inputs":[],"name":"getOwners","outputs":[{"internalType":"address[]","name":"","type":"address[]"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"getThreshold","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+    ];
+
+    const THRESHOLD_ABI = [
+      {"inputs":[],"name":"getThreshold","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+    ];
+
     const getBlockOfNonce = async ({ gnosisContract, nonce, minBlock, maxBlock }) => {
       let result = -1;
       while (minBlock <= maxBlock) {
@@ -111,7 +120,7 @@ module.exports = define(
           const request = {
             reference: `${networkId}#${safeAddress}`,
             contractAddress: safeAddress,
-            abi: ABI,
+            abi: OWNERS_THRESHOLD_ABI,
             calls: [
               { reference: 'owners', methodName: 'getOwners', methodParameters: [] },
               { reference: 'threshold', methodName: 'getThreshold', methodParameters: [] },
@@ -505,7 +514,7 @@ module.exports = define(
           const request = {
             reference: `${networkId}#${safeAddress}`,
             contractAddress: safeAddress,
-            abi: ABI,
+            abi: THRESHOLD_ABI,
             calls: [{ reference: 'threshold', methodName: 'getThreshold', methodParameters: [] }],
           };
 

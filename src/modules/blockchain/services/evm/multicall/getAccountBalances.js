@@ -1,7 +1,12 @@
 const { define } = require('src/containerHelper');
 const { Multicall } = require('ethereum-multicall');
 
-module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, abis, bigNumber }) => {
+module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, bigNumber }) => {
+  const BALANCE_DECIMALS_ABI = [
+    {"constant":true,"inputs":[{"name":"_owner","type":"address"}],"name":"balanceOf","outputs":[{"name":"balance","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},
+    {"constant":true,"inputs":[],"name":"decimals","outputs":[{"name":"","type":"uint8"}],"payable":false,"stateMutability":"view","type":"function"}
+  ]
+
   const getAccountBalances = async (accounts, tokens) => {
     try {
       const networkWeb3Mapping = {};
@@ -20,7 +25,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, 
         const requests = accounts.map((account) => ({
           reference: `${account}#${networkId}#${address}`,
           contractAddress: address,
-          abi: abis.evm.erc20,
+          abi: BALANCE_DECIMALS_ABI,
           calls: [
             { reference: 'balance', methodName: 'balanceOf', methodParameters: [account] },
             { reference: 'decimals', methodName: 'decimals', methodParameters: [] },

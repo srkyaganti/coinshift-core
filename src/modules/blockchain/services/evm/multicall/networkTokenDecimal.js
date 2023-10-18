@@ -2,7 +2,9 @@ const Web3 = require('web3');
 const { Multicall } = require('ethereum-multicall');
 const { define } = require('src/containerHelper');
 
-module.exports = define('networkTokenDecimalAbiService', ({ config, abis, logger }) => {
+module.exports = define('networkTokenDecimalAbiService', ({ config }) => {
+  const DECIMALS_ABI = [{"constant":true,"inputs":[],"name":"decimals","outputs":[{"name":"","type":"uint8"}],"payable":false,"stateMutability":"view","type":"function"}]
+
   const getTokenDecimals = async (networkId, tokenAddresses) => {
     const result = {};
     const web3 = new Web3(new Web3.providers.HttpProvider(config.networks[networkId].networkRpcUrl));
@@ -10,7 +12,7 @@ module.exports = define('networkTokenDecimalAbiService', ({ config, abis, logger
     const tokenInfo = tokenAddresses.map((address) => ({
         reference: address,
         contractAddress: address,
-        abi: abis.evm.erc20,
+        abi: DECIMALS_ABI,
         calls: [
           { reference: 'decimal', methodName: 'decimals', methodParameters: [] },
         ]
@@ -30,7 +32,7 @@ module.exports = define('networkTokenDecimalAbiService', ({ config, abis, logger
     const tokenInfo = tokenAddresses.map((address) => ({
       reference: address,
       contractAddress: address,
-      abi: abis.evm.erc20,
+      abi: DECIMALS_ABI,
       calls: [
         { reference: 'decimals', methodName: 'decimals', methodParameters: [] },
       ]
