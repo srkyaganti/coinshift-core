@@ -249,10 +249,10 @@ module.exports = {
     8453: {
       networkName: 'base',
       networkRpcUrl: process.env.BASE_RPC_URL,
-      exploreUrl: 'https://zkevm.polygonscan.com/tx/',
-      explorerApiUrl: 'https://api-zkevm.polygonscan.com/api',
+      exploreUrl: 'https://basescan.org/tx/',
+      explorerApiUrl: 'https://api.basescan.org/api',
       explorerApiKey: process.env.BASE_API_KEY,
-      accountExploreUrl: 'https://zkevm.polygonscan.com/address/',
+      accountExploreUrl: 'https://basescan.org/address/',
       wsUrl: process.env.BASE_WS_URL,
       signMessageLibContract: '0x98FFBBF51bb33A056B08ddf711f289936AafF717',
       shortName: 'base',
