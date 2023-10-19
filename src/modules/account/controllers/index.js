@@ -36,7 +36,7 @@ module.exports = () => {
           [Op.ne]: null,
         },
         networkId: {
-          [Op.ne]: [4, 5],
+          [Op.notIn]: [4, 5],
         },
       });
       res.status(Status.OK).json(Success(accounts));
