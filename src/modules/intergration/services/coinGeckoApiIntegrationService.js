@@ -2,8 +2,9 @@ const READ_FILE = false;
 const { define } = require('src/containerHelper');
 const coinResourceFile = require('resources/network-tokens/coins.json');
 const symbolResourceFile = require('resources/network-tokens/symbols.json');
+const _ = require('lodash');
 
-module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date, utils, logger, constants: { URLS, cacheKeys }, httpClient }) => {
+module.exports = define('coinGeckoApiIntegrationService', ({ config, date, utils, logger, constants: { URLS }, httpClient }) => {
   const PAGE_SIZE = 250;
   const APPLICATION_JSON_HEADERS = { accept: 'application/json' };
   const TIMEOUT = 60000;
@@ -29,36 +30,34 @@ module.exports = define('coinGeckoApiIntegrationService', ({ config, cache, date
       });
   };
 
-  const getAllLogos = async ({ page, ids }) => {
-    if (config.env === 'development' && READ_FILE) {
-      return symbolResourceFile;
-    }
-    const params = {
-      order: 'market_cap_desc',
-      vs_currency: 'usd',
-      per_page: 250,
-      page,
-      sparkline: false,
-      ids,
-      x_cg_pro_api_key: config.apiKeys.coinGecko,
-    };
-    !ids && delete params.ids;
-    return httpClient
-      .get({
+  const getAllLogos = async (ids) => {
+    const chunkedIds = _.chunk(ids, 250).map((chunk) => chunk.join(','));
+
+    const promises = chunkedIds.map((idsChunk) => {
+      const params = {
+        vs_currency: 'usd',
+        per_page: 250,
+        sparkline: false,
+        ids: idsChunk,
+        x_cg_pro_api_key: config.apiKeys.coinGecko,
+      };
+
+      return httpClient.get({
         url: URLS.COINGECKO.MARKET_LIST_URL,
         data: params,
         headers: APPLICATION_JSON_HEADERS,
         options: { timeout: TIMEOUT },
-      })
-      .then((response) => {
-        const message = page ? `Page ${page} Logos are fetched successfully` : `Logos by ids are fetched successfully`;
-        logger.info(message);
-        return response.data;
-      })
-      .catch((err) => {
-        const message = page ? `Failed to fetch ${page} logos with error` : `Failed to fetch logos`;
-        logger.error(message, err);
       });
+    });
+
+    const responses = await Promise.all(promises);
+
+    return Object.fromEntries(
+      responses
+        .map((response) => response.data)
+        .flat()
+        .map(({ id, image }) => [id, image])
+    );
   };
 
   const getMostUsedCoins = async ({ page }) => {

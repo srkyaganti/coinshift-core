@@ -1,45 +1,123 @@
 const { define } = require('src/containerHelper');
+const _ = require('lodash');
 
-module.exports = define('networkTokenJobService', ({ coingeckoJobAuxService, networkTokenJobAuxDef, logger, networkTokenService, utils }) => {
-  const initTopCoins = async () => {
-    await coingeckoJobAuxService.syncMostUsedCoins();
-    logger.info(`Most used coins are set to active`);
-  };
+module.exports = define(
+  'networkTokenJobService',
+  ({
+    web3,
+    config,
+    coingeckoJobAuxService,
+    coinGeckoApiIntegrationService,
+    networkTokenJobAuxDef,
+    logger,
+    networkTokenRepository,
+    networkTokenDecimalAbiService,
+  }) => {
+    const { networkNameToIdMapping } = config.networkTokens.coinGecko;
+    const supportedPlatforms = Object.keys(networkNameToIdMapping);
 
-  const init = async () => {
-    for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {
-      try {
-        if (networkTokenDef.isActive) {
-          const startDate = new Date();
-          logger.info(`Auxiliary job running ${networkTokenDef.jobAuxName}`);
-          const constants = {
-            ...networkTokenJobAuxDef.globalConfig,
-            ...networkTokenDef.config,
-          };
-          const networkTokens = await networkTokenDef.fn(constants);
-          if (networkTokens.length) {
-            // coingecko started returning very long string values as image url
-            // this is breaking the db schema and causing the job to fail
-            // so we are processing one by one and ignore the ones that are not valid
-            // this is a temporary fix and we should remove this once we have our own image url
-            for (const token of networkTokens) {
-              try {
-                await networkTokenService.bulkUpsertNetworkTokens([token]);
-              } catch (e) {
-                logger.error(`error in bulk upserting network tokens for payload:: ${JSON.stringify(token)}`, e);
-              }
-            }
-            const endDate = new Date();
-            const seconds = (endDate.getTime() - startDate.getTime()) / 1000;
-            logger.info(`Total time took ${seconds} seconds to fetch coins from coingecko and synced in db :: ${networkTokens.length}`);
+    const initTopCoins = async () => {
+      await coingeckoJobAuxService.syncMostUsedCoins();
+      logger.info(`Most used coins are set to active`);
+    };
+
+    const getAllTokens = async () => {
+      const coinGeckoResponse = await coinGeckoApiIntegrationService.getAllCoins();
+
+      return coinGeckoResponse
+        .map(({ id, symbol, name, platforms = {} }) => {
+          const platformKeys = Object.keys(platforms).filter((platform) => supportedPlatforms.includes(platform));
+
+          if (platformKeys.length === 0) {
+            return [];
           }
-          await initTopCoins();
-        }
-      } catch (error) {
-        logger.error(`error in auxiliary jobName ${networkTokenDef.jobAuxName}`, error);
-      }
-    }
-  };
 
-  return { init, initTopCoins };
-});
+          return platformKeys
+            .map((platform) => {
+              let address;
+              try {
+                address = web3.toCheckSum(platforms[platform]);
+              } catch (error) {
+                logger.error(`error in checksum address ${address}`, error);
+              }
+
+              if (!address) {
+                return null;
+              }
+
+              const networkId = networkNameToIdMapping[platform];
+
+              return {
+                networkType: 'EVM',
+                networkId,
+                name,
+                symbol: symbol.toUpperCase(),
+                address,
+                source: 'COIN_GECKO',
+                sourceId: id,
+                priceSource: 'COIN_GECKO',
+                priceSourceId: id,
+                isActive: false,
+                logoUrl: '',
+              };
+            })
+            .filter((e) => e !== null);
+        })
+        .flat();
+    };
+
+    const enrichWithDecimals = async (tokens) => {
+      const networkGroupedTokens = _.groupBy(tokens, 'networkId');
+      const networkIds = Object.keys(networkGroupedTokens);
+      const promises = networkIds.map((networkId) => {
+        const networkTokens = networkGroupedTokens[networkId];
+        const tokenAddresses = networkTokens.map(({ address }) => address);
+        return networkTokenDecimalAbiService.getTokenDecimals(networkId, tokenAddresses);
+      });
+
+      const responses = (await Promise.all(promises)).reduce((acc, response) => ({ ...acc, ...response }), {});
+
+      tokens.forEach((token) => {
+        const { address, networkId } = token;
+        token.decimal = responses[`${networkId}-${address}`] ?? 18;
+      });
+    };
+
+    const enrichWithLogos = async (tokens) => {
+      const coinGeckoIds = _.uniq(tokens.map(({ sourceId }) => sourceId));
+      const logos = await coinGeckoApiIntegrationService.getAllLogos(coinGeckoIds);
+      tokens.forEach((token) => {
+        const logo = logos[token.sourceId];
+        if (logo) {
+          token.logoUrl = logo;
+        }
+      });
+    };
+
+    const init = async () => {
+      for (const networkTokenDef of networkTokenJobAuxDef.auxConfig) {
+        try {
+          if (!networkTokenDef.isActive) {
+            return;
+          }
+
+          const tokens = await getAllTokens();
+
+          // update logo url
+          await enrichWithLogos(tokens);
+
+          // update decimals
+          await enrichWithDecimals(tokens);
+
+          await networkTokenRepository.bulkUpsert(tokens);
+
+          await initTopCoins();
+        } catch (error) {
+          logger.error(`error in auxiliary jobName ${networkTokenDef.jobAuxName}`, error);
+        }
+      }
+    };
+
+    return { init, initTopCoins };
+  }
+);

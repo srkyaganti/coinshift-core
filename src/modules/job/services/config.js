@@ -12,13 +12,6 @@ module.exports = define(
         isActive: true,
       },
       {
-        jobName: 'networkTokenTopCoinsJob',
-        pattern: cronConfig.networkTokenTopCoinsJob,
-        fn: async () => networkTokenJobService.initTopCoins(),
-        isLocalActive: true,
-        isActive: true,
-      },
-      {
         jobName: 'syncTokenPricesJob',
         pattern: cronConfig.syncTokenPricesJob,
         fn: async () => syncTokenPricesJob.init(),
