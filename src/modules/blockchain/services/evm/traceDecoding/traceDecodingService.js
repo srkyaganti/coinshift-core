@@ -14,17 +14,17 @@ module.exports = define(
     const getOutgoingEthTransferOperations = ({ networkId, address, trace, depth = 0, breadth = 0 }) => {
       const value = bigNumber.wrap(trace?.value ?? '0x0');
       const result = [];
-      if (trace.from === address && bigNumber.isGreaterThan(value, BIGNUMBER_ZERO)) {
+      if (bigNumber.isGreaterThan(value, BIGNUMBER_ZERO)) {
         const nativeToken = nativeTokenUtilService.getNativeTokenInfo(networkId);
         const transactionOperationId = `${constants.TRANSACTION.OPERATION_SOURCES.TRACE}#${depth.toString(10).padStart(4, '0')}#${breadth
           .toString(10)
           .padStart(4, '0')}`;
 
         result.push({
-          type: constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
+          type: trace.from === address ? constants.TRANSACTION.OPERATIONS.ERC20_OUTGOING : constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
           transactionOperationId,
           details: {
-            to: trace.to,
+            to: trace.from === address ? trace.to : trace.from,
             token: {
               name: nativeToken.name,
               symbol: nativeToken.symbol,
