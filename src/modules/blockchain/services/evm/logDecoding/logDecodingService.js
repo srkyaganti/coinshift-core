@@ -170,7 +170,7 @@ module.exports = define(
             type: constants.TRANSACTION.OPERATIONS.ERC20_INCOMING,
             transactionOperationId: `${constants.TRANSACTION.OPERATION_SOURCES.LOGS}#${log.logIndex}`,
             details: {
-              to: log.topics[1],
+              to: `0x${log.topics[1].slice(-40)}`,
               token: {
                 name: nativeToken.name,
                 symbol: nativeToken.symbol,
@@ -244,10 +244,9 @@ module.exports = define(
             });
           }
 
-          // getting ETH transfers from trace
-          // if (log.address === address) {
-          //   return decodeGnosisSafeOperation({ networkId, log });
-          // }
+          if (log.address === address) {
+            return decodeGnosisSafeOperation({ networkId, log });
+          }
 
           return null;
         })
@@ -271,6 +270,14 @@ module.exports = define(
         const tokenInfo = erc20AddressMap[op.details.token.address.toLowerCase()];
         if (tokenInfo) {
           const tokenPriceIndex = tokenIds.indexOf(tokenInfo.priceSourceId);
+          const fiatPrice = bigNumber.wrap(tokenPrices[tokenPriceIndex] ?? 0);
+          const amount = bigNumber.wrap(op.details.amount);
+          op.details.fiatConversion = fiatPrice.toString();
+          op.details.fiatBalance = amount.times(fiatPrice).toString();
+        }
+
+        if (nativeTokenInfo.address.toLowerCase() === op.details.token.address.toLowerCase()) {
+          const tokenPriceIndex = tokenIds.indexOf(nativeTokenInfo.priceSourceId);
           const fiatPrice = bigNumber.wrap(tokenPrices[tokenPriceIndex] ?? 0);
           const amount = bigNumber.wrap(op.details.amount);
           op.details.fiatConversion = fiatPrice.toString();
