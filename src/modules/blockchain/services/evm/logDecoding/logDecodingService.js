@@ -244,9 +244,10 @@ module.exports = define(
             });
           }
 
-          if (log.address === address) {
-            return decodeGnosisSafeOperation({ networkId, log });
-          }
+          // getting ETH transfers from trace
+          // if (log.address === address) {
+          //   return decodeGnosisSafeOperation({ networkId, log });
+          // }
 
           return null;
         })
