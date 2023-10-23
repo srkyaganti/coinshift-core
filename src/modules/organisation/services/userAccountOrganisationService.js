@@ -429,7 +429,7 @@ module.exports = define(
       userAccDetails,
       walletAddress,
       accountAddressesNetworkIds,
-      orgAccounMap,
+      orgAccountsMap,
       loggedInUserId,
       organisationId,
       migrationAccountOrgMap,
@@ -439,8 +439,9 @@ module.exports = define(
       const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
       userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
 
+      // get owners of all accounts in the org
       const safeOwnersResult = await gnosisService.getSafeOwners({
-        requests: userAccDetails.map(({ account: { networkId, accountAddress: safeAddress } }) => ({
+        requests: Object.values(orgAccountsMap).map(({ account: { networkId, accountAddress: safeAddress } }) => ({
           safeAddress,
           networkId,
         })),
@@ -467,7 +468,7 @@ module.exports = define(
       }
       // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
       for (const userAccDetail of userAccDetails) {
-        userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
+        userAccDetail.account.accountName = orgAccountsMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
         if (
           accountAddressesNetworkIds &&
           !accountAddressesNetworkIds.includes(`${userAccDetail.account.networkId}_${userAccDetail.account.accountAddress}`)
@@ -475,11 +476,7 @@ module.exports = define(
           continue;
         }
         if (userAccDetail.user_organisation) {
-          if (userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED) {
-            delete userAccDetail.user_organisation.user.name;
-            delete userAccDetail.user_organisation.user.email;
-          }
-
+          const shouldHideUserInfo = userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED;
           if (transformedResult.has(userAccDetail.accountId)) {
             const transformedResultObj = transformedResult.get(userAccDetail.accountId);
             const {
@@ -493,12 +490,14 @@ module.exports = define(
             userAccDetail.isV1Safe = v1Safes.includes(accountAddress);
             userAccDetail.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
             userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
-            if (transformedResultObj.watchedSafe) {
-              delete userAccDetail.user_organisation.user.name;
-              delete userAccDetail.user_organisation.user.email;
+            // Hide user info if the user hasn't joined the organisation yet.
+            const userInfo = userAccDetail.user_organisation.user;
+            if (shouldHideUserInfo) {
+              delete userInfo.name;
+              delete userInfo.email;
             }
             transformedResultObj.owners.push({
-              ...userAccDetail.user_organisation.user,
+              ...userInfo,
               role: userAccDetail.user_organisation.role_master.role,
             });
           } else {
@@ -519,12 +518,14 @@ module.exports = define(
             userAccountObj.isV1Safe = v1Safes.includes(accountAddress);
             userAccountObj.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
             userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
-            if (!walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress)) {
-              delete userAccDetail.user_organisation.user.name;
-              delete userAccDetail.user_organisation.user.email;
+            const userInfo = userAccDetail.user_organisation.user;
+            // Hide user info if the user hasn't joined the organisation yet.
+            if (shouldHideUserInfo) {
+              delete userInfo.name;
+              delete userInfo.email;
             }
             userAccountObj.owners.push({
-              ...userAccDetail.user_organisation.user,
+              ...userInfo,
               role: userAccDetail.user_organisation.role_master.role,
             });
             transformedResult.set(userAccDetail.accountId, userAccountObj);
@@ -578,6 +579,7 @@ module.exports = define(
         id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
+
       // Get userOrgId from user_org table through orgId
       const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
       const userOrgIdArr = userOrgDetails.map((e) => e.id);
@@ -585,7 +587,8 @@ module.exports = define(
       const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
       const networkIds = userAccDetails.map((userAccDetail) => userAccDetail.account.networkId);
-      const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
+      const orgAccountsMap = await organisationAccountService.getOrgAccountsMapByOrgId(organisationId);
+
       const v1Safes = await v1ApiService.getV1Safes({ walletAddress, networkIds });
       const { migrationAccountOrgMap, userSignatureMap } = await v1MigrationUtilService.getMigrationStatusMap({ accountIds });
       return _transformer({
@@ -593,7 +596,7 @@ module.exports = define(
         walletAddress,
         accountAddressesNetworkIds: accountAddresses,
         organisationId,
-        orgAccounMap,
+        orgAccountsMap,
         loggedInUserId,
         migrationAccountOrgMap,
         userSignatureMap,
