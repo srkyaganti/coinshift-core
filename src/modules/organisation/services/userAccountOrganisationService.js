@@ -433,13 +433,13 @@ module.exports = define(
         const user = {};
         user.walletAddress = owner;
         if (foundUser) {
-          const isUserPartOfOrg = foundUser.status !== ORGANISATION_STATUS.CREATED;
+          const isUserPartOfOrg = foundUser.status === ORGANISATION_STATUS.CREATED;
           user.id = foundUser.user.id;
           user.role = foundUser.role_master.role;
           user.hasSignature = !!userSignatureMap[foundUser.id]?.signature;
           if (isUserPartOfOrg) {
-            user.name = foundUser.name;
-            user.email = foundUser.email;
+            user.name = foundUser.user.name;
+            user.email = foundUser.user.email;
           }
         } else {
           user.role = USER_ROLES.MEMBER;
