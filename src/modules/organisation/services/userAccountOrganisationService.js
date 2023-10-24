@@ -425,9 +425,32 @@ module.exports = define(
       }
     };
 
+    const _getOwnerInfo = ({ owners, orgUsers, userSignatureMap }) =>
+      owners.map((owner) => {
+        const foundUser = orgUsers
+          .map((orgUser) => orgUser.get({ plain: true }))
+          .find((orgUser) => orgUser.user.walletAddress.toLowerCase() === owner.toLowerCase());
+        const user = {};
+        user.walletAddress = owner;
+        if (foundUser) {
+          const isUserPartOfOrg = foundUser.status !== ORGANISATION_STATUS.CREATED;
+          user.id = foundUser.user.id;
+          user.role = foundUser.role_master.role;
+          user.hasSignature = !!userSignatureMap[foundUser.id]?.signature;
+          if (isUserPartOfOrg) {
+            user.name = foundUser.name;
+            user.email = foundUser.email;
+          }
+        } else {
+          user.role = USER_ROLES.MEMBER;
+          user.hasSignature = false;
+        }
+        return user;
+      });
+
     const _transformer = async ({
-      userAccDetails,
       walletAddress,
+      orgUsers,
       accountAddressesNetworkIds,
       orgAccountsMap,
       loggedInUserId,
@@ -436,8 +459,7 @@ module.exports = define(
       userSignatureMap,
       v1Safes,
     }) => {
-      const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
-      userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
+      const finalResponse = new Map();
 
       // get owners of all accounts in the org
       const safeOwnersResult = await gnosisService.getSafeOwners({
@@ -447,93 +469,45 @@ module.exports = define(
         })),
       });
 
-      logger.info('test');
-      logger.info('test');
-      logger.info('test');
-
-      for (let i = 0; i < userAccDetails.length; i++) {
-        const userAccDetail = userAccDetails[i];
+      for (let orgAccount of Object.values(orgAccountsMap)) {
+        orgAccount = orgAccount.get({ plain: true });
+        const resultAccount = {};
         const {
-          account: { networkId, accountAddress },
-        } = userAccDetail;
-        const { owners } = safeOwnersResult[accountAddress][networkId];
-        const isSigner = owners.includes(walletAddress);
-        if (walletAccountMap.has(userAccDetail.accountId) && isSigner) {
-          const elements = walletAccountMap.get(userAccDetail.accountId);
-          elements.add(userAccDetail.user_organisation.user.walletAddress);
-          walletAccountMap.set(userAccDetail.accountId, elements);
-        } else if (isSigner) {
-          walletAccountMap.set(userAccDetail.accountId, new Set([userAccDetail.user_organisation.user.walletAddress]));
-        }
-      }
-      // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
-      for (const userAccDetail of userAccDetails) {
-        userAccDetail.account.accountName = orgAccountsMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
-        if (
-          accountAddressesNetworkIds &&
-          !accountAddressesNetworkIds.includes(`${userAccDetail.account.networkId}_${userAccDetail.account.accountAddress}`)
-        ) {
+          accountId,
+          account: { accountAddress, networkId, source },
+        } = orgAccount;
+
+        if (accountAddressesNetworkIds && !accountAddressesNetworkIds.includes(`${networkId}_${accountAddress}`)) {
           continue;
         }
-        if (userAccDetail.user_organisation) {
-          const shouldHideUserInfo = userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED;
-          if (transformedResult.has(userAccDetail.accountId)) {
-            const transformedResultObj = transformedResult.get(userAccDetail.accountId);
-            const {
-              account: { networkId, accountAddress },
-            } = userAccDetail;
-            const { owners } = safeOwnersResult[accountAddress][networkId];
-            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
-              continue;
-            }
-            const migration = migrationAccountOrgMap.get(`${userAccDetail.accountId}#${organisationId}`);
-            userAccDetail.isV1Safe = v1Safes.includes(accountAddress);
-            userAccDetail.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
-            userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
-            // Hide user info if the user hasn't joined the organisation yet.
-            const userInfo = userAccDetail.user_organisation.user;
-            if (shouldHideUserInfo) {
-              delete userInfo.name;
-              delete userInfo.email;
-            }
-            transformedResultObj.owners.push({
-              ...userInfo,
-              role: userAccDetail.user_organisation.role_master.role,
-            });
-          } else {
-            const {
-              account: { networkId, accountAddress },
-            } = userAccDetail;
-            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
-              continue;
-            }
-            const migration = migrationAccountOrgMap.get(`${userAccDetail.accountId}#${organisationId}`);
-            const userAccountObj = {
-              ...userAccDetail.account,
-              owners: [],
-              watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
-              threshold,
-            };
-            userAccountObj.isV1Safe = v1Safes.includes(accountAddress);
-            userAccountObj.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
-            userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
-            const userInfo = userAccDetail.user_organisation.user;
-            // Hide user info if the user hasn't joined the organisation yet.
-            if (shouldHideUserInfo) {
-              delete userInfo.name;
-              delete userInfo.email;
-            }
-            userAccountObj.owners.push({
-              ...userInfo,
-              role: userAccDetail.user_organisation.role_master.role,
-            });
-            transformedResult.set(userAccDetail.accountId, userAccountObj);
-            accountIds.push(userAccDetail.accountId);
-          }
-        }
+
+        // v1 Migration data
+        const migration = migrationAccountOrgMap.get(`${accountId}#${organisationId}`);
+        resultAccount.accountId = accountId;
+        resultAccount.accountAddress = accountAddress;
+        resultAccount.networkId = networkId;
+        resultAccount.source = source;
+        resultAccount.isV1Safe = v1Safes.includes(accountAddress);
+        resultAccount.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
+
+        const currentSafeOwnersResult = safeOwnersResult[accountAddress][networkId];
+
+        // get owners information for the account
+        resultAccount.owners = _getOwnerInfo({
+          owners: currentSafeOwnersResult.owners,
+          orgUsers,
+          userSignatureMap,
+        });
+
+        // get account meta
+        resultAccount.threshold = currentSafeOwnersResult.threshold;
+        resultAccount.watchedSafe = !currentSafeOwnersResult.owners.includes(walletAddress);
+        resultAccount.isV1Safe = v1Safes.includes(accountAddress);
+
+        finalResponse.set(accountId, resultAccount);
       }
-      for (const [accountId, userAccount] of transformedResult) {
+
+      for (const [_, userAccount] of finalResponse) {
         const { owners } = safeOwnersResult[userAccount.accountAddress][userAccount.networkId];
         const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
         const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
@@ -568,9 +542,8 @@ module.exports = define(
             internalCall: true,
           });
         }
-        formattedResponse.push({ accountId, ...userAccount });
       }
-      return formattedResponse;
+      return Array.from(finalResponse.values());
     };
 
     const getAccountDetails = async ({ user, accountAddresses }) => {
@@ -581,19 +554,23 @@ module.exports = define(
       } = user;
 
       // Get userOrgId from user_org table through orgId
-      const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
-      const userOrgIdArr = userOrgDetails.map((e) => e.id);
+      const orgUsers = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
+      const orgUserIdsList = orgUsers.map((e) => e.id);
       // Get complete details from user account org through userOrgId
-      const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
+      const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserOrgId(orgUserIdsList);
+
+      const organisationUsers = await userOrganisationService.findAllUserInOrgByOrgId(organisationId);
+
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
-      const networkIds = userAccDetails.map((userAccDetail) => userAccDetail.account.networkId);
+
       const orgAccountsMap = await organisationAccountService.getOrgAccountsMapByOrgId(organisationId);
 
-      const v1Safes = await v1ApiService.getV1Safes({ walletAddress, networkIds });
+      const v1Safes = await v1ApiService.getV1Safes({ walletAddress });
       const { migrationAccountOrgMap, userSignatureMap } = await v1MigrationUtilService.getMigrationStatusMap({ accountIds });
+
       return _transformer({
-        userAccDetails,
         walletAddress,
+        orgUsers: organisationUsers,
         accountAddressesNetworkIds: accountAddresses,
         organisationId,
         orgAccountsMap,
