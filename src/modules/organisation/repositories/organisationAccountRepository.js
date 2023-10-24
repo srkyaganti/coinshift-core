@@ -30,7 +30,7 @@ module.exports = define('organisationAccountRepository', ({ sequelize }) => {
       where: search,
       include: {
         model: accountModel,
-        attributes: ['networkId', 'accountAddress'],
+        attributes: ['networkId', 'accountAddress', 'source'],
       },
     });
 

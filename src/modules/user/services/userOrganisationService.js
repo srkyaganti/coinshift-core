@@ -110,6 +110,8 @@ module.exports = define(
 
     const findUserOrganisationByOrgId = (organisationId) => userOrganisationRepository.findAllBy(['id', 'status', 'userId'], { organisationId });
 
+    const findAllUserInOrgByOrgId = (organisationId) => userOrganisationRepository.findAllUsersByOrgId(organisationId);
+
     const acceptOrRejectInvitation = async (userId, organisationSlug, action) => {
       const org = await organisationService.findOrgBySlug(organisationSlug);
       if (!org) {
@@ -277,6 +279,7 @@ module.exports = define(
       acceptOrRejectInvitation,
       createUserOrganisation,
       findUserOrganisationByOrgId,
+      findAllUserInOrgByOrgId,
       sendInvitation,
       findUserOrgByUserIdOrgId,
       getUserOrgDetails,

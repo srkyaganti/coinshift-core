@@ -37,7 +37,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
       where: { id },
     });
 
-  const findUserAccountOrgByUserIdOrgId = (userOrgId) =>
+  const findUserAccountOrgByUserOrgId = (userOrgId) =>
     userAccountOrganisationModel.findAll({
       attributes: ['id', 'accountId'],
       subQuery: false,
@@ -477,7 +477,7 @@ module.exports = define('userAccountOrganisationRepository', ({ sequelize }) => 
     findSignersByUserIdAccountIdOrganisationId,
     findSignersByUserIdOrganisationId,
     findSignersByUserIdOrganisationIdNetworkId,
-    findUserAccountOrgByUserIdOrgId,
+    findUserAccountOrgByUserOrgId,
     findUsersByAccountAddressNetworkIdOrganisationId,
     findUsersByAccountId,
     findUsersByAccountIdOrganisationId,
