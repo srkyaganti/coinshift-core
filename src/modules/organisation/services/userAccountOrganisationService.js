@@ -1,4 +1,4 @@
-const { omit, difference, groupBy } = require('ramda');
+const { omit, difference } = require('ramda');
 const { define } = require('src/containerHelper');
 const _ = require('lodash');
 
@@ -474,6 +474,7 @@ module.exports = define(
         const resultAccount = {};
         const {
           accountId,
+          accountName,
           account: { accountAddress, networkId, source },
         } = orgAccount;
 
@@ -485,6 +486,7 @@ module.exports = define(
         const migration = migrationAccountOrgMap.get(`${accountId}#${organisationId}`);
         resultAccount.accountId = accountId;
         resultAccount.accountAddress = accountAddress;
+        resultAccount.accountName = accountName;
         resultAccount.networkId = networkId;
         resultAccount.source = source;
         resultAccount.isV1Safe = v1Safes.includes(accountAddress);
@@ -507,7 +509,7 @@ module.exports = define(
         finalResponse.set(accountId, resultAccount);
       }
 
-      for (const [_, userAccount] of finalResponse) {
+      for (const [__, userAccount] of finalResponse) {
         const { owners } = safeOwnersResult[userAccount.accountAddress][userAccount.networkId];
         const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
         const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
