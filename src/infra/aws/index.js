@@ -80,7 +80,7 @@ module.exports = ({ utils, config, logger }) => {
     }
   };
 
-  const registerSQSPolling = async ({ queueUrl, callback }) => {
+  const registerSQSPolling = ({ queueUrl, callback }) => {
     try {
       setImmediate(() => {
         pollMessageFromQueue({ queueUrl, callback });

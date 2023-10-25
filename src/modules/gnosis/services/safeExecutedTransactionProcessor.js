@@ -1,7 +1,7 @@
 const { define } = require('src/containerHelper');
 const _ = require('lodash');
 const abiDecoder = require('abi-decoder');
-
+const sortBy = require('lodash/sortBy');
 /**
  * This is a subset of module:: safeWebhookConsumer
  * This modules is responsible for processing an safe multi-sig transaction and creating/updating transactions in our db
@@ -19,10 +19,12 @@ module.exports = define(
     date,
     logger,
     logDecodingService,
+    traceDecodingService,
     gnosisUtils,
     transactionUserActionRepository,
     transactionDecorator: { transaction: dbTransactionHook },
     signingService,
+    streamPayoutRepository,
     userService,
     transactionNotesRepository,
     transactionOperationMetadataRepository,
@@ -189,24 +191,25 @@ module.exports = define(
       const nonSuperfluidOperations = [];
 
       if (dbTx.origin === constants.TRANSACTION.ORIGIN.GNOSIS_API) {
-        const existingTxOperations = await transactionOperationRepository.findAllBy(['id'], {
-          transactionId: dbTx.id,
+        const logOperations = await logDecodingService.getTransactionOperations({
+          networkId,
+          address,
+          logs: transactionReceipt.logs,
+          blockTimestamp: block.timestamp,
+        });
+        const traceOperations = await traceDecodingService.getTransactionOperations({
+          networkId,
+          address,
+          transactionReceipt,
+          blockTimestamp: block.timestamp,
+        });
+        const operations = sortBy([...logOperations, ...traceOperations], 'transactionOperationId');
+        operations.forEach((o) => {
+          o.transactionId = dbTx.id;
         });
 
-        if (existingTxOperations.length === 0) {
-          const operations = await logDecodingService.getTransactionOperations({
-            networkId,
-            address,
-            logs: transactionReceipt.logs,
-            blockTimestamp: block.timestamp,
-          });
-          operations.forEach((o) => {
-            o.transactionId = dbTx.id;
-          });
-
-          superfluidOperations.push(...operations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type)));
-          nonSuperfluidOperations.push(...operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type)));
-        }
+        superfluidOperations.push(...operations.filter((o) => SUPERFLUID_OPERATIONS.includes(o.type)));
+        nonSuperfluidOperations.push(...operations.filter((o) => !SUPERFLUID_OPERATIONS.includes(o.type)));
       }
 
       const userActions = await buildUserActionsFromDecodedData({
@@ -234,6 +237,13 @@ module.exports = define(
         );
 
         if (dbTx.origin === constants.TRANSACTION.ORIGIN.GNOSIS_API) {
+          const existingOperationIds = (await transactionOperationRepository.findAllBy(['id'], { transactionId: dbTx.id }, { raw: true })).map(
+            (o) => o.id
+          );
+          if (existingOperationIds.length > 0) {
+            await streamPayoutRepository.deleteByTransactionOperationId(existingOperationIds);
+            await transactionOperationRepository.deleteByTransactionId(dbTx.id);
+          }
           if (nonSuperfluidOperations.length > 0) {
             await transactionOperationRepository.bulkCreate(nonSuperfluidOperations);
           }
@@ -275,12 +285,19 @@ module.exports = define(
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
 
-      const transactionOperations = await logDecodingService.getTransactionOperations({
+      const logOperations = await logDecodingService.getTransactionOperations({
         networkId,
         address,
         logs: transactionReceipt.logs,
         blockTimestamp: block.timestamp,
       });
+      const traceOperations = await traceDecodingService.getTransactionOperations({
+        networkId,
+        address,
+        transactionReceipt,
+        blockTimestamp: block.timestamp,
+      });
+      const transactionOperations = sortBy([...logOperations, ...traceOperations], 'transactionOperationId');
 
       const userActions = await buildUserActionsFromDecodedData({
         web3RpcInstance,

@@ -3,7 +3,7 @@ const abiDecoder = require('abi-decoder');
 
 module.exports = define(
   'evmUnknownContractDecodingService',
-  ({ networkContractAbiService, web3, evmCoreDecodingService, constants: { TRANSACTION } }) => {
+  ({ networkContractAbiService, evmCoreDecodingService, constants: { TRANSACTION } }) => {
     const isSupported = async ({ networkId, to }) => {
       try {
         const contractAbi = await networkContractAbiService.getAbiForNetworkContract({ networkId, contractAddress: to });

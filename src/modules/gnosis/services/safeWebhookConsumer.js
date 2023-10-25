@@ -43,7 +43,6 @@ module.exports = define(
         }
         case 'MESSAGE_CREATED':
         case 'MESSAGE_CONFIRMATION': {
-          // TODO: implement this
           break;
         }
         case 'INCOMING_ETHER':

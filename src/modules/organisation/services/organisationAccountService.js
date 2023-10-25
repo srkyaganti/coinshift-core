@@ -87,6 +87,18 @@ module.exports = define(
       return orgAccountMap;
     };
 
+    const getOrgAccountsMapByOrgId = async (organisationId) => {
+      const orgAccounts = await organisationAccountRepository.findAllByWithAccountDetails(['id', 'accountId', 'accountName'], {
+        organisationId,
+        isActive: true,
+      });
+
+      return orgAccounts.reduce((map, obj) => {
+        map[obj.accountId] = obj;
+        return map;
+      }, {});
+    };
+
     const getAccountMapByAccountIds = async (accountIds, organisationId) => {
       const accountMap = new Map();
       const accounts = await accountService.findAccountByAccountIds(accountIds);
@@ -131,6 +143,7 @@ module.exports = define(
       bulkOperationOrganisationAccount,
       getAccountMapByAccountIds,
       getOrgAccountMap,
+      getOrgAccountsMapByOrgId,
       unlinkAccount,
     };
   }

@@ -1,6 +1,6 @@
-const { omit, difference, groupBy } = require('ramda');
+const { omit, difference } = require('ramda');
 const { define } = require('src/containerHelper');
-const { buildAccountsHonorMetaData } = require('./utils');
+const _ = require('lodash');
 
 module.exports = define(
   'userAccountOrganisationService',
@@ -20,6 +20,7 @@ module.exports = define(
     userAccountOrgUtilService,
     organisationAccountRepository,
     CustomError,
+    indexerService,
     constants: {
       ACCOUNT,
       ORGANISATION_STATUS,
@@ -287,6 +288,14 @@ module.exports = define(
           // edge case
           return null;
         }
+
+        // push indexing requests
+        const accountsForIndexing = accounts.map(({ accountAddress, networkId }) => ({
+          address: accountAddress,
+          networkId,
+        }));
+        await indexerService.submitAccountsForIndexing(accountsForIndexing);
+
         const accountIds = [];
         for (const account of accounts) {
           const { owners, isImported, networkId, source, accountAddress, accountName } = account;
@@ -416,110 +425,91 @@ module.exports = define(
       }
     };
 
+    const _getOwnerInfo = ({ owners, orgUsers, userSignatureMap }) =>
+      owners.map((owner) => {
+        const foundUser = orgUsers
+          .map((orgUser) => orgUser.get({ plain: true }))
+          .find((orgUser) => orgUser.user.walletAddress.toLowerCase() === owner.toLowerCase());
+        const user = {};
+        user.walletAddress = owner;
+        if (foundUser) {
+          const isUserPartOfOrg = foundUser.status === ORGANISATION_STATUS.CREATED;
+          user.id = foundUser.user.id;
+          user.role = foundUser.role_master.role;
+          user.hasSignature = !!userSignatureMap[foundUser.id]?.signature;
+          if (isUserPartOfOrg) {
+            user.name = foundUser.user.name;
+            user.email = foundUser.user.email;
+          }
+        } else {
+          user.role = USER_ROLES.MEMBER;
+          user.hasSignature = false;
+        }
+        return user;
+      });
+
     const _transformer = async ({
-      userAccDetails,
       walletAddress,
+      orgUsers,
       accountAddressesNetworkIds,
-      orgAccounMap,
+      orgAccountsMap,
       loggedInUserId,
       organisationId,
       migrationAccountOrgMap,
       userSignatureMap,
       v1Safes,
     }) => {
-      const [formattedResponse, accountIds, transformedResult, walletAccountMap] = [[], [], new Map(), new Map()];
-      userAccDetails = userAccDetails.map((e) => e.get({ plain: true }));
+      const finalResponse = new Map();
 
+      // get owners of all accounts in the org
       const safeOwnersResult = await gnosisService.getSafeOwners({
-        requests: userAccDetails.map(({ account: { networkId, accountAddress: safeAddress } }) => ({
+        requests: Object.values(orgAccountsMap).map(({ account: { networkId, accountAddress: safeAddress } }) => ({
           safeAddress,
           networkId,
         })),
       });
 
-      for (let i = 0; i < userAccDetails.length; i++) {
-        const userAccDetail = userAccDetails[i];
+      for (let orgAccount of Object.values(orgAccountsMap)) {
+        orgAccount = orgAccount.get({ plain: true });
+        const resultAccount = {};
         const {
-          account: { networkId, accountAddress },
-        } = userAccDetail;
-        const { owners } = safeOwnersResult[accountAddress][networkId];
-        const isSigner = owners.includes(walletAddress);
-        if (walletAccountMap.has(userAccDetail.accountId) && isSigner) {
-          const elements = walletAccountMap.get(userAccDetail.accountId);
-          elements.add(userAccDetail.user_organisation.user.walletAddress);
-          walletAccountMap.set(userAccDetail.accountId, elements);
-        } else if (isSigner) {
-          walletAccountMap.set(userAccDetail.accountId, new Set([userAccDetail.user_organisation.user.walletAddress]));
-        }
-      }
-      // const walletAddresses = userAccDetails.map((userAccDetail) => userAccDetail?.user_organisation?.user?.walletAddress);
-      for (const userAccDetail of userAccDetails) {
-        userAccDetail.account.accountName = orgAccounMap[userAccDetail.accountId]?.accountName ?? ACCOUNT.NAME;
-        if (
-          accountAddressesNetworkIds &&
-          !accountAddressesNetworkIds.includes(`${userAccDetail.account.networkId}_${userAccDetail.account.accountAddress}`)
-        ) {
+          accountId,
+          accountName,
+          account: { accountAddress, networkId, source },
+        } = orgAccount;
+
+        if (accountAddressesNetworkIds && !accountAddressesNetworkIds.includes(`${networkId}_${accountAddress}`)) {
           continue;
         }
-        if (userAccDetail.user_organisation) {
-          if (userAccDetail.user_organisation.status !== ORGANISATION_STATUS.CREATED) {
-            delete userAccDetail.user_organisation.user.name;
-            delete userAccDetail.user_organisation.user.email;
-          }
 
-          if (transformedResult.has(userAccDetail.accountId)) {
-            const transformedResultObj = transformedResult.get(userAccDetail.accountId);
-            const {
-              account: { networkId, accountAddress },
-            } = userAccDetail;
-            const { owners } = safeOwnersResult[accountAddress][networkId];
-            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
-              continue;
-            }
-            const migration = migrationAccountOrgMap.get(`${userAccDetail.accountId}#${organisationId}`);
-            userAccDetail.isV1Safe = v1Safes.includes(accountAddress);
-            userAccDetail.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
-            userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
-            if (transformedResultObj.watchedSafe) {
-              delete userAccDetail.user_organisation.user.name;
-              delete userAccDetail.user_organisation.user.email;
-            }
-            transformedResultObj.owners.push({
-              ...userAccDetail.user_organisation.user,
-              role: userAccDetail.user_organisation.role_master.role,
-            });
-          } else {
-            const {
-              account: { networkId, accountAddress },
-            } = userAccDetail;
-            const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-            if (!owners.includes(userAccDetail.user_organisation.user.walletAddress)) {
-              continue;
-            }
-            const migration = migrationAccountOrgMap.get(`${userAccDetail.accountId}#${organisationId}`);
-            const userAccountObj = {
-              ...userAccDetail.account,
-              owners: [],
-              watchedSafe: !walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress),
-              threshold,
-            };
-            userAccountObj.isV1Safe = v1Safes.includes(accountAddress);
-            userAccountObj.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
-            userAccDetail.user_organisation.user.hasSignature = !!userSignatureMap.get(userAccDetail.user_organisation.user.id)?.signature;
-            if (!walletAccountMap.get(userAccDetail.accountId)?.has(walletAddress)) {
-              delete userAccDetail.user_organisation.user.name;
-              delete userAccDetail.user_organisation.user.email;
-            }
-            userAccountObj.owners.push({
-              ...userAccDetail.user_organisation.user,
-              role: userAccDetail.user_organisation.role_master.role,
-            });
-            transformedResult.set(userAccDetail.accountId, userAccountObj);
-            accountIds.push(userAccDetail.accountId);
-          }
-        }
+        // v1 Migration data
+        const migration = migrationAccountOrgMap.get(`${accountId}#${organisationId}`);
+        resultAccount.accountId = accountId;
+        resultAccount.accountAddress = accountAddress;
+        resultAccount.accountName = accountName;
+        resultAccount.networkId = networkId;
+        resultAccount.source = source;
+        resultAccount.isV1Safe = v1Safes.includes(accountAddress);
+        resultAccount.migrationStatus = migration?.migrationStatus ?? V1_MIGRATION.STATUS.NOT_STARTED;
+
+        const currentSafeOwnersResult = safeOwnersResult[accountAddress][networkId];
+
+        // get owners information for the account
+        resultAccount.owners = _getOwnerInfo({
+          owners: currentSafeOwnersResult.owners,
+          orgUsers,
+          userSignatureMap,
+        });
+
+        // get account meta
+        resultAccount.threshold = currentSafeOwnersResult.threshold;
+        resultAccount.watchedSafe = !currentSafeOwnersResult.owners.includes(walletAddress);
+        resultAccount.isV1Safe = v1Safes.includes(accountAddress);
+
+        finalResponse.set(accountId, resultAccount);
       }
-      for (const [accountId, userAccount] of transformedResult) {
+
+      for (const [__, userAccount] of finalResponse) {
         const { owners } = safeOwnersResult[userAccount.accountAddress][userAccount.networkId];
         const coinshiftOwners = userAccount?.owners.map((owner) => owner.walletAddress);
         const leftOutOwnersWalletAddresses = difference(owners, coinshiftOwners);
@@ -554,9 +544,8 @@ module.exports = define(
             internalCall: true,
           });
         }
-        formattedResponse.push({ accountId, ...userAccount });
       }
-      return formattedResponse;
+      return Array.from(finalResponse.values());
     };
 
     const getAccountDetails = async ({ user, accountAddresses }) => {
@@ -565,22 +554,28 @@ module.exports = define(
         id: loggedInUserId,
         organisation: { id: organisationId },
       } = user;
+
       // Get userOrgId from user_org table through orgId
-      const userOrgDetails = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
-      const userOrgIdArr = userOrgDetails.map((e) => e.id);
+      const orgUsers = await userOrganisationService.findUserOrganisationByOrgId(organisationId);
+      const orgUserIdsList = orgUsers.map((e) => e.id);
       // Get complete details from user account org through userOrgId
-      const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserIdOrgId(userOrgIdArr);
+      const userAccDetails = await userAccountOrganisationRepository.findUserAccountOrgByUserOrgId(orgUserIdsList);
+
+      const organisationUsers = await userOrganisationService.findAllUserInOrgByOrgId(organisationId);
+
       const accountIds = userAccDetails.map((userAccDetail) => userAccDetail.accountId);
-      const networkIds = userAccDetails.map((userAccDetail) => userAccDetail.account.networkId);
-      const orgAccounMap = await organisationAccountService.getOrgAccountMap(accountIds, organisationId);
-      const v1Safes = await v1ApiService.getV1Safes({ walletAddress, networkIds });
+
+      const orgAccountsMap = await organisationAccountService.getOrgAccountsMapByOrgId(organisationId);
+
+      const v1Safes = await v1ApiService.getV1Safes({ walletAddress });
       const { migrationAccountOrgMap, userSignatureMap } = await v1MigrationUtilService.getMigrationStatusMap({ accountIds });
+
       return _transformer({
-        userAccDetails,
         walletAddress,
+        orgUsers: organisationUsers,
         accountAddressesNetworkIds: accountAddresses,
         organisationId,
-        orgAccounMap,
+        orgAccountsMap,
         loggedInUserId,
         migrationAccountOrgMap,
         userSignatureMap,
@@ -1019,8 +1014,7 @@ module.exports = define(
       const [promises, finalResponseMap, response] = [[], {}, []];
       let [networkPrices, aggregateBalance] = [[], bigNumber.wrap(0)];
 
-      const groupByNetwork = groupBy(({ networkId }) => networkId);
-      const networkGroupedAccounts = groupByNetwork(accounts);
+      const networkGroupedAccounts = _.groupBy(accounts, 'networkId');
       const networkIds = Object.keys(networkGroupedAccounts);
       const networkType = 'evm';
       // eslint-disable-next-line no-use-before-define
@@ -1031,7 +1025,7 @@ module.exports = define(
         tokens.push(nativeToken);
       }
 
-      const networkGroupedTokens = groupByNetwork(tokens);
+      const networkGroupedTokens = _.groupBy(tokens, 'networkId');
       const [tokenPricePromises, tokenPrice] = [[], {}];
       // get token prices
       for (const { networkId, address: tokenAddress } of Object.values(networkGroupedTokens).flat()) {
@@ -1134,7 +1128,7 @@ module.exports = define(
         'x-client-secret': config.livePortfolio.clientSecret,
       };
       for (const accountAddress of orgAccounts) {
-        let liveTrackingResponse;
+        let liveTrackingResponse = [];
         try {
           const response = await httpClient.get({
             url: `${config.livePortfolio.endpoint}/${URLS.LIVE_PORTFOLIO_SERVICE.NFT}/${URLS.LIVE_PORTFOLIO_SERVICE.portfolio}/${URLS.LIVE_PORTFOLIO_SERVICE.collection}?addresses=${accountAddress}`,

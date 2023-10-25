@@ -7,4 +7,6 @@ module.exports = {
   42161: 'https://safe-transaction-arbitrum.safe.global/api/v1',
   100: 'https://safe-transaction-gnosis-chain.safe.global/api/v1',
   10: 'https://safe-transaction-optimism.safe.global/api/v1',
+  1101: 'https://safe-transaction-zkevm.safe.global/api/v1',
+  8453: 'https://safe-transaction-base.safe.global/api/v1',
 };
