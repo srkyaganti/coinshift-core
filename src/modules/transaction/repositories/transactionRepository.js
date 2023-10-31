@@ -157,6 +157,8 @@ module.exports = define('transactionRepository', ({ sequelize, CustomError, cons
           {
             model: entityTagModel,
             attributes: ['tagId'],
+            where: { isActive: true },
+            required: false,
             include: [
               {
                 model: tagModel,
