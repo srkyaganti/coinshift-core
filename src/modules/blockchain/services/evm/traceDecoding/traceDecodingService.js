@@ -14,7 +14,7 @@ module.exports = define(
     const getOutgoingEthTransferOperations = ({ networkId, address, trace, depth = 0, breadth = 0 }) => {
       const value = bigNumber.wrap(trace?.value ?? '0x0');
       const result = [];
-      if (trace.from === address && bigNumber.isGreaterThan(value, BIGNUMBER_ZERO)) {
+      if (web3.toCheckSum(trace.from) === address && bigNumber.isGreaterThan(value, BIGNUMBER_ZERO)) {
         const nativeToken = nativeTokenUtilService.getNativeTokenInfo(networkId);
         const transactionOperationId = `${constants.TRANSACTION.OPERATION_SOURCES.TRACE}#${depth.toString(10).padStart(4, '0')}#${breadth
           .toString(10)
