@@ -487,7 +487,20 @@ module.exports = define(
 
       const transactionFound = !!zapperDbTx || !!exactDbTx || matchedTxs.length > 0;
 
-      if (matchedTxs.length > 0) {
+      if (exactDbTx) {
+        await updateTransaction({
+          networkId,
+          address,
+          dbTx: exactDbTx,
+          safeTxHash,
+          decodedData,
+          nonce,
+          executionStatus,
+          transactionReceipt,
+          subTransactionId,
+          isRejectTx,
+        });
+      } else if (matchedTxs.length > 0) {
         if (!!zapperDbTx || !!exactDbTx) {
           await deleteTransactions({ transactionIds: matchedTxs.map((tx) => tx.id) });
         } else {
@@ -655,6 +668,7 @@ module.exports = define(
 
             transactionFound = processDbTxnsResponse.transactionFound;
           }
+
           if (!transactionFound) {
             await createTransaction({
               accountId,

@@ -82,7 +82,7 @@ module.exports = define(
       });
 
       const nativeToken = nativeTokenUtilService.getNativeTokenInfo(networkId);
-      const fiatPrice = bigNumber.wrap(getTokenPrice({ tokenId: nativeToken.priceSourceId, blockTimestamp }));
+      const fiatPrice = bigNumber.wrap(await getTokenPrice({ tokenId: nativeToken.priceSourceId, blockTimestamp }));
 
       // enrich operations with fiat price
       operations.forEach((op) => {
