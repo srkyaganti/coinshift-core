@@ -33,7 +33,7 @@ module.exports = define(
               decimals: nativeToken.decimal,
               networkId,
             },
-            amount: value, // bigNumber
+            amount: bigNumber.div(value, bigNumber.pow(10, 18)), // bigNumber
           },
         });
       }
@@ -89,6 +89,7 @@ module.exports = define(
         const { amount } = op.details;
         op.details.fiatConversion = fiatPrice.toString();
         op.details.fiatBalance = amount.times(fiatPrice).toString();
+        op.details.amount = amount.toString();
       });
 
       return operations;
