@@ -88,7 +88,6 @@ module.exports = define(
       operations.forEach((op) => {
         const { amount } = op.details;
         op.details.fiatConversion = fiatPrice.toString();
-        op.details.amount = fiatPrice.toString();
         op.details.fiatBalance = amount.times(fiatPrice).toString();
       });
 
