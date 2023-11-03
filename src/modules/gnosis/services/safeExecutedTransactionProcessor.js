@@ -59,6 +59,7 @@ module.exports = define(
         const newUser = {
           walletAddress,
           name: '',
+          isActive: false,
           user_additional_info: { isVerified: 0 },
         };
         const newUserSequelizeRes = await userService.bulkCreateUsers([newUser]);
