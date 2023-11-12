@@ -3,9 +3,25 @@ const { Multicall } = require('ethereum-multicall');
 
 module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, bigNumber }) => {
   const BALANCE_DECIMALS_ABI = [
-    {"constant":true,"inputs":[{"name":"_owner","type":"address"}],"name":"balanceOf","outputs":[{"name":"balance","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},
-    {"constant":true,"inputs":[],"name":"decimals","outputs":[{"name":"","type":"uint8"}],"payable":false,"stateMutability":"view","type":"function"}
-  ]
+    {
+      constant: true,
+      inputs: [{ name: '_owner', type: 'address' }],
+      name: 'balanceOf',
+      outputs: [{ name: 'balance', type: 'uint256' }],
+      payable: false,
+      stateMutability: 'view',
+      type: 'function',
+    },
+    {
+      constant: true,
+      inputs: [],
+      name: 'decimals',
+      outputs: [{ name: '', type: 'uint8' }],
+      payable: false,
+      stateMutability: 'view',
+      type: 'function',
+    },
+  ];
 
   const getAccountBalances = async (accounts, tokens) => {
     try {
@@ -48,7 +64,7 @@ module.exports = define('getAccountBalancesMultiCall', ({ logger, config, web3, 
       responses.forEach(({ results }) => {
         Object.entries(results).forEach(([uniqueIdentifier, { callsReturnContext }]) => {
           const [account, networkId, token] = uniqueIdentifier.split('#');
-          const balance = bigNumber.wrap(callsReturnContext[0].returnValues[0].hex);
+          const balance = bigNumber.wrap(callsReturnContext?.[0]?.returnValues?.[0]?.hex ?? 0);
           const decimals = callsReturnContext[1].returnValues[0];
 
           const transformedBalance = balance
