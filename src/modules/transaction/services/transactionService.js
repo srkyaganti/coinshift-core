@@ -1524,6 +1524,8 @@ module.exports = define(
         })
       );
 
+      txsOperations.sort((a, b) => moment.momentify(b.date).unix() - moment.momentify(a.date).unix())
+
       return parse(txsOperations, {
         fields: [
           { value: 'date', label: 'Executed Date' },
