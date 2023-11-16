@@ -39,6 +39,10 @@ module.exports = define(
           eligibleNetworkIds = supportedNetworkIds[EVM];
         }
 
+        if (config.env === 'production') {
+          eligibleNetworkIds = eligibleNetworkIds.filter((networkId) => ![4, 5].includes(networkId));
+        }
+
         const requests = eligibleNetworkIds
           .map((networkId) =>
             owners.map(async (owner) => {
