@@ -1406,7 +1406,7 @@ module.exports = define(
     };
 
     const lookupContactName = ({ lookupAddress, networkId, contacts }) => {
-      const contact = contacts.find(({ address }) => lookupAddress.toUpperCase() === address.toUpperCase());
+      const contact = contacts.find(({ address }) => lookupAddress?.toUpperCase() === address?.toUpperCase());
       if (!contact) {
         return '';
       }
