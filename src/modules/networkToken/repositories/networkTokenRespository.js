@@ -22,8 +22,8 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
         'decimal',
         'priceSource',
         'priceSourceId',
-        'created_at',
-        'updated_at',
+        'createdAt',
+        'updatedAt',
       ],
     });
 
@@ -43,8 +43,8 @@ module.exports = define('networkTokenRepository', ({ sequelize }) => {
         'decimal',
         'priceSource',
         'priceSourceId',
-        'created_at',
-        'updated_at',
+        'createdAt',
+        'updatedAt',
       ],
     });
 
