@@ -133,6 +133,10 @@ module.exports = define(
       account.name = organisationAccount?.accountName ?? ACCOUNT.NAME;
       data.account = account;
       const organisationDetails = await organisationService.findOrgById(organisation.id);
+      const userId = user?.id;
+      if (!userId) {
+        return;
+      }
       const userDetails = await userService.findUserByUserId(user.id);
       const networkShortName = config.networks[account.networkId].shortName;
       data.organisation = organisationDetails?.get({ plain: true });
