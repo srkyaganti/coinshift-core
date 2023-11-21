@@ -207,10 +207,6 @@ module.exports = define(
         executionStatus = TRANSACTION.EXECUTION_STATUS.PROPOSAL;
       }
 
-      operationsInput.forEach((operation, index) => {
-        operation.transactionOperationId = `${TRANSACTION.OPERATION_SOURCES.DATA}#${index.toString().padStart(5, '0')}`;
-      });
-
       const accountDetails = await accountService.findAccountByAccountId(accountId);
 
       if (!accountDetails) {
