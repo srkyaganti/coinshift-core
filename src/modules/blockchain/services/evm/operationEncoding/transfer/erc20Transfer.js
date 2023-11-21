@@ -22,20 +22,15 @@ module.exports = define(
         } = operation;
         const { amount } = operation;
         if (tokenAddress === nativeTokens[EVM]) {
-          return {
-            operation: 0,
-            data: '0x',
-            to,
-            value: bigNumber
-              .multiply(amount, 10 ** decimal)
-              .decimalPlaces(0)
-              .toString(),
-          };
+          return { operation: 0, data: '0x', to, value: bigNumber.multiply(amount, 10 ** decimal).decimalPlaces(0).toString() };
         }
         const transferAmount = bigNumber.multiply(amount, 10 ** decimal);
+        // remove decimal places
+        transferAmount.decimalPlaces(0);
+
         logger.info(`transferAmount :: ${transferAmount.toString()}`);
         const erc20Contract = new web3.eth.Contract(erc20Abi, tokenAddress);
-        return { operation: 0, to: tokenAddress, value: 0, data: erc20Contract.methods.transfer(to, transferAmount.decimalPlaces(0)).encodeABI() };
+        return { operation: 0, to: tokenAddress, value: 0, data: erc20Contract.methods.transfer(to, transferAmount).encodeABI() };
       });
 
     return { encode };
