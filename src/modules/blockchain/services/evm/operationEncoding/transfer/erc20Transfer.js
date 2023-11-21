@@ -29,7 +29,7 @@ module.exports = define(
             to,
             value: bigNumber
               .multiply(amount, 10 ** decimal)
-              .decimalPlaces(0)
+              .decimalPlaces(0, BigNumber.ROUND_DOWN)
               .toString(),
           };
         }
