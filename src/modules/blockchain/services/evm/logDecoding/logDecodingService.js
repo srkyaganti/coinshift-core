@@ -196,7 +196,7 @@ module.exports = define(
 
       const erc20Tokens = await networkTokenRepository.findAllBy(
         ['id', 'networkId', 'address', 'name', 'symbol', 'decimal', 'logoUrl', 'priceSourceId'],
-        { networkId, priceSourceId: { [Op.ne]: null } },
+        { networkId },
         { raw: true }
       );
       erc20Tokens.forEach((token) => {
@@ -257,7 +257,10 @@ module.exports = define(
       const operationsRequiringTokenPrice = transformedOperations.filter(({ type }) => TYPES_REQUIRING_PRICE.includes(type));
 
       const tokenAddresses = operationsRequiringTokenPrice.map(({ details }) => details.token.address.toLowerCase());
-      let tokenIds = tokenAddresses.filter((e) => !!erc20AddressMap[e]).map((e) => erc20AddressMap[e]?.priceSourceId);
+      let tokenIds = tokenAddresses
+        .filter((e) => !!erc20AddressMap[e])
+        .map((e) => erc20AddressMap[e]?.priceSourceId)
+        .filter((e) => !!e);
       // add native token price
       const nativeTokenInfo = nativeTokenUtilService.getNativeTokenInfo(networkId);
       tokenIds.push(nativeTokenInfo.priceSourceId);
@@ -268,7 +271,7 @@ module.exports = define(
 
       operationsRequiringTokenPrice.forEach((op) => {
         const tokenInfo = erc20AddressMap[op.details.token.address.toLowerCase()];
-        if (tokenInfo) {
+        if (tokenInfo && tokenInfo?.priceSourceId) {
           const tokenPriceIndex = tokenIds.indexOf(tokenInfo.priceSourceId);
           const fiatPrice = bigNumber.wrap(tokenPrices[tokenPriceIndex] ?? 0);
           const amount = bigNumber.wrap(op.details.amount);
