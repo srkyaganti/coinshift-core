@@ -387,8 +387,11 @@ module.exports = define(
         }
       }
       users = users && users.length ? users : [];
-      newUsersWalletAddresses.forEach((newUserwalletAddress) => {
-        users.push({ walletAddress: newUserwalletAddress });
+      const userWalletAddressesLowerCase = users.filter((e) => !!e.walletAddress).map((e) => e.walletAddress.toLowerCase());
+      newUsersWalletAddresses.forEach((newUserWalletAddress) => {
+        if (!userWalletAddressesLowerCase.includes(newUserWalletAddress.toLowerCase())) {
+          users.push({ walletAddress: newUserWalletAddress });
+        }
       });
 
       // append pending users in user action object, dont do in listing
