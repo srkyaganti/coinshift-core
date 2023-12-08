@@ -503,7 +503,7 @@ module.exports = define(
 
         // get account meta
         resultAccount.threshold = currentSafeOwnersResult.threshold;
-        resultAccount.watchedSafe = !currentSafeOwnersResult.owners.includes(walletAddress);
+        resultAccount.watchedSafe = !currentSafeOwnersResult.owners.some(e => e.toLowerCase() === walletAddress.toLowerCase());
         resultAccount.isV1Safe = v1Safes.includes(accountAddress);
 
         finalResponse.set(accountId, resultAccount);
@@ -603,6 +603,10 @@ module.exports = define(
       const coinshiftSafes = await userAccountOrganisationRepository.findAccountsByOrgId(organisationId);
       for (let coinshiftSafe of coinshiftSafes) {
         coinshiftSafe = coinshiftSafe.get({ plain: true });
+        if (coinshiftSafe?.account) {
+          coinshiftSafe.account.accountAddress = coinshiftSafe.account.accountAddress.toLowerCase();
+        }
+
         let orgAccount = await organisationAccountService.findOrganizationAccount(['id', 'accountName'], {
           accountId: coinshiftSafe.accountId,
           organisationId,
@@ -619,7 +623,7 @@ module.exports = define(
       // add gnosis safes to list
       for (const accounts of accountDetails) {
         if (accounts.safes) {
-          for (const account of accounts.safes) {
+          for (const account of accounts.safes.map(e => e.toLowerCase())) {
             formattGnosisResponse.push({
               accountId: safeMap.get(`${account}_${accounts.networkId}`)?.id ?? null,
               accountAddress: account,
@@ -650,7 +654,7 @@ module.exports = define(
             owners: [],
             tokens: [],
             exist: true,
-            watchedSafe: false,
+            watchedSafe: true,
           });
           gnosisOwnersList.push({ safeAddress: accountAddress, networkId: coinshiftSafe?.account?.networkId });
         }
@@ -678,7 +682,7 @@ module.exports = define(
         }
         item.owners.push(...formOwnerResponse);
         item.threshold = threshold;
-        item.watchedSafe = !owners.includes(walletAddress);
+        item.watchedSafe = !owners.some(e => e.toLowerCase() === walletAddress.toLowerCase());
         return item;
       });
 

@@ -913,7 +913,7 @@ module.exports = define(
         ],
       });
       const { owners, threshold } = safeOwnersResult[accountAddress][networkId];
-      transactionInfo?.account && (transactionInfo.account.watchedSafe = !owners.includes(walletAddress));
+      transactionInfo?.account && (transactionInfo.account.watchedSafe = !owners.some(e => e.toLowerCase() === walletAddress.toLowerCase()));
       if (TRANSACTION.EXECUTION_STATUS.SUBMITTED === transactionInfo.executionStatus) {
         await cache.set(
           cacheKeys.transactionTimeline(accountAddress, networkId),
