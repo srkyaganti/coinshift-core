@@ -72,13 +72,15 @@ module.exports = define(
         };
       }
 
-      for (let userOrg of userOrgList) {
-        userOrg = userOrg.get({ plain: true });
-        if (userOrg.status !== ORGANISATION_STATUS.PENDING) {
-          doJoinWhitelist = true;
-          break;
-        }
-      }
+      // for (let userOrg of userOrgList) {
+      //   userOrg = userOrg.get({ plain: true });
+      //   if (userOrg.status !== ORGANISATION_STATUS.PENDING) {
+      //     doJoinWhitelist = true;
+      //     break;
+      //   }
+      // }
+      doJoinWhitelist = !userOrgList.some((userOrg) => userOrg.status !== ORGANISATION_STATUS.PENDING);
+
       const canCreateOrganisation = web3.toCheckSum(userExistInWhitelist?.address) === web3.toCheckSum(userInfo.walletAddress);
       if (!doJoinWhitelist && !userExistInWhitelist) {
         // show sign up flow

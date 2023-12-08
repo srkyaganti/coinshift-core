@@ -6,9 +6,7 @@ module.exports = () => {
   const router = Router();
   const {
     response: { Success },
-    authenticateMiddleware,
     userContextMiddleware,
-    authorizationMiddleware,
     adminMiddleware,
   } = container.cradle;
   const { logger, whitelistService } = container.cradle;
