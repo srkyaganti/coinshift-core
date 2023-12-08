@@ -9,6 +9,7 @@ module.exports = define(
     whitelistRepository,
     CustomError,
     referralUtilService,
+    userReferralRepository,
     constants: { RUNTIME_ERROR, WHITELISTING_FLAGS, ORGANISATION_STATUS },
   }) => {
     const predictUserFlow = async ({ data }) => {
@@ -17,16 +18,17 @@ module.exports = define(
       walletAddress = web3.toCheckSum(walletAddress);
 
       // eslint-disable-next-line prefer-const
-      let [userInfo, userExistInWhitelist] = await Promise.all([
+      let [userInfo, userExistInWhitelist, isReferralCodeValid] = await Promise.all([
         userService.findUserByWalletAddress(walletAddress),
         whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress }),
+        referralUtilService.validateReferralCodeExists({ referralCode }),
       ]);
 
       if (!userInfo) {
-        if (referralCode) {
+        if (!!isReferralCodeValid) {
           // if new user register with referral code, by pass flow
           return {
-            flow: 'LOGIN',
+            flow: 'SIGNUP',
             createOrganisation: true,
           };
         }
@@ -50,22 +52,30 @@ module.exports = define(
           };
         }
         return {
-          flow: 'SIGNUP',
+          flow: 'JOIN',
           createOrganisation: false,
         };
         // show sign up flow
       }
       userInfo = userInfo.get({ plain: true });
 
-      const [userOrgList, referralCodeObj] = await Promise.all([
+      let [userOrgList, userReferralCodeObj] = await Promise.all([
         userOrganisationService.findAllUserOrgByUserId(userInfo.id),
         referralUtilService.getReferralCodeByUserId({ userId: userInfo.id }),
       ]);
 
-      if (!!referralCodeObj) {
+      if (!userReferralCodeObj && !!isReferralCodeValid) {
+        userReferralCodeObj = {
+          referralId: isReferralCodeValid,
+          userId: userInfo.id,
+        };
+        await userReferralRepository.create(userReferralCodeObj);
+      }
+
+      if (!!userReferralCodeObj) {
         // if existing user comes, then bypass register flow
         return {
-          flow: 'LOGIN',
+          flow: (!!userInfo?.user_additional_info?.isAuthenticated) ? 'LOGIN' : 'SIGNUP',
           createOrganisation: true,
         };
       }
@@ -73,6 +83,7 @@ module.exports = define(
       const doJoinWhitelist = userOrgList.some((userOrg) => userOrg.status !== ORGANISATION_STATUS.PENDING);
 
       const canCreateOrganisation = web3.toCheckSum(userExistInWhitelist?.address) === web3.toCheckSum(userInfo.walletAddress);
+
       if (!doJoinWhitelist && !userExistInWhitelist) {
         // show sign up flow
         return {
