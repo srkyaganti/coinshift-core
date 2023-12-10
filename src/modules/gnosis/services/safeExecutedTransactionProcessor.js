@@ -162,6 +162,34 @@ module.exports = define(
       return userActions;
     };
 
+    const getTransactionLogs = ({ address, transactionReceipt, subTransactionId }) => {
+      const { logs } = transactionReceipt;
+
+      const result = [];
+      let currentGroup = [];
+
+      logs.forEach((log) => {
+        // Check if the log matches the condition
+        if (log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0])) {
+          // If the current group is not empty, push it to the result and start a new group
+          if (currentGroup.length > 0) {
+            result.push(currentGroup);
+            currentGroup = [];
+          }
+        } else {
+          // If the log doesn't match the condition, add it to the current group
+          currentGroup.push(log);
+        }
+      });
+
+      // Don't forget to add the last group if it's not empty
+      if (currentGroup.length > 0) {
+        result.push(currentGroup);
+      }
+
+      return result[subTransactionId];
+    };
+
     const updateTransaction = async ({
       networkId,
       address,
@@ -195,7 +223,7 @@ module.exports = define(
         const logOperations = await logDecodingService.getTransactionOperations({
           networkId,
           address,
-          logs: transactionReceipt.logs,
+          logs: getTransactionLogs({ address, transactionReceipt, subTransactionId }),
           blockTimestamp: block.timestamp,
         });
         const traceOperations = await traceDecodingService.getTransactionOperations({
@@ -289,7 +317,7 @@ module.exports = define(
       const logOperations = await logDecodingService.getTransactionOperations({
         networkId,
         address,
-        logs: transactionReceipt.logs,
+        logs: getTransactionLogs({ address, transactionReceipt, subTransactionId }),
         blockTimestamp: block.timestamp,
       });
       const traceOperations = await traceDecodingService.getTransactionOperations({
