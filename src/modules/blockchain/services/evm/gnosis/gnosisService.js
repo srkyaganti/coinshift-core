@@ -185,7 +185,7 @@ module.exports = define(
       // l2 -> polygon, arbitrum, optimism: scope
       let gnosisSafeMasterContract;
       let gnosisSafeContractAddress;
-      if ([137, 42161, 10, 56, 43114, 1101, 8453].includes(networkId)) {
+      if ([137, 42161, 10, 56, 43114, 1101, 8453, 42220].includes(networkId)) {
         gnosisSafeContractAddress = gnosisAssets.latest.gnosisSafeL2.networkAddresses[stringNetworkId];
         const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafeL2.abi;
         gnosisSafeMasterContract = new web3Instance.eth.Contract(gnosisSafeL2Abi, gnosisSafeContractAddress);

@@ -9,4 +9,5 @@ module.exports = {
   10: 'https://safe-transaction-optimism.safe.global/api/v1',
   1101: 'https://safe-transaction-zkevm.safe.global/api/v1',
   8453: 'https://safe-transaction-base.safe.global/api/v1',
+  42220: 'https://safe-transaction-celo.safe.global/api/v1',
 };

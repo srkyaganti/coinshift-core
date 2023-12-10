@@ -214,6 +214,23 @@ module.exports = define(
         nativeTokenPriceNetworkId: '1',
         nativeTokenPriceTokenAddress: web3.toCheckSum('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'),
       },
+      42220: {
+        id: '42220_0x0000000000000000000000000000000000000000',
+        isActive: 1,
+        symbol: 'CELO',
+        name: 'Celo',
+        decimal: 18,
+        networkId: '42220',
+        sourceId: 'celo',
+        address: web3.toCheckSum('0x0000000000000000000000000000000000000000'),
+        logoUrl: 'https://assets.coingecko.com/coins/images/11090/small/InjXBNx9_400x400.jpg?1696511031',
+        networkType: 'evm',
+        source: 'COIN_GECKO',
+        priceSource: 'COIN_GECKO',
+        priceSourceId: 'celo',
+        nativeTokenPriceNetworkId: '42220',
+        nativeTokenPriceTokenAddress: web3.toCheckSum('0x471ece3750da237f93b8e339c536989b8978a438'),
+      },
     };
 
     const getNativeTokenInfo = (networkId) => nativeTokenInfo[networkId];

@@ -17,6 +17,7 @@ module.exports = define(
     web3,
     gnosisAssets,
     transactionDecorator: { transaction: dbTransactionHook },
+    lock,
   }) => {
     const SIMPLE_SIGN = 'simpleSign';
     const EIP_721_SIGN = 'eip712Sign';
@@ -127,6 +128,10 @@ module.exports = define(
     const process = async ({ accountId, networkId, address, safeTxHash }) => {
       address = address.toLowerCase();
 
+      // take a redis lock on networkId#address#safeTxHash for 1 minute
+      const eventLock = await lock.constructRedisLock();
+      await lock.lockResource(eventLock, `${networkId}#${address}#${safeTxHash}`, 1000 * 60);
+
       let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ networkId, safeTxHash });
 
       // if the transaction is not a safe transaction, we skip it
@@ -184,6 +189,9 @@ module.exports = define(
           });
         }
       }
+
+      // release the lock
+      await lock.unlockResource(eventLock);
     };
 
     return {
