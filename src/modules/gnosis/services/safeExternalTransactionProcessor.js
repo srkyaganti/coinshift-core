@@ -17,6 +17,7 @@ module.exports = define(
     date,
     logDecodingService,
     streamPayoutRepository,
+    logger,
     transactionDecorator: { transaction: dbTransactionHook },
   }) => {
     const GNOSIS_EXECUTION_TOPICS = [constants.gnosis.EXECUTION_FAILURE_TOPIC, constants.gnosis.EXECUTION_SUCCESS_TOPIC];
@@ -32,7 +33,12 @@ module.exports = define(
 
       const { transactionHash } = transactionReceipt;
 
-      const transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
+      let transactionFee = 0;
+      try {
+        transactionFee = transactionUtilService.calculateTransactionFeeFromTxReceipt(networkId, transactionReceipt);
+      } catch (transactionFeeError) {
+        logger.error(transactionFeeError);
+      }
 
       const block = await web3RpcInstance.eth.getBlock(transactionReceipt.blockNumber);
       const executedAt = date.timestampToDate(block.timestamp);
