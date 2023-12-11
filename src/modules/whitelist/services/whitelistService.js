@@ -18,11 +18,12 @@ module.exports = define(
       walletAddress = web3.toCheckSum(walletAddress);
 
       // eslint-disable-next-line prefer-const
-      let [userInfo, userExistInWhitelist, isReferralCodeValid] = await Promise.all([
+      let [userInfo, userExistInWhitelist] = await Promise.all([
         userService.findUserByWalletAddress(walletAddress),
         whitelistRepository.findBy(['id', 'address', 'status'], { address: walletAddress }),
-        referralUtilService.validateReferralCodeExists({ referralCode }),
       ]);
+
+      const isReferralCodeValid = !!referralCode ? await referralUtilService.validateReferralCodeExists({ referralCode }) : false;
 
       if (!userInfo) {
         if (!!isReferralCodeValid) {
