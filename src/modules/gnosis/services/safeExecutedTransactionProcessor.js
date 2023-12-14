@@ -608,6 +608,11 @@ module.exports = define(
 
         const safeExecutionLog = safeLogs.find((log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
 
+        if (!safeExecutionLog) {
+          // to handle incorrect safeTxHash mapping for txHash
+          return;
+        }
+
         const subTransactionId = _.findIndex(safeLogs, (log) => safeTxHash === (log.topics[1] ? log.topics[1] : log.data.slice(0, 66)).toLowerCase());
 
         const isFailedTx = safeExecutionLog.topics[0] === constants.gnosis.EXECUTION_FAILURE_TOPIC;
