@@ -163,7 +163,7 @@ module.exports = define(
     };
 
     const getTransactionLogs = ({ address, transactionReceipt, subTransactionId }) => {
-      const { logs } = transactionReceipt || { logs: [] };
+      const { logs } = transactionReceipt ?? { logs: [] };
 
       const result = [];
       let currentGroup = [];
@@ -187,6 +187,9 @@ module.exports = define(
         result.push(currentGroup);
       }
 
+      if (result[subTransactionId] === undefined) {
+        logger.error(`Subtransaction ${subTransactionId} not found in transaction ${transactionReceipt.transactionHash} for address ${address}`);
+      }
       return result[subTransactionId] ?? [];
     };
 
