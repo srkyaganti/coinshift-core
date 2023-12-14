@@ -171,11 +171,8 @@ module.exports = define(
       logs.forEach((log) => {
         // Check if the log matches the condition
         if (log.address.toLowerCase() === address && GNOSIS_EXECUTION_TOPICS.includes(log.topics[0])) {
-          // If the current group is not empty, push it to the result and start a new group
-          if (currentGroup.length > 0) {
-            result.push(currentGroup);
-            currentGroup = [];
-          }
+          result.push(currentGroup);
+          currentGroup = [];
         } else {
           // If the log doesn't match the condition, add it to the current group
           currentGroup.push(log);
