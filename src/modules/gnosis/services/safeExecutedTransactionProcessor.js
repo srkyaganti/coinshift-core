@@ -163,7 +163,7 @@ module.exports = define(
     };
 
     const getTransactionLogs = ({ address, transactionReceipt, subTransactionId }) => {
-      const { logs } = transactionReceipt;
+      const { logs } = transactionReceipt || { logs: [] };
 
       const result = [];
       let currentGroup = [];
@@ -187,7 +187,7 @@ module.exports = define(
         result.push(currentGroup);
       }
 
-      return result[subTransactionId];
+      return result[subTransactionId] ?? [];
     };
 
     const updateTransaction = async ({
