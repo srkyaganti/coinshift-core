@@ -807,7 +807,7 @@ module.exports = define(
       const sanitizedUserActions = [];
       const userActionMap = new Map();
       for (const userAction of userActions) {
-        if (currentOwnerSigningAddress === userAction.user.walletAddress && userAction.action === action && userAction.signature !== null) {
+        if (currentOwnerSigningAddress.toLowerCase() === userAction.user.walletAddress.toLowerCase() && userAction.action === action && userAction.signature !== null) {
           isSignatureAlreadyTaken = true;
         }
         if (!!userAction.signature && userAction.action === action) {
@@ -1008,7 +1008,7 @@ module.exports = define(
         }
       }
 
-      const currentOwner = owners.filter((owner) => owner === walletAddress);
+      const currentOwner = owners.filter((owner) => owner.toLowerCase() === walletAddress.toLowerCase());
       const currentOwnerSigningAddress = currentOwner[0];
       const [otherApproveAction, otherRejectAction] = [[], []];
       for (const userAction of userActions) {
@@ -1083,7 +1083,7 @@ module.exports = define(
         delete transactionInfo.feMetaData;
       }
 
-      if (owners.includes(walletAddress)) {
+      if (owners.some(e => e.toLowerCase() === walletAddress.toLowerCase())) {
         return { transactionInfo, signingData };
       }
       return { transactionInfo };
