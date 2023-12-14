@@ -163,6 +163,7 @@ module.exports = define(
             if (!result[safeAddress]) {
               result[safeAddress] = {};
             }
+
             result[safeAddress][networkId] = {
               owners: callsReturnContext[0].returnValues,
               threshold: parseInt(callsReturnContext[1].returnValues[0].hex, 16),

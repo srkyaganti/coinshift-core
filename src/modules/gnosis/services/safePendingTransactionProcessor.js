@@ -130,7 +130,11 @@ module.exports = define(
 
       // take a redis lock on networkId#address#safeTxHash for 1 minute
       const eventLock = await lock.constructRedisLock();
-      await lock.lockResource(eventLock, `${networkId}#${address}#${safeTxHash}`, 1000 * 60);
+      try {
+        await lock.lockResource(eventLock, `${networkId}#${address}#${safeTxHash}`, 1000 * 60);
+      } catch (error) {
+        return;
+      }
 
       let safeTx = await gnosisApiTransactionsService.getTransactionBySafeTxHash({ networkId, safeTxHash });
 
@@ -189,9 +193,6 @@ module.exports = define(
           });
         }
       }
-
-      // release the lock
-      await lock.unlockResource(eventLock);
     };
 
     return {
