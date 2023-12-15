@@ -691,11 +691,11 @@ module.exports = define(
         }
       }
 
-      const currentOwner = owners.filter((owner) => owner === walletAddress);
-      if (currentOwner.length === 0) {
+      if (!owners.some((owner) => owner.toLowerCase() === walletAddress.toLowerCase())) {
         logger.info(`You are not signer or not part of the account`);
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'You are not signer or not part of the account');
       }
+
       const currentUserAction = await transactionUserService.getUserActionByUserIdTransactionIdAction(loggedInUserId, transactionDetails.id, action);
       if (!currentUserAction) {
         // store transaction user action
