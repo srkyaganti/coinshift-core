@@ -506,8 +506,8 @@ module.exports = define(
       const gnosisSafeL2Abi = gnosisAssets.latest.gnosisSafe.abi;
       const gnosisSafeVersionContract = new web3RpcInstance.eth.Contract(gnosisSafeL2Abi, safeAddress);
       try {
-        const owners = await utils.rpcCall(gnosisSafeVersionContract.methods.getOwners().call(), 5);
-        return owners.includes(signerAddress);
+        const owners = await gnosisSafeVersionContract.methods.getOwners().call();
+        return owners.some((e) => e.toLowerCase() === signerAddress.toLowerCase());
       } catch (error) {
         logger.error(`Error while validating signer for safeAddress :: ${safeAddress}, networkId :: ${networkId}, signerAddress :: ${signerAddress}`);
         throw error;
