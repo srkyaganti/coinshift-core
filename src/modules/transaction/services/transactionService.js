@@ -161,7 +161,7 @@ module.exports = define(
             operation.owner = web3.toCheckSum(operation.owner);
           }
           const removedOwner = operations.map((operation) => operation.owner);
-          const existence = owners.some((owner) => removedOwner.includes(owner));
+          const existence = owners.some((owner) => removedOwner.some(e => e.toLowerCase() === owner.toLowerCase()));
           return { ownerValidation: !existence, message: 'EOA address must be part of safe' };
         }
         case TRANSACTION.TRANSACTION_TYPES.ADD_OWNER: {
@@ -170,7 +170,7 @@ module.exports = define(
             operation.owner = web3.toCheckSum(operation.owner);
           }
           const addedOwners = operations.map((operation) => operation.owner);
-          const existence = owners.some((owner) => addedOwners.includes(owner));
+          const existence = owners.some((owner) => addedOwners.some(e => e.toLowerCase() === owner.toLowerCase()));
           return { ownerValidation: existence, message: 'This EOA address is already part of safe' };
         }
         case TRANSACTION.TRANSACTION_TYPES.REPLACE_OWNER: {
@@ -180,7 +180,7 @@ module.exports = define(
             operation.newOwner = web3.toCheckSum(operation.newOwner);
           }
           const replaceOwners = operations.map((operation) => operation.newOwner);
-          const existence = owners.some((owner) => replaceOwners.includes(owner));
+          const existence = owners.some((owner) => replaceOwners.some(e => e.toLowerCase() === owner.toLowerCase()));
           return { ownerValidation: existence, message: 'This EOA address is already part of safe' };
         }
         default:
@@ -232,7 +232,7 @@ module.exports = define(
 
       const { owners } = safeOwnersResult[accountAddress][networkId];
 
-      const isSigner = owners.includes(user.walletAddress);
+      const isSigner = owners.some(e => e.toLowerCase() === user.walletAddress.toLowerCase());
 
       if (OWNER_OPERATIONS.has(transactionType)) {
         const { ownerValidation, message } = _manageOwnersValidation({

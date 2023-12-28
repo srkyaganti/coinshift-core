@@ -1222,7 +1222,7 @@ module.exports = define(
       safeAddress = web3.toCheckSum(safeAddress);
       const ownersMap = await gnosisService.getSafeOwners({ requests: { safeAddress, networkId } });
       const { owners } = ownersMap?.[safeAddress]?.[networkId] || [];
-      if (!owners.includes(walletAddress)) {
+      if (!owners.some(e => e.toLowerCase() === walletAddress.toLowerCase())) {
         throw new CustomError(RUNTIME_ERROR.code, RUNTIME_ERROR.status, 'User is not part of safe');
       }
       // get all org from safe address and network id

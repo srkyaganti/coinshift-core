@@ -124,7 +124,7 @@ module.exports = define(
         const simpleSigningAddress = web3.verify(safeTxHash, signature).toLowerCase();
         // eslint-disable-next-line no-nested-ternary
         const signingAddress = eipSigningAddress
-          ? owners.includes(eipSigningAddress)
+          ? owners.some(e => e.toLowerCase() === eipSigningAddress.toLowerCase())
             ? eipSigningAddress
             : simpleSigningAddress
           : simpleSigningAddress;
@@ -147,7 +147,7 @@ module.exports = define(
       // if no execute action found, add one
       if (!userActions.some((ua) => EXECUTE_ACTIONS.includes(ua.action))) {
         const signingAddress = transactionReceipt.from.toLowerCase();
-        if (owners.includes(signingAddress)) {
+        if (owners.some(e => e.toLowerCase() === signingAddress.toLowerCase())) {
           const action = isRejectTx ? REJECT_EXECUTE : APPROVE_EXECUTE;
           const userId = await getOrCreateUserId({ walletAddress: signingAddress });
           userActions.push({

@@ -335,7 +335,7 @@ module.exports = define(
         account: { networkId, accountAddress, accountName },
       } = transactionInfo;
       const { userOrganisationService } = container.cradle;
-      transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.includes(e.user.walletAddress));
+      transactionInfo.transaction_user_actions = transactionInfo.transaction_user_actions.filter((e) => owners.some(o => o.toLowerCase() === e.user.walletAddress.toLowerCase()));
       transactionInfo.account.threshold = threshold;
       logger.info(`Owner list :: ${JSON.stringify(owners)}`);
 
@@ -847,7 +847,7 @@ module.exports = define(
     const isUserPartOfSafe = async ({ accountAddress, networkId, walletAddress }) => {
       const safeOwnersResult = await gnosisService.getSafeOwners({ requests: [{ safeAddress: accountAddress, networkId }] });
       const { owners } = safeOwnersResult[accountAddress][networkId];
-      return owners.includes(walletAddress);
+      return owners.some(e => e.toLowerCase() === walletAddress.toLowerCase());
     };
 
     const getNotificationMessage = async ({ action, executionStatus, transactionType, userId, transactionDetails }) => {
