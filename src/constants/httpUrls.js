@@ -19,7 +19,6 @@ module.exports = {
       42161: 'https://subgraph-endpoints.superfluid.dev/arbitrum-one/protocol-v1',
       100: 'https://subgraph-endpoints.superfluid.dev/xdai-mainnet/protocol-v1',
       10: 'https://subgraph-endpoints.superfluid.dev/optimism-mainnet/protocol-v1',
-      5: 'https://subgraph-endpoints.superfluid.dev/goerli/protocol-v1',
     },
   },
   COINSHIFT_V1: {
