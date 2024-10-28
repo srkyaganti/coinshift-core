@@ -13,13 +13,13 @@ module.exports = {
   },
   SUPERFLUID: {
     NETWORKS: {
-      137: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-matic',
-      56: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-bsc-mainnet',
-      43114: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-avalanche-c',
-      42161: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-arbitrum-one',
-      100: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-xdai',
-      10: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-optimism-mainnet',
-      5: 'https://api.thegraph.com/subgraphs/name/superfluid-finance/protocol-v1-goerli',
+      137: 'https://subgraph-endpoints.superfluid.dev/polygon-mainnet/protocol-v1',
+      56: 'https://subgraph-endpoints.superfluid.dev/bsc-mainnet/protocol-v1',
+      43114: 'https://subgraph-endpoints.superfluid.dev/avalanche-c/protocol-v1',
+      42161: 'https://subgraph-endpoints.superfluid.dev/arbitrum-one/protocol-v1',
+      100: 'https://subgraph-endpoints.superfluid.dev/xdai-mainnet/protocol-v1',
+      10: 'https://subgraph-endpoints.superfluid.dev/optimism-mainnet/protocol-v1',
+      5: 'https://subgraph-endpoints.superfluid.dev/goerli/protocol-v1',
     },
   },
   COINSHIFT_V1: {
