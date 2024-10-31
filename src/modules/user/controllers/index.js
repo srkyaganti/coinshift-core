@@ -147,14 +147,14 @@ module.exports = () => {
     }
   });
 
-  router.post('/admin/user_organisation', adminMiddleware, async (req, res, next) => {
-    try {
-      const accountDetails = await userOrganisationService.createUserWithUserOrganisation(req.body);
-      res.status(Status.OK).json(Success(accountDetails));
-    } catch (e) {
-      next(e);
-    }
-  });
+  // router.post('/admin/user_organisation', adminMiddleware, async (req, res, next) => {
+  //   try {
+  //     const accountDetails = await userOrganisationService.createUserWithUserOrganisation(req.body);
+  //     res.status(Status.OK).json(Success(accountDetails));
+  //   } catch (e) {
+  //     next(e);
+  //   }
+  // });
 
   router.post('/safes/details', async (req, res, next) => {
     try {
