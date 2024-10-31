@@ -9,7 +9,7 @@ module.exports = () => {
     response: { Success },
     userContextMiddleware,
   } = container.cradle;
-  const { userOrganisationService, userAccountOrganisationService, logger, authenticateMiddleware } = container.cradle;
+  const { userOrganisationService, userAccountOrganisationService, logger, authenticateMiddleware, adminMiddleware } = container.cradle;
 
   router.get('/', authenticateMiddleware, userContextMiddleware, async (req, res, next) => {
     try {
@@ -85,6 +85,19 @@ module.exports = () => {
         body: { invitees },
       } = req;
       logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organisation ${organisationId}`);
+      await userOrganisationService.sendInvitation({ userIds: invitees, organisationId });
+      res.status(Status.OK).json(Success('Invitation is accepted'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.patch('/admin/invitation/send', adminMiddleware, async (req, res, next) => {
+    try {
+      const {
+        body: { invitees, organisationId },
+      } = req;
+      logger.info(`Send Organization invitation to ${JSON.stringify(invitees)} for organisation ${organisationId} via admin flow`);
       await userOrganisationService.sendInvitation({ userIds: invitees, organisationId });
       res.status(Status.OK).json(Success('Invitation is accepted'));
     } catch (e) {
