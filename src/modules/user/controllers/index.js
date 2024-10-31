@@ -10,8 +10,16 @@ module.exports = () => {
     individualUserAuthMiddleware,
     authenticateMiddleware,
   } = container.cradle;
-  const { userService, userVerificationService, userAccountOrganisationService, gnosisService, logger, gnosisApiService, userOrganisationService } =
-    container.cradle;
+  const {
+    userService,
+    userVerificationService,
+    userAccountOrganisationService,
+    gnosisService,
+    logger,
+    gnosisApiService,
+    userOrganisationService,
+    adminMiddleware,
+  } = container.cradle;
 
   router.post('/register', userContextMiddleware, async (req, res, next) => {
     try {
@@ -133,6 +141,15 @@ module.exports = () => {
         body,
       } = req;
       const accountDetails = await userOrganisationService.createUserWithUserOrganisation({ ...body, organisationId });
+      res.status(Status.OK).json(Success(accountDetails));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post('/admin/user_organisation', adminMiddleware, async (req, res, next) => {
+    try {
+      const accountDetails = await userOrganisationService.createUserWithUserOrganisation(req.body);
       res.status(Status.OK).json(Success(accountDetails));
     } catch (e) {
       next(e);
